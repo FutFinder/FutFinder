@@ -49,7 +49,6 @@ import {
   EmptyByRegion,
   ErrorState,
   LoadingList,
-  NoLocationState,
   OfflineNotice,
 } from '../components/partidos/StateViews';
 import MatchMap from '../components/MatchMap';
@@ -65,7 +64,7 @@ import {
   resultadoDeCargarMas,
 } from '../utils/paginacionPartidos';
 import { getCurrentLocation, requestLocationPermission } from '../services/location';
-import { getCurrentUser } from '../services/auth';
+import { getCurrentProfile, getCurrentUser } from '../services/auth';
 import { getMyClubIds } from '../services/clubs';
 import { getMyAccountStatus, searchPlayers } from '../services/profile';
 import { isSupabaseConfigured } from '../services/supabase';
@@ -78,6 +77,7 @@ import {
   useOnline,
 } from '../services/connectivity';
 import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
+import { filtrosConPreferencia } from '../utils/filtrosIniciales';
 import { DIST_OPTS, modalidadLabel } from '../services/matchRules';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { nombrePuntajeDe } from '../utils/trueScore';
@@ -116,6 +116,8 @@ const EDAD_JUG_OPTS = [
  * ubicación con alternativa manual y dos vacíos distintos (por filtros vs.
  * porque nadie publicó en la zona).
  */
+const NOMBRES_DE_REGION = REGIONES.map((r) => r.nombre);
+
 export default function PartidosScreen({ navigation, route }) {
   // Cómo se llama el puntaje, según el flag que responde el servidor.
   const nombreTS = nombrePuntajeDe(!!useTrueScoreAjustes().fase1);
@@ -139,6 +141,15 @@ export default function PartidosScreen({ navigation, route }) {
 
   const [text, setText] = useState('');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  // Parte en la región (y comuna) que la persona eligió en Ajustes. Antes esa
+  // preferencia se guardaba y nadie la leía.
+  useEffect(() => {
+    let vivo = true;
+    getCurrentProfile()
+      .then((perfil) => { if (vivo) setFilters((f) => filtrosConPreferencia(f, perfil, NOMBRES_DE_REGION)); })
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, []);
   const [hayMas, setHayMas] = useState(false);
   const [cargandoMas, setCargandoMas] = useState(false);
   // Un fallo al pedir la página siguiente NO es «se acabaron los partidos»:
@@ -769,11 +780,6 @@ export default function PartidosScreen({ navigation, route }) {
                   }}
                   detail={loadError.message}
                 />
-              ) : locationDenied && !filters.region && matches.length === 0 ? (
-                <NoLocationState
-                  onEnable={handleEnableLocation}
-                  onPickManually={() => setPicker('region')}
-                />
               ) : filtered.length === 0 ? (
                 /*
                   Dos vacíos distintos, nunca el mismo mensaje:
@@ -790,11 +796,27 @@ export default function PartidosScreen({ navigation, route }) {
                     onPublish={openPublish}
                   />
                 ) : (
-                  <EmptyByRegion
-                    regionLabel={filters.region ? shorten(filters.region) : null}
-                    onPublish={openPublish}
-                    onChangeRegion={() => setPicker('region')}
-                  />
+                  /*
+                    Sin partidos, el vacío dice que no hay partidos: antes, con
+                    el GPS apagado, decía «Ubicación desactivada» y el jugador
+                    creía que encendiéndolo iban a aparecer. La lista no
+                    depende de la ubicación (G01); la pista va aparte.
+                  */
+                  <>
+                    {locationDenied ? (
+                      <Pressable onPress={handleEnableLocation} style={styles.locHint}>
+                        <MapPin color={C.gold} size={14} strokeWidth={2} />
+                        <Text style={styles.locHintText}>
+                          Sin ubicación no calculamos la distancia. Toca para activarla.
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                    <EmptyByRegion
+                      regionLabel={filters.region ? shorten(filters.region) : null}
+                      onPublish={openPublish}
+                      onChangeRegion={() => setPicker('region')}
+                    />
+                  </>
                 )
               ) : (
                 <>

@@ -31,7 +31,9 @@ test('el club de la ficha ya no depende de que el perfil sea el propio', () => {
     /clubActual\s*=\s*isOwnProfile\s*\?/,
     'ese condicional es el fallo: en un perfil ajeno devolvía null y la ficha decía «Sin club»'
   );
-  assert.match(pantalla, /clubActual\s*=\s*clubsDelPerfil === null/);
+  // Desde 2026-11-30 sale de `clubDelPerfil` (playerMeta.js), que devuelve
+  // null si la lista no cargó. Sólo el perfil PROPIO usa el club activo.
+  assert.match(pantalla, /clubActual\s*=\s*clubDelPerfil\(clubsDelPerfil, isOwnProfile \? activeClubId : null\)/);
 });
 
 test('los clubes de quien se mira se cargan aparte de los míos', () => {
@@ -49,7 +51,7 @@ test('un fallo al cargar los clubes no se disfraza de «sin club»', () => {
   // Es el mismo error que ya se corrigió en el perfil y en el estado de
   // cuenta: un hueco de datos no puede pasar por un dato.
   assert.match(pantalla, /setClubsDelPerfil\(suyos\.error \? null : suyos\.data \|\| \[\]\)/);
-  assert.match(tarjeta, /clubDesconocido \? 'N\.A\.' : 'Sin club'/);
+  assert.match(tarjeta, /clubDesconocido \? '—' : 'Sin club'/);
 });
 
 test('el servicio distingue «no pertenece a ninguno» de «no se pudo leer»', () => {

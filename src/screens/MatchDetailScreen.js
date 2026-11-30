@@ -156,6 +156,12 @@ import { enlaceComoLlegar } from '../utils/comoLlegar';
  * lista de espera y el acceso al chat salen de `matchRules`, así que nunca hay
  * un botón activo que el backend vaya a rechazar después.
  */
+/**
+ * Bloqueos que ya se dicen con un aviso arriba (cancelado, terminado): no se
+ * repiten abajo en «Por qué no puedes unirte».
+ */
+const BLOQUEOS_CON_AVISO_ARRIBA = new Set(['finalizado', 'cancelado']);
+
 export default function MatchDetailScreen({ route, navigation }) {
   const matchId = route?.params?.matchId;
   // Link de invitación (`/p/<id>?inv=<token>`): da acceso sólo a los asientos
@@ -912,6 +918,20 @@ export default function MatchDetailScreen({ route, navigation }) {
             />
           ) : null}
 
+          {/* Terminado: se dice arriba y no a media página. */}
+          {block?.code === 'finalizado' ? (
+            <Callout
+              tone="neutral"
+              icon={Clock}
+              title="Este partido ya terminó"
+              text={
+                isOrganizer
+                  ? 'Registra quién asistió más abajo: tienes hasta 24 h después del partido.'
+                  : 'Busca otro partido abierto cerca de ti.'
+              }
+            />
+          ) : null}
+
           {/* Aprobación manual */}
           {match.aprobacion === 'manual' && !isOrganizer && !myAttendee && match.estado === 'abierto' ? (
             <Callout
@@ -1124,12 +1144,8 @@ export default function MatchDetailScreen({ route, navigation }) {
           {/* Detalles */}
           <Section label="Detalles del partido">
             <Card style={{ paddingVertical: 4, paddingHorizontal: 13 }}>
-              {modalidad ? <DetailRow label="Modalidad" value={modalidad} /> : null}
-              <DetailRow
-                label="Nivel"
-                value={nivelLabel(match.nivel) || 'Sin definir'}
-              />
-              <DetailRow label="Duración" value={`${match.duracion_min ?? 90} min`} />
+              {/* Modalidad, nivel y duración ya están en las etiquetas y
+                  las celdas de arriba: acá iban repetidos. */}
               <DetailRow
                 label="Inscripción"
                 value={match.aprobacion === 'manual' ? 'Manual' : 'Inmediata'}
@@ -1346,7 +1362,8 @@ export default function MatchDetailScreen({ route, navigation }) {
           ) : null}
 
           {/* Bloqueo explícito */}
-          {block && !block.soft && block.code !== 'organizador' && block.code !== 'ya_confirmado' ? (
+          {block && !block.soft && !isOrganizer && !BLOQUEOS_CON_AVISO_ARRIBA.has(block.code)
+            && block.code !== 'organizador' && block.code !== 'ya_confirmado' ? (
             <Section label="Por qué no puedes unirte">
               <View style={styles.blockCard}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

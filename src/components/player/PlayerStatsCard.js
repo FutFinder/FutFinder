@@ -24,17 +24,21 @@ import {
  * @param {object} attendance { value, pct, hint } de attendanceDisplay()
  */
 export default function PlayerStatsCard({ stats, attendance }) {
-  const jugados = stats?.partidos_jugados ?? 0;
-  const inscritos = stats?.inscritos ?? 0;
-  const mvps = stats?.mvps ?? 0;
-  const sinActividad = jugados === 0 && inscritos === 0 && mvps === 0;
+  // Las tres cifras tienen que calzar con «Últimas participaciones», que
+  // está justo abajo: antes decía «0 jugados · 0 inscritos» encima de tres
+  // partidos (contaba sólo los verificados por GPS y sólo los futuros), y
+  // «MVPs», que nada incrementa, era siempre 0.
+  const verificados = stats?.partidos_jugados ?? 0;
+  const proximos = stats?.inscritos ?? 0;
+  const participaciones = stats?.total_historial ?? 0;
+  const sinActividad = verificados === 0 && proximos === 0 && participaciones === 0;
 
   return (
     <View style={styles.card}>
       <View style={styles.grid}>
-        <Cell value={jugados} label="JUGADOS" highlight={jugados > 0} dim={sinActividad} />
-        <Cell value={inscritos} label="INSCRITOS" dim={sinActividad} />
-        <Cell value={mvps} label="MVPs" dim={sinActividad} />
+        <Cell value={participaciones} label="PARTICIPACIONES" dim={sinActividad} />
+        <Cell value={verificados} label="VERIFICADOS" highlight={verificados > 0} dim={sinActividad} />
+        <Cell value={proximos} label="PRÓXIMOS" dim={sinActividad} />
       </View>
 
       <View style={styles.attRow}>

@@ -284,6 +284,24 @@ export function rivalesPorCercania(rivales, { club = null, distancia = null } = 
   });
 }
 
+/** Hasta dónde un rival es «cercano»: lo que cruza una ciudad grande. */
+export const RADIO_RIVALES_KM = 60;
+
+/**
+ * Qué muestra la sección de rivales de la ficha del club, y con qué título.
+ *
+ * La lista ya viene ordenada por cercanía (`rivalesPorCercania`), pero sin
+ * tope: SixSiete, en Arica, mostraba como «Rivales cercanos» a un club de
+ * Maipú a 1.673 km (2026-11-30). Si hay alguno dentro del radio, sólo ésos;
+ * si no hay ninguno, se muestran todos pero sin llamarlos cercanos.
+ */
+export function seccionDeRivales(rivales, radioKm = RADIO_RIVALES_KM) {
+  const lista = Array.isArray(rivales) ? rivales : [];
+  const cerca = lista.filter((r) => Number.isFinite(r?.distanciaKm) && r.distanciaKm <= radioKm);
+  if (cerca.length > 0 || lista.length === 0) return { titulo: 'Rivales cercanos', rivales: cerca };
+  return { titulo: 'Otros clubes para desafiar', rivales: lista };
+}
+
 /**
  * «ADMIN · 2 CLUBES» en la cabecera de Inicio, o `undefined` si en el club
  * activo no soy administrador.

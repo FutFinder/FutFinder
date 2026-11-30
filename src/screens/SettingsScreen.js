@@ -676,10 +676,12 @@ export default function SettingsScreen({ navigation }) {
   const username = profile?.username;
   const headerSubtitle = nombre && username ? `${nombre} · @${username}` : username ? `@${username}` : nombre || '';
 
-  const regionDefinida = Boolean(profile?.pref_comuna || profile?.comuna);
+  // Con región sola ya está definida: decía «No definida» si faltaba la
+  // comuna. Y sin nada se dice para qué sirve (Partidos parte ahí).
+  const regionDefinida = Boolean(profile?.pref_region || profile?.region || profile?.pref_comuna || profile?.comuna);
   const regionValue = regionDefinida
-    ? `${profile.pref_comuna || profile.comuna}${(profile.pref_region || profile.region) ? `, ${profile.pref_region || profile.region}` : ''}`
-    : 'No definida';
+    ? [profile.pref_comuna || profile.comuna, profile.pref_region || profile.region].filter(Boolean).join(', ')
+    : 'Elige dónde buscar partidos';
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -751,6 +753,11 @@ export default function SettingsScreen({ navigation }) {
             right={<Toggle value={profile?.notif_friends ?? true} onToggle={(v) => toggleField('notif_friends', v)} />}
           />
         </Card>
+        {/* No hay interruptor de Reservas a propósito (PUSH_SIEMPRE en
+            notificationPreferences.js): esos avisos tienen plazo y plata. */}
+        <Text style={styles.notaSeccion}>
+          Los avisos de reservas y pagos siempre llegan: tienen plazos y no conviene perderlos.
+        </Text>
 
         {/* ── PREFERENCIAS ─────────────────────────────────── */}
         <SectionLabel>Preferencias</SectionLabel>
@@ -1074,6 +1081,7 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 32, gap: 11 },
 
   card: { paddingHorizontal: 15, marginBottom: 2 },
+  notaSeccion: { fontFamily: F.medium, color: C.textSecondary, fontSize: 12.5, lineHeight: 17, marginTop: 8, marginHorizontal: 4 },
 
   row: {
     flexDirection: 'row', alignItems: 'center', gap: 12,

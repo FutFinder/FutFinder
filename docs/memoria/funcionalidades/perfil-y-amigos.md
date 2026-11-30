@@ -34,6 +34,8 @@ El perfil sólo se actualiza a sí mismo. **Un perfil ya no es público** (migra
 
 Editar distingue carga, error y formulario listo para no mostrar datos vacíos. La privacidad bloqueada se traduce a un mensaje útil. Si faltan migraciones 30 o 31, el servicio degrada campos nuevos o reportes con un aviso; el repositorio no contiene un flujo de moderación posterior al reporte de un usuario (sí existe la pantalla de moderación para sanciones, resultados en disputa y recintos). **Quien agregue una columna a `profiles` tiene que agregarla a `COLUMNAS_PUBLICAS`** (una prueba la compara contra la migración 149) y, cuando la 149 esté aplicada, concederla.
 
+**Revisión como jugador (2026-11-30).** «N.A.» salió del perfil: los chips dicen «SIN MODALIDAD / SIN POSICIÓN / SIN NIVEL» y las cifras sin dato, «—». Rendimiento muestra PARTICIPACIONES · VERIFICADOS · PRÓXIMOS: antes decía «0 jugados · 0 inscritos» encima de partidos listados, y MVPs (que nada incrementa) era siempre 0. En el perfil propio el club es el activo, el mismo «Mi club» del Inicio, con «+N» si hay más (`clubDelPerfil`). Se quitó la tarjeta «Auditoría y soporte», que era relleno.
+
 ## Notas relacionadas
 
 - [Seguridad y privacidad](../arquitectura/seguridad-y-privacidad.md)

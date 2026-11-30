@@ -38,7 +38,6 @@ import ParticipationCard from '../components/player/ParticipationCard';
 import PlayerPhotoGallery from '../components/player/PlayerPhotoGallery';
 import ReputationCard from '../components/player/ReputationCard';
 import AccountStatusCard from '../components/player/AccountStatusCard';
-import AuditSupportCard from '../components/player/AuditSupportCard';
 import PlayerPublicActions from '../components/player/PlayerPublicActions';
 import ReportPlayerSheet from '../components/player/ReportPlayerSheet';
 import ProfileSkeleton from '../components/player/ProfileSkeleton';
@@ -69,8 +68,10 @@ import { isBlockedByMe, blockUser, unblockUser } from '../services/blockedUsers'
 import { isSupabaseConfigured } from '../services/supabase';
 import { goBackOrPartidos } from '../utils/navigation';
 import { useTrueScoreAjustes } from '../services/trueScore';
+import { useClubsHome } from '../contexts/ClubsHomeContext';
 import {
   playerBadges,
+  clubDelPerfil,
   ratingDisplay,
   trustDisplay,
   attendanceDisplay,
@@ -121,6 +122,8 @@ export default function ProfileScreen({ navigation, route }) {
   const { isAuthenticated, user: authUser } = useAuth();
   const insets = useSafeAreaInsets();
   const tsFase1 = !!useTrueScoreAjustes().fase1;
+  // El club activo, el mismo que el Inicio llama «Mi club».
+  const { activeClubId } = useClubsHome();
 
   const [myId, setMyId] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -527,9 +530,9 @@ export default function ProfileScreen({ navigation, route }) {
   //
   // `clubsDelPerfil === null` es el fallo de carga: ahí no se afirma ni que
   // tiene club ni que no tiene, y la ficha lo muestra vacío sin el texto.
-  const clubActual = clubsDelPerfil === null
-    ? null
-    : clubsDelPerfil[0]?.club?.nombre || null;
+  // En el perfil propio, el club activo: el mismo que el Inicio llama «Mi
+  // club». Antes salía el primero de la lista y no calzaba.
+  const clubActual = clubDelPerfil(clubsDelPerfil, isOwnProfile ? activeClubId : null);
   const clubDesconocido = clubsDelPerfil === null;
   const puedeInvitarAClub = !isOwnProfile && clubesQueAdministro.length > 0;
   const invitacionClubEnviada =
@@ -709,7 +712,6 @@ export default function ProfileScreen({ navigation, route }) {
             Editar perfil ya vive en cada campo editable de la propia ficha
             (avatar, banner, bio, galería…) y cerrar sesión en Ajustes — la
             fila y el botón de acá abajo eran una segunda puerta a lo mismo. */}
-        {isOwnProfile && <AuditSupportCard reportesRecibidos={reportesRecibidos} />}
 
         {!isSupabaseConfigured && (
           <Text style={styles.demoNote}>

@@ -17,6 +17,17 @@
  */
 const { paleta } = require('./src/theme/colors.js');
 
+/**
+ * Opacidades de 0 a 100, todas. Tailwind sólo trae las de 5 en 5, y una
+ * `text-white/42` o `border-white/8` no generaba CSS en la web: el color caía
+ * al negro por defecto (los títulos del Inicio se veían negros sobre fondo
+ * oscuro). Como el CSS se genera sólo para las clases usadas, definir las
+ * cien no agranda nada. Lo vigila `opacidadesQueExisten.test.js`.
+ */
+const OPACIDADES = Object.fromEntries(
+  Array.from({ length: 101 }, (_, n) => [String(n), String(n / 100)])
+);
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   // Las pruebas quedan fuera: `nadieEscribeLaPaletaAMano.test.js` nombra las
@@ -30,6 +41,7 @@ module.exports = {
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
+      opacity: OPACIDADES,
       colors: {
         verde: paleta.green,
         'verde-hover': paleta.greenHover,

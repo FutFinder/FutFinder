@@ -135,7 +135,7 @@ export default function PlayerHeroCard({
               />
             }
             label="Club"
-            value={clubNombre || (clubDesconocido ? 'N.A.' : 'Sin club')}
+            value={clubNombre || (clubDesconocido ? '—' : 'Sin club')}
             empty={!clubNombre}
             onPress={clubNombre ? onPressClub : undefined}
           />
@@ -150,7 +150,7 @@ export default function PlayerHeroCard({
             }
             label="Reputación"
             value={
-              rating.hasRatings ? `${rating.value} · ${rating.count} eval.` : 'N.A.'
+              rating.hasRatings ? `${rating.value} · ${rating.count} eval.` : 'Sin evaluaciones'
             }
             empty={!rating.hasRatings}
             gold={rating.hasRatings}

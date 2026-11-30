@@ -55,6 +55,7 @@ import {
 } from '../services/clubMatches';
 import { RESULTADO, resumenEstadisticas } from '../utils/historialClub';
 import { distanciaEntreClubesKm } from '../utils/clubMeta';
+import { seccionDeRivales } from '../utils/clubsHomeSources';
 import { CLUB_LIMITS } from '../utils/clubLimits';
 
 /** Máximo de rivales en el carrusel. */
@@ -104,6 +105,8 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   const [myRequest, setMyRequest] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [rivals, setRivals] = useState([]);
+  // «Rivales cercanos» sólo si de verdad lo están (60 km); si no, otro título.
+  const seccionRivales = seccionDeRivales(rivals);
   const [historial, setHistorial] = useState([]);
   const [historialError, setHistorialError] = useState(null);
   const [estadisticas, setEstadisticas] = useState(ESTADISTICAS_VACIAS);
@@ -409,12 +412,12 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
           {soyMiembro ? (
             <View style={styles.seccion}>
               <CabeceraSeccion
-                titulo="Rivales cercanos"
+                titulo={seccionRivales.titulo}
                 enlace="Buscar rivales"
                 onEnlace={goToElegirRival}
                 color={tema.main}
               />
-              {rivals.length === 0 ? (
+              {seccionRivales.rivales.length === 0 ? (
                 <EmptyStateCard
                   sinMargen
                   icon={<Search color={C.textSecondary} size={18} strokeWidth={2} />}
@@ -434,7 +437,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
                   contentContainerStyle={styles.carrusel}
                   style={styles.carruselFuera}
                 >
-                  {rivals.map((r) => (
+                  {seccionRivales.rivales.map((r) => (
                     <RivalClubCard
                       key={r.id}
                       club={r}

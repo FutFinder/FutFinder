@@ -71,7 +71,6 @@ export default function ReservasScreen({ navigation }) {
   const [franja, setFranja] = useState('Tarde');
 
   const [complejos, setComplejos] = useState([]);
-  const [horasHoy, setHorasHoy] = useState([]);
   const [loading, setLoading] = useState(true);
   const [mapSel, setMapSel] = useState(null); // índice del pin elegido en la vista de mapa
 
@@ -91,7 +90,6 @@ export default function ReservasScreen({ navigation }) {
         const { data: cs } = await listComplejosCerca();
         if (!vivo) return;
         setComplejos(cs || []);
-        setHorasHoy(horasLibresDeHoy(cs));
         setLoading(false);
       })();
       return () => { vivo = false; };
@@ -177,6 +175,10 @@ export default function ReservasScreen({ navigation }) {
       return true;
     });
   }, [complejos, query, soloFutbol7, hasta30k, soloHoy]);
+
+  // «Juega hoy» sale de los MISMOS recintos que la lista: antes ignoraba los
+  // filtros y con «Hasta $30.000» seguía ofreciendo una hora de $45.000.
+  const horasHoy = useMemo(() => horasLibresDeHoy(complejosFiltrados), [complejosFiltrados]);
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -265,7 +267,9 @@ export default function ReservasScreen({ navigation }) {
         </View>
 
         <View style={styles.chipsRow}>
-          <Chip label="Hoy · 20:00" active={soloHoy} onPress={() => setSoloHoy((v) => !v)} />
+          {/* Deja los recintos con alguna hora libre hoy. Decía «Hoy · 20:00»,
+              pero nunca filtró por esa hora. */}
+          <Chip label="Libre hoy" active={soloHoy} onPress={() => setSoloHoy((v) => !v)} />
           <Chip label="Fútbol 7" active={soloFutbol7} onPress={() => setSoloFutbol7((v) => !v)} />
           <Chip label="Hasta $30.000" active={hasta30k} onPress={() => setHasta30k((v) => !v)} />
           <Chip

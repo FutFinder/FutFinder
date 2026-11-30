@@ -66,7 +66,7 @@ export function playerBadges(profile) {
   const badges = [];
 
   const mod = modalidadInline(profile?.modalidad);
-  badges.push({ key: 'mod', label: mod.toUpperCase(), placeholder: !profile?.modalidad });
+  badges.push({ key: 'mod', label: profile?.modalidad ? mod.toUpperCase() : 'SIN MODALIDAD', placeholder: !profile?.modalidad });
 
   const pos = posicionesReales(profile?.posicion_preferida);
   if (pos.length > 0) {
@@ -74,12 +74,12 @@ export function playerBadges(profile) {
       badges.push({ key: `pos-${p}`, label: (POSICION_LABEL[p] || p).toUpperCase(), placeholder: false });
     }
   } else {
-    badges.push({ key: 'pos', label: 'POSICIÓN N.A.', placeholder: true });
+    badges.push({ key: 'pos', label: 'SIN POSICIÓN', placeholder: true });
   }
 
   badges.push({
     key: 'niv',
-    label: profile?.nivel ? `NIVEL ${profile.nivel}` : 'NIVEL N.A.',
+    label: profile?.nivel ? `NIVEL ${profile.nivel}` : 'SIN NIVEL',
     placeholder: !profile?.nivel,
   });
 
@@ -96,12 +96,12 @@ export function posicionesReales(pref) {
   return arr.filter((p) => p && p !== 'sin_definir');
 }
 
-/** 'futbol7' → 'Fútbol 7'. Sin modalidad → 'Fútbol N.A.'. */
+/** 'futbol7' → 'Fútbol 7'. Sin modalidad → 'Sin modalidad'. */
 export function modalidadInline(modalidad) {
   if (modalidad === MODALIDADES.FUTBOL_7) return 'Fútbol 7';
   if (modalidad === MODALIDADES.FUTBOL_11) return 'Fútbol 11';
   if (modalidad === MODALIDADES.AMBOS) return 'Fútbol 7 y Fútbol 11';
-  return 'Fútbol N.A.';
+  return 'Sin modalidad';
 }
 
 /**
@@ -112,12 +112,12 @@ export function modalidadInline(modalidad) {
 export function ratingDisplay(summary) {
   // P05: un resumen que no llegó no es «cero evaluaciones».
   if (summary?.desconocido) {
-    return { value: 'N.A.', hasRatings: false, count: 0, filled: 0, desconocido: true };
+    return { value: '—', hasRatings: false, count: 0, filled: 0, desconocido: true };
   }
   const count = summary?.count ?? 0;
   const overall = Number(summary?.overall ?? 0);
   if (!count || !Number.isFinite(overall) || overall <= 0) {
-    return { value: 'N.A.', hasRatings: false, count: 0, filled: 0 };
+    return { value: '—', hasRatings: false, count: 0, filled: 0 };
   }
   return {
     value: overall.toFixed(1).replace('.', ','),
@@ -155,13 +155,13 @@ export function trustDisplay(profile, { ts = false } = {}) {
 
   if (score === null || score === undefined || !Number.isFinite(n)) {
     return {
-      value: 'N.A.',
+      value: '—',
       pct: null,
       hint: ts ? 'No pudimos cargar tu TrueScore' : 'Se calcula tras tus primeros partidos',
     };
   }
   if (!ts && confirmadas <= 0) {
-    return { value: 'N.A.', pct: null, hint: 'Se calcula tras tus primeros partidos' };
+    return { value: '—', pct: null, hint: 'Se calcula tras tus primeros partidos' };
   }
   return {
     value: String(n),
@@ -188,7 +188,7 @@ export function attendanceDisplay(history, conteo = null) {
 
   if (cerradas === 0) {
     return {
-      value: 'N.A.',
+      value: '—',
       pct: null,
       hint: 'Aún sin partidos suficientes para calcularla',
       confirmadas,
@@ -377,4 +377,23 @@ export function contadoresDeAsistencia(history, conteo = null) {
     confirmadas: rows.filter((h) => h.estado === 'confirmado_gps').length,
     ausencias: rows.filter((h) => h.estado === 'no_asistio').length,
   };
+}
+
+/**
+ * El club que muestra la ficha del perfil.
+ *
+ * En el perfil PROPIO es el club activo, el mismo que el Inicio muestra como
+ * «Mi club»: antes salía el primero de la lista y no calzaba (2026-11-30).
+ * Si hay más de uno se dice cuántos más («SixSiete +2»). `null` cuando no hay
+ * club, o la lista no cargó (quien llama decide qué decir).
+ *
+ * @param {Array<{club:{id:string,nombre:string}}>|null} clubs
+ * @param {string|null} activoId el club activo (sólo para el perfil propio)
+ */
+export function clubDelPerfil(clubs, activoId = null) {
+  if (!Array.isArray(clubs) || clubs.length === 0) return null;
+  const elegido = clubs.find((c) => c?.club?.id === activoId) || clubs[0];
+  const nombre = elegido?.club?.nombre;
+  if (!nombre) return null;
+  return clubs.length > 1 ? `${nombre} +${clubs.length - 1}` : nombre;
 }

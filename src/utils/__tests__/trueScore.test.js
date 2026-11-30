@@ -167,7 +167,7 @@ test('T01: con TrueScore el puntaje inicial se muestra, no se esconde tras N.A.'
 
 test('T01: sin TrueScore sigue oculto, porque ahí el 100 es el valor por defecto de la BD', () => {
   const sinPartidos = { trust_score: 100, asistencias_confirmadas: 0 };
-  assert.equal(trustDisplay(sinPartidos).value, 'N.A.');
+  assert.equal(trustDisplay(sinPartidos).value, '—');
   assert.equal(trustDisplay(sinPartidos).pct, null);
   // Con un partido cerrado sí es una reputación ganada.
   assert.equal(trustDisplay({ trust_score: 92, asistencias_confirmadas: 3 }).value, '92');
@@ -175,9 +175,9 @@ test('T01: sin TrueScore sigue oculto, porque ahí el 100 es el valor por defect
 
 test('T01: si el dato falta, la interfaz NO inventa un puntaje en ninguna de las dos épocas', () => {
   for (const perfil of [null, {}, { trust_score: null }, { trust_score: undefined }]) {
-    assert.equal(trustDisplay(perfil, { ts: true }).value, 'N.A.', JSON.stringify(perfil));
+    assert.equal(trustDisplay(perfil, { ts: true }).value, '—', JSON.stringify(perfil));
     assert.equal(trustDisplay(perfil, { ts: true }).pct, null);
-    assert.equal(trustDisplay(perfil).value, 'N.A.');
+    assert.equal(trustDisplay(perfil).value, '—');
   }
   // Y con TrueScore el texto dice que no se pudo cargar, no que falten partidos.
   assert.match(trustDisplay(null, { ts: true }).hint, /No pudimos cargar/);

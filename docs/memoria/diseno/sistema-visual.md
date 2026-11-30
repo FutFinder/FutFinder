@@ -89,6 +89,8 @@ La medida mínima sólo se afirma donde el código la define. `medidas.tapBtn` e
 
 `MatchMap.native.js` usa `react-native-maps`; `MatchMap.web.js` devuelve una alternativa sin mapa para preservar lista y filtros en web. Al compartir un partido, `ShareSheet` usa la API de portapapeles del navegador cuando está disponible y recurre a la hoja del sistema en nativo; el payload de `Share.share` distingue iOS. El skeleton de perfil evita el driver nativo de animación porque no existe en web.
 
+**En la web, una opacidad fuera de la escala de 5 en 5 no existía** (corregido 2026-11-30). `text-white/42`, `border-white/8`, `bg-white/4` y unas treinta más no generaban CSS: el color caía al negro por defecto. Los títulos de sección del Inicio («MI CLUB», «REPUTACIÓN»…) se veían negros sobre fondo oscuro, y en el teléfono nativo no se notaba porque NativeWind sí las entiende. `tailwind.config.js` define ahora `theme.extend.opacity` de 0 a 100 (el CSS se genera sólo para las usadas) y `src/theme/__tests__/opacidadesQueExisten.test.js` exige que toda opacidad escrita en `src/` exista.
+
 ## Referencias visuales
 
 Las capturas o handoffs específicos de una tarea permanecen fuera de esta memoria. Esta nota sólo registra tokens, familias y reglas que estén presentes en el código; una tarea visual debe conservar sus imágenes de referencia en su contexto externo y traducir a código únicamente las decisiones verificadas. Por lo mismo, el estado de verificación de una rama —suite, lint, build y los controles que siguen pendientes— vive en [Clubes](../funcionalidades/clubes.md) y no acá.

@@ -232,6 +232,8 @@ La disponibilidad horaria (`getDisponibilidad()`) ya sale de `get_disponibilidad
 - **Un recinto creado con autorización no se puede borrar** (conflicto entre el `on delete set null` de `autorizaciones_recinto.complejo_id` y el CHECK de coherencia con `usada_at`; anotado arriba como «sin arreglar»). Los recintos se despublican, no se borran.
 - **El excedente de redondeo no queda registrado.** Con la cuota al peso hacia arriba, la suma de lo cobrado puede pasar del `precio_total` en hasta n−1 pesos; `confirmar_reserva` lo avisa con un `raise notice` y deja un `TODO` en las migraciones 79 y 94, pero no lo anota en ninguna tabla. No se le cobra al organizador porque no autorizó ese monto; si se quiere trazar, la vía es una fila informativa y no un movimiento que reste saldo.
 
+**Los filtros de la portada dicen lo que hacen** (2026-11-30). «Hoy · 20:00» nunca filtró por las 20:00 (deja los recintos con alguna hora libre hoy): ahora se llama «Libre hoy». «Juega hoy · horas libres» sale de los recintos ya filtrados; antes ignoraba los filtros.
+
 ## Notas relacionadas
 
 - [Sistema visual](../diseno/sistema-visual.md)
