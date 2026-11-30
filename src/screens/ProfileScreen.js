@@ -576,7 +576,7 @@ export default function ProfileScreen({ navigation, route }) {
         <PlayerHeroCard
           profile={profile}
           badges={badges}
-          metaLabel={metaJugador(profile, stats?.partidos_jugados ?? 0)}
+          metaLabel={metaJugador(profile, stats?.total_historial ?? 0)}
           clubNombre={clubActual}
           clubDesconocido={clubDesconocido}
           rating={rating}

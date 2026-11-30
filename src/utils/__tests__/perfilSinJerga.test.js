@@ -59,3 +59,10 @@ test('el club del perfil propio es el club activo, el mismo del Inicio', () => {
 test('el perfil no muestra la tarjeta de auditoría de relleno', () => {
   assert.ok(!leer('screens', 'ProfileScreen.js').includes('AuditSupportCard'));
 });
+
+test('la línea bajo el nombre cuenta las mismas participaciones que Rendimiento', () => {
+  // Decía «Sin partidos» con 7 participaciones justo abajo: contaba sólo
+  // las verificadas por GPS.
+  const pantalla = leer('screens', 'ProfileScreen.js');
+  assert.match(pantalla, /metaJugador\(profile, stats\?\.total_historial \?\? 0\)/);
+});
