@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -39,9 +39,8 @@ const EJEMPLOS = [
  * Por eso tampoco existe un botón de borrar: borrarlo dejaría reservas
  * apuntando a algo que no está.
  *
- * LA COMISIÓN VA SOBRE EL TOTAL, cancha + adicionales. Es deliberado: si
- * fuera solo sobre la cancha, bastaría ponerla a $1.000 y un «balón» a
- * $27.000 para esquivarla.
+ * EL RECINTO RECIBE EL TOTAL, cancha + adicionales, sin descuentos: FutFinder
+ * no cobra comisión al recinto, el cargo por servicio lo paga el jugador.
  */
 export default function CobrosScreen({ navigation, route }) {
   const { complejoId, nombre } = route.params || {};
@@ -172,8 +171,8 @@ export default function CobrosScreen({ navigation, route }) {
           <View style={{ gap: 14 }}>
             <NoticeCard tone="info">
               El jugador elige si los quiere y nunca son obligatorios para reservar. Se cobran una vez
-              por reserva: o los toma el grupo completo, o nadie. La comisión de FutFinder se calcula
-              sobre cancha + adicionales.
+              por reserva: o los toma el grupo completo, o nadie. Tú recibes el total completo
+              (cancha + adicionales): FutFinder no te descuenta nada.
             </NoticeCard>
 
             <View style={{ gap: S.cardGap }}>
@@ -354,8 +353,8 @@ function AsiSeVeVa({ nombre, precio, precioCancha }) {
             <Text style={styles.previaPrecioFuerte}>{formatCLP(total)}</Text>
           </View>
           <Text style={styles.previaNota}>
-            Recibes los {formatCLP(total)} completos: FutFinder no te descuenta nada, el cargo por
-            servicio lo paga el jugador.
+            Recibes {formatCLP(total)}. FutFinder no te descuenta nada: el cargo por servicio lo paga el
+            jugador.
           </Text>
           <Text style={styles.previaNota}>
             Si el grupo divide el pago, esos {formatCLP(total)} se reparten entre quienes se unan y

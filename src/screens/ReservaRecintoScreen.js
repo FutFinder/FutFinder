@@ -183,7 +183,7 @@ export default function ReservaRecintoScreen({ navigation, route }) {
                 dinero.cobrada
                   ? 'Montos con IVA incluido; la comisión también lo lleva dentro. Te lo pagamos de 1 a 2 días '
                     + 'hábiles después de que se jugó el partido. Si la reserva se cancela, no cobramos comisión.'
-                  : 'Esta reserva no paga comisión.'
+                  : 'Recibes el total completo: FutFinder no te descuenta nada.'
               }
             />
             <Text style={styles.pagoNota}>
