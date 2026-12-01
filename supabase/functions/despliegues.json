@@ -83,6 +83,12 @@
       "archivos": {
         "send-push/index.ts": "6db7b7f16cc11a42de5f96e1de1e6a8a70c53a026fff72bfa5f6a797a58a752f",
         "send-push/pushLogic.ts": "9e0d62435e58e3d7c05b49b57921b26d45cd090e0c5c1e3fd4418a0b030d988a"
+      },
+      "pendiente": {
+        "motivo": "Migración 210: suma club_cobro_recordatorio a las preferencias (notif_clubs). Se redespliega junto con aplicar la 210, con el sí de Vicente.",
+        "archivos": {
+          "send-push/pushLogic.ts": "ae04815e5f2bd5998e2d90ead448f88c042096ca7f63d3e081f411954dddf64f"
+        }
       }
     },
     "solicitud-recinto": {

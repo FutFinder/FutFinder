@@ -36,6 +36,7 @@ export function normalizarFila(fila = {}) {
     amarillas: entero(fila.amarillas),
     rojas: entero(fila.rojas),
     mvp: fila.mvp === true,
+    pago: fila.pago === 'pagado' || fila.pago === 'debe' ? fila.pago : null,
   };
 }
 
@@ -53,6 +54,18 @@ export function normalizarNomina(respuesta) {
     golesAFavor: respuesta.goles_a_favor ?? null,
     golesEnContra: respuesta.goles_en_contra ?? null,
     cerrada: Boolean(respuesta.cerrada_at),
+    yo: respuesta.yo || null,
+    precioCuota: Number(respuesta.precio_cuota) > 0 ? Math.round(Number(respuesta.precio_cuota)) : null,
+    cobro: {
+      pagadorId: respuesta.pagador_id || null,
+      pagadorUsername: respuesta.pagador_username || null,
+      monto: Number(respuesta.monto_por_persona) > 0 ? Number(respuesta.monto_por_persona) : null,
+    },
+    integrantes: (respuesta.integrantes || []).map((i) => ({
+      userId: i.user_id,
+      username: i.username || 'Jugador',
+      rol: i.rol || 'jugador',
+    })),
     filas: (respuesta.filas || []).map(normalizarFila),
   };
 }
@@ -78,7 +91,7 @@ export function alternarAsistencia(filas, userId) {
   return filas.map((f) => {
     if (f.userId !== userId) return f;
     if (f.asistio) {
-      return { ...f, asistio: false, goles: 0, asistencias: 0, amarillas: 0, rojas: 0, mvp: false };
+      return { ...f, asistio: false, goles: 0, asistencias: 0, amarillas: 0, rojas: 0, mvp: false, pago: null };
     }
     return { ...f, asistio: true };
   });
@@ -95,8 +108,36 @@ export function alternarMvp(filas, userId) {
   });
 }
 
+// ── Cobro (migración 210) ────────────────────────────────────────────
+
+/** Tope del monto por persona: el CHECK de `club_nominas` (210). */
+export const MONTO_MAXIMO = 200000;
+
+/**
+ * ¿A esta fila le corresponde «pagó / debe»? Sólo si alguien puso la plata,
+ * la persona asistió y no es quien la puso. Es la misma regla con la que
+ * el servidor deja en null lo demás.
+ */
+export function aplicaPago(fila, pagadorId) {
+  return Boolean(pagadorId) && fila.asistio && fila.userId !== pagadorId;
+}
+
+/** El estado que se muestra: sin marcar todavía cuenta como «debe». */
+export function pagoDeFila(fila, pagadorId) {
+  if (!aplicaPago(fila, pagadorId)) return null;
+  return fila.pago === 'pagado' ? 'pagado' : 'debe';
+}
+
+/** Tocar el chip: «debe» pasa a «pagó» y al revés. */
+export function alternarPago(filas, userId, pagadorId) {
+  return filas.map((f) => {
+    if (f.userId !== userId || !aplicaPago(f, pagadorId)) return f;
+    return { ...f, pago: pagoDeFila(f, pagadorId) === 'pagado' ? 'debe' : 'pagado' };
+  });
+}
+
 /** Lo que se le manda a `guardar_nomina_final()`. */
-export function filasParaGuardar(filas) {
+export function filasParaGuardar(filas, pagadorId = null) {
   return filas.map((f) => ({
     user_id: f.userId,
     asistio: f.asistio,
@@ -105,7 +146,85 @@ export function filasParaGuardar(filas) {
     amarillas: f.asistio ? f.amarillas : 0,
     rojas: f.asistio ? f.rojas : 0,
     mvp: f.asistio && f.mvp,
+    pago: pagoDeFila(f, pagadorId),
   }));
+}
+
+/** El `p_cobro` de `guardar_nomina_final()`. */
+export function cobroParaGuardar(cobro) {
+  if (!cobro?.pagadorId) return { pagador_id: null };
+  return { pagador_id: cobro.pagadorId, monto_por_persona: Math.round(Number(cobro.monto)) };
+}
+
+/** Lo que el servidor rechazaría del cobro, o `null`. */
+export function validarCobro(cobro) {
+  if (!cobro?.pagadorId) return null;
+  const monto = Number(cobro.monto);
+  if (!Number.isFinite(monto) || monto < 1) return 'Escribe cuánto le debe cada uno a quien puso la plata.';
+  if (monto > MONTO_MAXIMO) return `El monto por persona no puede pasar de ${pesos(MONTO_MAXIMO)}.`;
+  return null;
+}
+
+/** «$8.000», con punto de miles, sin depender del motor de Intl. */
+export function pesos(monto) {
+  const n = Math.round(Number(monto) || 0);
+  return '$' + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/** Sólo los dígitos de lo que se escribe en el campo del monto. */
+export function montoDesdeTexto(texto) {
+  const digitos = String(texto ?? '').replace(/\D/g, '').slice(0, 7);
+  return digitos ? Number(digitos) : null;
+}
+
+/** «Deben 3 · $12.000» para el pie del cobro, o `null` sin cobro. */
+export function resumenCobro(filas, cobro) {
+  if (!cobro?.pagadorId) return null;
+  const deben = filas.filter((f) => pagoDeFila(f, cobro.pagadorId) === 'debe').length;
+  if (deben === 0) return 'Todos pagaron';
+  const total = deben * (Number(cobro.monto) || 0);
+  return `${deben} ${deben === 1 ? 'debe' : 'deben'} · ${pesos(total)}`;
+}
+
+// ── Cobros del club: «Te deben» y «Debes» ───────────────────────────
+
+/** La respuesta de `cobros_club()` lista para dibujar. */
+export function normalizarCobros(respuesta) {
+  if (!respuesta || respuesta.premium !== true) return { premium: false, teDeben: [], debes: [] };
+  const persona = (p) => ({
+    userId: p.user_id,
+    username: p.username || 'Jugador',
+    total: entero(p.total),
+    partidos: entero(p.partidos),
+    ultimoRecordatorioAt: p.ultimo_recordatorio_at || null,
+    detalle: (p.detalle || []).map((d) => ({
+      matchId: d.match_id,
+      hora: d.hora || null,
+      rivalNombre: d.rival_nombre || 'Rival',
+      monto: entero(d.monto),
+    })),
+  });
+  return {
+    premium: true,
+    teDeben: (respuesta.te_deben || []).map(persona),
+    debes: (respuesta.debes || []).map(persona),
+  };
+}
+
+/** «$8.000 (2 partidos)». */
+export function textoDeuda(p) {
+  return `${pesos(p.total)} (${p.partidos} ${p.partidos === 1 ? 'partido' : 'partidos'})`;
+}
+
+/** Horas que faltan para poder volver a recordar (tope de 12 h), o 0. */
+export function horasParaRecordar(ultimoRecordatorioAt, ahora = Date.now()) {
+  if (!ultimoRecordatorioAt) return 0;
+  const t = new Date(ultimoRecordatorioAt).getTime();
+  if (Number.isNaN(t)) return 0;
+  const faltan = t + 12 * 3600 * 1000 - ahora;
+  // Acotado a 12: recién mandado, el reloj del teléfono puede ir unos
+  // milisegundos detrás del servidor y «12 h y un poco» redondeaba a 13.
+  return faltan > 0 ? Math.min(12, Math.ceil(faltan / 3600000)) : 0;
 }
 
 /**

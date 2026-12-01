@@ -6,10 +6,11 @@ import {
   FlatList,
   Pressable,
   ActivityIndicator,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { ArrowLeft, Check, Crown, Minus, Plus, Star } from 'lucide-react-native';
+import { ArrowLeft, Check, Crown, Minus, Plus, Star, Wallet } from 'lucide-react-native';
 
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
 import { temaDeClub } from '../theme/clubThemes';
@@ -21,8 +22,14 @@ import {
   ajustarCampo,
   alternarAsistencia,
   alternarMvp,
+  alternarPago,
+  pagoDeFila,
   validarNomina,
+  validarCobro,
   resumenNomina,
+  resumenCobro,
+  pesos,
+  montoDesdeTexto,
   textoMarcador,
   fechaPartido,
   TOPES_NOMINA,
@@ -38,6 +45,10 @@ import {
  *
  * NO es la asistencia del resultado (`ClubResultScreen`): esa sí toca la
  * reputación. Ésta no.
+ *
+ * Cobro (migración 210): si alguien puso la plata de la cancha por todos,
+ * se elige quién y cuánto le debe cada uno, y cada fila lleva «Debe» o
+ * «Pagó». Los «Debe» se suman en «Cobros» a favor de quien pagó.
  */
 export default function ClubNominaFinalScreen({ navigation, route }) {
   const { clubId, matchId } = route.params || {};
@@ -49,6 +60,7 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [banner, setBanner] = useState(null);
+  const [cobro, setCobro] = useState({ pagadorId: null, monto: null });
 
   const load = useCallback(async () => {
     const [{ data: c }, { data, error: err }] = await Promise.all([
@@ -58,6 +70,7 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
     setClub(c);
     setNomina(data);
     setFilas(data?.filas || []);
+    setCobro(data?.cobro ? { pagadorId: data.cobro.pagadorId, monto: data.cobro.monto } : { pagadorId: null, monto: null });
     setError(err || null);
     setLoading(false);
   }, [clubId, matchId]);
@@ -72,25 +85,28 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
   const editable = Boolean(nomina?.premium && nomina.puedeEditar && nomina.jugado);
 
   const guardar = async (cerrar) => {
-    const problema = validarNomina(filas);
+    const problema = validarNomina(filas) || validarCobro(cobro);
     if (problema) {
       setBanner({ type: 'error', title: 'Revisa la nómina', message: problema });
       return;
     }
     setGuardando(true);
-    const { data, error: err } = await guardarNominaFinal(matchId, clubId, filas, { cerrar });
+    const { data, error: err } = await guardarNominaFinal(matchId, clubId, filas, { cerrar, cobro });
     setGuardando(false);
     if (err) {
       setBanner({ type: 'error', title: 'No se pudo guardar', message: err.message });
       return;
     }
+    const yaEstabaCerrada = Boolean(nomina?.cerrada);
     setNomina((n) => (n ? { ...n, cerrada: data.cerrada } : n));
     setBanner({
       type: 'success',
-      title: cerrar ? 'Nómina cerrada' : 'Nómina guardada',
-      message: cerrar
-        ? 'Ya cuenta en las estadísticas del club.'
-        : 'Queda como borrador hasta que la cierres.',
+      title: yaEstabaCerrada ? 'Cambios guardados' : cerrar ? 'Nómina cerrada' : 'Nómina guardada',
+      message: yaEstabaCerrada
+        ? 'Las estadísticas y los cobros quedaron al día.'
+        : cerrar
+          ? 'Ya cuenta en las estadísticas del club.'
+          : 'Queda como borrador hasta que la cierres.',
     });
   };
 
@@ -98,6 +114,15 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
     ? [`vs ${nomina.rivalNombre}`, fechaPartido(nomina.hora)].filter(Boolean).join(' · ')
     : club?.nombre || '';
   const marcador = nomina?.premium ? textoMarcador(nomina.golesAFavor, nomina.golesEnContra) : null;
+
+  const elegirPagador = (userId) => {
+    setCobro((c) => {
+      if (!userId) return { pagadorId: null, monto: c.monto };
+      // Al elegir a alguien por primera vez, se propone la cuota del partido.
+      return { pagadorId: userId, monto: c.monto ?? nomina?.precioCuota ?? null };
+    });
+  };
+  const textoCobro = resumenCobro(filas, cobro);
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
@@ -174,6 +199,16 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
                       ? 'Sólo administradores y capitanes pueden editar la nómina.'
                       : 'La nómina se completa cuando el partido ya se jugó.'}
                 </Text>
+                {editable || cobro.pagadorId ? (
+                  <SeccionCobro
+                    editable={editable}
+                    cobro={cobro}
+                    integrantes={nomina.integrantes}
+                    tema={tema}
+                    onElegir={elegirPagador}
+                    onMonto={(t) => setCobro((c) => ({ ...c, monto: montoDesdeTexto(t) }))}
+                  />
+                ) : null}
               </View>
             }
             ListEmptyComponent={
@@ -191,6 +226,9 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
                 onAsistio={() => setFilas((f) => alternarAsistencia(f, item.userId))}
                 onMvp={() => setFilas((f) => alternarMvp(f, item.userId))}
                 onAjustar={(campo, delta) => setFilas((f) => ajustarCampo(f, item.userId, campo, delta))}
+                pago={pagoDeFila(item, cobro.pagadorId)}
+                esPagador={Boolean(cobro.pagadorId) && item.userId === cobro.pagadorId}
+                onPago={() => setFilas((f) => alternarPago(f, item.userId, cobro.pagadorId))}
               />
             )}
           />
@@ -198,7 +236,7 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
           {editable && filas.length > 0 ? (
             <View style={styles.pie}>
               <Text style={styles.resumen} numberOfLines={1}>
-                {resumenNomina(filas)}
+                {[resumenNomina(filas), textoCobro].filter(Boolean).join(' · ')}
               </Text>
               <View style={styles.botones}>
                 {/* Cerrada, «Guardar» y «Guardar cambios» harían lo mismo:
@@ -240,7 +278,77 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
   );
 }
 
-function FilaJugador({ fila, editable, tema, onAsistio, onMvp, onAjustar }) {
+function SeccionCobro({ editable, cobro, integrantes, tema, onElegir, onMonto }) {
+  const pagador = integrantes.find((i) => i.userId === cobro.pagadorId);
+  if (!editable) {
+    return (
+      <View style={styles.cobro}>
+        <View style={styles.cobroTituloFila}>
+          <Wallet color={tema.main} size={16} strokeWidth={2.2} />
+          <Text style={styles.cobroTitulo}>
+            Pagó {pagador ? pagador.username : 'un integrante'}
+            {cobro.monto ? ` · ${pesos(cobro.monto)} por persona` : ''}
+          </Text>
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.cobro}>
+      <View style={styles.cobroTituloFila}>
+        <Wallet color={tema.main} size={16} strokeWidth={2.2} />
+        <Text style={styles.cobroTitulo}>¿Alguien puso la plata de la cancha por todos?</Text>
+      </View>
+      <View style={styles.chips}>
+        <Chip activo={!cobro.pagadorId} tema={tema} onPress={() => onElegir(null)} texto="Nadie" />
+        {integrantes.map((i) => (
+          <Chip
+            key={i.userId}
+            activo={cobro.pagadorId === i.userId}
+            tema={tema}
+            onPress={() => onElegir(i.userId)}
+            texto={i.username}
+          />
+        ))}
+      </View>
+      {cobro.pagadorId ? (
+        <View style={styles.montoFila}>
+          <Text style={styles.montoEtiqueta}>Cada uno le debe</Text>
+          <View style={styles.montoCaja}>
+            <Text style={styles.montoSigno}>$</Text>
+            <TextInput
+              value={cobro.monto ? String(cobro.monto) : ''}
+              onChangeText={onMonto}
+              keyboardType="number-pad"
+              placeholder="4000"
+              placeholderTextColor={C.textPlaceholder}
+              style={styles.montoInput}
+              accessibilityLabel="Monto que le debe cada uno"
+              maxLength={7}
+            />
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function Chip({ activo, texto, tema, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: activo }}
+      style={[styles.chipCobro, activo && { backgroundColor: tema.main, borderColor: tema.main }]}
+    >
+      <Text style={[styles.chipCobroTexto, activo && { color: tema.ink }]} numberOfLines={1}>
+        {texto}
+      </Text>
+    </Pressable>
+  );
+}
+
+function FilaJugador({ fila, editable, tema, onAsistio, onMvp, onAjustar, pago, esPagador, onPago }) {
   const apagado = !fila.asistio;
   return (
     <View style={[styles.fila, apagado && styles.filaApagada]}>
@@ -248,6 +356,29 @@ function FilaJugador({ fila, editable, tema, onAsistio, onMvp, onAjustar }) {
         <Text style={[styles.nombre, apagado && { color: C.textMuted }]} numberOfLines={1}>
           {fila.username}
         </Text>
+        {esPagador ? (
+          <View style={[styles.pago, { backgroundColor: tema.soft }]}>
+            <Text style={[styles.pagoTexto, { color: tema.main }]}>Puso la plata</Text>
+          </View>
+        ) : pago ? (
+          <Pressable
+            onPress={editable ? onPago : undefined}
+            disabled={!editable}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={pago === 'pagado' ? `${fila.username} pagó` : `${fila.username} debe`}
+            style={[
+              styles.pago,
+              pago === 'pagado'
+                ? { backgroundColor: tema.soft }
+                : { backgroundColor: C.amberSoft, borderColor: C.amberBorder, borderWidth: 1 },
+            ]}
+          >
+            <Text style={[styles.pagoTexto, { color: pago === 'pagado' ? tema.main : C.amber }]}>
+              {pago === 'pagado' ? 'Pagó' : 'Debe'}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={editable ? onMvp : undefined}
           disabled={!editable || apagado}
@@ -413,6 +544,43 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pasoApagado: { opacity: 0.35 },
+  cobro: {
+    backgroundColor: C.surface,
+    borderRadius: R.card,
+    borderWidth: 1,
+    borderColor: C.borderSoft,
+    padding: 12,
+    gap: 10,
+    marginTop: 8,
+  },
+  cobroTituloFila: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cobroTitulo: { flex: 1, color: C.textPrimary, fontSize: 14, fontFamily: F.bold },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chipCobro: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: R.pill,
+    borderWidth: 1,
+    borderColor: C.border,
+    maxWidth: 160,
+  },
+  chipCobroTexto: { color: C.textSecondary, fontSize: 12.5, fontFamily: F.semiBold },
+  montoFila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  montoEtiqueta: { color: C.textSecondary, fontSize: 13 },
+  montoCaja: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: R.chip,
+    paddingHorizontal: 10,
+    minWidth: 120,
+  },
+  montoSigno: { color: C.textMuted, fontSize: 15, fontFamily: F.bold },
+  montoInput: { flex: 1, color: C.textPrimary, fontSize: 15, fontFamily: F.bold, paddingVertical: 8 },
+  pago: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: R.pill },
+  pagoTexto: { fontSize: 11.5, fontFamily: F.bold },
   pie: {
     borderTopWidth: 1,
     borderTopColor: C.divider,

@@ -23,6 +23,7 @@ import {
   Trophy,
   Search,
   ChartColumn,
+  Wallet,
 } from 'lucide-react-native';
 
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
@@ -480,6 +481,15 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
                     : 'Disponible con Premium'
                 }
                 onPress={() => navigation.navigate('ClubEstadisticas', { clubId: club.id })}
+              />
+              <View style={styles.divisor} />
+              <FilaAcceso
+                Icono={Wallet}
+                titulo="Cobros"
+                subtitulo={
+                  esClubPremium(club) ? 'Quién te debe y a quién le debes' : 'Disponible con Premium'
+                }
+                onPress={() => navigation.navigate('ClubCobros', { clubId: club.id })}
               />
             </View>
           ) : null}

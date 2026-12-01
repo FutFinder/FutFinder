@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import {
   UserPlus, CheckCheck, Swords, Shield, CalendarDays, MessageCircle, Star, Bell, Users, Trash2,
-  RefreshCw, LockOpen, ListOrdered, LogOut, UserX, Megaphone, CalendarX, ShieldAlert, Scale, X, Clock,
+  RefreshCw, LockOpen, ListOrdered, LogOut, UserX, Megaphone, CalendarX, ShieldAlert, Scale, X, Clock, Wallet,
 } from 'lucide-react-native';
 
 import { paleta as C, alfa } from '../../theme/colors';
@@ -54,6 +54,7 @@ export const CATEGORY = {
   club_invite_accepted: 'clubes',
   club_challenge: 'clubes',
   club_open_challenge_response: 'clubes',
+  club_cobro_recordatorio: 'clubes',
   club_challenge_accepted: 'clubes',
   club_challenge_rejected: 'clubes',
   club_match_published: 'clubes',
@@ -123,6 +124,7 @@ export const ICON = {
   club_invite_accepted: CheckCheck,
   club_challenge: Swords,
   club_open_challenge_response: Swords,
+  club_cobro_recordatorio: Wallet,
   club_challenge_accepted: CheckCheck,
   club_challenge_rejected: Swords,
   club_match_published: Swords,
@@ -180,6 +182,7 @@ export const TAG = {
   club_invite_accepted: { label: 'CLUBES', ...CLUBES },
   club_challenge: { label: 'DESAFÍO', ...AMBAR },
   club_open_challenge_response: { label: 'DESAFÍO', ...AMBAR },
+  club_cobro_recordatorio: { label: 'COBRO', ...AMBAR },
   club_challenge_accepted: { label: 'DESAFÍO', ...VERDE },
   club_challenge_rejected: { label: 'DESAFÍO', ...ROJO },
   // Verde, no rojo: el rojo está reservado a lo que necesita atención

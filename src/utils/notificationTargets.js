@@ -167,6 +167,17 @@ export function resolveNotificationTarget(n) {
           }
         : null;
 
+    case 'club_cobro_recordatorio':
+      // Recordatorio de una deuda del club (migración 210): abre «Cobros»,
+      // donde el deudor ve a quién le debe y cuánto.
+      return data.clubId
+        ? {
+            screen: 'ClubCobros',
+            params: { clubId: data.clubId },
+            resource: { kind: 'club', id: data.clubId },
+          }
+        : null;
+
     case 'club_challenge_accepted':
     case 'club_challenge_rejected':
     // Ciclo formal (migración 43): prórroga, cierre sin acuerdo,

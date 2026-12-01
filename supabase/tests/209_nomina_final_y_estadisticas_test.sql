@@ -86,7 +86,8 @@ begin
    where proname = 'guardar_nomina_final' and pronamespace = 'public'::regnamespace and provolatile = 'v';
   if v_n <> 1 then raise exception 'CASO 1 FALLA: guardar_nomina_final no es volatile'; end if;
   if has_function_privilege('anon', 'public.nomina_final_club(uuid, uuid)', 'execute')
-     or has_function_privilege('anon', 'public.guardar_nomina_final(uuid, uuid, jsonb, boolean)', 'execute')
+     -- Desde la 210 la firma lleva un quinto argumento (`p_cobro`).
+     or has_function_privilege('anon', 'public.guardar_nomina_final(uuid, uuid, jsonb, boolean, jsonb)', 'execute')
      or has_function_privilege('anon', 'public.estadisticas_club_premium(uuid)', 'execute')
      or has_function_privilege('authenticated', 'public.partido_jugado_del_club(uuid, uuid)', 'execute') then
     raise exception 'CASO 1 FALLA: anon ejecuta una RPC o authenticated el ayudante';
