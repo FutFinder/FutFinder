@@ -75,9 +75,16 @@ export default function useConfirmacion() {
             onPress={aceptar}
             accessibilityRole="button"
             accessibilityLabel={pendiente?.confirmar || 'Confirmar'}
-            style={({ pressed }) => [styles.confirmar, pressed && { opacity: 0.85 }]}
+            // `tono: 'positivo'` para lo que no destruye nada (pagar): verde, no rojo.
+            style={({ pressed }) => [
+              styles.confirmar,
+              pendiente?.tono === 'positivo' && styles.confirmarPositivo,
+              pressed && { opacity: 0.85 },
+            ]}
           >
-            <Text style={styles.confirmarTexto}>{pendiente?.confirmar || 'Confirmar'}</Text>
+            <Text style={[styles.confirmarTexto, pendiente?.tono === 'positivo' && styles.confirmarPositivoTexto]}>
+              {pendiente?.confirmar || 'Confirmar'}
+            </Text>
           </Pressable>
 
           {pendiente?.alternativa ? (
@@ -135,6 +142,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   confirmarTexto: { color: '#FFFFFF', fontSize: 15, fontFamily: F.extraBold },
+  confirmarPositivo: { backgroundColor: C.green },
+  confirmarPositivoTexto: { color: C.textOnGreen },
   alternativa: {
     marginTop: 10,
     height: 46,

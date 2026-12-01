@@ -75,3 +75,9 @@ test('los avisos nuevos llevan a donde se puede hacer algo, y siempre llegan', (
   assert.ok(PUSH_SIEMPRE.includes('reserva_parte_devuelta'), 'es plata: no se silencia');
   assert.ok(PUSH_SIEMPRE.includes('reserva_participante_salio'));
 });
+
+test('pagar no se pinta como una acción destructiva', () => {
+  // Visto en el navegador: «Pagar $7.000» salía en rojo, el color de borrar.
+  assert.match(leer('src/screens/ArmarReservaScreen.js'), /tono: 'positivo'/);
+  assert.match(leer('src/components/useConfirmacion.js'), /pendiente\?\.tono === 'positivo'/);
+});

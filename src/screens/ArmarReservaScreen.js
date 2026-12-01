@@ -100,7 +100,7 @@ export default function ArmarReservaScreen({ navigation, route }) {
         }
         load();
       },
-      { confirmar: `Pagar ${formatCLP(detalle.cuota)}`, cancelar: 'Ahora no' }
+      { confirmar: `Pagar ${formatCLP(detalle.cuota)}`, cancelar: 'Ahora no', tono: 'positivo' }
     );
   };
 
