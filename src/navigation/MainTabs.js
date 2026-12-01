@@ -9,6 +9,8 @@ import {
   Calendar,
   MessageSquare,
   User as UserIcon,
+  Users,
+  ChevronRight,
 } from 'lucide-react-native';
 
 import HomeScreen from '../screens/HomeScreen';
@@ -26,6 +28,8 @@ import { countUnreadTotal, subscribeToMessages } from '../services/messages';
 import { ClubsHomeProvider, useClubsHome } from '../contexts/ClubsHomeContext';
 import { SaldoProvider } from '../contexts/SaldoContext';
 import { etiquetaBadge } from '../utils/clubsHomeTasks.js';
+import { opcionesDelBotonCrear } from '../utils/botonCrear';
+import { Sheet } from '../components/reservas/ui';
 
 const Tab = createBottomTabNavigator();
 
@@ -58,12 +62,17 @@ function PlaceholderTab() {
 function CustomTabBar({ state, navigation }) {
   const insets = useSafeAreaInsets();
   const [chatUnread, setChatUnread] = useState(0);
+  const [crearAbierto, setCrearAbierto] = useState(false);
 
   // El MISMO número que la sección «Pendiente para ti» de la portada: sale
   // del estado compartido, no de un conteo propio. Con dos cuentas del mismo
   // dato, la barra y la portada terminan discrepando y ninguna de las dos se
   // puede creer.
-  const { badgeCount: clubPendientes } = useClubsHome();
+  const { badgeCount: clubPendientes, club: clubActivo, role: rolEnClubActivo } = useClubsHome();
+  // Para «Desafiar a un club» del «+»: parte con el club activo si lo administro.
+  const clubParaCrear = clubActivo
+    ? { id: clubActivo.id, nombre: clubActivo.nombre, role: rolEnClubActivo === 'admin' ? 'admin' : 'member' }
+    : null;
 
   // Mensajes sin leer del tab Chat. El total lo calcula el servidor
   // (`get_chat_unread_total`), que ya descuenta las conversaciones
@@ -177,7 +186,9 @@ function CustomTabBar({ state, navigation }) {
       {rightRoutes.map(renderTab)}
 
       <Pressable
-        onPress={() => navigation.getParent()?.navigate('CreateMatch')}
+        onPress={() => setCrearAbierto(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Crear: publicar partido, reservar cancha o desafiar a un club"
         hitSlop={6}
         className="absolute -top-5 left-1/2 h-[58px] w-[58px] -translate-x-[29px] items-center justify-center rounded-full border-4 border-fondo bg-verde active:opacity-85"
         style={{
@@ -189,9 +200,40 @@ function CustomTabBar({ state, navigation }) {
       >
         <Plus size={28} color={C.greenInk} strokeWidth={3} />
       </Pressable>
+
+      {/* Lo que se crea en la app: antes el «+» iba directo a publicar. */}
+      <Sheet visible={crearAbierto} onClose={() => setCrearAbierto(false)} title="¿Qué quieres armar?">
+        <View className="gap-2.5 pb-2">
+          {opcionesDelBotonCrear(clubParaCrear).map((o) => {
+            const Icono = ICONO_CREAR[o.clave];
+            return (
+              <Pressable
+                key={o.clave}
+                onPress={() => {
+                  setCrearAbierto(false);
+                  navigation.getParent()?.navigate(o.destino.screen, o.destino.params);
+                }}
+                accessibilityRole="button"
+                className="flex-row items-center gap-3 rounded-2xl border border-white/8 bg-white/4 px-4 py-3.5 active:opacity-75"
+              >
+                <View className="h-10 w-10 items-center justify-center rounded-xl bg-verde/14">
+                  <Icono size={19} color={C.green} strokeWidth={2} />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-[15px] font-bold text-white">{o.titulo}</Text>
+                  <Text className="mt-0.5 text-[12.5px] text-white/55">{o.detalle}</Text>
+                </View>
+                <ChevronRight size={18} color={C.textMuted} strokeWidth={2} />
+              </Pressable>
+            );
+          })}
+        </View>
+      </Sheet>
     </View>
   );
 }
+
+const ICONO_CREAR = { publicar: Plus, reservar: Calendar, desafiar: Users };
 
 function iconFor(name) {
   switch (name) {

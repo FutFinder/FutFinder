@@ -104,6 +104,8 @@ import {
   modalidadLabel,
   opcionesDeTrustMinimo,
   sugerenciaDeTotal,
+  totalAlElegirModalidad,
+  tituloDelPartido,
   combineDateTime,
   cuotaLabel,
   edadLabel,
@@ -374,6 +376,13 @@ export default function PublishMatchScreen({ navigation, route }) {
   const sugerencia = conAsientos ? sugerenciaDeTotal(draft.modalidad, draft.total) : null;
   // Los desafíos entre clubes siguen en 7 y 11: Fútbol 5 es de partidos normales.
   const modalidades = conAsientos ? MODALIDADES : MODALIDADES.filter((m) => m.value !== 'futbol5');
+  // Elegir modalidad fija el total típico (5→10, 7→14, 11→22), salvo un
+  // número propio. Antes venía en el paso 2, después del total.
+  const elegirModalidad = (modalidad) => {
+    if (!conAsientos) { set({ modalidad }); return; }
+    const total = totalAlElegirModalidad(modalidad, draft.total);
+    set({ modalidad, total, asientos: conTotalYFaltan(draft.asientos, draft.total, total) });
+  };
   const aceptarSugerencia = () =>
     sugerencia &&
     set({ total: sugerencia.total, asientos: conTotalYFaltan(draft.asientos, draft.total, sugerencia.total) });
@@ -500,7 +509,7 @@ export default function PublishMatchScreen({ navigation, route }) {
 
     const edad = resolveEdad(draft);
     const payload = {
-      titulo: draft.titulo.trim(),
+      titulo: tituloDelPartido(draft),
       region: draft.region,
       comuna: draft.comuna,
       cancha_nombre: draft.cancha.trim(),
@@ -692,6 +701,32 @@ export default function PublishMatchScreen({ navigation, route }) {
           {/* =============== PASO 1 =============== */}
           {step === 1 ? (
             <View style={{ gap: 16 }}>
+              {/* La modalidad va primero: fija el total típico de jugadores. */}
+              <Field label="Modalidad" onLayout={registerPos('modalidad')}>
+                <View style={styles.row}>
+                  {modalidades.map((m) => (
+                    <OptionChip
+                      key={m.value}
+                      label={m.label}
+                      flex
+                      height={48}
+                      active={draft.modalidad === m.value}
+                      onPress={() => elegirModalidad(m.value)}
+                    />
+                  ))}
+                </View>
+                <ErrorHint>{errors.modalidad}</ErrorHint>
+                {sugerencia ? (
+                  <View style={{ gap: 8 }}>
+                    <Note>{sugerencia.texto}</Note>
+                    <SurfaceButton
+                      label={`Cambiar a ${sugerencia.total} jugadores`}
+                      onPress={aceptarSugerencia}
+                    />
+                  </View>
+                ) : null}
+              </Field>
+
               {conAsientos ? (
                 <View onLayout={registerPos('cupos')}>
                   <Card style={{ padding: 14, gap: 14 }}>
@@ -879,7 +914,7 @@ export default function PublishMatchScreen({ navigation, route }) {
           {/* =============== PASO 2 =============== */}
           {step === 2 ? (
             <View style={{ gap: 14 }}>
-              <Field label="Título del partido" onLayout={registerPos('titulo')}>
+              <Field label="Título del partido (opcional)" onLayout={registerPos('titulo')}>
                 <Input
                   value={draft.titulo}
                   onChangeText={(v) => set({ titulo: v })}
@@ -888,31 +923,8 @@ export default function PublishMatchScreen({ navigation, route }) {
                   error={!!errors.titulo}
                 />
                 <ErrorHint>{errors.titulo}</ErrorHint>
-                {!errors.titulo ? <Note>Un nombre corto que los jugadores reconozcan</Note> : null}
-              </Field>
-
-              <Field label="Modalidad" onLayout={registerPos('modalidad')}>
-                <View style={styles.row}>
-                  {modalidades.map((m) => (
-                    <OptionChip
-                      key={m.value}
-                      label={m.label}
-                      flex
-                      height={48}
-                      active={draft.modalidad === m.value}
-                      onPress={() => set({ modalidad: m.value })}
-                    />
-                  ))}
-                </View>
-                <ErrorHint>{errors.modalidad}</ErrorHint>
-                {sugerencia ? (
-                  <View style={{ gap: 8 }}>
-                    <Note>{sugerencia.texto}</Note>
-                    <SurfaceButton
-                      label={`Cambiar a ${sugerencia.total} jugadores`}
-                      onPress={aceptarSugerencia}
-                    />
-                  </View>
+                {!errors.titulo ? (
+                  <Note>{`Si lo dejas vacío se publica como «${tituloDelPartido({ ...draft, titulo: '' })}».`}</Note>
                 ) : null}
               </Field>
 
@@ -1084,7 +1096,7 @@ export default function PublishMatchScreen({ navigation, route }) {
 
               <Field label="Resumen antes de publicar">
                 <Card style={{ padding: 14, gap: 11 }}>
-                  <Text style={styles.summaryTitle}>{draft.titulo || 'Sin título'}</Text>
+                  <Text style={styles.summaryTitle}>{tituloDelPartido(draft)}</Text>
                   <View style={styles.wrap}>
                     <Tag label={MODALIDADES.find((m) => m.value === draft.modalidad)?.label} tone="green" />
                     <Tag label={nivelLabel(draft.nivel)} />

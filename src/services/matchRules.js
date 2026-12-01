@@ -63,6 +63,33 @@ export const MODALIDADES = [
   { value: 'futbol11', label: 'Fútbol 11', total: 22 },
 ];
 
+/**
+ * El total al elegir modalidad en publicar: el típico de esa modalidad
+ * (5→10, 7→14, 11→22), salvo que el total actual sea un número que alguien
+ * puso a propósito (uno que no es típico de ninguna). Antes la modalidad
+ * venía después del total y había que aceptar una sugerencia para
+ * arreglarlo (revisión como jugador, 2026-11-30).
+ */
+export function totalAlElegirModalidad(modalidad, total) {
+  const elegida = MODALIDADES.find((m) => m.value === modalidad);
+  if (!elegida) return total;
+  const esTipico = MODALIDADES.some((m) => m.total === Number(total));
+  return esTipico ? elegida.total : total;
+}
+
+/**
+ * El título con que se publica: el que se escribió, o uno armado con la
+ * modalidad y la comuna («Fútbol 7 en Ñuñoa»). El título dejó de ser
+ * obligatorio el 2026-11-30.
+ */
+export function tituloDelPartido(draft) {
+  const propio = (draft?.titulo || '').trim();
+  if (propio) return propio;
+  const modalidad = MODALIDADES.find((m) => m.value === draft?.modalidad)?.label || 'Partido';
+  const comuna = (draft?.comuna || '').trim();
+  return comuna ? `${modalidad} en ${comuna}` : modalidad;
+}
+
 /** La modalidad con que abre el formulario de publicar. */
 export const MODALIDAD_INICIAL = 'futbol7';
 
@@ -978,7 +1005,6 @@ export function validateDraft(draft, step = null) {
   }
 
   if (inStep(2)) {
-    if (!(draft.titulo || '').trim()) e.titulo = 'Pon un título al partido';
     if (!MODALIDADES.some((m) => m.value === draft.modalidad)) {
       e.modalidad = 'Elige la modalidad';
     }
