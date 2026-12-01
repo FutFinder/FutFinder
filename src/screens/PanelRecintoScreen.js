@@ -21,7 +21,7 @@ import {
 } from '../utils/crearRecinto';
 import { bienvenidaVista, marcarBienvenidaVista } from '../utils/avisoPanelRecinto';
 import { resumenDelPanel } from '../utils/recintoAgenda';
-import { hoyISO, fechaRelativa, pluraliza } from '../utils/recintoPantallas';
+import { hoyISO, fechaRelativa, pluraliza, textoDineroDelDia } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 import { puedeEn } from '../utils/permisosAdmin';
 
@@ -439,8 +439,7 @@ export default function PanelRecintoScreen({ navigation, route }) {
               <Card>
                 <Text style={styles.dineroTitulo}>Hoy llevas {formatCLP(resumen.neto)}</Text>
                 <Text style={styles.dineroDetalle}>
-                  {formatCLP(resumen.bruto)} en reservas confirmadas, menos {formatCLP(resumen.comision)} de comisión
-                  FutFinder. Te lo pagamos de 1 a 2 días hábiles después de que se jugó el partido.
+                  {textoDineroDelDia(resumen)}
                 </Text>
               </Card>
             ) : null}

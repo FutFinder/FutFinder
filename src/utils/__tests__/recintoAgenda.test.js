@@ -414,3 +414,10 @@ test('enlacesDeContacto: fuera de la ventana de 12 h no hay contacto, y eso NO e
   assert.equal(enlacesDeContacto({}), null);
   assert.equal(enlacesDeContacto(null), null);
 });
+
+test('desgloseComision: una reserva nueva sin comisión no está «cobrada» y el neto es el total', () => {
+  assert.deepEqual(
+    desgloseComision({ precio_total: 30000, comision: 0 }),
+    { bruto: 30000, comision: 0, neto: 30000, cobrada: false },
+  );
+});

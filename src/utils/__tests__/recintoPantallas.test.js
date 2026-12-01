@@ -543,3 +543,22 @@ test('el precio base se muestra aunque haya tarifas, porque se sigue cobrando', 
   assert.strictEqual(resumenDePrecio({ precio_hora: 0 }, plata), 'Sin precio · precio único');
   assert.strictEqual(resumenDePrecio(null, plata), 'Sin precio · precio único');
 });
+
+// ---------------------------------------------------------------------------
+// Texto del dinero del día (panel del recinto)
+// ---------------------------------------------------------------------------
+
+const { textoDineroDelDia } = require('../recintoPantallas.js');
+
+test('textoDineroDelDia: sin comisión no menciona la comisión', () => {
+  const t = textoDineroDelDia({ bruto: 30000, comision: 0, neto: 30000 });
+  assert.ok(!/comisi/i.test(t));
+  assert.ok(t.includes('en reservas confirmadas'));
+  assert.ok(t.includes('1 a 2 días hábiles'));
+});
+
+test('textoDineroDelDia: con comisión (reservas antiguas) la sigue descontando', () => {
+  const t = textoDineroDelDia({ bruto: 30000, comision: 1500, neto: 28500 });
+  assert.ok(t.includes('menos'));
+  assert.ok(t.includes('de comisión FutFinder'));
+});

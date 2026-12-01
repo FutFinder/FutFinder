@@ -8,7 +8,7 @@ import { paleta as C, medidas as S, fuentes as F } from '../theme/colors';
 import { Card, IconButton, Button, Badge, Sheet, NoticeCard, StickyFooter } from '../components/reservas/ui';
 import { Skeleton, FieldLabel, TextField, Switch } from '../components/reservas/recintoUi';
 import {
-  cobrosDelRecinto, crearCobro, actualizarCobro, canchasDelRecinto, comisionDe, eliminarCobro,
+  cobrosDelRecinto, crearCobro, actualizarCobro, canchasDelRecinto, eliminarCobro,
 } from '../services/recinto';
 import { formatCLP } from '../services/reservasRules';
 
@@ -332,21 +332,11 @@ export default function CobrosScreen({ navigation, route }) {
 }
 
 /**
- * «Así se va a ver» (artboard 3g): el cobro junto a una cancha real, con la
- * comisión sobre el TOTAL para que se entienda que sube al agregar adicionales.
+ * «Así se va a ver» (artboard 3g): el cobro junto a una cancha real. El recinto
+ * no paga comisión: recibe el total completo.
  */
 function AsiSeVeVa({ nombre, precio, precioCancha }) {
-  const [comision, setComision] = useState(null);
   const total = (precioCancha || 0) + precio;
-
-  useEffect(() => {
-    if (!precioCancha) { setComision(null); return undefined; }
-    let vivo = true;
-    const t = setTimeout(() => {
-      comisionDe(total).then(({ data }) => { if (vivo) setComision(data); });
-    }, 350);
-    return () => { vivo = false; clearTimeout(t); };
-  }, [total, precioCancha]);
 
   return (
     <Card>
@@ -363,12 +353,10 @@ function AsiSeVeVa({ nombre, precio, precioCancha }) {
             </Text>
             <Text style={styles.previaPrecioFuerte}>{formatCLP(total)}</Text>
           </View>
-          {comision !== null ? (
-            <Text style={styles.previaNota}>
-              La comisión de esa reserva sería {formatCLP(comision)}: se calcula sobre el total,
-              cancha + adicionales, con piso $1.000 y techo $2.500. Es una sola por reserva.
-            </Text>
-          ) : null}
+          <Text style={styles.previaNota}>
+            Recibes los {formatCLP(total)} completos: FutFinder no te descuenta nada, el cargo por
+            servicio lo paga el jugador.
+          </Text>
           <Text style={styles.previaNota}>
             Si el grupo divide el pago, esos {formatCLP(total)} se reparten entre quienes se unan y
             cada uno paga su parte con su balance FutFinder.

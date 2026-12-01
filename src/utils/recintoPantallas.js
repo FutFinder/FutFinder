@@ -34,6 +34,7 @@
  */
 
 import { horaAMinutos, minutosAHora, bloquesDeTarifa } from './recintoAgenda.js';
+import { formatCLP } from '../services/reservasRules.js';
 
 const DIAS_LARGOS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -551,3 +552,18 @@ export function resumenDePrecio(cancha, formatea = (n) => String(n)) {
  * empaquetado. Lo cubre ahora `__tests__/importaciones.test.js`.
  */
 export { horaAMinutos, minutosAHora, bloquesDeTarifa };
+
+/**
+ * Texto de «Hoy llevas…» del panel. Las reservas nuevas no llevan comisión
+ * (el jugador paga el cargo por servicio), así que con `comision` en 0 no se
+ * habla de ella; las antiguas conservan la suya congelada y ahí se explica.
+ */
+export function textoDineroDelDia(resumen) {
+  const bruto = Number(resumen?.bruto) || 0;
+  const comision = Number(resumen?.comision) || 0;
+  const pago = 'Te lo pagamos de 1 a 2 días hábiles después de que se jugó el partido.';
+  if (comision > 0) {
+    return `${formatCLP(bruto)} en reservas confirmadas, menos ${formatCLP(comision)} de comisión FutFinder. ${pago}`;
+  }
+  return `${formatCLP(bruto)} en reservas confirmadas. ${pago}`;
+}

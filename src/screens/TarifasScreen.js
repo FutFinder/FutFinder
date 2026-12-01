@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -11,7 +11,7 @@ import {
 } from '../components/reservas/recintoUi';
 import {
   canchasDelRecinto, tarifasDeCancha, horariosDeCancha,
-  guardarTarifa, eliminarTarifa, comisionDe,
+  guardarTarifa, eliminarTarifa,
 } from '../services/recinto';
 import {
   DIAS_SEMANA, horasDelReloj, rangoLegible, choqueDeTarifa, horaAMinutos,
@@ -37,10 +37,8 @@ const HORAS_FIN = horasDelReloj({ incluirMedianoche: true });
  *    el alcance se pregunta ANTES que las horas — con esa respuesta la
  *    pantalla sabe contra qué validar, y el cruce deja de ser una sorpresa.
  *
- * LA COMISIÓN SE MUESTRA AL CARGAR LA TARIFA, y dice «desde». El número exacto
- * depende del total de la reserva (cancha + adicionales), así que un número
- * seco se leería como promesa. Se pide a `calcular_comision()` en el servidor
- * en vez de replicar la fórmula: el día que la tasa cambie, esto cambia solo.
+ * EL RECINTO NO PAGA COMISIÓN: la vista previa dice que recibe el precio completo;
+ * el cargo por servicio lo paga el jugador y acá no se muestra.
  */
 export default function TarifasScreen({ navigation, route }) {
   const { complejoId, canchaId } = route.params || {};
@@ -401,14 +399,7 @@ function BarraDelDia({ bloques, tramos, regla }) {
 /* ── Una tarifa de la lista ─────────────────────────────────────────────── */
 
 function FilaTarifa({ tarifa, cancha, regla, onPress, onBorrar }) {
-  const [comision, setComision] = useState(null);
   const esDeUnDia = tarifa.dia_semana !== null && tarifa.dia_semana !== undefined;
-
-  useEffect(() => {
-    let vivo = true;
-    comisionDe(tarifa.precio).then(({ data }) => { if (vivo) setComision(data); });
-    return () => { vivo = false; };
-  }, [tarifa.precio]);
 
   const { dentro } = bloquesDeTarifa({
     horaDesde: tarifa.hora_desde,
@@ -454,9 +445,6 @@ function FilaTarifa({ tarifa, cancha, regla, onPress, onBorrar }) {
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={styles.tarifaPrecio}>{formatCLP(tarifa.precio)}</Text>
-            {comision !== null ? (
-              <Text style={styles.tarifaComision}>Comisión desde {formatCLP(comision)}</Text>
-            ) : null}
           </View>
         </Pressable>
         <Pressable
@@ -478,19 +466,6 @@ function FilaTarifa({ tarifa, cancha, regla, onPress, onBorrar }) {
 /* ── Vista previa al cargar una tarifa (artboard 4c) ────────────────────── */
 
 function VistaPrevia({ desde, hasta, precio, cancha, regla }) {
-  const [comision, setComision] = useState(null);
-
-  useEffect(() => {
-    if (!precio) { setComision(null); return undefined; }
-    let vivo = true;
-    // Se pide al servidor, no se calcula acá: la migración 62 pide
-    // explícitamente que el cliente no replique la fórmula.
-    const t = setTimeout(() => {
-      comisionDe(precio).then(({ data }) => { if (vivo) setComision(data); });
-    }, 350);
-    return () => { vivo = false; clearTimeout(t); };
-  }, [precio]);
-
   const { dentro, elDelBorde } = bloquesDeTarifa({
     horaDesde: desde,
     horaHasta: hasta,
@@ -537,23 +512,18 @@ function VistaPrevia({ desde, hasta, precio, cancha, regla }) {
         </View>
       ) : null}
 
-      {precio && comision !== null ? (
+      {precio ? (
         <View style={styles.comisionCaja}>
           <View style={styles.comisionFila}>
             <Text style={styles.comisionEtiqueta}>Cobras por la hora</Text>
             <Text style={styles.comisionMonto}>{formatCLP(precio)}</Text>
           </View>
-          <View style={styles.comisionFila}>
-            <Text style={styles.comisionEtiqueta}>Comisión FutFinder</Text>
-            <Text style={[styles.comisionMonto, { color: C.textAmber }]}>−{formatCLP(comision)}</Text>
-          </View>
           <View style={[styles.comisionFila, styles.comisionTotal]}>
             <Text style={styles.comisionEtiquetaFuerte}>Recibes</Text>
-            <Text style={[styles.comisionMontoFuerte, { color: C.green }]}>{formatCLP(precio - comision)}</Text>
+            <Text style={[styles.comisionMontoFuerte, { color: C.green }]}>{formatCLP(precio)}</Text>
           </View>
           <Text style={styles.comisionNota}>
-            Decimos «desde» porque la comisión se calcula sobre el total de la reserva: si el grupo
-            además toma un adicional, sube. Es una sola por reserva.
+            FutFinder no te descuenta nada: el cargo por servicio lo paga el jugador.
           </Text>
         </View>
       ) : null}
@@ -607,7 +577,6 @@ const styles = StyleSheet.create({
   tarifaRango: { fontFamily: F.extraBold, fontSize: 15, color: C.textPrimary },
   tarifaBloques: { fontFamily: F.medium, fontSize: 11.5, color: C.textSecondary, lineHeight: 16, marginTop: 5 },
   tarifaPrecio: { fontFamily: F.extraBold, fontSize: 15, color: C.textPrimary },
-  tarifaComision: { fontFamily: F.medium, fontSize: 10.5, color: C.textSecondary, marginTop: 3 },
   tarifaManda: {
     fontFamily: F.medium, fontSize: 11, color: C.textAmber,
     marginTop: 10, paddingTop: 9, borderTopWidth: 1, borderTopColor: C.dividerInner,
