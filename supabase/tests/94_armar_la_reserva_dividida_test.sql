@@ -225,14 +225,15 @@ begin
   execute format('set local request.jwt.claims to %L',
                  json_build_object('sub', v_d, 'role', 'authenticated')::text);
   v_res := public.autorizar_cobro_reserva(v_r2, v_cuota);
+  -- Desde la 209 se paga al unirse: sin saldo la parte se rechaza en el
+  -- acto (no se autoriza nada) y la reserva sigue armándose.
   insert into r90 values ('P13',
-    (v_res->>'ok')::boolean
-      and not (v_res->>'confirmada')::boolean
-      and v_res->'confirmacion'->>'reason' = 'saldo_insuficiente'
-      and exists (select 1 from public.autorizaciones_cobro
-                   where reserva_id = v_r2 and user_id = v_d and vigente)
+    not (v_res->>'ok')::boolean
+      and v_res->>'reason' = 'saldo_insuficiente'
+      and not exists (select 1 from public.autorizaciones_cobro
+                       where reserva_id = v_r2 and user_id = v_d and vigente)
       and (select estado from public.reservas where id = v_r2) = 'armando',
-    coalesce(v_res->'confirmacion'->>'reason', 'sin confirmacion'));
+    coalesce(v_res->>'reason', 'sin motivo'));
 
   -- ── P14: sacar invalida la autorización ──
   execute format('set local request.jwt.claims to %L',

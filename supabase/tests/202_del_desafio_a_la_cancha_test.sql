@@ -180,8 +180,11 @@ begin
   insert into r202 values ('D7b el chat dice que fue por el plazo',
     exists (select 1 from public.club_challenge_events where challenge_id = v_ch and tipo = 'cancha_soltada'
               and payload->>'motivo' = 'plazo'), 'cancha_soltada/plazo');
-  insert into r202 values ('D7c no se cobró nada',
-    not exists (select 1 from public.balance_movimientos where reserva_id = v_rid), 'sin movimientos');
+  -- Desde la 209 la mitad se paga al unirse: al soltarse la cancha se
+  -- devuelve, y la reserva queda en cero.
+  insert into r202 values ('D7c lo pagado se devolvió',
+    (select coalesce(sum(monto), 0) from public.balance_movimientos where reserva_id = v_rid) = 0,
+    (select coalesce(sum(monto), 0) from public.balance_movimientos where reserva_id = v_rid)::text);
 
   -- ── D8 ──
   set local role authenticated;

@@ -464,7 +464,12 @@ begin
     execute format('set local request.jwt.claims to %L', json_build_object('sub', v_org, 'role', 'authenticated')::text);
     v_j := public.confirmar_reserva(v_res14);
   end;
-  if (v_j->>'ok')::boolean is not false or (v_j->>'reason') <> 'ocupado' then
+  -- Desde la 209, cuando otra reserva confirma el bloque, las divididas que
+  -- se armaban quedan `rechazada` en el acto (con la devolución de lo que
+  -- se pagó al unirse). Confirmar después responde que ya no está disponible.
+  if (v_j->>'ok')::boolean is not false
+     or ((v_j->>'reason') <> 'ocupado'
+         and (select estado from public.reservas where id = v_res14) <> 'rechazada') then
     raise exception 'FALLÓ (caso 23): confirmar el slot que otra reserva ya ganó debería responder ocupado, respondió %', v_j;
   end if;
   raise notice 'OK (caso 23): una vez que otra reserva confirmó el slot, esta ya no puede';

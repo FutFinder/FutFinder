@@ -27,6 +27,19 @@
 
 begin;
 
+-- Desde la 209 una reserva dividida ya no se puede EMPEZAR a pagar con
+-- tarjeta (`iniciar_pago_reserva` la rechaza). Lo que este arnés mide sigue
+-- vigente —que lo pagado con tarjeta se devuelva al cancelar—, así que los
+-- pagos se crean como habrían quedado antes: una orden pendiente por quien
+-- llama, por su cuota. Se borra con el ROLLBACK final.
+create function public.r168_pago_legado(p_reserva uuid) returns json
+language sql security definer set search_path = public as $$
+  insert into public.pagos (user_id, reserva_id, monto, proveedor, orden_comercio)
+  values (auth.uid(), p_reserva, public.cuota_de_reserva(p_reserva, auth.uid()), 'flow',
+          'FF-R168-' || upper(substr(md5(gen_random_uuid()::text), 1, 10)))
+  returning json_build_object('ok', true, 'orden_comercio', orden_comercio) $$;
+grant execute on function public.r168_pago_legado(uuid) to authenticated;
+
 create temp table r168 (caso text, ok boolean, detalle text);
 grant all on r168 to authenticated;
 
@@ -73,11 +86,11 @@ begin
 
   set local role authenticated;
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_a, 'role', 'authenticated')::text);
-  v_o1 := public.iniciar_pago_reserva(v_r)->>'orden_comercio';
+  v_o1 := public.r168_pago_legado(v_r)->>'orden_comercio';
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_b, 'role', 'authenticated')::text);
-  v_o2 := public.iniciar_pago_reserva(v_r)->>'orden_comercio';
+  v_o2 := public.r168_pago_legado(v_r)->>'orden_comercio';
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_c, 'role', 'authenticated')::text);
-  v_o3 := public.iniciar_pago_reserva(v_r)->>'orden_comercio';
+  v_o3 := public.r168_pago_legado(v_r)->>'orden_comercio';
   reset role;
   set local request.jwt.claims to '{}';
   perform public.confirmar_pago(v_o1, 'r1', null);
@@ -134,11 +147,11 @@ begin
     (v_r2, v_c, 'jugador', 'aceptado');
   set local role authenticated;
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_a, 'role', 'authenticated')::text);
-  v_o1 := public.iniciar_pago_reserva(v_r2)->>'orden_comercio';
+  v_o1 := public.r168_pago_legado(v_r2)->>'orden_comercio';
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_b, 'role', 'authenticated')::text);
-  v_o2 := public.iniciar_pago_reserva(v_r2)->>'orden_comercio';
+  v_o2 := public.r168_pago_legado(v_r2)->>'orden_comercio';
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_c, 'role', 'authenticated')::text);
-  v_o3 := public.iniciar_pago_reserva(v_r2)->>'orden_comercio';
+  v_o3 := public.r168_pago_legado(v_r2)->>'orden_comercio';
   reset role;
   set local request.jwt.claims to '{}';
   perform public.confirmar_pago(v_o1, 'q1', null);
@@ -167,7 +180,7 @@ begin
     (v_r3, v_c, 'jugador', 'aceptado');
   set local role authenticated;
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_b, 'role', 'authenticated')::text);
-  v_o1 := public.iniciar_pago_reserva(v_r3)->>'orden_comercio';
+  v_o1 := public.r168_pago_legado(v_r3)->>'orden_comercio';
   reset role;
   set local request.jwt.claims to '{}';
   perform public.confirmar_pago(v_o1, 'm1', null);
