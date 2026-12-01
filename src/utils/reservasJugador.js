@@ -145,6 +145,33 @@ export function totalDeReserva({ precioBloque, cobros = [], cargo } = {}) {
 }
 
 /**
+ * La base sobre la que se pide el cargo por servicio: el precio de la cancha.
+ *
+ * `null` si falta o no es un número (la pantalla NO debe habilitar el pago con
+ * un total sin cargo); 0 si es un número 0 o negativo, igual que el servidor.
+ */
+export function baseDeCargoValida(base) {
+  if (base === null || base === undefined || base === '') return null;
+  const monto = Number(base);
+  if (!Number.isFinite(monto)) return null;
+  return monto > 0 ? Math.round(monto) : 0;
+}
+
+/**
+ * La línea de referencia de la cancha en la propuesta del desafío. El «por
+ * club» es la mitad de lo que paga el jugador (cancha + cargo por servicio),
+ * o sea lo mismo que muestra el Resumen; sin ese total no se inventa un
+ * «por club».
+ */
+export function referenciaDeCancha({ precio, totalJugador } = {}, formato = String) {
+  const valor = Number(precio);
+  if (!Number.isFinite(valor) || valor <= 0) return null;
+  const total = Number(totalJugador);
+  if (!Number.isFinite(total) || total <= 0) return `Valor de la cancha: ${formato(valor)}. Tú decides la cuota.`;
+  return `Valor de la cancha: ${formato(valor)} (referencia, ${formato(Math.ceil(total / 2))} por club, con cargo por servicio). Tú decides la cuota.`;
+}
+
+/**
  * ¿Se puede mandar esta reserva al servidor?
  *
  * Repite lo que el servidor exige para no ofrecer un botón que va a fallar:

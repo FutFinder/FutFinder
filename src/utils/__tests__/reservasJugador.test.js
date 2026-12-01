@@ -21,6 +21,8 @@ const {
   totalDeReserva,
   reservaLista,
   horasLibresDeHoy,
+  baseDeCargoValida,
+  referenciaDeCancha,
 } = require('../reservasJugador.js');
 
 test('nombreDeTipo traduce los tres tipos y no revienta con uno nuevo', () => {
@@ -131,6 +133,37 @@ test('el cliente NO tiene las constantes del cargo: las pone el servidor', () =>
 test('el reparto entre 3 incluye el cargo: 21.000 son 7.000 cada uno', () => {
   const { total } = totalDeReserva({ precioBloque: 20000, cargo: 1000 });
   assert.equal(repartoDeCuotas(total, 3).cuota, 7000);
+});
+
+test('la base del cargo: sin número no hay cargo, y 0 o negativo vale 0 como en el servidor', () => {
+  assert.equal(baseDeCargoValida(undefined), null);
+  assert.equal(baseDeCargoValida(null), null);
+  assert.equal(baseDeCargoValida(''), null);
+  assert.equal(baseDeCargoValida('abc'), null);
+  assert.equal(baseDeCargoValida(NaN), null);
+  assert.equal(baseDeCargoValida(0), 0);
+  assert.equal(baseDeCargoValida(-5), 0);
+  assert.equal(baseDeCargoValida('20000'), 20000);
+  assert.equal(baseDeCargoValida(20000.4), 20000);
+});
+
+test('cargoServicioDe rechaza una base ausente en vez de devolver 0', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'services', 'reservas.js'), 'utf8');
+  assert.match(src, /baseDeCargoValida\(base\)/);
+  assert.match(src, /monto === null\) return \{ data: null, error:/);
+});
+
+test('la referencia del desafío usa el total con cargo, el mismo que muestra el Resumen', () => {
+  const f = (n) => `$${n}`;
+  assert.equal(
+    referenciaDeCancha({ precio: 20000, totalJugador: 21001 }, f),
+    'Valor de la cancha: $20000 (referencia, $10501 por club, con cargo por servicio). Tú decides la cuota.',
+  );
+  // Sin el total con cargo no se inventa un «por club».
+  assert.equal(referenciaDeCancha({ precio: 20000 }, f), 'Valor de la cancha: $20000. Tú decides la cuota.');
+  assert.equal(referenciaDeCancha({}, f), null);
 });
 
 test('totalDeReserva no revienta con entradas ausentes', () => {

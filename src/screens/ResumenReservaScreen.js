@@ -276,6 +276,9 @@ export default function ResumenReservaScreen({ navigation, route }) {
           hora: String(horaInicio || '').slice(0, 5),
           duracionMin: minutosEntre(horaInicio, horaFin),
           precio: dinero.cancha,
+          // Lo que paga el jugador (cancha + cargo por servicio): la propuesta
+          // lo muestra como referencia por club.
+          totalJugador: dinero.total,
           verificadaAt: new Date().toISOString(),
         }),
       });
@@ -324,7 +327,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
           </NoticeCard>
         </ScrollView>
         <StickyFooter>
-          <Button label="Usar esta cancha en la propuesta" onPress={usarEnLaPropuesta} />
+          <Button label="Usar esta cancha en la propuesta" disabled={!cargoListo} onPress={usarEnLaPropuesta} />
         </StickyFooter>
       </SafeAreaView>
     );

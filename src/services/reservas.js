@@ -2,7 +2,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 import { comoListaRecinto, comoResultadoRecinto } from '../utils/recintoAgenda';
 import {
   nombreDeTipo, jugadoresDeTipo, notaDeCancha, comoComplejoDeLista, comoCancha,
-  horasLibresDeHoy,
+  horasLibresDeHoy, baseDeCargoValida,
 } from '../utils/reservasJugador';
 import { nombresDeServicios } from '../utils/serviciosRecinto';
 import { comoReserva } from '../utils/misReservas';
@@ -259,9 +259,10 @@ export async function crearReserva({
  */
 export async function cargoServicioDe(base) {
   if (!isSupabaseConfigured) return { data: null, error: null };
-  const monto = Number(base);
-  if (!Number.isFinite(monto) || monto <= 0) return { data: 0, error: null };
-  const { data, error } = await supabase.rpc('calcular_cargo_servicio', { p_base: Math.round(monto) });
+  const monto = baseDeCargoValida(base);
+  if (monto === null) return { data: null, error: { message: 'No pudimos calcular el cargo por servicio. Inténtalo de nuevo.' } };
+  if (monto <= 0) return { data: 0, error: null };
+  const { data, error } = await supabase.rpc('calcular_cargo_servicio', { p_base: monto });
   if (error) {
     console.error('[FutFinder] cargoServicioDe:', error);
     return { data: null, error: { message: 'No pudimos calcular el cargo por servicio. Inténtalo de nuevo.' } };

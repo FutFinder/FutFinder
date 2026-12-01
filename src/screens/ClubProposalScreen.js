@@ -58,6 +58,7 @@ import {
 import { leerCanchaFutFinder } from '../utils/canchaDelDesafio';
 import { anotarCanchaDeLaPropuesta } from '../services/reservas';
 import { formatCLP } from '../services/reservasRules';
+import { referenciaDeCancha } from '../utils/reservasJugador';
 import { guardarIntencion } from '../utils/intencionDeReserva';
 import { irAPestana } from '../utils/navigation';
 
@@ -682,10 +683,8 @@ export default function ClubProposalScreen({ navigation, route }) {
                         {[canchaFF.canchaNombre, canchaFF.complejoNombre].filter(Boolean).join(' · ')}
                       </Text>
                       <Text style={styles.ayuda}>{canchaFF.direccion}</Text>
-                      {canchaFF.precio ? (
-                        <Text style={styles.ayuda}>
-                          {`Valor de la cancha: ${formatCLP(canchaFF.precio)} (referencia, ${formatCLP(Math.ceil(canchaFF.precio / 2))} por club). Tú decides la cuota.`}
-                        </Text>
+                      {referenciaDeCancha(canchaFF, formatCLP) ? (
+                        <Text style={styles.ayuda}>{referenciaDeCancha(canchaFF, formatCLP)}</Text>
                       ) : null}
                       <Text style={styles.ayuda}>
                         Nadie paga ahora: cuando el rival apruebe, el club local reserva con un toque.
