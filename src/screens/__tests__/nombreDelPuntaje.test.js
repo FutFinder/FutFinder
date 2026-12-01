@@ -35,7 +35,6 @@ for (const archivo of PANTALLAS) {
 // Lote C: los que quedaban fuera de las tres pantallas de partido.
 const OTROS = [
   ['screens', 'TrustScoreHistoryScreen.js'],
-  ['components', 'home', 'TrustScoreCard.js'],
   ['services', 'matchRules.js'],
 ];
 

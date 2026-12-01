@@ -5,7 +5,6 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import TacticalHeader from '../components/home/TacticalHeader';
 import MyClubCard from '../components/home/MyClubCard';
-import TrustScoreCard from '../components/home/TrustScoreCard';
 import MatchCard from '../components/home/MatchCard';
 import EmptyMatchesCard from '../components/home/EmptyMatchesCard';
 import SectionHeader from '../components/home/SectionHeader';
@@ -32,12 +31,14 @@ import { getCurrentProfile, getCurrentUser } from '../services/auth';
 import { getMyLocation } from '../services/profile';
 import { isSupabaseConfigured } from '../services/supabase';
 import { getMyClubIds } from '../services/clubs';
-import { countReportsAgainst } from '../services/reports';
+import { misReservas } from '../services/reservas';
+import { separaReservas } from '../utils/misReservas';
+import { loProximo } from '../utils/loProximo';
 import ClubMatchCard from '../components/partidos/ClubMatchCard';
 import { useClubsHome } from '../contexts/ClubsHomeContext';
 import { seleccionInicio } from '../services/clubMatchRules';
 import { useTrueScoreAjustes } from '../services/trueScore';
-import { etiquetaTier, nombrePuntajeDe } from '../utils/trueScore';
+import { nombrePuntajeDe } from '../utils/trueScore';
 import { etiquetaAdminDeClubes, vistaDePartidosCerca } from '../utils/clubsHomeSources';
 import { crearSecuencia } from '../utils/paginacionPartidos';
 
@@ -74,6 +75,9 @@ export default function HomeScreen({ navigation }) {
     can,
   } = useClubsHome();
   const [matches, setMatches] = useState([]);
+  // «Lo próximo»: mi próximo partido y mi próxima reserva (lo que pase antes).
+  const [proximoPartido, setProximoPartido] = useState(null);
+  const [reservaProxima, setReservaProxima] = useState(null);
   const [profile, setProfile] = useState(null);
   const [myUserId, setMyUserId] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -82,7 +86,6 @@ export default function HomeScreen({ navigation }) {
   // El fallo de la última carga de partidos (I02), o null.
   const [errorPartidos, setErrorPartidos] = useState(null);
   // `null` es «no se pudo contar»: la tarjeta lo omite en vez de decir 0.
-  const [reportesRecibidos, setReportesRecibidos] = useState(null);
   // Los partidos de MIS clubes, pedidos club por club a la base. No salen de
   // la tanda general de `listOpenMatches()`: esa trae los N partidos abiertos
   // más próximos de toda la app, así que con la app llena los partidos ajenos
@@ -130,17 +133,16 @@ export default function HomeScreen({ navigation }) {
 
     let joinedIds = new Set();
     if (userId && isSupabaseConfigured) {
-      // Los reportes recibidos, como los cuenta Perfil. No frena la portada.
-      countReportsAgainst(userId)
-        .then((r) => {
-          if (secuenciaCarga.vigente(turno)) setReportesRecibidos(r?.error ? null : r?.data ?? null);
+      // La próxima reserva no frena la portada.
+      misReservas()
+        .then(({ data }) => {
+          if (secuenciaCarga.vigente(turno)) setReservaProxima(separaReservas(data || []).proximas[0] || null);
         })
-        .catch(() => {
-          if (secuenciaCarga.vigente(turno)) setReportesRecibidos(null);
-        });
-      const { inscritos } = await getMisInscripcionesYProximo(userId);
+        .catch(() => {});
+      const { inscritos, proximo } = await getMisInscripcionesYProximo(userId);
       if (!secuenciaCarga.vigente(turno)) return;
       joinedIds = new Set(inscritos);
+      setProximoPartido(proximo);
     }
 
     const clubIds = misClubes?.data || [];
@@ -231,10 +233,6 @@ export default function HomeScreen({ navigation }) {
   const trustScore = Number.isFinite(Number(profile?.trust_score))
     ? Number(profile.trust_score)
     : null;
-  // Lo mismo que cuenta Perfil (I03): `partidos_jugados` no lo incrementa
-  // nada y `profiles.reportes` no existe; los reportes salen de la RPC.
-  const partidosJugados = profile?.asistencias_confirmadas ?? 0;
-  const reports = reportesRecibidos;
   const username = profile?.username || 'jugador';
   /*
    * «VERIFICADO» sólo cuando algo está verificado de verdad. Con TrueScore el
@@ -274,16 +272,15 @@ export default function HomeScreen({ navigation }) {
     ? 'No pudimos cargar los partidos'
     : 'Sin partidos cerca';
 
-  // Con TrueScore la etiqueta sale de la tabla de niveles del servidor
-  // (75 → «CONFIABLE»), no de tramos escritos a mano en la portada.
-  const tierLabel = etiquetaTier(trustScore, { fase1: ts, niveles: ajustesTS.niveles });
-
+  // Lo que se hace, no a dónde se va: «Buscar partido» y «Explorar clubes»
+  // repetían las pestañas de abajo.
   const quickActions = [
-    { label: 'Buscar partido', hint: 'Filtros avanzados', onPress: () => navigation.navigate('Main', { screen: 'SearchTab' }) },
-    { label: '¿Te falta un jugador?', hint: '¡Encuentra al jugador que necesitas!', onPress: () => navigation.navigate('CreateMatch') },
-    { label: 'Mi historial',   hint: `${nombreTS} y reseñas`, onPress: () => navigation.navigate('TrustScoreHistory') },
-    { label: 'Explorar clubes', hint: 'Únete a un equipo', onPress: () => navigation.navigate('Main', { screen: 'ClubsTab' }) },
+    { label: 'Reservar cancha', hint: 'Horas libres hoy y esta semana', onPress: () => navigation.navigate('Main', { screen: 'ReservasTab' }) },
+    { label: 'Publicar partido', hint: 'Te falta gente para jugar', onPress: () => navigation.navigate('CreateMatch') },
+    { label: 'Desafiar a un club', hint: club ? `Con ${club.nombre}` : 'Busca un rival', onPress: () => navigation.navigate('ExploreClubs', club?.role === 'admin' ? { modoRival: true, retadorClubId: club.id } : {}) },
+    { label: 'Mis reservas', hint: 'Las que reservaste o te invitaron', onPress: () => navigation.navigate('MisReservas') },
   ];
+  const proximo = loProximo({ partido: proximoPartido, reserva: reservaProxima });
 
   // Los destacados y la lista se deciden a la vez: los partidos que suben a
   // «Tu club juega» son los que hay que quitar de «Partidos cerca de ti», o
@@ -364,6 +361,27 @@ export default function HomeScreen({ navigation }) {
                 dejaba pesando menos que un partido cualquiera de la fila de
                 abajo, que es al revés de lo que tiene que pasar. Los
                 siguientes sí van compactos: son agenda, no la noticia. */}
+            {/* Lo próximo: lo primero que se busca al abrir la app. */}
+            {proximo ? (
+              <View>
+                <SectionHeader title="Lo próximo" />
+                <Pressable
+                  onPress={() => navigation.navigate(proximo.destino.screen, proximo.destino.params)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${proximo.tipo === 'reserva' ? 'Tu reserva' : 'Tu partido'}: ${proximo.titulo}, ${proximo.cuando}`}
+                  className="rounded-2xl border border-verde/30 bg-verde/8 px-4 py-3.5 active:opacity-80"
+                >
+                  <Text className="text-[11px] font-bold uppercase tracking-[0.18em] text-verde">
+                    {proximo.tipo === 'reserva' ? 'Tu reserva' : 'Tu partido'} · {proximo.cuando}
+                  </Text>
+                  <Text className="mt-1 text-[16px] font-bold text-white" numberOfLines={1}>{proximo.titulo}</Text>
+                  {proximo.lugar ? (
+                    <Text className="mt-0.5 text-[13px] text-white/60" numberOfLines={1}>{proximo.lugar}</Text>
+                  ) : null}
+                </Pressable>
+              </View>
+            ) : null}
+
             {partidosDeMiClub.length ? (
               <View>
                 <SectionHeader
@@ -405,19 +423,6 @@ export default function HomeScreen({ navigation }) {
                 />
               </View>
             ) : null}
-
-            <View>
-              <SectionHeader title="Reputación" />
-              <TrustScoreCard
-                score={trustScore}
-                nombre={`Tu ${nombreTS}`}
-                matchesPlayed={partidosJugados}
-                reports={reports}
-                verified={verified}
-                tierLabel={tierLabel}
-                onPress={() => navigation.navigate('TrustScoreHistory')}
-              />
-            </View>
 
             <View>
               <SectionHeader

@@ -32,16 +32,10 @@ test('I03: Inicio cuenta como Perfil', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'screens', 'HomeScreen.js'), 'utf8');
   assert.ok(!/profile\?\.partidos_jugados/.test(src), 'Inicio vuelve a leer partidos_jugados, que nada incrementa');
   assert.ok(!/profile\?\.reportes/.test(src), 'Inicio vuelve a leer profile.reportes, que no existe');
-  assert.match(src, /profile\?\.asistencias_confirmadas/);
-  assert.match(src, /countReportsAgainst\(/);
-});
-
-test('I03: la tarjeta arma su línea con lineaDeReputacion', () => {
-  const src = fs.readFileSync(
-    path.join(__dirname, '..', '..', 'components', 'home', 'TrustScoreCard.js'),
-    'utf8'
-  );
-  assert.match(src, /lineaDeReputacion\(matchesPlayed, reports\)/);
+  // Desde 2026-11-30 el Inicio ya no tiene la tarjeta de TrueScore (la
+  // repetían la etiqueta de arriba, Perfil y el historial): no cuenta
+  // partidos ni reportes. Lo que sigue vigente es no volver a leer columnas
+  // que nada incrementa o que no existen.
 });
 
 // ---------------------------------------------------------------------------
