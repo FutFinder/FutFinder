@@ -20,6 +20,7 @@
 // Con extensión: este módulo lo carga Node en `npm test` como ESM, y ahí la
 // resolución sin extensión falla. Metro acepta las dos formas.
 import { MIN_PASSWORD } from '../utils/passwordStrength.js';
+import { limpiarNombre } from '../utils/saludo.js';
 
 export { MIN_PASSWORD };
 
@@ -242,7 +243,7 @@ export async function performLogin({ email, password } = {}, authClient) {
  * equivale a recuperar el acceso y fijar una contraseña nueva: exige el
  * buzón, así que no es una vía para entrar a la cuenta de otro.
  */
-export async function performSignUp({ email, password, username } = {}, authClient) {
+export async function performSignUp({ email, password, username, nombre } = {}, authClient) {
   const check = validateCredentials({ email, password, mode: 'signup' });
   if (!check.valid) {
     return { user: null, session: null, error: { message: check.message, field: check.field }, needsVerification: false };
@@ -252,7 +253,12 @@ export async function performSignUp({ email, password, username } = {}, authClie
     email: check.email,
     options: {
       shouldCreateUser: true,
-      data: { username: username || check.email.split('@')[0] },
+      // `nombre` es privado: los metadatos de la cuenta sólo los lee su
+      // dueño (ver utils/saludo.js). Sin nombre no se manda la clave.
+      data: {
+        username: username || check.email.split('@')[0],
+        ...(limpiarNombre(nombre) ? { nombre: limpiarNombre(nombre) } : {}),
+      },
     },
   });
 

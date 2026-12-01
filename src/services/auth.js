@@ -12,6 +12,7 @@ import { segundosDeEspera } from '../utils/altaPorCorreo';
 import { olvidarIntencion } from '../utils/intencionDeReserva';
 import { olvidarDatosDeLaCuenta } from '../utils/datosLocales';
 import { cerrarSesionEnOrden } from '../utils/cierreDeSesion';
+import { limpiarNombre } from '../utils/saludo';
 import { unregisterPushToken } from './notifications';
 
 /**
@@ -60,15 +61,29 @@ export async function loginWithEmail({ email, password }) {
  * La contraseña queda en memoria (nunca en disco ni en la navegación) para
  * fijarla al verificar, en `completeSignUpPassword`.
  */
-export async function registerWithEmail({ email, password, username }) {
+export async function registerWithEmail({ email, password, username, nombre }) {
   if (!isSupabaseConfigured) return faltaConfiguracion();
-  const result = await performSignUp({ email, password, username }, supabase.auth);
+  const result = await performSignUp({ email, password, username, nombre }, supabase.auth);
   if (!result.error) {
     guardarPasswordPendiente(result.email, password);
   } else {
     olvidarPasswordPendiente();
   }
   return result;
+}
+
+/**
+ * Mi nombre de pila, PRIVADO: va a los metadatos de la cuenta, que sólo lee su
+ * dueño, y no a `profiles` (ver utils/saludo.js). Vacío lo borra.
+ */
+export async function guardarMiNombre(nombre) {
+  if (!isSupabaseConfigured) return faltaConfiguracion();
+  const { data, error } = await supabase.auth.updateUser({ data: { nombre: limpiarNombre(nombre) } });
+  if (error) {
+    console.error('[FutFinder] guardarMiNombre:', error);
+    return { data: null, error };
+  }
+  return { data: data?.user ?? null, error: null };
 }
 
 /**

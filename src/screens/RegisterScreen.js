@@ -88,11 +88,11 @@ export default function RegisterScreen({ navigation }) {
     }
 
     setLoading(true);
-    // No existe profiles.nombre — el nombre completo solo se usa para
-    // sugerir un @username inicial (editable después en Editar perfil),
-    // igual que ya pasa cuando alguien no elige uno: se deriva del correo.
+    // El nombre sugiere el @username inicial (editable en Editar perfil) y se
+    // guarda, privado, en los metadatos de la cuenta para saludar con él
+    // (utils/saludo.js). No va a `profiles`: ahí lo leería cualquiera.
     const username = usernameDesdeNombre(nombreTrim, emailTrim);
-    const result = await registerWithEmail({ email: emailTrim, password, username });
+    const result = await registerWithEmail({ email: emailTrim, password, username, nombre: nombreTrim });
     setLoading(false);
 
     if (result.error) {

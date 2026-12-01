@@ -95,6 +95,10 @@ Regresión que originó `authPolicy.js`: el login usaba `signInOrUp`, que conver
 
 Revisión como jugador nuevo en el stack local. Ahora es bienvenida → «Crear cuenta» → código → «¿Dónde juegas?» → Inicio. La portada tiene «Crear cuenta» y «Ya tengo cuenta» fijos abajo (antes sólo decía «Desliza»), y el tutorial es opcional («Ver cómo funciona»); su «Saltar» lleva a crear la cuenta, no a «Qué bueno verte de vuelta». El código se verifica solo con el sexto dígito, y se quitó el selector «Correo / SMS», que no hacía nada. La ruta `LocationPermission` es ahora «¿Dónde juegas?»: pide región y comuna (las guarda en el perfil, que es de donde parte Partidos), ofrece la ubicación como opcional y «sólo mientras usas la app» (antes decía «de forma permanente», y la app nunca pidió eso), registra la aceptación de los términos y cierra el alta. Se borraron `TermsScreen` (los términos se aceptaban dos veces y su casilla de avisos no guardaba nada) y `SuccessScreen` («¡Todo listo!»). Si guardar falla, no se entra: el error queda a la vista. Pendiente: el correo y la edad siguen viajando en la URL de la verificación en la web; esconderlos rompe recargar la página a mitad del código.
 
+## El nombre de pila es privado (2026-12-01)
+
+«Crear cuenta» pide «Nombre y apellido»; antes sólo servía para armar el @usuario y se descartaba, así que el Inicio decía «¡Hola, diego_soto!». Decisión de Vicente: el nombre lo ve **sólo su dueño**. Se guarda en los **metadatos de la cuenta** (`user_metadata.nombre`, junto al `username` que el registro ya mandaba en `signInWithOtp`), no en `profiles`: mientras la 149 no esté aplicada, cualquier cuenta con sesión lee todas las columnas de `profiles` (el `select` de tabla anula los privilegios por columna). Sin migración. El Inicio saluda con el primer nombre (`utils/saludo.js`, `nombreParaSaludo`); sin nombre, con el @usuario. Se cambia en «Editar perfil» («Tu nombre · Sólo lo ves tú»), con `guardarMiNombre()` (`auth.updateUser`). Se borra con la cuenta. No entra en «Exportar mis datos» (que lee de la base, no de Auth).
+
 ## Notas relacionadas
 
 - [Navegación](../arquitectura/navegacion.md)

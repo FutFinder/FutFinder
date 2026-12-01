@@ -36,6 +36,8 @@ import { separaReservas } from '../utils/misReservas';
 import { loProximo } from '../utils/loProximo';
 import ClubMatchCard from '../components/partidos/ClubMatchCard';
 import { useClubsHome } from '../contexts/ClubsHomeContext';
+import { useAuth } from '../contexts/AuthContext';
+import { nombreParaSaludo } from '../utils/saludo';
 import { seleccionInicio } from '../services/clubMatchRules';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { nombrePuntajeDe } from '../utils/trueScore';
@@ -51,6 +53,7 @@ function greetingFor(d = new Date()) {
 }
 
 export default function HomeScreen({ navigation }) {
+  const { user } = useAuth();
   // Los niveles y sus umbrales los manda el servidor; la portada los pinta.
   const ajustesTS = useTrueScoreAjustes();
   const ts = !!ajustesTS.fase1;
@@ -233,7 +236,8 @@ export default function HomeScreen({ navigation }) {
   const trustScore = Number.isFinite(Number(profile?.trust_score))
     ? Number(profile.trust_score)
     : null;
-  const username = profile?.username || 'jugador';
+  // «¡Hola, Diego!» con el nombre privado de la cuenta; sin él, el @usuario.
+  const saludo = nombreParaSaludo(user, profile?.username);
   /*
    * «VERIFICADO» sólo cuando algo está verificado de verdad. Con TrueScore el
    * puntaje es una reputación, no una verificación: el sello colgaba de
@@ -323,7 +327,7 @@ export default function HomeScreen({ navigation }) {
           }
         >
           <TacticalHeader
-            userName={username}
+            userName={saludo}
             comuna={profile?.comuna}
             greeting={greetingFor()}
             trustScore={trustScore}

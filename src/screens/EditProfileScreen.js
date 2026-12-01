@@ -49,6 +49,9 @@ import { validateImageAsset, commitProfileSave, getProfileLoadStatus } from '../
 import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet';
 import { EDAD_MIN } from '../utils/fechaNacimiento';
 import useConfirmacion from '../components/useConfirmacion';
+import { useAuth } from '../contexts/AuthContext';
+import { guardarMiNombre } from '../services/auth';
+import { limpiarNombre } from '../utils/saludo';
 
 const POSICIONES = [
   { value: 'arquero', label: 'Arquero' },
@@ -129,6 +132,10 @@ export default function EditProfileScreen({ navigation }) {
   const [banner, setBanner] = useState(null);
 
   const [username, setUsername] = useState('');
+  // Privado: vive en los metadatos de la cuenta, no en `profiles` (utils/saludo.js).
+  const { user } = useAuth();
+  const nombreGuardado = limpiarNombre(user?.user_metadata?.nombre);
+  const [nombre, setNombre] = useState(nombreGuardado || '');
   const [edad, setEdad] = useState('');
   const [bio, setBio] = useState('');
   const [posiciones, setPosiciones] = useState(['sin_definir']);
@@ -397,6 +404,19 @@ export default function EditProfileScreen({ navigation }) {
     }
     setInitialProfile((prev) => (prev ? { ...prev, foto_url: newAvatarUrl || prev.foto_url, banner_url: newBannerUrl || prev.banner_url } : prev));
 
+    // El nombre va aparte (metadatos de la cuenta) y sólo si cambió.
+    if (limpiarNombre(nombre) !== nombreGuardado) {
+      const { error: errNombre } = await guardarMiNombre(nombre);
+      if (errNombre) {
+        setBanner({
+          type: 'error',
+          title: 'Guardamos tu perfil, pero no tu nombre',
+          message: 'Revisa tu conexión e inténtalo de nuevo.',
+        });
+        return;
+      }
+    }
+
     setBanner({
       type: 'success',
       title: '¡Perfil actualizado!',
@@ -519,6 +539,20 @@ export default function EditProfileScreen({ navigation }) {
               {/* Identidad */}
               <SectionLabel>Identidad</SectionLabel>
               <Card>
+                <FieldLabel>Tu nombre</FieldLabel>
+                <TextInput
+                  style={styles.input}
+                  placeholder="ej: Carlos Méndez"
+                  placeholderTextColor={C.textMuted}
+                  value={nombre}
+                  onChangeText={(v) => setNombre(v.slice(0, 60))}
+                  autoCapitalize="words"
+                  maxLength={60}
+                />
+                <Text style={styles.fieldHint}>
+                  Sólo lo ves tú: lo usamos para saludarte. Los demás ven tu @username.
+                </Text>
+
                 <FieldLabel>@username</FieldLabel>
                 <TextInput
                   style={styles.input}
