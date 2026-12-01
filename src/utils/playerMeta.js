@@ -11,18 +11,23 @@
  *   - vacío/CTA   → el jugador debe completar algo
  */
 
-/** Valores válidos de `profiles.modalidad` (migración 30). */
-export const MODALIDADES = {
-  FUTBOL_7: 'futbol7',
-  FUTBOL_11: 'futbol11',
-  AMBOS: 'ambos',
-};
+/**
+ * `profiles.modalidad` usa el MISMO vocabulario que `clubs.modalidad`
+ * (migraciones 201 y 206): una o varias de Fútbol 5 · 7 · 11, guardadas con un
+ * valor canónico en la misma columna de texto ('futbol5', 'futbol5_7',
+ * 'ambos' = 7 y 11, …). Así el perfil admite Fútbol 5 y los perfiles que ya
+ * tenían 'futbol7', 'futbol11' o 'ambos' se siguen leyendo igual.
+ */
+import {
+  MODALIDADES,
+  OPCIONES_MODALIDAD,
+  esModalidadValida as esModalidadDeJuego,
+  modalidadInline as modalidadDeJuegoInline,
+  modalidadesDe,
+  alternarModalidad,
+} from './clubModalidad.js';
 
-export const OPCIONES_MODALIDAD = [
-  { value: MODALIDADES.FUTBOL_7, label: 'Fútbol 7' },
-  { value: MODALIDADES.FUTBOL_11, label: 'Fútbol 11' },
-  { value: MODALIDADES.AMBOS, label: 'Fútbol 7 y Fútbol 11' },
-];
+export { MODALIDADES, OPCIONES_MODALIDAD, modalidadesDe, alternarModalidad };
 
 /** Valores válidos de `profiles.nivel` (migración 30). Autodeclarado. */
 export const OPCIONES_NIVEL = [
@@ -50,7 +55,7 @@ export function etiquetaPosiciones(pref) {
 }
 
 export function esModalidadValida(v) {
-  return Object.values(MODALIDADES).includes(v);
+  return esModalidadDeJuego(v);
 }
 
 export function esNivelValido(v) {
@@ -98,10 +103,7 @@ export function posicionesReales(pref) {
 
 /** 'futbol7' → 'Fútbol 7'. Sin modalidad → 'Sin modalidad'. */
 export function modalidadInline(modalidad) {
-  if (modalidad === MODALIDADES.FUTBOL_7) return 'Fútbol 7';
-  if (modalidad === MODALIDADES.FUTBOL_11) return 'Fútbol 11';
-  if (modalidad === MODALIDADES.AMBOS) return 'Fútbol 7 y Fútbol 11';
-  return 'Sin modalidad';
+  return modalidadDeJuegoInline(modalidad) || 'Sin modalidad';
 }
 
 /**
