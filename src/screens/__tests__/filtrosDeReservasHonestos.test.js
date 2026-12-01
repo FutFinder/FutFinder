@@ -18,9 +18,11 @@ const path = require('node:path');
 
 const fuente = fs.readFileSync(path.join(__dirname, '..', 'ReservasScreen.js'), 'utf8');
 
-test('el filtro de hoy no promete una hora que no filtra', () => {
+test('el filtro de día y hora no promete una hora que no filtra', () => {
   assert.ok(!fuente.includes('label="Hoy · 20:00"'));
-  assert.match(fuente, /label="Libre hoy"/);
+  // Desde el 2026-12-01 el chip es «¿Cuándo?»: la hora que muestra es la que
+  // se le pide al servidor (`complejos_libres_en`), ver cuandoReservar.test.js.
+  assert.match(fuente, /label=\{etiquetaCuando\(cuando, hoyISO\(\)\)\}/);
 });
 
 test('«Juega hoy» sale de los recintos ya filtrados', () => {
