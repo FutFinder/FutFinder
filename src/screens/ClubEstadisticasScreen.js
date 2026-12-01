@@ -116,6 +116,13 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
               tarjetas y el MVP, y acá se arma el ranking del club. Si el club ya tuvo Premium, lo que
               registraron sigue guardado y vuelve al activarlo.
             </Text>
+            <Pressable
+              onPress={() => navigation.navigate('ClubPremium', { clubId })}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.verPremium, { borderColor: tema.border }, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={[styles.verPremiumTexto, { color: tema.main }]}>Ver Premium</Text>
+            </Pressable>
           </View>
         </View>
       ) : (
@@ -308,6 +315,15 @@ const styles = StyleSheet.create({
   },
   premiumTitulo: { color: C.textPrimary, fontSize: 16, fontFamily: F.bold },
   premiumTexto: { color: C.textSecondary, fontSize: 13.5, lineHeight: 19 },
+  verPremium: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: R.pill,
+    borderWidth: 1,
+  },
+  verPremiumTexto: { fontSize: 13.5, fontFamily: F.bold },
   tituloSeccion: {
     color: C.textPrimary,
     fontSize: 15,

@@ -24,6 +24,7 @@ import {
   Search,
   ChartColumn,
   Wallet,
+  Crown,
 } from 'lucide-react-native';
 
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
@@ -59,6 +60,7 @@ import { RESULTADO, resumenEstadisticas } from '../utils/historialClub';
 import { distanciaEntreClubesKm } from '../utils/clubMeta';
 import { seccionDeRivales } from '../utils/clubsHomeSources';
 import { limitesDelClub, esClubPremium } from '../utils/clubLimits';
+import { subtituloPremium } from '../utils/premiumClub';
 
 /** Máximo de rivales en el carrusel. */
 const MAX_RIVALES = 10;
@@ -457,6 +459,13 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
           {/* ── Accesos del club (sólo integrantes) ── */}
           {soyMiembro ? (
             <View style={[styles.seccion, styles.lista]}>
+              <FilaAcceso
+                Icono={Crown}
+                titulo="Premium"
+                subtitulo={subtituloPremium(club, members.length)}
+                onPress={() => navigation.navigate('ClubPremium', { clubId: club.id })}
+              />
+              <View style={styles.divisor} />
               <FilaAcceso
                 Icono={Zap}
                 titulo="Desafíos abiertos"

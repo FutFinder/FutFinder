@@ -181,6 +181,13 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
               Con Premium marcan quién fue, los goles, las asistencias, las tarjetas y el MVP de cada
               partido. Lo que ya registraron sigue guardado y vuelve al activarlo.
             </Text>
+            <Pressable
+              onPress={() => navigation.navigate('ClubPremium', { clubId })}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.verPremium, { borderColor: tema.border }, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={[styles.verPremiumTexto, { color: tema.main }]}>Ver Premium</Text>
+            </Pressable>
           </View>
         </View>
       ) : (
@@ -488,6 +495,15 @@ const styles = StyleSheet.create({
   premiumCard: { backgroundColor: C.surface, borderRadius: R.card, borderWidth: 1, padding: 18, gap: 8 },
   premiumTitulo: { color: C.textPrimary, fontSize: 16, fontFamily: F.bold },
   premiumTexto: { color: C.textSecondary, fontSize: 13.5, lineHeight: 19 },
+  verPremium: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: R.pill,
+    borderWidth: 1,
+  },
+  verPremiumTexto: { fontSize: 13.5, fontFamily: F.bold },
   lista: { paddingHorizontal: S.screenPadding, paddingBottom: 24, gap: 8 },
   cabecera: { paddingBottom: 6, gap: 4 },
   marcador: { fontSize: 20, fontFamily: F.extraBold },

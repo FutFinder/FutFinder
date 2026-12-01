@@ -147,6 +147,13 @@ export default function ClubCobrosScreen({ navigation, route }) {
               debe, ve todo sumado acá y puede mandar un recordatorio. Lo registrado sigue guardado y
               vuelve al activarlo.
             </Text>
+            <Pressable
+              onPress={() => navigation.navigate('ClubPremium', { clubId })}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.verPremium, { borderColor: tema.border }, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={[styles.verPremiumTexto, { color: tema.main }]}>Ver Premium</Text>
+            </Pressable>
           </View>
         </View>
       ) : (
@@ -310,6 +317,15 @@ const styles = StyleSheet.create({
   premiumCard: { backgroundColor: C.surface, borderRadius: R.card, borderWidth: 1, padding: 18, gap: 8 },
   premiumTitulo: { color: C.textPrimary, fontSize: 16, fontFamily: F.bold },
   premiumTexto: { color: C.textSecondary, fontSize: 13.5, lineHeight: 19 },
+  verPremium: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: R.pill,
+    borderWidth: 1,
+  },
+  verPremiumTexto: { fontSize: 13.5, fontFamily: F.bold },
   tituloSeccion: { color: C.textPrimary, fontSize: 15, fontFamily: F.bold, marginTop: 18, marginBottom: 10 },
   vacio: { color: C.textMuted, fontSize: 13, lineHeight: 18 },
   lista: { backgroundColor: C.surface, borderRadius: R.card, borderWidth: 1, borderColor: C.borderSoft },
