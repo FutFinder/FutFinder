@@ -11,7 +11,8 @@
     "La plataforma reporta en `version` UNO MÁS que el número de acá en las siete funciones (comprobado el 2026-11-13 con list_edge_functions): es otra numeración, no código viejo. Lo que manda es el hash; `updated_at` coincide con `desplegada` y `entrypoint_path` termina en el número de acá.",
     "pagar-reserva se redesplegó el 2026-11-14 (la plataforma reporta version 6): mira el resultado de anotar_referencia_pago y consulta la pausa de la migración 179; trae _shared/pagarReserva.ts. Ese mismo día se trajo con get_edge_function y sus cuatro archivos dan el mismo sha256 que el repositorio. El primer intento falló al empaquetar por un 521 de esm.sh y no cambió nada.",
     "send-push se redesplegó el 2026-11-28 (la plataforma reporta version 14) con la migración 204: suma club_open_challenge_response a las preferencias. `comparada: null` porque no se trajo la copia; se comprobó por comportamiento: un aviso de ese tipo a una cuenta con notif_clubs=false quedó en skipped_preference.",
-    "send-push se redesplegó el 2026-12-01 (la plataforma reporta version 15) con la migración 210: suma club_cobro_recordatorio a las preferencias (notif_clubs). Se trajo con get_edge_function y los dos archivos traen el mapa nuevo; `comparada: null` porque no se calculó el sha256 de la copia traída."
+    "send-push se redesplegó el 2026-12-01 (la plataforma reporta version 15) con la migración 210: suma club_cobro_recordatorio a las preferencias (notif_clubs). Se trajo con get_edge_function y los dos archivos traen el mapa nuevo; `comparada: null` porque no se calculó el sha256 de la copia traída.",
+    "send-push se redesplegó el 2026-12-01 (la plataforma reporta version 16) con la migración 213: suma club_premium_vencido y club_pausa a las preferencias (notif_clubs). Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia."
   ],
   "proyecto": "jvfoendzblkoxvwvommz",
   "funciones": {
@@ -78,18 +79,12 @@
       }
     },
     "send-push": {
-      "version": 15,
-      "desplegada": "2026-12-01T20:13:20Z",
+      "version": 16,
+      "desplegada": "2026-12-01T23:55:20Z",
       "comparada": null,
       "archivos": {
         "send-push/index.ts": "6db7b7f16cc11a42de5f96e1de1e6a8a70c53a026fff72bfa5f6a797a58a752f",
-        "send-push/pushLogic.ts": "ae04815e5f2bd5998e2d90ead448f88c042096ca7f63d3e081f411954dddf64f"
-      },
-      "pendiente": {
-        "motivo": "Migración 213: suma club_premium_vencido y club_pausa a las preferencias (notif_clubs). Se redespliega junto con aplicar la 213, con el sí de Vicente.",
-        "archivos": {
-          "send-push/pushLogic.ts": "2d65492154ead1b49d8a204e4022830bdffce60d3e747d72aeaf793dda4ff0b3"
-        }
+        "send-push/pushLogic.ts": "2d65492154ead1b49d8a204e4022830bdffce60d3e747d72aeaf793dda4ff0b3"
       }
     },
     "solicitud-recinto": {
