@@ -42,6 +42,7 @@ import {
   respondToRequest,
   listRivalCandidates,
   requestToJoin,
+  listMyRequests,
 } from '../../services/clubs';
 import { idsConDesafioPendiente } from '../../services/clubChallenges';
 import { estadoDelExplorador } from '../../utils/rivalClubsQuery';
@@ -91,6 +92,12 @@ export default function ClubExplorer({
     // Ya la había pedido antes: no es un error para el jugador, es el estado.
     if (err && /solicitud pendiente/.test(err.message || '')) {
       setSolicitudes((s) => new Set(s).add(club.id));
+      setBanner({
+        type: 'info',
+        title: 'Solicitud enviada',
+        message: `Ya la habías pedido. Un administrador de ${club.nombre} la va a revisar.`,
+      });
+      return;
     }
     if (err) {
       setBanner({ type: 'error', title: 'No se pudo enviar', message: err.message });
@@ -168,8 +175,13 @@ export default function ClubExplorer({
     setHasMaxClubs((mine || []).length >= 3);
     // Elegir rival no es momento de responder invitaciones a otros clubes.
     if (!modoRival && (mine || []).length < 3) {
-      const { data: invs } = await listMyInvitations();
+      const [{ data: invs }, { data: pedidas }] = await Promise.all([
+        listMyInvitations(),
+        // Las que pedí en otra visita: sin esto el club vuelve a decir «Unirme».
+        listMyRequests(),
+      ]);
       setInvitations(invs || []);
+      setSolicitudes(new Set((pedidas || []).map((r) => r.club_id)));
     } else {
       setInvitations([]);
     }

@@ -34,3 +34,22 @@ test('la tarjeta dibuja «Unirme» y, ya enviada, el estado en vez del botón', 
   assert.match(tarjeta, />Unirme</);
   assert.match(tarjeta, />Solicitud enviada</);
 });
+
+// Probado a mano en el stack local (2026-12-01) con dos cuentas: al volver a
+// entrar a «Explorar clubes» el club mostraba otra vez «Unirme» aunque la
+// solicitud seguía pendiente, y al tocarlo salía «No se pudo enviar · Ya
+// tienes una solicitud pendiente», un error para algo que ya estaba hecho.
+test('al entrar, los clubes con solicitud pendiente ya dicen «Solicitud enviada»', () => {
+  assert.match(explorador, /listMyRequests/);
+  assert.match(explorador, /setSolicitudes\(new Set\(\(pedidas \|\| \[\]\)\.map\(\(r\) => r\.club_id\)\)\)/);
+});
+
+test('pedirla de nuevo no es un error: se muestra el estado, no «No se pudo enviar»', () => {
+  const cuerpo = explorador.slice(explorador.indexOf('const unirme = async'), explorador.indexOf('const [query, setQuery]'));
+  const pendiente = cuerpo.indexOf('solicitud pendiente');
+  const errorBanner = cuerpo.indexOf("title: 'No se pudo enviar'");
+  assert.ok(pendiente > -1 && errorBanner > -1);
+  // El caso «ya pendiente» termina (return) antes de llegar al banner de error.
+  assert.match(cuerpo.slice(pendiente, errorBanner), /return;/);
+  assert.match(cuerpo, /Ya la habías pedido/);
+});

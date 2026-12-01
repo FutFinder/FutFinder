@@ -691,6 +691,8 @@ La tab mantiene un loader hasta resolver membresía y refresca al aceptar invita
 
 **«Explorar clubes» es para unirse** (2026-12-01). En el catálogo el botón de cada club es «Unirme» (`requestToJoin`, la misma solicitud de la ficha) y, ya enviada, «Solicitud enviada». «Desafiar» queda en el modo rival, al que llevan «Desafiar a un club» del Inicio y del «+».
 
+**«Unirme» probado de punta a punta en el stack local** (2026-12-01, dos cuentas). El aviso le llega al admin con Aceptar/Rechazar y, al aceptar, el jugador entra y recibe «Tu solicitud … fue aceptada». Se corrigieron dos fallas del lado de quien pide: al volver a entrar el club decía otra vez «Unirme» (ahora `ClubExplorer` carga `listMyRequests()` y parte con «Solicitud enviada»), y pedirla de nuevo mostraba «No se pudo enviar» (ahora es un aviso informativo con el estado).
+
 ## Notas relacionadas
 
 - [El ciclo de desafíos entre clubes, de la invitación al historial](../decisiones/2026-08-17-ciclo-desafios-clubes.md) — **empieza por acá** para entender el ciclo completo
