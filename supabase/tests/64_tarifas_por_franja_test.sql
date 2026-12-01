@@ -15,8 +15,9 @@
 --   7.  Una de sábado SÍ puede cruzarse con una de todos los días: es
 --       cómo se sobrescribe un día.
 --   8.  `crear_reserva` guarda el precio de la franja, no `precio_hora`.
---   9.  La comisión sale de ese precio: $14.000 toca el PISO de $1.000
---       (7,1%), no el 5%.
+--   9.  El cargo por servicio (205) sale de ese precio: $14.000 toca el
+--       PISO de $1.000 (7,1%), no la tasa; `precio_cancha` guarda la
+--       tarifa y ya no se escribe `reserva_comisiones`.
 --   10. `get_disponibilidad_cancha` devuelve el precio de cada bloque.
 --   11. El calendario del recinto muestra el MISMO precio que el jugador.
 --   12. Un ajeno no puede cargar tarifas; `anon` tampoco.
@@ -141,12 +142,17 @@ begin
   end if;
   raise notice 'OK (caso 8): la reserva del mediodía quedó en 14.000, no en precio_hora';
 
-  if not exists (select 1 from public.reserva_comisiones
-                  where reserva_id = v_res and base = 14000 and monto = 1000) then
-    raise exception 'FALLÓ (caso 9): sobre 14.000 la comisión toca el piso de 1.000, quedó %',
-      (select row_to_json(rc)::text from public.reserva_comisiones rc where rc.reserva_id = v_res);
+  if (select precio_cancha from public.reservas where id = v_res) <> 14000
+     or (select cargo_servicio from public.reservas where id = v_res) <> 1000
+     or not exists (select 1 from public.reserva_cargos_servicio
+                     where reserva_id = v_res and base = 14000 and monto = 1000) then
+    raise exception 'FALLÓ (caso 9): sobre 14.000 el cargo toca el piso de 1.000, quedó %',
+      (select row_to_json(r)::text from public.reservas r where r.id = v_res);
   end if;
-  raise notice 'OK (caso 9): 14.000 paga el piso de 1.000 — 7,1%%, no 5%%';
+  if exists (select 1 from public.reserva_comisiones where reserva_id = v_res) then
+    raise exception 'FALLÓ (caso 9): crear_reserva ya no debe escribir comisión al recinto';
+  end if;
+  raise notice 'OK (caso 9): sobre 14.000 el cargo es el piso de 1.000 — 7,1%%, no la tasa';
 
   -- ── Casos 10-11: el mismo precio para los dos lados ────────────
   v_j := public.get_disponibilidad_cancha(v_cancha, v_lunes);

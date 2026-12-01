@@ -6,7 +6,8 @@
 -- QUÉ SE PRUEBA (resumen; el detalle va en cada caso):
 --   · crear_reserva: 'completa' nace 'procesando' sin participantes;
 --     'capitanes'/'jugadores' nacen 'armando' con el organizador ya
---     'aceptado'; la cuota se calcula por CEIL; tarjeta no sirve para
+--     'aceptado'; la cuota se calcula por CEIL sobre lo que paga el
+--     jugador (cancha + cargo por servicio, desde la 205); tarjeta no sirve para
 --     capitanes/jugadores; una cancha inactiva o un slot ya
 --     'confirmada' se rechazan; DOS reservas 'armando' del MISMO slot
 --     coexisten (regla central: mientras se arma, el slot sigue libre).
@@ -182,15 +183,18 @@ begin
   end if;
   raise notice 'OK (caso 2): capitanes nace armando con el organizador ya aceptado';
 
-  -- Caso 3: 'jugadores' calcula la cuota por CEIL(total/n).
+  -- Caso 3: 'jugadores' calcula la cuota por CEIL(total_jugador/n). Desde
+  -- la 205 el jugador paga la cancha MÁS el cargo por servicio, así que la
+  -- cuota sale de `total_jugador` (leído de la reserva), no de 30.000.
   v_j := public.crear_reserva(v_cancha, v_fecha, time '12:00', 'jugadores', 'balance', 3,
                               p_contacto_nombre => 'Arnés 55',
                               p_contacto_telefono => '+56 9 8765 4321');
   v_res := (v_j->>'reserva_id')::uuid;
-  if not exists (select 1 from public.reservas where id = v_res and cuota = ceil(30000::numeric / 3)) then
-    raise exception 'FALLÓ (caso 3): la cuota de jugadores debería ser CEIL(30000/3)=10000';
+  if not exists (select 1 from public.reservas where id = v_res and cuota = ceil(total_jugador::numeric / 3)
+                    and total_jugador = precio_total + cargo_servicio and cargo_servicio > 0) then
+    raise exception 'FALLÓ (caso 3): la cuota de jugadores debería ser CEIL(total_jugador/3), con el cargo incluido';
   end if;
-  raise notice 'OK (caso 3): la cuota de jugadores se calcula por CEIL(total/n)';
+  raise notice 'OK (caso 3): la cuota de jugadores se calcula por CEIL(total_jugador/n)';
 
   -- Caso 4: capitanes/jugadores con tarjeta se rechaza.
   v_j := public.crear_reserva(v_cancha, v_fecha, time '11:00', 'capitanes', 'tarjeta',

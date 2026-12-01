@@ -116,19 +116,17 @@ begin
 
   insert into public.complejo_admins (complejo_id, user_id, rol) values (v_complejo, v_dueno, 'dueño');
 
-  -- ── Casos 10-11: crear_reserva congela la comisión ─────────────
-  -- Se usa la RPC real y no un insert a mano: lo que se prueba es que el
-  -- camino de verdad escriba la comisión.
-  execute format('set local request.jwt.claims to %L', json_build_object('sub', v_jugador, 'role', 'authenticated')::text);
-  -- El contacto va explícito desde el 2026-10-16: la migración 67 lo hizo
-  -- obligatorio y este arnés, escrito antes, seguía llamando sin él. No
-  -- probaba la comisión: moría en «Escribe un nombre de contacto».
-  v_j := public.crear_reserva(v_cancha43, v_fecha, time '10:00', 'completa', 'tarjeta',
-    p_contacto_nombre := 'QA 62', p_contacto_telefono := '+56911111111');
-  if (v_j->>'ok')::boolean is not true then
-    raise exception 'FALLÓ (caso 10): no se pudo crear la reserva: %', v_j::text;
-  end if;
-  v_res := (v_j->>'reserva_id')::uuid;
+  -- ── Casos 10-11: la comisión congelada ─────────────────────────
+  -- Desde la 205 `crear_reserva` ya NO escribe la comisión al recinto
+  -- (el cobro pasó al jugador). Estos casos siguen probando la tabla y sus
+  -- parámetros, así que la reserva y la fila se insertan a mano, como lo
+  -- hacía la RPC antes. Los demás casos no cambian.
+  v_res := gen_random_uuid();
+  insert into public.reservas (id, cancha_id, organizador_id, fecha, hora_inicio, hora_fin, precio_total, precio_cancha, modalidad, medio_pago, estado)
+  values (v_res, v_cancha43, v_jugador, v_fecha, time '10:00', time '11:00',
+          43000, 43000, 'completa', 'tarjeta', 'procesando');
+  insert into public.reserva_comisiones (reserva_id, base, tasa, piso, techo, iva_tasa, monto)
+  values (v_res, 43000, 0.05, 1000, 2500, 0.19, public.calcular_comision(43000));
 
   select count(*) into v_n from public.reserva_comisiones where reserva_id = v_res;
   if v_n <> 1 then

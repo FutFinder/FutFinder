@@ -8,8 +8,9 @@
 --   4.  El administrador ve también los apagados.
 --   5.  Una reserva con dos adicionales: total = cancha + adicionales, y
 --       `precio_cancha` guarda la cancha sola.
---   6.  LA COMISIÓN VA SOBRE EL TOTAL, no sobre la cancha. Es lo que
---       impide poner la cancha a $1.000 y un «balón» a $27.000.
+--   6.  EL CARGO POR SERVICIO (205) VA SOBRE LA CANCHA SOLA: los
+--       adicionales no entran en su base y no se escribe comisión al
+--       recinto. Los adicionales no inflan el cargo del jugador.
 --   7.  Congelados: cambiar el precio o el nombre del cobro NO toca las
 --       reservas ya hechas.
 --   8.  Apagar un cobro no lo borra del historial de una reserva.
@@ -17,7 +18,8 @@
 --   10. Un cobro apagado se rechaza.
 --   11. La agenda y el detalle traen la lista y el desglose.
 --   12. `anon` no crea cobros.
---   13. En pago dividido la cuota sale del total CON adicionales.
+--   13. En pago dividido la cuota sale del total CON adicionales más el
+--       cargo por servicio (205).
 --
 -- Requiere las migraciones 54 a 68 aplicadas.
 -- Cómo correr: pégalo en Supabase → SQL Editor → Run. Termina en ROLLBACK.
@@ -86,7 +88,8 @@ begin
   execute 'reset role';
   raise notice 'OK (casos 3-4)';
 
-  -- Casos 5-6: 28.000 + 3.000 + 12.000 = 43.000, comisión 5% = 2.150
+  -- Casos 5-6: 28.000 + 3.000 + 12.000 = 43.000; el cargo se calcula sobre
+  -- los 28.000 de la cancha, no sobre los 43.000.
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_org,'role','authenticated')::text);
   v_j := public.crear_reserva(v_cancha, v_manana, time '20:00','completa','tarjeta',
            null,false,null,null,'Matías Correa','987654321', array[v_balon, v_arbitro]);
@@ -98,11 +101,15 @@ begin
     raise exception 'FALLÓ (caso 5): precio_cancha mal'; end if;
   if (select count(*) from public.reserva_cobros where reserva_id = v_res) <> 2 then
     raise exception 'FALLÓ (caso 5): faltan los cobros congelados'; end if;
-  if not exists (select 1 from public.reserva_comisiones where reserva_id = v_res
-      and base = 43000 and monto = 2150) then
-    raise exception 'FALLÓ (caso 6): la comisión debe ir sobre el TOTAL: %',
-      (select row_to_json(x)::text from public.reserva_comisiones x where x.reserva_id = v_res); end if;
-  raise notice 'OK (casos 5-6): la comisión sale del total, no de la cancha';
+  if not exists (select 1 from public.reserva_cargos_servicio where reserva_id = v_res
+      and base = 28000 and monto = public.calcular_cargo_servicio(28000))
+     or (select cargo_servicio from public.reservas where id = v_res) <> public.calcular_cargo_servicio(28000)
+     or public.calcular_cargo_servicio(28000) = public.calcular_cargo_servicio(43000) then
+    raise exception 'FALLÓ (caso 6): el cargo debe ir sobre la CANCHA sola (28.000): %',
+      (select row_to_json(x)::text from public.reserva_cargos_servicio x where x.reserva_id = v_res); end if;
+  if exists (select 1 from public.reserva_comisiones where reserva_id = v_res) then
+    raise exception 'FALLÓ (caso 6): no debe escribirse comisión al recinto'; end if;
+  raise notice 'OK (casos 5-6): el cargo sale de la cancha, no del total con adicionales';
 
   -- Casos 7-8: congelado
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_dueno,'role','authenticated')::text);
@@ -138,13 +145,13 @@ begin
   if v_n <> 2 then raise exception 'FALLÓ (caso 11): la agenda trae % cobros', v_n; end if;
   raise notice 'OK (caso 11)';
 
-  -- Caso 13: 28.000 + 9.000 = 37.000 / 4 = 9.250
+  -- Caso 13: 28.000 + 9.000 = 37.000 + cargo sobre la cancha (1.400) = 38.400 / 4 = 9.600
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_org,'role','authenticated')::text);
   v_j := public.crear_reserva(v_cancha, v_manana, time '18:00','jugadores','balance',
            4,false,null,null,'Matías Correa','987654321', array[v_balon]);
   if (v_j->>'ok')::boolean is not true then raise exception 'FALLÓ (caso 13): %', v_j::text; end if;
-  if (select cuota from public.reservas where id = (v_j->>'reserva_id')::uuid) <> 9250 then
-    raise exception 'FALLÓ (caso 13): la cuota debe salir del total con adicionales, es %',
+  if (select cuota from public.reservas where id = (v_j->>'reserva_id')::uuid) <> 9600 then
+    raise exception 'FALLÓ (caso 13): la cuota debe salir del total con adicionales más el cargo, es %',
       (select cuota from public.reservas where id = (v_j->>'reserva_id')::uuid); end if;
   raise notice 'OK (caso 13)';
 

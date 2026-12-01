@@ -18,9 +18,18 @@
 --   11. Un participante lee su cargo; el administrador del complejo y un
 --       ajeno, no. 11b: el organizador de una reserva `completa` (fuera de
 --       reserva_participantes) también lo lee.
+--   11c. Un participante aceptado que NO es el organizador (el segundo
+--       capitán) también lo lee.
 --   12. `anon` no ejecuta las funciones.
 --
--- (Las secciones 2 y 3 de la migración agregan sus casos más abajo.)
+--   Sección 2: `crear_reserva` congela el cargo y deja de escribir la comisión
+--   13. Cancha $28.000 + adicional $5.000: precio_total 33.000, cargo 1.400
+--       (sobre la cancha, no sobre 33.000), total_jugador 34.400; la
+--       respuesta los trae; la fila congelada guarda base, tasa, piso,
+--       techo, IVA y monto; NO se escribe fila en reserva_comisiones.
+--   14. `jugadores` entre 4: cuota = ceil(34.400 / 4) = 8.600.
+--
+-- (La sección 3 de la migración agrega sus casos más abajo.)
 --
 -- Requiere las migraciones 54 a 205 aplicadas.
 --
@@ -36,6 +45,7 @@ declare
   v_dueno    uuid := gen_random_uuid();
   v_jugador  uuid := gen_random_uuid();
   v_ajeno    uuid := gen_random_uuid();
+  v_cap2     uuid := gen_random_uuid();
   v_org      uuid := gen_random_uuid();
   v_res_comp uuid := gen_random_uuid();
   v_complejo uuid := gen_random_uuid();
@@ -44,6 +54,9 @@ declare
   v_fecha    date := (date_trunc('week', (now() at time zone 'America/Santiago')::date) + interval '14 days')::date;
   v_n        integer;
   v_rechazado boolean;
+  v_cobro    uuid := gen_random_uuid();
+  v_j        json;
+  v_r        public.reservas;
 begin
   -- ── Casos 1-7: la tabla de tramos ──────────────────────────────
   if public.calcular_cargo_servicio(12000) <> 1000 then
@@ -89,7 +102,7 @@ begin
   )
   select '00000000-0000-0000-0000-000000000000', u, 'authenticated', 'authenticated',
          'r205-' || u || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', ''
-    from unnest(array[v_dueno, v_jugador, v_ajeno, v_org]) as u;
+    from unnest(array[v_dueno, v_jugador, v_ajeno, v_org, v_cap2]) as u;
 
   insert into public.complejos (id, nombre, comuna, latitud, longitud)
   values (v_complejo, 'Complejo 205', 'Ñuñoa', -33.45, -70.60);
@@ -108,7 +121,8 @@ begin
   );
 
   insert into public.reserva_participantes (reserva_id, user_id, rol, estado)
-  values (v_res, v_jugador, 'organizador', 'aceptado');
+  values (v_res, v_jugador, 'organizador', 'aceptado'),
+         (v_res, v_cap2, 'capitan', 'aceptado');
 
   -- Reserva `completa`: el organizador NO está en reserva_participantes.
   insert into public.reservas (
@@ -178,6 +192,14 @@ begin
   end if;
   raise notice 'OK (caso 11b): el organizador de una reserva completa lo lee; recinto y ajeno no';
 
+  -- Caso 11c: un participante aceptado que no es el organizador.
+  execute format('set local request.jwt.claims to %L', json_build_object('sub', v_cap2, 'role', 'authenticated')::text);
+  select count(*) into v_n from public.reserva_cargos_servicio where reserva_id = v_res;
+  if v_n <> 1 then
+    raise exception 'FALLÓ (caso 11c): el segundo capitán debería ver el cargo, vio % filas', v_n;
+  end if;
+  raise notice 'OK (caso 11c): un participante que no organiza también lo lee';
+
   raise notice 'OK (caso 11): lo lee el participante, no el recinto ni un ajeno';
 
   -- ── Caso 12: anon no ejecuta las funciones ─────────────────────
@@ -199,7 +221,61 @@ begin
   execute 'reset role';
   raise notice 'OK (caso 12)';
 
-  raise notice '=== TODOS LOS CASOS DE LA MIGRACIÓN 205 (SECCIÓN 1) PASARON ===';
+  -- ══ SECCIÓN 2: crear_reserva ═══════════════════════════════════
+  -- Los triggers de horario y de cobros piden que quien inserta administre el recinto.
+  execute format('set local request.jwt.claims to %L', json_build_object('sub', v_dueno, 'role', 'authenticated')::text);
+  insert into public.cancha_horario_reglas (cancha_id, dia_semana, hora_apertura, hora_cierre)
+  select v_cancha, d, time '09:00', time '23:00' from generate_series(0, 6) as d;
+  insert into public.complejo_cobros (id, complejo_id, nombre, precio)
+  values (v_cobro, v_complejo, 'Balón', 5000);
+
+  -- Se usa la RPC real: lo que se prueba es que el camino de verdad
+  -- congele el cargo.
+  execute format('set local request.jwt.claims to %L', json_build_object('sub', v_jugador, 'role', 'authenticated')::text);
+
+  -- ── Caso 13: cancha + adicional ────────────────────────────────
+  v_j := public.crear_reserva(v_cancha, v_fecha, time '15:00', 'completa', 'tarjeta',
+    p_contacto_nombre := 'QA 205', p_contacto_telefono := '+56911111111',
+    p_cobros := array[v_cobro]);
+  if (v_j->>'ok')::boolean is not true then
+    raise exception 'FALLÓ (caso 13): no se pudo crear la reserva: %', v_j::text;
+  end if;
+  select * into v_r from public.reservas where id = (v_j->>'reserva_id')::uuid;
+  if v_r.precio_total <> 33000 or v_r.cargo_servicio <> 1400 or v_r.total_jugador <> 34400 then
+    raise exception 'FALLÓ (caso 13): precio_total %, cargo %, total_jugador % (esperaba 33000 / 1400 / 34400)',
+      v_r.precio_total, v_r.cargo_servicio, v_r.total_jugador;
+  end if;
+  if (v_j->>'cargo_servicio')::int is distinct from 1400 or (v_j->>'total_jugador')::int is distinct from 34400 then
+    raise exception 'FALLÓ (caso 13): la respuesta no trae cargo_servicio / total_jugador: %', v_j::text;
+  end if;
+  if not exists (
+    select 1 from public.reserva_cargos_servicio
+     where reserva_id = v_r.id
+       and base = 28000 and monto = 1400
+       and tasa = 0.05 and piso = 1000 and techo = 3000 and iva_tasa = 0.19
+  ) then
+    raise exception 'FALLÓ (caso 13): la fila congelada quedó mal: %',
+      (select row_to_json(c)::text from public.reserva_cargos_servicio c where c.reserva_id = v_r.id);
+  end if;
+  if exists (select 1 from public.reserva_comisiones where reserva_id = v_r.id) then
+    raise exception 'FALLÓ (caso 13): ya no se escribe comisión al recinto';
+  end if;
+  raise notice 'OK (caso 13): cargo 1.400 sobre la cancha, total 34.400, sin comisión';
+
+  -- ── Caso 14: la cuota incluye el cargo ─────────────────────────
+  v_j := public.crear_reserva(v_cancha, v_fecha, time '16:00', 'jugadores', 'balance', 4,
+    p_contacto_nombre := 'QA 205', p_contacto_telefono := '+56911111111',
+    p_cobros := array[v_cobro]);
+  if (v_j->>'ok')::boolean is not true then
+    raise exception 'FALLÓ (caso 14): no se pudo crear la reserva: %', v_j::text;
+  end if;
+  select * into v_r from public.reservas where id = (v_j->>'reserva_id')::uuid;
+  if v_r.cuota <> 8600 then
+    raise exception 'FALLÓ (caso 14): la cuota debería ser 8600 (34.400 / 4), es %', v_r.cuota;
+  end if;
+  raise notice 'OK (caso 14): cuota = 8.600';
+
+  raise notice '=== TODOS LOS CASOS DE LA MIGRACIÓN 205 (SECCIONES 1 Y 2) PASARON ===';
 end $$;
 
 rollback;
