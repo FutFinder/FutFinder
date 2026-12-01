@@ -108,7 +108,9 @@ create table if not exists public.reserva_cargos_servicio (
 
 alter table public.reserva_cargos_servicio enable row level security;
 
--- Lectura sólo para los participantes de la reserva. Los administradores
+-- Lectura sólo para el organizador y los participantes de la reserva (en
+-- modalidad `completa` el organizador no figura en `reserva_participantes`,
+-- por eso se mira también `es_organizador_de_reserva`). Los administradores
 -- del complejo NO la leen: el cargo es entre FutFinder y el jugador. `to
 -- authenticated` para que una consulta de `anon` devuelva cero filas en
 -- vez de chocar con un error de privilegio en el helper.
@@ -116,6 +118,9 @@ drop policy if exists "reserva_cargos_servicio_select" on public.reserva_cargos_
 create policy "reserva_cargos_servicio_select"
     on public.reserva_cargos_servicio for select
     to authenticated
-    using (public.es_participante_de_reserva(reserva_id, auth.uid()));
+    using (
+        public.es_organizador_de_reserva(reserva_id, auth.uid())
+        or public.es_participante_de_reserva(reserva_id, auth.uid())
+    );
 -- Sin policies de escritura: sólo las escriben funciones `security
 -- definer`. Nadie más, nunca.

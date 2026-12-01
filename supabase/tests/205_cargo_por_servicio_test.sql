@@ -16,7 +16,8 @@
 --   9.  `total_jugador` es precio_total + cargo_servicio.
 --   10. La tabla rechaza un monto mayor que la base.
 --   11. Un participante lee su cargo; el administrador del complejo y un
---       ajeno, no.
+--       ajeno, no. 11b: el organizador de una reserva `completa` (fuera de
+--       reserva_participantes) también lo lee.
 --   12. `anon` no ejecuta las funciones.
 --
 -- (Las secciones 2 y 3 de la migración agregan sus casos más abajo.)
@@ -35,6 +36,8 @@ declare
   v_dueno    uuid := gen_random_uuid();
   v_jugador  uuid := gen_random_uuid();
   v_ajeno    uuid := gen_random_uuid();
+  v_org      uuid := gen_random_uuid();
+  v_res_comp uuid := gen_random_uuid();
   v_complejo uuid := gen_random_uuid();
   v_cancha   uuid := gen_random_uuid();
   v_res      uuid := gen_random_uuid();
@@ -86,7 +89,7 @@ begin
   )
   select '00000000-0000-0000-0000-000000000000', u, 'authenticated', 'authenticated',
          'r205-' || u || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', ''
-    from unnest(array[v_dueno, v_jugador, v_ajeno]) as u;
+    from unnest(array[v_dueno, v_jugador, v_ajeno, v_org]) as u;
 
   insert into public.complejos (id, nombre, comuna, latitud, longitud)
   values (v_complejo, 'Complejo 205', 'Ñuñoa', -33.45, -70.60);
@@ -107,6 +110,15 @@ begin
   insert into public.reserva_participantes (reserva_id, user_id, rol, estado)
   values (v_res, v_jugador, 'organizador', 'aceptado');
 
+  -- Reserva `completa`: el organizador NO está en reserva_participantes.
+  insert into public.reservas (
+    id, cancha_id, organizador_id, fecha, hora_inicio, hora_fin,
+    precio_total, precio_cancha, cargo_servicio, modalidad, medio_pago, estado
+  ) values (
+    v_res_comp, v_cancha, v_org, v_fecha, time '12:00', time '13:00',
+    28000, 28000, 1400, 'completa', 'tarjeta', 'armando'
+  );
+
   -- ── Caso 9: total_jugador = precio_total + cargo_servicio ──────
   if (select total_jugador from public.reservas where id = v_res) <> 29400 then
     raise exception 'FALLÓ (caso 9): total_jugador debería ser 29400, es %',
@@ -126,7 +138,8 @@ begin
   raise notice 'OK (caso 10)';
 
   insert into public.reserva_cargos_servicio (reserva_id, base, tasa, piso, techo, iva_tasa, monto)
-  values (v_res, 28000, 0.05, 1000, 3000, 0.19, 1400);
+  values (v_res, 28000, 0.05, 1000, 3000, 0.19, 1400),
+         (v_res_comp, 28000, 0.05, 1000, 3000, 0.19, 1400);
 
   -- ── Caso 11: quién lee el cargo ────────────────────────────────
   execute format('set local role authenticated');
@@ -147,6 +160,24 @@ begin
   if v_n <> 0 then
     raise exception 'FALLÓ (caso 11): un ajeno vio el cargo';
   end if;
+
+  -- Caso 11b: la reserva `completa` (organizador fuera de participantes).
+  select count(*) into v_n from public.reserva_cargos_servicio where reserva_id = v_res_comp;
+  if v_n <> 0 then
+    raise exception 'FALLÓ (caso 11b): un ajeno vio el cargo de la reserva completa';
+  end if;
+  execute format('set local request.jwt.claims to %L', json_build_object('sub', v_dueno, 'role', 'authenticated')::text);
+  select count(*) into v_n from public.reserva_cargos_servicio where reserva_id = v_res_comp;
+  if v_n <> 0 then
+    raise exception 'FALLÓ (caso 11b): el administrador del complejo vio el cargo de la reserva completa';
+  end if;
+  execute format('set local request.jwt.claims to %L', json_build_object('sub', v_org, 'role', 'authenticated')::text);
+  select count(*) into v_n from public.reserva_cargos_servicio where reserva_id = v_res_comp;
+  if v_n <> 1 then
+    raise exception 'FALLÓ (caso 11b): el organizador de una reserva completa debería ver su cargo, vio % filas', v_n;
+  end if;
+  raise notice 'OK (caso 11b): el organizador de una reserva completa lo lee; recinto y ajeno no';
+
   raise notice 'OK (caso 11): lo lee el participante, no el recinto ni un ajeno';
 
   -- ── Caso 12: anon no ejecuta las funciones ─────────────────────
