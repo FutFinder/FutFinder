@@ -27,6 +27,13 @@
 -- reservas viejas con la constante de hoy corrompería la contabilidad.
 --
 -- Idempotente: seguro de re-ejecutar.
+--
+-- OJO, las funciones se reescriben enteras: conservan los parches que la
+-- 176 (`is distinct from` cuando se compara con el organizador, para que
+-- un organizador nulo no abra la puerta) y la 178 (candado
+-- `saldo_del_pagador` en `confirmar_reserva_interna`) hicieron sobre el
+-- cuerpo desplegado. Esos parches no están en las migraciones de origen
+-- (55, 89, 94). El caso 27 del arnés falla si se pierden.
 -- =============================================================
 
 -- ── 1. El cálculo y dónde se guarda ──────────────────────────────
@@ -366,7 +373,7 @@ begin
            and rp.estado = 'aceptado'
     ) into v_participa;
 
-    if not v_participa and v_reserva.organizador_id <> p_user_id then
+    if not v_participa and v_reserva.organizador_id is distinct from p_user_id then
         return null;
     end if;
 
@@ -644,6 +651,11 @@ begin
         );
     end if;
 
+    -- 178: un candado por pagador (saldo_del_pagador) para que dos reservas
+    -- del mismo jugador no gasten el mismo saldo a la vez.
+    perform pg_advisory_xact_lock(hashtextextended('saldo_del_pagador:' || u::text, 0))
+       from unnest(v_pagadores) as u order by u;
+
     -- ── Doble validación de saldo: acá, dentro de la transacción de
     -- confirmar, es la que de verdad cuenta. Nunca se expone el número:
     -- solo quién de los ya-conocidos participantes no alcanza. ──
@@ -743,7 +755,7 @@ begin
 
     -- Lo que paga el jugador es `total_jugador` (cancha más cargo).
     if v_reserva.modalidad = 'completa' then
-        if v_me <> v_reserva.organizador_id then
+        if v_me is distinct from v_reserva.organizador_id then
             return json_build_object('ok', false, 'reason', 'Solo el organizador paga en esta modalidad');
         end if;
         v_monto_esperado := v_reserva.total_jugador;
@@ -850,7 +862,7 @@ begin
     if v_reserva is null then
         return json_build_object('ok', false, 'reason', 'Reserva no existe');
     end if;
-    if v_reserva.organizador_id <> v_me then
+    if v_reserva.organizador_id is distinct from v_me then
         return json_build_object('ok', false, 'reason', 'Solo el organizador cambia la convocatoria');
     end if;
     if v_reserva.modalidad <> 'jugadores' then
@@ -919,7 +931,7 @@ begin
     if v_reserva is null then
         return json_build_object('ok', false, 'reason', 'Reserva no existe');
     end if;
-    if v_reserva.organizador_id <> v_me then
+    if v_reserva.organizador_id is distinct from v_me then
         return json_build_object('ok', false, 'reason', 'Solo el organizador manda el recordatorio');
     end if;
     if v_reserva.estado <> 'armando' then
@@ -1003,7 +1015,7 @@ begin
     -- Security definer: la RLS del que llama no filtra nada acá, así que
     -- el permiso se comprueba a mano o cualquiera lee la nómina de
     -- cualquier reserva con solo tener el id.
-    if v_reserva.organizador_id <> v_me
+    if v_reserva.organizador_id is distinct from v_me
        and not public.es_participante_de_reserva(p_reserva_id, v_me) then
         return json_build_object('ok', false, 'reason', 'Esta reserva no es tuya');
     end if;

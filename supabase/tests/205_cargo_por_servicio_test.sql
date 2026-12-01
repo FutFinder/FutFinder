@@ -57,6 +57,8 @@
 --   25. `anon` no ejecuta `mis_reservas` ni `detalle_reserva`.
 --   26. `mis_reservas.cuota` de una completa = total_jugador (21.000), la
 --       misma que `detalle_reserva`.
+--   27. Siguen los blindajes de la 176 (`is distinct from` con el
+--       organizador) y de la 178 (candado `saldo_del_pagador`).
 --
 -- Requiere las migraciones 54 a 205 aplicadas.
 --
@@ -336,6 +338,7 @@ declare
   v_suma     integer;
   v_fila     record;
   v_rechazado boolean;
+  v_txt      text;
 begin
   -- La sesión de la sección 2 sigue puesta (es `set local`): se borra para
   -- montar como `postgres` sin identidad, igual que la sección 1.
@@ -696,6 +699,29 @@ begin
       row_to_json(v_fila)::text, (v_j->'reserva')::text;
   end if;
   raise notice 'OK (caso 26): mis_reservas.cuota de una completa = total_jugador, igual que detalle_reserva';
+
+  -- ── Caso 27: la 205 no deshace los blindajes de la 176 y la 178 ─
+  -- La 205 reescribe funciones que la 176 (organizador nulo → `is
+  -- distinct from`) y la 178 (candado `saldo_del_pagador`) habían
+  -- parchado en el cuerpo desplegado. Si se transcriben desde una copia
+  -- vieja, esos arreglos se pierden sin que falle nada más.
+  select string_agg(p.proname, ', ') into v_txt
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname in ('cuota_de_reserva', 'detalle_reserva', 'recalcular_cuota_reserva',
+                       'recordar_pago_reserva', 'autorizar_cobro_reserva', 'confirmar_reserva_interna')
+     and p.prosrc ~ '(organizador_id\s*<>|<>\s*[a-z_]+\.organizador_id)';
+  if v_txt is not null then
+    raise exception 'FALLÓ (caso 27): comparan al organizador con <> (176): %', v_txt;
+  end if;
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'confirmar_reserva_interna'
+       and position('saldo_del_pagador' in p.prosrc) > 0
+  ) then
+    raise exception 'FALLÓ (caso 27): confirmar_reserva_interna perdió el candado saldo_del_pagador (178)';
+  end if;
+  raise notice 'OK (caso 27): siguen los blindajes de la 176 y la 178';
 
   raise notice '=== TODOS LOS CASOS DE LA MIGRACIÓN 205 PASARON ===';
 end $$;
