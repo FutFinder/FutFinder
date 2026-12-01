@@ -1096,8 +1096,9 @@ revoke all on function public.detalle_reserva(uuid) from public, anon;
 grant execute on function public.detalle_reserva(uuid) to authenticated;
 
 -- 3h. Mis reservas. Cuerpo de la 101; suma `cargo_servicio` y
--- `total_jugador` al final de la fila, `cuota` trae la mitad en
--- capitanes (antes venía nula y la pantalla la calculaba con el precio de
+-- `total_jugador` al final de la fila, `cuota` sigue la misma regla que
+-- `detalle_reserva` (completa → `total_jugador`, capitanes → la mitad;
+-- antes las dos venían nulas y la pantalla las calculaba con el precio de
 -- la cancha) y `listos` compara contra la mitad con cargo.
 -- `create or replace` no puede cambiar el tipo de fila de un
 -- `returns table`: hay que soltar y recrear, y volver a conceder.
@@ -1161,9 +1162,11 @@ begin
            r.modalidad,
            r.medio_pago,
            r.precio_total,
-           -- Lo que paga cada uno: en capitanes, la mitad de lo que paga el
-           -- jugador (cancha más cargo), igual que `detalle_reserva`.
-           case when r.modalidad = 'capitanes'
+           -- Lo que paga cada uno, con la misma regla que `detalle_reserva`:
+           -- la completa entera, capitanes la mitad, jugadores la cuota
+           -- congelada. Todo sobre lo que paga el jugador (cancha más cargo).
+           case when r.modalidad = 'completa' then r.total_jugador
+                when r.modalidad = 'capitanes'
                 then ceil(r.total_jugador::numeric / 2)::integer
                 else r.cuota end as cuota,
            (r.organizador_id = v_me) as soy_organizador,
@@ -1381,3 +1384,97 @@ $$;
 
 revoke all on function public.cancha_del_desafio(uuid) from public, anon;
 grant execute on function public.cancha_del_desafio(uuid) to authenticated;
+
+-- 3j. El detalle que ve el RECINTO. Cuerpo de la 68 sin la clave `cuota`:
+-- desde la sección 2 la cuota de `jugadores` incluye el cargo por servicio,
+-- y con ella y `precio_total` el recinto deduciría lo que FutFinder le
+-- cobra al jugador. Ninguna pantalla del recinto la leía (ReservaRecinto,
+-- recintoAgenda, AgendaRecinto). No trae `cargo_servicio` ni
+-- `total_jugador`. Mismos permisos.
+create or replace function public.admin_reserva_detalle(p_reserva_id uuid)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_cancha_id uuid;
+    v_out json;
+begin
+    if auth.uid() is null then
+        raise exception 'No autenticado';
+    end if;
+
+    select cancha_id into v_cancha_id from public.reservas where id = p_reserva_id;
+
+    if v_cancha_id is null or not public.es_admin_cancha(v_cancha_id) then
+        raise exception 'Esa reserva no es de un recinto que administres';
+    end if;
+
+    select json_build_object(
+               'ok', true,
+               'id', r.id,
+               'cancha_id', r.cancha_id,
+               'cancha_nombre', k.nombre,
+               'cancha_tipo', k.tipo,
+               'complejo_id', k.complejo_id,
+               'fecha', to_char(r.fecha, 'YYYY-MM-DD'),
+               'hora_inicio', to_char(r.hora_inicio, 'HH24:MI'),
+               'hora_fin', to_char(r.hora_fin, 'HH24:MI'),
+               'estado', r.estado,
+               'modalidad', r.modalidad,
+               'medio_pago', r.medio_pago,
+               'precio_total', r.precio_total,
+               'precio_cancha', r.precio_cancha,
+               'cobros', coalesce((select json_agg(json_build_object('nombre', rc.nombre, 'precio', rc.precio)
+                                                   order by rc.nombre)
+                                     from public.reserva_cobros rc where rc.reserva_id = r.id), '[]'::json),
+               'total_cobros', coalesce((select sum(rc.precio) from public.reserva_cobros rc
+                                          where rc.reserva_id = r.id), 0),
+               -- El desglose que el recinto ve al abrir la reserva:
+               -- bruto, comisión y neto. Los tres con IVA incluido;
+               -- `comision_iva_tasa` va para que el recinto pueda
+               -- separarlo en su contabilidad.
+               'comision_base', coalesce(c.base, r.precio_total),
+               'comision', coalesce(c.monto, 0),
+               'comision_tasa', c.tasa,
+               'comision_iva_tasa', c.iva_tasa,
+               'neto', coalesce(c.base, r.precio_total) - coalesce(c.monto, 0),
+               'n_jugadores', r.n_jugadores,
+               -- Sin `cuota` desde la 205: en `jugadores` la cuota ya trae el
+               -- cargo por servicio, y el recinto podría deducirlo. El cargo es
+               -- entre FutFinder y el jugador; ninguna pantalla del recinto la
+               -- leía.
+               'es_desafio_club', r.es_desafio_club,
+               -- Ver la nota de la agenda: el filtro va acá además de
+               -- en la policy, porque esto es `security definer`.
+               'contacto_nombre', case when public.contacto_visible(r.id) then ct.nombre end,
+               'contacto_telefono', case when public.contacto_visible(r.id) then ct.telefono end,
+               'contacto_visible', public.contacto_visible(r.id),
+               'organizador_username', p.username,
+               'organizador_foto_url', p.foto_url,
+               'created_at', r.created_at,
+               'confirmada_at', r.confirmada_at,
+               'cancelada_at', r.cancelada_at,
+               'cancelacion_estado', r.cancelacion_estado,
+               'participantes_total', (select count(*) from public.reserva_participantes rp
+                                        where rp.reserva_id = r.id),
+               'participantes_aceptados', (select count(*) from public.reserva_participantes rp
+                                            where rp.reserva_id = r.id and rp.estado = 'aceptado'),
+               'participantes_pendientes', (select count(*) from public.reserva_participantes rp
+                                             where rp.reserva_id = r.id and rp.estado = 'pendiente')
+           )
+      into v_out
+      from public.reservas r
+      join public.canchas_reservables k on k.id = r.cancha_id
+      join public.profiles p            on p.id = r.organizador_id
+      left join public.reserva_comisiones c on c.reserva_id = r.id
+      left join public.reserva_contacto ct  on ct.reserva_id = r.id
+     where r.id = p_reserva_id;
+
+    return v_out;
+end;
+$$;
+
+revoke all on function public.admin_reserva_detalle(uuid) from public, anon;
+grant execute on function public.admin_reserva_detalle(uuid) to authenticated;

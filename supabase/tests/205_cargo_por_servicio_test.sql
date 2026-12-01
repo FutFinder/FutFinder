@@ -52,8 +52,11 @@
 --       exactamente precio_total.
 --   23. `recalcular_cuota_reserva`: $28.000 de 3 a 4 → 7.350 (29.400 / 4).
 --   24. «recinto»: `admin_reserva_detalle` de una reserva nueva → comisión 0,
---       neto = precio_total, y no trae cargo_servicio ni total_jugador.
+--       neto = precio_total, y no trae cargo_servicio, total_jugador ni
+--       cuota; 24b, lo mismo para una `jugadores` (cuya cuota trae el cargo).
 --   25. `anon` no ejecuta `mis_reservas` ni `detalle_reserva`.
+--   26. `mis_reservas.cuota` de una completa = total_jugador (21.000), la
+--       misma que `detalle_reserva`.
 --
 -- Requiere las migraciones 54 a 205 aplicadas.
 --
@@ -638,14 +641,23 @@ begin
   execute 'set local role authenticated';
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_dueno, 'role', 'authenticated')::text);
   v_j := public.admin_reserva_detalle(v_cap);
-  execute 'reset role';
   if (v_j->>'comision')::int is distinct from 0
      or (v_j->>'neto')::int is distinct from 28000
      or (v_j->>'precio_total')::int is distinct from 28000
-     or (v_j::jsonb ? 'cargo_servicio') or (v_j::jsonb ? 'total_jugador') then
+     or (v_j::jsonb ? 'cargo_servicio') or (v_j::jsonb ? 'total_jugador') or (v_j::jsonb ? 'cuota') then
     raise exception 'FALLÓ (caso 24): el recinto debería ver comisión 0, neto 28000 y nada del cargo: %', v_j::text;
   end if;
-  raise notice 'OK (caso 24): el recinto ve comisión 0 y neto = precio_total, sin el cargo';
+  -- 24b: la de `jugadores` del caso 23 (cuota 7.350 con cargo): el recinto
+  -- no ve ni el cargo, ni el total del jugador, ni la cuota que lo delata.
+  v_j := public.admin_reserva_detalle(v_res);
+  execute 'reset role';
+  if (v_j->>'ok')::boolean is not true
+     or (v_j->>'modalidad') <> 'jugadores'
+     or (v_j->>'precio_total')::int is distinct from 28000
+     or (v_j::jsonb ? 'cargo_servicio') or (v_j::jsonb ? 'total_jugador') or (v_j::jsonb ? 'cuota') then
+    raise exception 'FALLÓ (caso 24b): el detalle del recinto de una jugadores no debe traer cargo, total ni cuota: %', v_j::text;
+  end if;
+  raise notice 'OK (caso 24): el recinto ve comisión 0 y neto = precio_total, sin cargo, total ni cuota';
 
   -- ── Caso 25: anon no ejecuta las lecturas nuevas ───────────────
   execute 'set local role anon';
@@ -665,6 +677,25 @@ begin
   end if;
   execute 'reset role';
   raise notice 'OK (caso 25)';
+
+  -- ── Caso 26: mis_reservas de una completa trae la cuota entera ─
+  -- Misma regla que `detalle_reserva`: lo que paga quien organiza.
+  execute 'set local role authenticated';
+  execute format('set local request.jwt.claims to %L', json_build_object('sub', v_a, 'role', 'authenticated')::text);
+  v_j := public.crear_reserva(v_c20, v_fecha, time '18:00', 'completa', 'balance',
+    p_contacto_nombre := 'QA 205', p_contacto_telefono := '+56911111111');
+  v_res := (v_j->>'reserva_id')::uuid;
+  select m.cuota, m.precio_total, m.cargo_servicio, m.total_jugador into v_fila
+    from public.mis_reservas() m where m.id = v_res;
+  v_j := public.detalle_reserva(v_res);
+  execute 'reset role';
+  if v_fila.cuota is distinct from 21000 or v_fila.precio_total is distinct from 20000
+     or v_fila.cargo_servicio is distinct from 1000 or v_fila.total_jugador is distinct from 21000
+     or (v_j->'reserva'->>'cuota')::int is distinct from v_fila.cuota then
+    raise exception 'FALLÓ (caso 26): mis_reservas de una completa debería traer cuota 21000 (= detalle_reserva): % / %',
+      row_to_json(v_fila)::text, (v_j->'reserva')::text;
+  end if;
+  raise notice 'OK (caso 26): mis_reservas.cuota de una completa = total_jugador, igual que detalle_reserva';
 
   raise notice '=== TODOS LOS CASOS DE LA MIGRACIÓN 205 PASARON ===';
 end $$;

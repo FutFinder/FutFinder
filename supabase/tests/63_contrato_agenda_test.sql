@@ -24,7 +24,8 @@
 --      `fecha`, que es la que faltaba.
 --   4. Cada bloqueo trae lo que la agenda necesita para pintarlo.
 --   5. Cada slot del calendario trae lo que lee `estadoDeBloque`.
---   6. `admin_reserva_detalle` trae el desglose completo.
+--   6. `admin_reserva_detalle` trae el desglose completo (y, desde la 205,
+--      ya no `cuota`).
 --   7. `comision_params` trae los cuatro parámetros.
 --
 -- Requiere las migraciones 54 a 63 aplicadas.
@@ -146,13 +147,18 @@ begin
     from unnest(array['ok', 'id', 'fecha', 'hora_inicio', 'hora_fin', 'estado',
                       'cancha_nombre', 'cancha_tipo', 'complejo_id',
                       'precio_total', 'comision_base', 'comision', 'comision_tasa',
-                      'comision_iva_tasa', 'neto', 'cuota', 'n_jugadores',
+                      'comision_iva_tasa', 'neto', 'n_jugadores',
                       'organizador_username', 'organizador_foto_url',
                       'participantes_total', 'participantes_aceptados',
                       'participantes_pendientes', 'cancelacion_estado']) as c
    where not exists (select 1 from json_object_keys(v_j) k where k = c);
   if v_faltan is not null then
     raise exception 'FALLÓ (caso 6): al detalle le faltan: %', v_faltan;
+  end if;
+  -- `cuota` salió del contrato en la 205 a propósito: trae el cargo por
+  -- servicio del jugador, que el recinto no ve. Ninguna pantalla la leía.
+  if (v_j::jsonb ? 'cuota') then
+    raise exception 'FALLÓ (caso 6): el detalle del recinto no debe traer `cuota` (migración 205)';
   end if;
   raise notice 'OK (caso 6)';
 

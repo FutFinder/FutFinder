@@ -25,8 +25,17 @@
 --   P15. `mis_reservas` trae el avance del grupo.
 --
 -- Corre entero dentro de la transacción y termina en ROLLBACK.
--- Requiere las migraciones 54 a 94 aplicadas, y un complejo publicado con
--- una cancha activa con horario.
+-- Requiere las migraciones 54 a 94 aplicadas (205 para los montos).
+--
+-- NOTA (2026-12-01): este arnés tomaba «el primer complejo publicado con
+-- una cancha activa» de la base. En producción lo hay; en la base local
+-- (`scripts/construir-base.mjs`) no, así que `v_cancha` quedaba nula, todo
+-- fallaba desde P1 con «Cancha no disponible» y nadie lo veía porque el
+-- runner sólo mira errores. Ahora monta su propio recinto, y al final
+-- levanta un error si alguna fila dice FALLA.
+--
+-- MONTOS (migración 205): cancha $20.000 + cargo por servicio $1.000 =
+-- $21.000 lo que paga el jugador; entre 3 → $7.000; entre 2 → $10.500.
 -- =============================================================
 
 begin;
@@ -48,6 +57,7 @@ declare
   v_d uuid := gen_random_uuid();
   v_cancha uuid; v_fecha date; v_h time; v_res json; v_det json;
   v_r uuid; v_r2 uuid; v_precio int; v_cuota int; v_n int;
+  v_cpl uuid := gen_random_uuid();
 begin
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
     email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
@@ -58,12 +68,12 @@ begin
   update public.profiles set username = 'r90-' || left(id::text, 4)
    where id in (v_a, v_b, v_c, v_x, v_d);
 
-  select k.id into v_cancha
-    from public.canchas_reservables k
-    join public.complejos c on c.id = k.complejo_id
-   where c.publicado and k.activa
-     and exists (select 1 from public.cancha_horario_reglas hr where hr.cancha_id = k.id)
-   limit 1;
+  insert into public.complejos (id, nombre, comuna, latitud, longitud, publicado, aprobado_futfinder)
+  values (v_cpl, 'Recinto arnés 94', 'Ñuñoa', -33.45, -70.60, true, true);
+  insert into public.canchas_reservables (complejo_id, nombre, tipo, precio_hora, duracion_slot_min, activa)
+  values (v_cpl, 'Cancha arnés 94', 'futbol_7', 20000, 60, true) returning id into v_cancha;
+  insert into public.cancha_horario_reglas (cancha_id, dia_semana, hora_apertura, hora_cierre)
+  select v_cancha, d, time '09:00', time '23:00' from generate_series(0, 6) as d;
   v_fecha := (now() at time zone 'America/Santiago')::date + 6;
   select (s->>'hora_inicio')::time into v_h
     from json_array_elements(public.get_disponibilidad_cancha(v_cancha, v_fecha)->'slots') s
@@ -88,7 +98,7 @@ begin
   v_r := (v_res->>'reserva_id')::uuid;
   select cuota into v_cuota from public.reservas where id = v_r;
   insert into r90 values ('P1',
-    (v_res->>'ok')::boolean and v_r is not null
+    (v_res->>'ok')::boolean and v_r is not null and v_cuota = 7000
       and exists (select 1 from public.reserva_participantes
                    where reserva_id = v_r and user_id = v_a
                      and rol = 'organizador' and estado = 'aceptado'),
@@ -188,7 +198,8 @@ begin
   -- ── P12: el grupo que perdió la hora ──
   execute format('set local request.jwt.claims to %L',
                  json_build_object('sub', v_x, 'role', 'authenticated')::text);
-  select precio_total into v_precio from public.reservas where id = v_r2;
+  -- Lo que paga el organizador de una completa: cancha + cargo.
+  v_precio := 21000;
   v_res := public.autorizar_cobro_reserva(v_r2, v_precio);
   v_res := public.confirmar_reserva(v_r2);
   insert into r90 values ('P12a',
@@ -206,6 +217,9 @@ begin
   v_r2 := (v_res->>'reserva_id')::uuid;
   perform public.invitar_participante_reserva(v_r2, v_d, 'jugador');
   select cuota into v_cuota from public.reservas where id = v_r2;
+  if v_cuota <> 10500 then
+    raise exception 'P13: la cuota entre 2 debería ser 10500 (21.000 / 2), es %', v_cuota;
+  end if;
   perform public.autorizar_cobro_reserva(v_r2, v_cuota);
   -- v_d nunca cargó saldo.
   execute format('set local request.jwt.claims to %L',
@@ -251,7 +265,10 @@ select 'P11',
   and not exists (select 1 from public.balance_movimientos m
                    where m.reserva_id = (select v from ids90 where k='r')
                      and m.tipo = 'cobro_reserva'
-                     and m.user_id not in (select v from ids90 where k in ('a','b','c'))),
+                     and m.user_id not in (select v from ids90 where k in ('a','b','c')))
+  -- 3 × $7.000: lo que paga el jugador, cargo incluido.
+  and (select sum(m.monto) from public.balance_movimientos m
+        where m.reserva_id = (select v from ids90 where k='r') and m.tipo = 'cobro_reserva') = -21000,
   (select string_agg(m.monto::text, ' / ') from public.balance_movimientos m
     where m.reserva_id = (select v from ids90 where k='r') and m.tipo='cobro_reserva');
 
@@ -264,5 +281,16 @@ select 'P12b',
 
 select caso, case when ok then 'OK' else 'FALLA' end as res, detalle from r90 order by caso;
 select count(*) filter (where ok) || '/' || count(*) as total from r90;
+
+-- Sin esto, `scripts/correr-arneses.mjs` daba el arnés por bueno aunque la
+-- tabla dijera FALLA: el runner sólo ve errores.
+do $$
+declare v_n integer;
+begin
+  select count(*) into v_n from r90 where not coalesce(ok, false);
+  if v_n > 0 then
+    raise exception '% caso(s) de la 94 fallaron (mira la tabla de arriba)', v_n;
+  end if;
+end $$;
 
 rollback;
