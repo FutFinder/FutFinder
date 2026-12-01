@@ -60,7 +60,7 @@ import { RESULTADO, resumenEstadisticas } from '../utils/historialClub';
 import { distanciaEntreClubesKm } from '../utils/clubMeta';
 import { seccionDeRivales } from '../utils/clubsHomeSources';
 import { limitesDelClub, esClubPremium } from '../utils/clubLimits';
-import { subtituloPremium } from '../utils/premiumClub';
+import { subtituloPremium, integrantesActivos, TEXTO_EN_PAUSA } from '../utils/premiumClub';
 
 /** Máximo de rivales en el carrusel. */
 const MAX_RIVALES = 10;
@@ -126,6 +126,8 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   const tema = temaDeClub(club);
 
   const soyMiembro = members.some((m) => m.user_id === me);
+  // 213: estoy en pausa porque el club dejó de pagar Premium.
+  const estoyEnPausa = members.some((m) => m.user_id === me && m.congelado);
   const soyAdmin = members.some((m) => m.user_id === me && m.rol === 'admin');
   // Editar el club es delegable (migración 119): un capitán o jugador con
   // el permiso concedido también ve el lápiz del encabezado.
@@ -375,6 +377,8 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
         <View style={styles.cuerpo}>
           {banner ? <Banner {...banner} onClose={() => setBanner(null)} /> : null}
 
+          {estoyEnPausa ? <Banner type="info" title="Estás en pausa en este club" message={TEXTO_EN_PAUSA} /> : null}
+
           {club.descripcion ? <Text style={styles.descripcion}>{club.descripcion}</Text> : null}
 
           {/* ── Acción principal de quien no es del club ──
@@ -462,7 +466,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
               <FilaAcceso
                 Icono={Crown}
                 titulo="Premium"
-                subtitulo={subtituloPremium(club, members.length)}
+                subtitulo={subtituloPremium(club, integrantesActivos(members).length)}
                 onPress={() => navigation.navigate('ClubPremium', { clubId: club.id })}
               />
               <View style={styles.divisor} />
@@ -610,7 +614,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
               <FilaAcceso
                 Icono={Users}
                 titulo="Gestionar miembros"
-                subtitulo={`${members.length} de ${limitesDelClub(club).miembros} integrantes · ${admins} de ${limitesDelClub(club).admins} administradores`}
+                subtitulo={`${integrantesActivos(members).length} de ${limitesDelClub(club).miembros} integrantes · ${admins} de ${limitesDelClub(club).admins} administradores`}
                 cuenta={solicitudesPendientes}
                 onPress={() => navigation.navigate('ClubMembers', { clubId: club.id })}
               />

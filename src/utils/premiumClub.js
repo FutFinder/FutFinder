@@ -79,7 +79,10 @@ export function textoVigencia(club) {
   const d = new Date(club.premium_hasta);
   if (Number.isNaN(d.getTime())) return 'Premium activo';
   const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
-  return `Premium hasta el ${d.getDate()} ${meses[d.getMonth()]} ${d.getFullYear()}`;
+  const fecha = `${d.getDate()} ${meses[d.getMonth()]} ${d.getFullYear()}`;
+  // 213: vencido pero todavía en los 7 días de gracia.
+  if (d.getTime() <= Date.now()) return `Premium vencido el ${fecha}`;
+  return `Premium hasta el ${fecha}`;
 }
 
 /** El subtítulo de la fila «Premium» del club. */
@@ -88,3 +91,64 @@ export function subtituloPremium(club, integrantes) {
   if (vigencia) return vigencia;
   return `${pesosCLP(PRECIO_PREMIUM_CLP)} al mes · ${pesosCLP(precioPorPersona(integrantes))} por persona`;
 }
+
+// ── Si el club deja de pagar (migración 213) ─────────────────────────
+
+/** Los integrantes que ocupan cupo: los que no están en pausa. */
+export function integrantesActivos(miembros = []) {
+  return miembros.filter((m) => !m?.congelado);
+}
+
+/** «8 dic», con la hora del dispositivo. */
+function fechaCorta(valor) {
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return '';
+  const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+  return `${d.getDate()} ${meses[d.getMonth()]}`;
+}
+
+const ACCIONES = {
+  queda: 'Se queda',
+  baja_a_jugador: 'Se queda como jugador',
+  pausa: 'Queda en pausa',
+};
+
+/** La respuesta de `estado_premium_club()` lista para dibujar. */
+export function normalizarEstadoPremium(r) {
+  if (!r) return null;
+  const plan = (r.plan_de_pausa || []).map((x) => ({
+    userId: x.user_id,
+    username: x.username || 'Jugador',
+    rol: x.rol || 'jugador',
+    protegido: x.protegido === true,
+    actividad: Number(x.actividad) || 0,
+    accion: x.accion,
+    textoAccion: ACCIONES[x.accion] || '',
+  }));
+  return {
+    plan: r.plan || 'gratis',
+    enGracia: r.en_gracia === true,
+    graciaHasta: r.gracia_hasta || null,
+    soyAdmin: r.soy_admin === true,
+    yoEnPausa: r.yo_en_pausa === true,
+    enPausa: (r.en_pausa || []).map((p) => ({ userId: p.user_id, username: p.username || 'Jugador' })),
+    planDePausa: plan,
+    quedarianEnPausa: plan.filter((x) => x.accion === 'pausa'),
+  };
+}
+
+/** El texto del aviso de gracia, o `null` si el club no está en gracia. */
+export function textoGracia(estado) {
+  if (!estado?.enGracia) return null;
+  const n = estado.quedarianEnPausa.length;
+  const cuando = estado.graciaHasta ? `El ${fechaCorta(estado.graciaHasta)}` : 'En unos días';
+  if (!estado.soyAdmin) return `Venció el Premium del club. ${cuando} vuelve al plan gratis si no lo renuevan.`;
+  if (n === 0) return `Venció el Premium del club. ${cuando} vuelve al plan gratis si no lo renuevan; nadie queda en pausa.`;
+  return `Venció el Premium del club. ${cuando} vuelve al plan gratis y ${n} ${n === 1 ? 'integrante queda' : 'integrantes quedan'} en pausa si no lo renuevan. Marca a quién mantener.`;
+}
+
+/** El texto para quien está en pausa. */
+export const TEXTO_EN_PAUSA =
+  'El club volvió al plan gratis y no participaste en los últimos partidos. ' +
+  'Sigues apareciendo y tus datos se guardan, pero no puedes escribir en el chat ni inscribirte. ' +
+  'Vuelves apenas renueven Premium o se libere un cupo.';

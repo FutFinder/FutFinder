@@ -2,11 +2,13 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { ArrowLeft, Check, Crown, TriangleAlert } from 'lucide-react-native';
+import { ArrowLeft, Check, Crown, TriangleAlert, Hourglass } from 'lucide-react-native';
 
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
 import { temaDeClub } from '../theme/clubThemes';
 import { getClubById, listMembers } from '../services/clubs';
+import { getEstadoPremium, protegerIntegrante } from '../services/premiumClub';
+import Banner from '../components/Banner';
 import { esClubPremium } from '../utils/clubLimits';
 import {
   PRECIO_PREMIUM_CLP,
@@ -15,6 +17,8 @@ import {
   beneficiosPremium,
   advertenciaDejarDePagar,
   textoVigencia,
+  textoGracia,
+  integrantesActivos,
 } from '../utils/premiumClub';
 
 /**
@@ -32,13 +36,33 @@ export default function ClubPremiumScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [club, setClub] = useState(null);
   const [integrantes, setIntegrantes] = useState(0);
+  const [estado, setEstado] = useState(null);
+  const [marcando, setMarcando] = useState(null);
+  const [banner, setBanner] = useState(null);
 
   const load = useCallback(async () => {
-    const [{ data: c }, { data: miembros }] = await Promise.all([getClubById(clubId), listMembers(clubId)]);
+    const [{ data: c }, { data: miembros }, { data: e }] = await Promise.all([
+      getClubById(clubId),
+      listMembers(clubId),
+      getEstadoPremium(clubId),
+    ]);
     setClub(c);
-    setIntegrantes((miembros || []).length);
+    setIntegrantes(integrantesActivos(miembros || []).length);
+    setEstado(e);
     setLoading(false);
   }, [clubId]);
+
+  // 213: el admin marca a quién mantener durante la gracia.
+  const alternarMantener = async (p) => {
+    setMarcando(p.userId);
+    const { error } = await protegerIntegrante(clubId, p.userId, !p.protegido);
+    setMarcando(null);
+    if (error) {
+      setBanner({ type: 'error', title: 'No se pudo cambiar', message: error.message });
+      return;
+    }
+    load();
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -81,6 +105,59 @@ export default function ClubPremiumScreen({ navigation, route }) {
       ) : (
         <>
           <ScrollView contentContainerStyle={styles.scroll}>
+            {banner ? <Banner {...banner} onClose={() => setBanner(null)} /> : null}
+
+            {/* ── 213: vencido, en los 7 días de gracia ── */}
+            {textoGracia(estado) ? (
+              <View style={styles.gracia}>
+                <View style={styles.graciaFila}>
+                  <Hourglass color={C.amber} size={18} strokeWidth={2.2} />
+                  <Text style={styles.graciaTexto}>{textoGracia(estado)}</Text>
+                </View>
+                {estado.soyAdmin && estado.planDePausa.length > 0 ? (
+                  <View style={styles.planLista}>
+                    {estado.planDePausa.map((p) => (
+                      <View key={p.userId} style={styles.planFila}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={styles.planNombre} numberOfLines={1}>
+                            {p.username}
+                          </Text>
+                          <Text style={[styles.planAccion, p.accion === 'pausa' && { color: C.amber }]}>
+                            {p.textoAccion} · {p.actividad} {p.actividad === 1 ? 'partido' : 'partidos'} en 60 días
+                          </Text>
+                        </View>
+                        <Pressable
+                          onPress={() => alternarMantener(p)}
+                          disabled={marcando === p.userId}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: p.protegido }}
+                          accessibilityLabel={`Mantener a ${p.username}`}
+                          style={[
+                            styles.mantener,
+                            p.protegido && { backgroundColor: tema.main, borderColor: tema.main },
+                          ]}
+                        >
+                          <Text style={[styles.mantenerTexto, p.protegido && { color: tema.ink }]}>
+                            {p.protegido ? 'Se queda' : 'Mantener'}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+
+            {/* ── 213: quienes ya están en pausa ── */}
+            {estado?.enPausa?.length ? (
+              <View style={styles.gracia}>
+                <Text style={styles.graciaTexto}>
+                  En pausa: {estado.enPausa.map((p) => p.username).join(', ')}. Vuelven apenas renueven Premium
+                  o se libere un cupo.
+                </Text>
+              </View>
+            ) : null}
+
             {/* ── Precio ── */}
             <View style={[styles.precioCard, { borderColor: tema.border }]}>
               <Crown color={tema.main} size={26} strokeWidth={2.2} />
@@ -213,4 +290,35 @@ const styles = StyleSheet.create({
   boton: { height: 50, borderRadius: R.ctaPrimary, alignItems: 'center', justifyContent: 'center' },
   botonTexto: { fontSize: 15, fontFamily: F.bold },
   pieNota: { color: C.textFaint, fontSize: 11.5, textAlign: 'center' },
+  gracia: {
+    marginTop: 8,
+    padding: 14,
+    gap: 10,
+    borderRadius: R.card,
+    backgroundColor: C.amberSoft,
+    borderWidth: 1,
+    borderColor: C.amberBorder,
+  },
+  graciaFila: { flexDirection: 'row', gap: 10 },
+  graciaTexto: { flex: 1, color: C.textPrimary, fontSize: 13.5, lineHeight: 19 },
+  planLista: { backgroundColor: C.surface, borderRadius: R.card, overflow: 'hidden' },
+  planFila: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: C.divider,
+  },
+  planNombre: { color: C.textPrimary, fontSize: 14, fontFamily: F.bold },
+  planAccion: { color: C.textSecondary, fontSize: 12, marginTop: 1 },
+  mantener: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: R.pill,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  mantenerTexto: { color: C.textSecondary, fontSize: 12.5, fontFamily: F.bold },
 });

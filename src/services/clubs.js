@@ -490,7 +490,7 @@ export async function listMembers(clubId) {
   if (!isSupabaseConfigured) return { data: [], error: null };
   const { data: members, error } = await supabase
     .from('club_members')
-    .select('id, user_id, rol, joined_at')
+    .select('id, user_id, rol, joined_at, congelado')
     .eq('club_id', clubId)
     .order('rol', { ascending: true }) // admins primero
     .order('joined_at', { ascending: true });
@@ -524,6 +524,8 @@ export async function listMembers(clubId) {
       user_id: m.user_id,
       rol: m.rol,
       joined_at: m.joined_at,
+      // 213: en pausa porque el club dejó de pagar Premium. No ocupa cupo.
+      congelado: m.congelado === true,
       username: byId.get(m.user_id)?.username || 'jugador',
       foto_url: byId.get(m.user_id)?.foto_url || null,
       // Sin perfil no hay reputación: `null` para que la lista escriba
