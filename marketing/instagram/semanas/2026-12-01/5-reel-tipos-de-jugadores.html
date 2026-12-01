@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="pieza" content="reel">
+<meta name="duracion" content="13">
+<meta name="portada" content="900">
+<title>Tipos de jugadores en toda pichanga</title>
+<link rel="stylesheet" href="../../marca.css">
+<style>
+  .e { animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  .tipo { display: flex; flex-direction: column; justify-content: center; }
+  .tipo .cont { font-size: 34px; font-weight: 800; color: var(--green); letter-spacing: 2px; }
+  .tipo .emoji { font-size: 190px; line-height: 1; margin-top: 40px; }
+  .tipo .titulo-reel-m { margin-top: 44px; }
+</style>
+</head>
+<body>
+<div class="reel">
+
+  <!-- Gancho (0 – 1,6 s) -->
+  <div class="escena" style="animation: sale .2s ease-in 1.5s forwards">
+    <div class="seguro centro">
+      <div class="kicker">¿Cuál eres tú? 👇</div>
+      <div class="titulo-reel" style="margin-top:30px">Tipos de jugadores en <span class="verde">toda</span> pichanga</div>
+    </div>
+  </div>
+
+  <!-- Cinco tipos, 1,6 s cada uno (1,6 – 9,6 s) -->
+  <div class="escena" style="animation: aparece .01s 1.6s both, sale .2s ease-in 3.0s forwards">
+    <div class="seguro tipo">
+      <div class="cont">1/5</div>
+      <div class="emoji e" style="animation: entra .4s 1.6s both">🧤</div>
+      <div class="titulo-reel-m e" style="animation: entra .4s 1.7s both">El que llegó último y <span class="verde">va al arco</span></div>
+    </div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 3.2s both, sale .2s ease-in 4.6s forwards">
+    <div class="seguro tipo">
+      <div class="cont">2/5</div>
+      <div class="emoji e" style="animation: entra .4s 3.2s both">🙋‍♂️</div>
+      <div class="titulo-reel-m e" style="animation: entra .4s 3.3s both">El que pide la pelota y <span class="verde">nunca la devuelve</span></div>
+    </div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 4.8s both, sale .2s ease-in 6.2s forwards">
+    <div class="seguro tipo">
+      <div class="cont">3/5</div>
+      <div class="emoji e" style="animation: entra .4s 4.8s both">⏱️</div>
+      <div class="titulo-reel-m e" style="animation: entra .4s 4.9s both">El de «la última y nos vamos»… <span class="verde">tres veces</span></div>
+    </div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 6.4s both, sale .2s ease-in 7.8s forwards">
+    <div class="seguro tipo">
+      <div class="cont">4/5</div>
+      <div class="emoji e" style="animation: entra .4s 6.4s both">🥵</div>
+      <div class="titulo-reel-m e" style="animation: entra .4s 6.5s both">El que juega 10 minutos y <span class="verde">pide cambio</span></div>
+    </div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 8.0s both, sale .2s ease-in 9.5s forwards">
+    <div class="seguro tipo">
+      <div class="cont">5/5</div>
+      <div class="emoji e" style="animation: entra .4s 8.0s both">👻</div>
+      <div class="titulo-reel-m e" style="animation: entra .4s 8.1s both">El que dijo «voy» y <span class="verde">nunca llegó</span></div>
+    </div>
+  </div>
+
+  <!-- Remate (9,7 – 11,2 s) -->
+  <div class="escena" style="animation: aparece .01s 9.7s both, sale .25s ease-in 11.1s forwards">
+    <div class="seguro centro">
+      <div class="titulo-reel-m e" style="animation: entra .45s 9.7s both">Este último tiene los <span class="verde">días contados</span> 👀</div>
+      <div class="cuerpo e" style="margin-top:36px; font-size:46px; animation: entra .45s 10.2s both">En FutFinder queda registrado quién llega.</div>
+    </div>
+  </div>
+
+  <!-- Cierre de marca (11,2 – 13 s) -->
+  <div class="escena" style="animation: aparece .01s 11.2s both">
+    <div class="seguro outro">
+      <div class="marca">
+        <span class="p" data-pin style="animation: asienta .5s cubic-bezier(.2,.8,.2,1) 11.25s both"></span>
+        <span class="w" style="animation: desliza .55s cubic-bezier(.2,.8,.2,1) 11.75s both">Fut<i>Finder</i></span>
+      </div>
+      <div class="bajada" style="animation: aparece .35s 12.25s both">Muy pronto · <span class="verde">@futfinder.cl</span></div>
+    </div>
+  </div>
+
+</div>
+<script src="../../marca.js"></script>
+</body>
+</html>

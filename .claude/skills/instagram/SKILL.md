@@ -90,8 +90,34 @@ bien un resumen.
 | `bio` | 3 biografías de menos de 150 caracteres con llamado a la acción |
 
 Al empezar una `semana` o un `mes`, abre con una tabla resumen (día, formato,
-pilar, tema) y después las fichas. No repitas un tema de las últimas semanas
-si están en la conversación.
+pilar, tema) y después las fichas. No repitas un tema de las semanas
+anteriores: revisa los `contenido.md` de `marketing/instagram/semanas/`.
+
+### `semana` entrega archivos, no solo texto
+
+Se publica por la **ruta A** (decidida el 2026-11-30): Claude genera las piezas
+terminadas y el usuario las programa en Meta Business Suite. Para `semana`:
+
+1. Crea `marketing/instagram/semanas/<fecha del lunes, AAAA-MM-DD>/` con una
+   pieza `.html` por publicación (`1-carrusel-….html`, `2-reel-….html`…) y un
+   `contenido.md` con la tabla de horarios, el copy, los hashtags, la historia
+   de apoyo, el plan de historias diario y las respuestas base a comentarios.
+   Usa la semana `2026-12-01` como modelo de formato y de piezas.
+2. Reutiliza `marketing/instagram/marca.css` y `marca.js` (tarjeta de partido,
+   burbujas de chat, avisos, logo, animaciones). Copia de la app solo textos
+   que existan de verdad (por ejemplo «X se unió a tu partido», «quedan 2
+   cupos», las etiquetas de `matchRules.js`).
+3. Genera con `node marketing/instagram/render.mjs <carpeta>` (Chrome + ffmpeg).
+4. **Revisa lo generado antes de entregarlo:** mira los PNG y unos cuadros de
+   cada MP4 (`ffmpeg -ss <s> -i x.mp4 -frames:v 1 …`). Arregla los textos
+   cortados, solapados o fuera de la zona segura.
+5. Sigue las reglas del proyecto en `CLAUDE.md`: `npm run verify`, commit de
+   las piezas `.html` y el `contenido.md` (la carpeta `salida/` no se versiona)
+   y push.
+6. Termina diciendo dónde están los archivos y que falta programarlos.
+
+**No publiques ni programes nada en Instagram por tu cuenta.** El usuario
+revisa y programa cada semana.
 
 ## 4. Ficha de cada pieza
 

@@ -1,0 +1,38 @@
+# Instagram de FutFinder (@futfinder.cl)
+
+Las piezas se diseñan en HTML con la marca de la app y se convierten en
+archivos listos para subir: PNG de 1080×1350 para los carruseles y MP4 de
+1080×1920 para los Reels.
+
+```
+marketing/instagram/
+├── marca.css        colores (los de src/theme/colors.js), Manrope y componentes
+├── marca.js         el pin del logo y el control de las animaciones
+├── render.mjs       HTML → PNG / MP4 (Chrome + ffmpeg)
+├── semanas/<lunes>/ las piezas .html de la semana y su contenido.md (copy, horarios, hashtags)
+└── salida/          lo generado; no se versiona
+```
+
+## Generar una semana
+
+```bash
+node marketing/instagram/render.mjs marketing/instagram/semanas/2026-12-01
+```
+
+Necesita Google Chrome instalado y `ffmpeg` (`brew install ffmpeg`). Para
+generar una sola pieza, agrega su nombre de archivo al final.
+
+## Hacer una pieza nueva
+
+- **Carrusel:** `<meta name="pieza" content="carrusel">` y una
+  `<section class="slide">` por slide.
+- **Reel:** `<meta name="pieza" content="reel">`, `<meta name="duracion" content="12">`
+  (segundos) y `<meta name="portada" content="4000">` (milisegundo que sale como
+  portada). Las animaciones son CSS con `animation-delay` absoluto desde el
+  segundo 0; el generador las congela cuadro a cuadro.
+
+La regla de marca para animar el logo: primero se asienta el pin y después se
+desliza el texto, sin halo, brillo ni pulso.
+
+El contenido de cada semana lo prepara la skill `instagram`
+(`.claude/skills/instagram/SKILL.md`): en Claude Code basta con pedir «semana».

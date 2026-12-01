@@ -64,3 +64,6 @@ docs/Rediseno-*.md
 
 # Scratch de la CLI de Supabase (base local)
 supabase/.temp/
+
+# Piezas de Instagram ya generadas (se regeneran con marketing/instagram/render.mjs)
+marketing/instagram/salida/

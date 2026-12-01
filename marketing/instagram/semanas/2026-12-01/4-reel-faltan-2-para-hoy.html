@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="pieza" content="reel">
+<meta name="duracion" content="11.5">
+<meta name="portada" content="1500">
+<title>¿Te faltan 2 para hoy?</title>
+<link rel="stylesheet" href="../../marca.css">
+<style>
+  .e { animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  .form { margin-top: 44px; display: flex; flex-direction: column; gap: 18px; }
+  .campo {
+    background: var(--surface); border: 2px solid var(--border); border-radius: 28px;
+    padding: 22px 30px;
+  }
+  .campo .l { font-size: 26px; font-weight: 700; color: var(--text-faint); }
+  .campo .v { font-size: 42px; font-weight: 700; margin-top: 4px; }
+  .publicar { margin-top: 34px; width: 100%; height: 132px; font-size: 46px; }
+  .completo {
+    margin-top: 50px; display: flex; align-items: center; gap: 24px;
+    font-size: 64px; font-weight: 800; color: var(--green);
+  }
+  .completo .chk {
+    width: 96px; height: 96px; border-radius: 28px; background: var(--green); color: var(--on-green);
+    display: flex; align-items: center; justify-content: center; font-size: 60px;
+  }
+  .avisos { display: flex; flex-direction: column; gap: 20px; margin-top: 56px; }
+</style>
+</head>
+<body>
+<div class="reel">
+
+  <!-- Escena 1 · gancho (0 – 2,2 s) -->
+  <div class="escena" style="animation: sale .3s ease-in 2.1s forwards">
+    <div class="seguro centro">
+      <div class="titulo-reel">¿Te faltan 2</div>
+      <div class="titulo-reel verde">para hoy?</div>
+      <div class="cuerpo e" style="margin-top:40px; font-size:48px; animation: entra .45s 1.1s both">Tranqui. Publícalo y listo.</div>
+    </div>
+  </div>
+
+  <!-- Escena 2 · publicar (2,2 – 6,6 s) -->
+  <div class="escena" style="animation: aparece .01s 2.2s both, sale .3s ease-in 6.5s forwards">
+    <div class="seguro">
+      <div class="kicker e" style="animation: entra .4s 2.25s both">Publicar partido</div>
+      <div class="form">
+        <div class="campo e" style="animation: entra .4s 2.5s both"><div class="l">Título del partido</div><div class="v">Pichanga del viernes</div></div>
+        <div class="campo e" style="animation: entra .4s 2.9s both"><div class="l">Modalidad</div><div class="v">Fútbol 7</div></div>
+        <div class="campo e" style="animation: entra .4s 3.3s both"><div class="l">Nombre de la cancha</div><div class="v">Cancha Los Robles · Ñuñoa</div></div>
+        <div class="campo e" style="animation: entra .4s 3.7s both"><div class="l">Día y hora</div><div class="v">Hoy · 21:00</div></div>
+        <div class="campo e" style="animation: entra .4s 4.1s both"><div class="l">Cuota por jugador</div><div class="v">$3.500</div></div>
+      </div>
+      <div class="e" style="animation: entra .4s 4.6s both">
+        <div class="boton publicar" style="animation: pulsa .35s ease-in-out 5.6s both">Publicar partido</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Escena 3 · se llena (6,6 – 9,2 s) -->
+  <div class="escena" style="animation: aparece .01s 6.6s both, sale .3s ease-in 9.1s forwards">
+    <div class="seguro">
+      <div class="titulo-reel-m e" style="animation: entra .45s 6.65s both">Listo. Ahora <span class="verde">avisamos a jugadores cerca</span>.</div>
+      <div class="avisos">
+        <div class="aviso e" style="animation: entra .45s 7.2s both"><span class="icono" data-pin></span><div><div class="t">Ignacia se unió a tu partido</div><div class="s">Pichanga del viernes · ahora</div></div></div>
+        <div class="aviso e" style="animation: entra .45s 7.75s both"><span class="icono" data-pin></span><div><div class="t">Diego se unió a tu partido</div><div class="s">Pichanga del viernes · ahora</div></div></div>
+      </div>
+      <div class="completo e" style="animation: entra .45s 8.35s both"><span class="chk">✓</span>14/14 · Completo</div>
+    </div>
+  </div>
+
+  <!-- Escena 4 · cierre de marca (9,2 – 11,5 s) -->
+  <div class="escena" style="animation: aparece .01s 9.2s both">
+    <div class="seguro outro">
+      <div class="marca">
+        <span class="p" data-pin style="animation: asienta .55s cubic-bezier(.2,.8,.2,1) 9.3s both"></span>
+        <span class="w" style="animation: desliza .6s cubic-bezier(.2,.8,.2,1) 9.9s both">Fut<i>Finder</i></span>
+      </div>
+      <div class="bajada" style="animation: aparece .4s 10.5s both">Muy pronto en App Store y Google Play<br><span class="verde">@futfinder.cl</span></div>
+    </div>
+  </div>
+
+</div>
+<script src="../../marca.js"></script>
+</body>
+</html>

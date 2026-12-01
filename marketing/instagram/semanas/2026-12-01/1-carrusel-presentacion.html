@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="pieza" content="carrusel">
+<title>Se acabó el «¿quién se baja?»</title>
+<link rel="stylesheet" href="../../marca.css">
+<style>
+  .portada { justify-content: center; }
+  .portada .titulo { font-size: 118px; letter-spacing: -4px; }
+  .portada .bajada { margin-top: 44px; }
+  .portada .pin-fondo {
+    position: absolute; right: -150px; top: 80px; width: 620px; opacity: 0.08;
+  }
+  .medio { margin-top: 56px; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+  .visto { align-self: flex-end; font-size: 26px; font-weight: 700; color: var(--text-faint); margin-top: -6px; }
+  .fila-asist {
+    display: flex; align-items: center; gap: 24px; padding: 22px 28px;
+    background: var(--surface); border: 2px solid var(--border); border-radius: 28px;
+  }
+  .avatar {
+    width: 72px; height: 72px; border-radius: 36px; background: var(--chip); border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; color: var(--text-dim);
+  }
+  .fila-asist .n { font-size: 34px; font-weight: 700; flex: 1; }
+  .estado { font-size: 28px; font-weight: 800; padding: 8px 20px; border-radius: 999px; }
+  .estado.si { color: var(--green); background: var(--green-soft); }
+  .estado.no { color: var(--red); background: rgba(237, 107, 118, 0.14); }
+  .cierre { align-items: center; justify-content: center; text-align: center; }
+  .cierre .titulo-m { margin-top: 70px; }
+  .cierre .cuerpo { margin-top: 30px; max-width: 800px; }
+  .cierre .boton { margin-top: 60px; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Portada -->
+<section class="slide portada">
+  <span class="pin-fondo" data-pin></span>
+  <div class="kicker">Fútbol amateur · Chile</div>
+  <h1 class="titulo" style="margin-top:36px">Se acabó el<br><span class="verde">«¿quién se baja?»</span></h1>
+  <p class="cuerpo bajada">Esto es <b>FutFinder</b>: completa tu pichanga o encuentra una cerca de ti.</p>
+  <div class="pie"><div class="logo" data-logo></div><span class="desliza">Desliza →</span></div>
+</section>
+
+<!-- 2 · El problema -->
+<section class="slide">
+  <div class="kicker">El problema</div>
+  <h2 class="titulo-m" style="margin-top:28px">Jueves, 21:00.<br>Faltan dos.</h2>
+  <div class="medio chat">
+    <div class="burbuja"><span class="quien">Mario</span>Sorry cabros, me salió pega 😓</div>
+    <div class="burbuja"><span class="quien">Nico</span>Yo tampoco alcanzo</div>
+    <div class="burbuja"><span class="quien">Seba</span>¿Alguien tiene un primo que juegue?</div>
+    <div class="burbuja mia">¿Quién se suma? Es HOY 🙏</div>
+    <div class="visto">Visto por 11</div>
+  </div>
+  <div class="pie"><div class="logo" data-logo></div><span class="num">2/6</span></div>
+</section>
+
+<!-- 3 · Te faltan jugadores -->
+<section class="slide">
+  <div class="kicker">¿Te faltan jugadores?</div>
+  <h2 class="titulo-s" style="margin-top:28px">Publica tu partido y <span class="verde">avisamos a jugadores cerca</span> hasta llenar el equipo.</h2>
+  <div class="medio">
+    <div class="partido">
+      <div class="fila"><span class="cuando">Hoy 21:00</span><span class="aprob">Inmediata</span></div>
+      <div><div class="nombre">Pichanga del jueves</div><div class="lugar">Cancha Los Robles · Ñuñoa · 1,2 km</div></div>
+      <div class="tags"><span class="tag">Fútbol 7</span><span class="tag">Intermedio</span><span class="tag">60'</span></div>
+      <div class="linea"></div>
+      <div class="fila"><span class="cupos pocos">12/14 · quedan 2 cupos</span><span class="punto"></span><span class="cuota">$3.500</span><span class="cta">Ver partido</span></div>
+    </div>
+  </div>
+  <div class="pie"><div class="logo" data-logo></div><span class="num">3/6</span></div>
+</section>
+
+<!-- 4 · Te falta partido -->
+<section class="slide">
+  <div class="kicker">¿Te falta partido?</div>
+  <h2 class="titulo-s" style="margin-top:28px">Filtra por comuna, nivel y precio. <span class="verde">Te inscribes y quedas confirmado</span> al instante.</h2>
+  <div class="medio" style="gap:26px">
+    <div class="partido">
+      <div class="fila"><span class="cuando">Mañana 20:00</span><span class="aprob">Inmediata</span></div>
+      <div><div class="nombre">Futbolito después de la pega</div><div class="lugar">Complejo El Alba · Maipú · 2,4 km</div></div>
+      <div class="fila"><span class="cupos">7/10 · quedan 3 cupos</span><span class="punto"></span><span class="cuota">$3.000</span><span class="cta">Ver partido</span></div>
+    </div>
+    <div class="partido">
+      <div class="fila"><span class="cuando">Sáb 10:30</span><span class="aprob">Inmediata</span></div>
+      <div><div class="nombre">Pichanga recreativa del sábado</div><div class="lugar">Cancha municipal · La Florida · 3,1 km</div></div>
+      <div class="fila"><span class="cupos">9/14 · quedan 5 cupos</span><span class="punto"></span><span class="cuota">Gratis</span><span class="cta">Ver partido</span></div>
+    </div>
+  </div>
+  <div class="pie"><div class="logo" data-logo></div><span class="num">4/6</span></div>
+</section>
+
+<!-- 5 · Trust -->
+<section class="slide">
+  <div class="kicker">Aquí el que llega, suma</div>
+  <h2 class="titulo-s" style="margin-top:28px">Al terminar, cada jugador <span class="verde">valida quién llegó</span>.</h2>
+  <p class="cuerpo" style="margin-top:22px">Jugar y llegar sube tu <b>Trust</b>. Los organizadores lo ven antes de aceptarte.</p>
+  <div class="medio" style="gap:18px">
+    <div class="fila-asist"><span class="avatar">JP</span><span class="n">Juan Pablo</span><span class="estado si">Llegó</span></div>
+    <div class="fila-asist"><span class="avatar">CA</span><span class="n">Camila</span><span class="estado si">Llegó</span></div>
+    <div class="fila-asist"><span class="avatar">FR</span><span class="n">Felipe</span><span class="estado si">Llegó</span></div>
+    <div class="fila-asist"><span class="avatar">MA</span><span class="n">Mario</span><span class="estado no">No llegó</span></div>
+  </div>
+  <div class="pie"><div class="logo" data-logo></div><span class="num">5/6</span></div>
+</section>
+
+<!-- 6 · Llamado a la acción -->
+<section class="slide cierre">
+  <div class="logo grande" data-logo></div>
+  <h2 class="titulo-m">Muy pronto en<br><span class="verde">App Store y Google Play</span></h2>
+  <p class="cuerpo">Síguenos y activa las notificaciones 🔔<br>Te avisamos el día que salga.</p>
+  <div class="boton">@futfinder.cl</div>
+</section>
+
+<script src="../../marca.js"></script>
+</body>
+</html>

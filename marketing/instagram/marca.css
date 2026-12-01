@@ -1,0 +1,189 @@
+/*
+ * Marca de FutFinder para piezas de Instagram.
+ * Los valores son los de `paleta` en src/theme/colors.js: si allá cambian,
+ * se cambian acá. La fuente es la misma Manrope que carga la app.
+ */
+@font-face { font-family: Manrope; font-weight: 500; src: url('../../node_modules/@expo-google-fonts/manrope/500Medium/Manrope_500Medium.ttf'); }
+@font-face { font-family: Manrope; font-weight: 600; src: url('../../node_modules/@expo-google-fonts/manrope/600SemiBold/Manrope_600SemiBold.ttf'); }
+@font-face { font-family: Manrope; font-weight: 700; src: url('../../node_modules/@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf'); }
+@font-face { font-family: Manrope; font-weight: 800; src: url('../../node_modules/@expo-google-fonts/manrope/800ExtraBold/Manrope_800ExtraBold.ttf'); }
+
+:root {
+  --bg: #0A0C0A;
+  --surface: #131613;
+  --surface-alt: #191D1A;
+  --chip: #191D1A;
+  --border: #292E2A;
+  --hairline: rgba(255, 255, 255, 0.06);
+  --green: #55DF69;
+  --green-soft: rgba(85, 223, 105, 0.12);
+  --green-border: rgba(85, 223, 105, 0.40);
+  --on-green: #06130A;
+  --text: #F4F6F4;
+  --text-strong: #DDE1DD;
+  --text-dim: #A9AFAA;
+  --text-secondary: #969B97;
+  --text-faint: #7E847F;
+  --gold: #F0C85A;
+  --red: #ED6B76;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); }
+body {
+  font-family: Manrope, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  width: 1080px;
+}
+
+/* ---------- Lienzos ---------- */
+.slide {
+  position: relative;
+  width: 1080px;
+  height: 1350px;
+  overflow: hidden;
+  background: var(--bg);
+  padding: 110px 96px;
+  display: flex;
+  flex-direction: column;
+}
+.reel {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: var(--bg);
+}
+/* Zona segura del Reel: libre arriba/abajo y a la derecha (botones). */
+.seguro {
+  position: absolute;
+  top: 260px; bottom: 300px; left: 90px; right: 150px;
+}
+
+/* ---------- Texto ---------- */
+.kicker {
+  font-size: 30px; font-weight: 800; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--green);
+}
+.titulo { font-size: 92px; font-weight: 800; line-height: 1.02; letter-spacing: -3px; }
+.titulo-m { font-size: 72px; font-weight: 800; line-height: 1.05; letter-spacing: -2.2px; }
+.titulo-s { font-size: 56px; font-weight: 800; line-height: 1.08; letter-spacing: -1.6px; }
+.cuerpo { font-size: 38px; font-weight: 500; line-height: 1.4; color: var(--text-dim); }
+.cuerpo b { color: var(--text); font-weight: 700; }
+.verde { color: var(--green); }
+.tenue { color: var(--text-faint); }
+
+/* ---------- Logo: pin + «FutFinder» ---------- */
+.logo { display: inline-flex; align-items: center; gap: 14px; }
+.logo svg { width: 46px; height: 46px; }
+.logo span { font-size: 40px; font-weight: 800; letter-spacing: -1px; color: var(--text); }
+.logo span i { font-style: normal; color: var(--green); }
+.logo.grande svg { width: 120px; height: 120px; }
+.logo.grande span { font-size: 104px; letter-spacing: -3px; }
+
+/* Pie de cada slide: logo a la izquierda, número a la derecha. */
+.pie {
+  position: absolute; left: 96px; right: 96px; bottom: 70px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.pie .num { font-size: 26px; font-weight: 700; color: var(--text-faint); }
+.desliza { font-size: 26px; font-weight: 700; color: var(--text-faint); }
+
+/* ---------- Tarjeta de partido (calca de PartidoCard.js, a escala ×2,4) ---------- */
+.partido {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 38px;
+  padding: 30px 32px 28px;
+  display: flex; flex-direction: column; gap: 22px;
+  width: 100%;
+}
+.partido .fila { display: flex; align-items: center; gap: 18px; }
+.partido .cuando {
+  padding: 9px 22px; border-radius: 999px; background: var(--green-soft);
+  color: var(--green); font-weight: 700; font-size: 27px; letter-spacing: -0.4px;
+}
+.partido .aprob { margin-left: auto; font-size: 25px; font-weight: 600; color: var(--text-faint); }
+.partido .nombre { font-size: 40px; font-weight: 700; letter-spacing: -0.6px; }
+.partido .lugar { font-size: 30px; font-weight: 500; color: var(--text-secondary); margin-top: 8px; }
+.partido .tags { display: flex; gap: 12px; flex-wrap: wrap; }
+.partido .tag {
+  padding: 8px 18px; border-radius: 14px; background: var(--chip);
+  border: 2px solid var(--border); font-size: 25px; font-weight: 700; color: var(--text-dim);
+}
+.partido .tag.verde { color: var(--green); background: var(--green-soft); border-color: var(--green-border); }
+.partido .linea { height: 2px; background: var(--hairline); }
+.partido .cupos { font-size: 31px; font-weight: 700; color: var(--green); }
+.partido .cupos.pocos { color: var(--gold); }
+.partido .cuota { font-size: 31px; font-weight: 700; color: var(--text); }
+.partido .punto { width: 7px; height: 7px; border-radius: 4px; background: #434A44; }
+.partido .cta {
+  margin-left: auto; height: 80px; padding: 0 36px; border-radius: 22px;
+  background: var(--chip); border: 2px solid var(--border);
+  display: flex; align-items: center; font-size: 30px; font-weight: 700; color: var(--text-strong);
+}
+.partido .cta.lleno { background: var(--green); border-color: var(--green); color: var(--on-green); }
+
+/* ---------- Chat de grupo ---------- */
+.chat { display: flex; flex-direction: column; gap: 18px; }
+.burbuja {
+  align-self: flex-start; max-width: 80%;
+  background: var(--surface-alt); border: 2px solid var(--border);
+  border-radius: 34px 34px 34px 10px; padding: 22px 30px;
+  font-size: 38px; font-weight: 600; color: var(--text);
+}
+.burbuja .quien { display: block; font-size: 24px; font-weight: 800; color: var(--text-faint); margin-bottom: 4px; }
+.burbuja.mia {
+  align-self: flex-end; background: var(--green); border-color: var(--green);
+  color: var(--on-green); border-radius: 34px 34px 10px 34px;
+}
+
+/* ---------- Pastilla de aviso (notificación) ---------- */
+.aviso {
+  display: flex; align-items: center; gap: 22px;
+  background: var(--surface); border: 2px solid var(--border);
+  border-radius: 32px; padding: 24px 28px;
+}
+.aviso .icono {
+  width: 72px; height: 72px; border-radius: 20px; background: var(--bg);
+  display: flex; align-items: center; justify-content: center; flex: none;
+}
+.aviso .icono svg { width: 48px; height: 48px; }
+.aviso .t { font-size: 30px; font-weight: 800; }
+.aviso .s { font-size: 27px; font-weight: 500; color: var(--text-secondary); margin-top: 2px; }
+
+/* ---------- Botón ---------- */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 112px; padding: 0 56px; border-radius: 28px;
+  background: var(--green); color: var(--on-green);
+  font-size: 40px; font-weight: 800; letter-spacing: -0.5px;
+}
+.logo .logo-pin { display: flex; }
+
+/* ---------- Animación de Reels ----------
+ * Las controla render.mjs cuadro a cuadro (window.__seek), así que se
+ * escriben con animation-delay absoluto desde el segundo 0.
+ * Regla de marca: el pin se asienta y después el texto se desliza.
+ * Sin halo, brillo ni pulso.
+ */
+@keyframes entra   { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes aparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sale    { from { opacity: 1; } to { opacity: 0; } }
+@keyframes asienta { from { opacity: 0; transform: translateY(-60px); } to { opacity: 1; transform: none; } }
+@keyframes desliza { from { opacity: 0; transform: translateX(-50px); clip-path: inset(0 100% 0 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+@keyframes pulsa   { 0% { transform: scale(1); } 50% { transform: scale(0.94); } 100% { transform: scale(1); } }
+
+.escena { position: absolute; inset: 0; }
+.centro { display: flex; flex-direction: column; justify-content: center; }
+.titulo-reel { font-size: 104px; font-weight: 800; line-height: 1.02; letter-spacing: -3.5px; }
+.titulo-reel-m { font-size: 78px; font-weight: 800; line-height: 1.06; letter-spacing: -2.4px; }
+
+/* Cierre de marca común a todos los Reels. */
+.outro { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 50px; }
+.outro .marca { display: flex; align-items: center; gap: 30px; }
+.outro .marca .p svg { width: 150px; height: 150px; display: block; }
+.outro .marca .w { font-size: 128px; font-weight: 800; letter-spacing: -4px; }
+.outro .marca .w i { font-style: normal; color: var(--green); }
+.outro .bajada { font-size: 44px; font-weight: 700; color: var(--text-dim); text-align: center; line-height: 1.35; }
