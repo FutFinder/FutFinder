@@ -87,8 +87,9 @@ begin
   v_res := public.reservar_cancha_del_partido(v_match, v_cancha, v_fecha, v_hora, 'Prueba', '912345678');
   v_rid := (v_res->>'reserva_id')::uuid;
 
-  -- `cuota` es null en 'capitanes': la mitad se calcula, igual que en el servidor.
-  select ceil(precio_total::numeric / 2)::int into v_mitad from public.reservas where id = v_rid;
+  -- `cuota` es null en 'capitanes'. Desde la 205 cada capitán paga la mitad
+  -- de la cancha MÁS el cargo por servicio: $20.000 + $1.000 → $10.500.
+  v_mitad := 10500;
 
   perform public.autorizar_cobro_reserva(v_rid, v_mitad);
   execute format('set local request.jwt.claims to %L',
@@ -145,5 +146,16 @@ reset role;
 set local request.jwt.claims to '{}';
 select caso, case when ok then 'OK' else 'FALLA' end as res, detalle from r100 order by caso;
 select count(*) filter (where ok) || '/' || count(*) as total from r100;
+
+-- Sin esto, `scripts/correr-arneses.mjs` daba el arnés por bueno aunque la
+-- tabla dijera FALLA: el runner sólo ve errores.
+do $$
+declare v_n integer;
+begin
+  select count(*) into v_n from r100 where not coalesce(ok, false);
+  if v_n > 0 then
+    raise exception '% caso(s) de la 100 fallaron (mira la tabla de arriba)', v_n;
+  end if;
+end $$;
 
 rollback;

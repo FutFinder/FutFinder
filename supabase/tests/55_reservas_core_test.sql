@@ -99,6 +99,15 @@ declare
   v_saldo    int;
   v_count    int;
   v_rechazado boolean;
+
+  -- LO QUE PAGA EL JUGADOR desde la 205: la cancha ($30.000) más el cargo
+  -- por servicio (5% = $1.500). Toda reserva creada con `crear_reserva` en
+  -- este arnés cobra sobre $31.500; las que se insertan a mano quedan con
+  -- cargo 0 y no se cobran. Montos fijos, no calculados con la fórmula.
+  v_total   int := 31500;
+  v_mitad   int := 15750;  -- ceil(31.500 / 2)
+  v_tercio  int := 10500;  -- ceil(31.500 / 3)
+  v_cuarto  int := 7875;   -- ceil(31.500 / 4)
 begin
   -- ── Setup: gente ──────────────────────────────────────────────────
   insert into auth.users (
@@ -185,14 +194,20 @@ begin
 
   -- Caso 3: 'jugadores' calcula la cuota por CEIL(total_jugador/n). Desde
   -- la 205 el jugador paga la cancha MÁS el cargo por servicio, así que la
-  -- cuota sale de `total_jugador` (leído de la reserva), no de 30.000.
+  -- cuota sale del total del jugador, no de 30.000. Los montos van fijos
+  -- (no leídos de la fila): cancha $30.000 → cargo $1.500 (5%) → total
+  -- $31.500 → cuota $10.500.
   v_j := public.crear_reserva(v_cancha, v_fecha, time '12:00', 'jugadores', 'balance', 3,
                               p_contacto_nombre => 'Arnés 55',
                               p_contacto_telefono => '+56 9 8765 4321');
   v_res := (v_j->>'reserva_id')::uuid;
-  if not exists (select 1 from public.reservas where id = v_res and cuota = ceil(total_jugador::numeric / 3)
-                    and total_jugador = precio_total + cargo_servicio and cargo_servicio > 0) then
-    raise exception 'FALLÓ (caso 3): la cuota de jugadores debería ser CEIL(total_jugador/3), con el cargo incluido';
+  if not exists (select 1 from public.reservas where id = v_res
+                    and precio_total = 30000 and cargo_servicio = 1500
+                    and total_jugador = 31500 and cuota = 10500) then
+    raise exception 'FALLÓ (caso 3): esperaba precio 30000, cargo 1500, total 31500 y cuota 10500; quedó %',
+      (select json_build_object('precio_total', precio_total, 'cargo_servicio', cargo_servicio,
+                                'total_jugador', total_jugador, 'cuota', cuota)::text
+         from public.reservas where id = v_res);
   end if;
   raise notice 'OK (caso 3): la cuota de jugadores se calcula por CEIL(total_jugador/n)';
 
@@ -336,7 +351,7 @@ begin
   declare v_completa uuid := (v_j->>'reserva_id')::uuid;
   begin
     execute format('set local request.jwt.claims to %L', json_build_object('sub', v_ajeno, 'role', 'authenticated')::text);
-    v_j := public.autorizar_cobro_reserva(v_completa, 30000);
+    v_j := public.autorizar_cobro_reserva(v_completa, v_total);
     if (v_j->>'ok')::boolean is not false then
       raise exception 'FALLÓ (caso 16): solo el organizador debería poder autorizar en modalidad completa';
     end if;
@@ -346,13 +361,13 @@ begin
   -- Caso 17: el monto tiene que calzar EXACTO con la cuota vigente.
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_cap2b, 'role', 'authenticated')::text);
   v_j := public.autorizar_cobro_reserva(v_res, 12345);
-  if (v_j->>'ok')::boolean is not false or (v_j->>'monto_esperado')::int <> ceil(30000::numeric / 2)::int then
+  if (v_j->>'ok')::boolean is not false or (v_j->>'monto_esperado')::int <> v_mitad then
     raise exception 'FALLÓ (caso 17): un monto que no calza debería rechazarse e informar el esperado, respondió %', v_j;
   end if;
   raise notice 'OK (caso 17): autorizar con un monto que no calza se rechaza e informa la cuota esperada';
 
   -- Caso 18: monto correcto, el capitán queda 'aceptado'.
-  v_j := public.autorizar_cobro_reserva(v_res, ceil(30000::numeric / 2)::int);
+  v_j := public.autorizar_cobro_reserva(v_res, v_mitad);
   if (v_j->>'ok')::boolean is not true then
     raise exception 'FALLÓ (caso 18): autorizar con el monto correcto debería aceptarse, respondió %', v_j;
   end if;
@@ -385,7 +400,7 @@ begin
   end if;
   raise notice 'OK (caso 20): confirmar exige la autorización de CADA pagador, incluido el organizador';
 
-  v_j := public.autorizar_cobro_reserva(v_res, ceil(30000::numeric / 2)::int);
+  v_j := public.autorizar_cobro_reserva(v_res, v_mitad);
   if (v_j->>'ok')::boolean is not true then
     raise exception 'FALLÓ (setup caso 21): el organizador debería poder autorizar su mitad';
   end if;
@@ -401,13 +416,13 @@ begin
   end if;
   if not exists (
     select 1 from public.balance_movimientos
-     where reserva_id = v_res and user_id = v_org and tipo = 'cobro_reserva' and monto = -ceil(30000::numeric / 2)::int
+     where reserva_id = v_res and user_id = v_org and tipo = 'cobro_reserva' and monto = -v_mitad
   ) then
     raise exception 'FALLÓ (caso 21): al organizador debería habérsele cobrado exactamente su mitad';
   end if;
   if not exists (
     select 1 from public.balance_movimientos
-     where reserva_id = v_res and user_id = v_cap2b and tipo = 'cobro_reserva' and monto = -ceil(30000::numeric / 2)::int
+     where reserva_id = v_res and user_id = v_cap2b and tipo = 'cobro_reserva' and monto = -v_mitad
   ) then
     raise exception 'FALLÓ (caso 21): al capitán debería habérsele cobrado exactamente su mitad';
   end if;
@@ -425,14 +440,14 @@ begin
   begin
     select id into v_res14 from public.reservas
      where cancha_id = v_cancha and fecha = v_fecha and hora_inicio = time '14:00' and organizador_id = v_org;
-    v_j := public.autorizar_cobro_reserva(v_res14, ceil(30000::numeric / 2)::int);
+    v_j := public.autorizar_cobro_reserva(v_res14, v_mitad);
     -- Falta el segundo capitán: nunca se invitó a nadie en esta reserva de
     -- prueba, así que confirmar_reserva rechaza por falta_capitan — es
     -- justo lo que hace falta para el siguiente caso: el slot 14:00 tiene
     -- que ganarlo la reserva 'completa' de v_ajeno (v_res2), no esta.
   end;
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_ajeno, 'role', 'authenticated')::text);
-  v_j := public.autorizar_cobro_reserva(v_res2, 30000);
+  v_j := public.autorizar_cobro_reserva(v_res2, v_total);
   v_j := public.confirmar_reserva(v_res2);
   if (v_j->>'ok')::boolean is not true then
     raise exception 'FALLÓ (caso 23 setup): la reserva completa de v_ajeno debería poder confirmar el slot 14:00, respondió %', v_j;
@@ -445,7 +460,7 @@ begin
      where cancha_id = v_cancha and fecha = v_fecha and hora_inicio = time '14:00' and organizador_id = v_org;
     v_j2b := public.invitar_participante_reserva(v_res14, v_j2, 'capitan');
     execute format('set local request.jwt.claims to %L', json_build_object('sub', v_j2, 'role', 'authenticated')::text);
-    v_j2b := public.autorizar_cobro_reserva(v_res14, ceil(30000::numeric / 2)::int);
+    v_j2b := public.autorizar_cobro_reserva(v_res14, v_mitad);
     execute format('set local request.jwt.claims to %L', json_build_object('sub', v_org, 'role', 'authenticated')::text);
     v_j := public.confirmar_reserva(v_res14);
   end;
@@ -462,7 +477,7 @@ begin
                               p_contacto_telefono => '+56 9 8765 4321');
   declare v_solo_org uuid := (v_j->>'reserva_id')::uuid;
   begin
-    v_j := public.autorizar_cobro_reserva(v_solo_org, ceil(30000::numeric / 2)::int);
+    v_j := public.autorizar_cobro_reserva(v_solo_org, v_mitad);
     v_j := public.confirmar_reserva(v_solo_org);
   end;
   if (v_j->>'ok')::boolean is not false or (v_j->>'reason') <> 'falta_capitan' then
@@ -477,9 +492,9 @@ begin
   begin
     v_j := public.invitar_participante_reserva(v_pocos, v_j2, 'jugador');
     execute format('set local request.jwt.claims to %L', json_build_object('sub', v_j2, 'role', 'authenticated')::text);
-    v_j := public.autorizar_cobro_reserva(v_pocos, ceil(30000::numeric / 3)::int);
+    v_j := public.autorizar_cobro_reserva(v_pocos, v_tercio);
     execute format('set local request.jwt.claims to %L', json_build_object('sub', v_org, 'role', 'authenticated')::text);
-    v_j := public.autorizar_cobro_reserva(v_pocos, ceil(30000::numeric / 3)::int);
+    v_j := public.autorizar_cobro_reserva(v_pocos, v_tercio);
     v_j := public.confirmar_reserva(v_pocos);
   end;
   if (v_j->>'ok')::boolean is not false or (v_j->>'reason') <> 'faltan_jugadores' then
@@ -512,9 +527,9 @@ begin
     v_j := public.invitar_participante_reserva(v_recalc, v_j3, 'jugador');
     v_j := public.invitar_participante_reserva(v_recalc, v_j4, 'jugador');
     execute format('set local request.jwt.claims to %L', json_build_object('sub', v_j3, 'role', 'authenticated')::text);
-    v_j := public.autorizar_cobro_reserva(v_recalc, ceil(30000::numeric / 3)::int);
+    v_j := public.autorizar_cobro_reserva(v_recalc, v_tercio);
     execute format('set local request.jwt.claims to %L', json_build_object('sub', v_org, 'role', 'authenticated')::text);
-    v_j := public.autorizar_cobro_reserva(v_recalc, ceil(30000::numeric / 3)::int);
+    v_j := public.autorizar_cobro_reserva(v_recalc, v_tercio);
     -- Dos de tres autorizados: la reserva sigue en 'armando'. Recalcular
     -- invalida las autorizaciones vigentes; el organizador SIGUE 'aceptado'
     -- (no lo resetea) pero pierde su autorización — a diferencia de v_j3,
@@ -542,9 +557,9 @@ begin
     -- la confirmación fallaría por culpa de v_j4 y esta aserción no diría
     -- nada sobre el organizador, que es justo lo que viene a probar.
     execute format('set local request.jwt.claims to %L', json_build_object('sub', v_j3, 'role', 'authenticated')::text);
-    v_j := public.autorizar_cobro_reserva(v_recalc, ceil(30000::numeric / 3)::int);
+    v_j := public.autorizar_cobro_reserva(v_recalc, v_tercio);
     execute format('set local request.jwt.claims to %L', json_build_object('sub', v_j4, 'role', 'authenticated')::text);
-    v_j := public.autorizar_cobro_reserva(v_recalc, ceil(30000::numeric / 3)::int);
+    v_j := public.autorizar_cobro_reserva(v_recalc, v_tercio);
     execute format('set local request.jwt.claims to %L', json_build_object('sub', v_org, 'role', 'authenticated')::text);
     v_j := public.confirmar_reserva(v_recalc);
   end;
@@ -565,7 +580,7 @@ begin
                               p_contacto_telefono => '+56 9 8765 4321');
   v_sin_plata := (v_j->>'reserva_id')::uuid;
   begin
-    v_j := public.autorizar_cobro_reserva(v_sin_plata, 30000);
+    v_j := public.autorizar_cobro_reserva(v_sin_plata, v_total);
     v_j := public.confirmar_reserva(v_sin_plata);
   end;
   if (v_j->>'ok')::boolean is not false or (v_j->>'reason') <> 'saldo_insuficiente' then
@@ -617,14 +632,14 @@ begin
   if not exists (
     select 1 from public.balance_movimientos
      where reserva_id = v_res and user_id = v_org and tipo = 'devolucion_cancelacion'
-       and monto = ceil(30000::numeric / 2)::int
+       and monto = v_mitad
   ) then
     raise exception 'FALLÓ (caso 30): al organizador debería devolvérsele exactamente lo que pagó';
   end if;
   if not exists (
     select 1 from public.balance_movimientos
      where reserva_id = v_res and user_id = v_cap2b and tipo = 'devolucion_cancelacion'
-       and monto = ceil(30000::numeric / 2)::int
+       and monto = v_mitad
   ) then
     raise exception 'FALLÓ (caso 30): al capitán debería devolvérsele exactamente lo que pagó';
   end if;
@@ -656,8 +671,8 @@ begin
   begin
     v_j := public.recalcular_cuota_reserva(v_recalc2, 4);
   end;
-  if (v_j->>'ok')::boolean is not true or (v_j->>'cuota')::int <> ceil(30000::numeric / 4)::int then
-    raise exception 'FALLÓ (caso 32): recalcular a 4 jugadores debería dejar la cuota en CEIL(30000/4), respondió %', v_j;
+  if (v_j->>'ok')::boolean is not true or (v_j->>'cuota')::int <> v_cuarto then
+    raise exception 'FALLÓ (caso 32): recalcular a 4 jugadores debería dejar la cuota en 7875 (31.500 / 4), respondió %', v_j;
   end if;
   raise notice 'OK (caso 32): recalcular_cuota_reserva recalcula la cuota y actualiza n_jugadores';
 
@@ -672,7 +687,7 @@ begin
                               p_contacto_telefono => '+56 9 8765 4321');
   declare v_desafio uuid := (v_j->>'reserva_id')::uuid;
   begin
-    v_j := public.autorizar_cobro_reserva(v_desafio, 30000);
+    v_j := public.autorizar_cobro_reserva(v_desafio, v_total);
     v_j := public.confirmar_reserva(v_desafio);
     if (v_j->>'ok')::boolean is not true then
       raise exception 'FALLÓ (setup caso 33): la reserva de desafío debería confirmar, respondió %', v_j;
@@ -725,7 +740,7 @@ begin
     end if;
     if not exists (
       select 1 from public.balance_movimientos
-       where reserva_id = v_desafio and user_id = v_admin1 and tipo = 'devolucion_cancelacion' and monto = 30000
+       where reserva_id = v_desafio and user_id = v_admin1 and tipo = 'devolucion_cancelacion' and monto = v_total
     ) then
       raise exception 'FALLÓ (caso 36): debería devolvérsele lo cobrado al organizador del desafío';
     end if;

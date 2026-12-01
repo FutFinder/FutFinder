@@ -65,9 +65,12 @@ begin
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_jefe, 'role', 'authenticated')::text);
   v_res := public.reservar_cancha_del_partido(v_match, v_cancha, v_fecha, v_hora, 'Prueba', '912345678');
   v_rid := (v_res->>'reserva_id')::uuid;
-  select ceil(precio_total::numeric / 2)::int into v_mitad from public.reservas where id = v_rid;
-  perform public.autorizar_cobro_reserva(v_rid, v_mitad);
+  -- Desde la 205 la mitad es de cancha MÁS cargo: $20.000 + $1.000 → $10.500.
+  v_mitad := 10500;
+  v_res := public.autorizar_cobro_reserva(v_rid, v_mitad);
   reset role;
+  insert into r203 values ('A0 el local pagó su mitad (montaje)',
+    (v_res->>'ok')::boolean, v_res::text);
 
   update public.reserva_participantes set autorizado_at = now() - interval '16 minutes'
    where reserva_id = v_rid and rol = 'organizador';
@@ -94,5 +97,16 @@ reset role;
 set local request.jwt.claims to '{}';
 select caso, case when ok then 'OK' else 'FALLA' end as res, left(detalle, 160) as detalle from r203 order by caso;
 select count(*) filter (where ok) || '/' || count(*) as total from r203;
+
+-- Sin esto, `scripts/correr-arneses.mjs` daba el arnés por bueno aunque la
+-- tabla dijera FALLA: el runner sólo ve errores.
+do $$
+declare v_n integer;
+begin
+  select count(*) into v_n from r203 where not coalesce(ok, false);
+  if v_n > 0 then
+    raise exception '% caso(s) de la 203 fallaron (mira la tabla de arriba)', v_n;
+  end if;
+end $$;
 
 rollback;

@@ -9,6 +9,7 @@
 --   D3b. Recién reservada, el local todavía no figura como pagado.
 --   D4. El local paga su mitad: «mitad_pagada» y el aviso al capitán rival.
 --   D5. El rival ve que le toca pagar, con el plazo a 15 min del pago local.
+--   D5b. La mitad que ve es la mitad de cancha + cargo (migración 205).
 --   D6. Antes del plazo, el cron no suelta nada.
 --   D7. Vencido el plazo, la cancha se suelta, el chat dice por qué y no se
 --       cobró un peso.
@@ -118,7 +119,9 @@ begin
   -- ── D3 ──
   v_res := public.reservar_cancha_del_partido(v_match, v_cancha, v_fecha, v_hora, 'Prueba', '912345678');
   v_rid := (v_res->>'reserva_id')::uuid;
-  select ceil(precio_total::numeric / 2)::int into v_mitad from public.reservas where id = v_rid;
+  -- Desde la 205 cada capitán paga la mitad de la cancha MÁS el cargo por
+  -- servicio: $20.000 + $1.000 = $21.000 → $10.500 cada uno.
+  v_mitad := 10500;
   reset role;
   insert into r202 values ('D3 el chat dice que se reservó la cancha',
     exists (select 1 from public.club_challenge_events where challenge_id = v_ch and tipo = 'cancha_reservada'
@@ -153,6 +156,12 @@ begin
       and (v_info->'reserva'->>'pago_local')::boolean
       and not (v_info->'reserva'->>'pago_rival')::boolean
       and abs(extract(epoch from ((v_info->'reserva'->>'plazo_at')::timestamptz - now())) - 900) < 60,
+    v_info->'reserva'::text);
+  insert into r202 values ('D5b la mitad que ve es la que se cobra (cancha + cargo)',
+    (v_info->'reserva'->>'mitad')::int = 10500
+      and (v_info->'reserva'->>'precio_total')::int = 20000
+      and (v_info->'reserva'->>'cargo_servicio')::int = 1000
+      and (v_info->'reserva'->>'total_jugador')::int = 21000,
     v_info->'reserva'::text);
 
   -- ── D6 ──
@@ -204,5 +213,16 @@ reset role;
 set local request.jwt.claims to '{}';
 select caso, case when ok then 'OK' else 'FALLA' end as res, left(detalle, 160) as detalle from r202 order by caso;
 select count(*) filter (where ok) || '/' || count(*) as total from r202;
+
+-- Sin esto, `scripts/correr-arneses.mjs` daba el arnés por bueno aunque la
+-- tabla dijera FALLA: el runner sólo ve errores.
+do $$
+declare v_n integer;
+begin
+  select count(*) into v_n from r202 where not coalesce(ok, false);
+  if v_n > 0 then
+    raise exception '% caso(s) de la 202 fallaron (mira la tabla de arriba)', v_n;
+  end if;
+end $$;
 
 rollback;
