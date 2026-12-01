@@ -68,27 +68,6 @@ export function nivelTrueScore(puntaje, niveles) {
 }
 
 /**
- * La etiqueta corta de un puntaje para la portada.
- *
- * Con TrueScore sale de la tabla `niveles` que manda el servidor —la misma
- * que usa `truescore_nivel()` para decidir el color— y no de tramos escritos
- * a mano. Inicio decía «SÓLIDO» a una cuenta que el servidor clasifica
- * «Confiable»: dos escalas distintas para el mismo número.
- *
- * Sin puntaje devuelve null: quien llama decide qué dibujar, pero nunca
- * recibe una etiqueta para un número que no existe.
- */
-export function etiquetaTier(puntaje, { fase1 = false, niveles = null } = {}) {
-  const n = Number(puntaje);
-  if (puntaje === null || puntaje === undefined || !Number.isFinite(n)) return null;
-  if (fase1) {
-    const nivel = nivelTrueScore(n, niveles);
-    return nivel ? String(nivel.nombre).toUpperCase() : null;
-  }
-  return n >= 90 ? 'ÉLITE' : n >= 70 ? 'SÓLIDO' : 'EN PRUEBA';
-}
-
-/**
  * Qué hace de verdad confirmar con GPS, en una frase.
  *
  * Con fase 1 el GPS sólo deja constancia de que llegaste: los puntos los

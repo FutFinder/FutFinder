@@ -16,18 +16,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { lineaDeReputacion } = require('../playerMeta.js');
-
-test('I03: la línea dice partidos y reportes, con singular y plural', () => {
-  assert.equal(lineaDeReputacion(3, 2), '3 partidos jugados · 2 reportes');
-  assert.equal(lineaDeReputacion(1, 1), '1 partido jugado · 1 reporte');
-  assert.equal(lineaDeReputacion(0, 0), '0 partidos jugados · 0 reportes');
-});
-
-test('I03: si no se pudieron contar los reportes, no se inventa un cero', () => {
-  assert.equal(lineaDeReputacion(4, null), '4 partidos jugados');
-});
-
 test('I03: Inicio cuenta como Perfil', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'screens', 'HomeScreen.js'), 'utf8');
   assert.ok(!/profile\?\.partidos_jugados/.test(src), 'Inicio vuelve a leer partidos_jugados, que nada incrementa');

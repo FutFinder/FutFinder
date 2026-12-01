@@ -2,13 +2,12 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import {
   CloudOff,
-  MapPinOff,
   SearchX,
   ServerCrash,
   Trophy,
 } from 'lucide-react-native';
 
-import { GhostButton, PrimaryButton, SurfaceButton, Note } from './ui';
+import { GhostButton, PrimaryButton, SurfaceButton } from './ui';
 import {
   paleta as C,
   radios as R,
@@ -24,7 +23,6 @@ import { cacheAgeLabel } from '../../services/connectivity';
  *   · `LoadingList`   → skeletons mientras carga
  *   · `ErrorState`    → falló el servidor, con «Reintentar»
  *   · `OfflineNotice` → sin conexión, mostrando la copia en caché
- *   · `NoLocationState` → ubicación desactivada, con alternativa manual
  *   · `EmptyByFilters`  → hay partidos, pero los filtros los dejaron fuera
  *   · `EmptyByRegion`   → nadie ha publicado en esta zona
  */
@@ -123,34 +121,6 @@ export function OfflineNotice({ at, onRetry }) {
       {onRetry ? (
         <GhostButton label="Reintentar" onPress={onRetry} height={36} style={{ paddingHorizontal: 12 }} />
       ) : null}
-    </View>
-  );
-}
-
-export function NoLocationState({ onEnable, onPickManually, regionLabel }) {
-  return (
-    <View style={styles.box}>
-      <View style={styles.icon}>
-        <MapPinOff color={C.textPlaceholder} size={26} strokeWidth={1.8} />
-      </View>
-      <Text style={styles.title}>Ubicación desactivada</Text>
-      <Text style={styles.text}>
-        Sin ubicación no podemos calcular la distancia ni ordenar por cercanía. Puedes
-        activarla o elegir tu zona a mano.
-      </Text>
-      <PrimaryButton
-        label="Activar ubicación"
-        onPress={onEnable}
-        height={48}
-        style={{ alignSelf: 'stretch', marginTop: 14 }}
-      />
-      <GhostButton
-        label={regionLabel ? `Cambiar zona · ${regionLabel}` : 'Elegir región y comuna'}
-        onPress={onPickManually}
-        height={44}
-        style={{ alignSelf: 'stretch', marginTop: 9 }}
-      />
-      <Note>Tu ubicación se usa solo en tu dispositivo. Nunca se comparte con otros usuarios.</Note>
     </View>
   );
 }

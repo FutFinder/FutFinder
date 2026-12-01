@@ -150,7 +150,7 @@ function pick(e) {
 // ===========================================================================
 
 const { trustDisplay } = require('../playerMeta.js');
-const { estadoCostoSalida, etiquetaTier, fusionarHistorial, sufijoCosto, textoEfectoGps } =
+const { estadoCostoSalida, fusionarHistorial, sufijoCosto, textoEfectoGps } =
   require('../trueScore.js');
 
 // --------------------------------------------------------------------- T01
@@ -187,36 +187,6 @@ test('T01: un cero real es un puntaje, no un hueco', () => {
   const cero = trustDisplay({ trust_score: 0, asistencias_confirmadas: 0 }, { ts: true });
   assert.equal(cero.value, '0');
   assert.equal(cero.pct, 0);
-});
-
-// --------------------------------------------------------------------- T02
-
-test('T02: la etiqueta de Inicio sale de la tabla del servidor, no de tramos propios', () => {
-  const con = (p) => etiquetaTier(p, { fase1: true, niveles: NIVELES });
-  // El caso del informe: 75 es «Confiable» para el servidor, e Inicio decía «SÓLIDO».
-  assert.equal(con(75), 'CONFIABLE');
-  assert.equal(con(90), 'MUY CONFIABLE');
-  assert.equal(con(89), 'CONFIABLE');
-  assert.equal(con(50), 'EN OBSERVACIÓN');
-  assert.equal(con(49), 'POCO CONFIABLE');
-});
-
-test('T02: sin TrueScore la portada conserva sus tramos antiguos', () => {
-  assert.equal(etiquetaTier(95), 'ÉLITE');
-  assert.equal(etiquetaTier(75), 'SÓLIDO');
-  assert.equal(etiquetaTier(40), 'EN PRUEBA');
-});
-
-test('T02: sin puntaje no hay etiqueta — un hueco no es «ÉLITE»', () => {
-  for (const p of [null, undefined, NaN, 'x']) {
-    assert.equal(etiquetaTier(p, { fase1: true, niveles: NIVELES }), null, String(p));
-    assert.equal(etiquetaTier(p), null, String(p));
-  }
-});
-
-test('T02: con fase 1 y sin tabla de niveles no se inventa una etiqueta', () => {
-  assert.equal(etiquetaTier(75, { fase1: true, niveles: [] }), null);
-  assert.equal(etiquetaTier(75, { fase1: true, niveles: null }), null);
 });
 
 // --------------------------------------------------------------------- T03
