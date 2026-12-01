@@ -3,8 +3,9 @@
 Estado: **en construcción**. Etapa 1 (plan y topes, migración 208) en
 producción desde el 2026-12-01. Etapa 2 (nómina final y estadísticas,
 migración 209) en producción desde el 2026-12-01. Etapa 3 (pagó/no pagó,
-deuda y recordatorios, migración 210) escrita y probada. Falta: resumen en
-el chat; logros; Galería de Trofeos; precio por persona y cobro;
+deuda y recordatorios, migración 210) en producción desde el 2026-12-01.
+Etapa 4 (resumen en el chat, logros y racha, migración 211) escrita y
+probada. Falta: Galería de Trofeos; precio por persona y cobro;
 congelación al dejar de pagar. Recordatorio: tope de uno cada 12 h por
 pareja (contra el hostigamiento; sigue siendo manual).
 

@@ -282,6 +282,9 @@ export function normalizarEstadisticas(respuesta) {
       golesEnContra: p.goles_en_contra ?? null,
       nomina: p.nomina || 'pendiente',
     })),
+    // 211: racha actual de victorias y logros obtenidos.
+    racha: entero(respuesta.racha),
+    logros: (respuesta.logros || []).map((l) => ({ codigo: l.codigo, obtenidoAt: l.obtenido_at || null })),
   };
 }
 

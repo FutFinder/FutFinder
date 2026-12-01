@@ -37,6 +37,8 @@ import ChatThreadHeader from '../components/chat/ChatThreadHeader';
 import ChatComposer from '../components/chat/ChatComposer';
 import ChatOptionsMenu from '../components/chat/ChatOptionsMenu';
 import MessageBubble from '../components/chat/MessageBubble';
+import TarjetaClub from '../components/chat/TarjetaClub';
+import { normalizarTarjeta, ordenarEmpatesDeTarjetas } from '../utils/tarjetasClub';
 import {
   DayDivider,
   ContextPill,
@@ -817,7 +819,7 @@ export default function ChatThreadScreen({ route, navigation }) {
 
   // ── Derivados de presentación ────────────────────────────────
   const decorated = useMemo(
-    () => decorateMessages(messages, { myId, isGroup }),
+    () => decorateMessages(ordenarEmpatesDeTarjetas(messages), { myId, isGroup }),
     [messages, myId, isGroup]
   );
 
@@ -1872,13 +1874,27 @@ export default function ChatThreadScreen({ route, navigation }) {
               ) : (
                 <View>
                   {item.decorated.startsDay && <DayDivider label={item.decorated.dayLabel} />}
-                  <MessageBubble
-                    item={item.decorated}
-                    isGroup={isGroup}
-                    onPressSender={handlePressSender}
-                    onRetry={handleRetry}
-                    onDiscard={handleDiscard}
-                  />
+                  {/* Tarjeta del club (211): resumen de partido o logro. Si la
+                      app no la conoce, `normalizarTarjeta` da null y el mensaje
+                      se dibuja normal con su texto. */}
+                  {normalizarTarjeta(item.decorated.message?.tarjeta) ? (
+                    <TarjetaClub
+                      tarjeta={normalizarTarjeta(item.decorated.message.tarjeta)}
+                      firmadoPor={
+                        item.decorated.message.tarjeta?.tipo === 'resumen_partido'
+                          ? item.decorated.message.sender?.username || null
+                          : null
+                      }
+                    />
+                  ) : (
+                    <MessageBubble
+                      item={item.decorated}
+                      isGroup={isGroup}
+                      onPressSender={handlePressSender}
+                      onRetry={handleRetry}
+                      onDiscard={handleDiscard}
+                    />
+                  )}
                 </View>
               )
             }

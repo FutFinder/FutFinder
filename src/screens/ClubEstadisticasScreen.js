@@ -24,6 +24,7 @@ import {
   textoMarcador,
   fechaPartido,
 } from '../utils/nominaFinal';
+import { grillaDeLogros, textoRacha } from '../utils/tarjetasClub';
 
 /**
  * Estadísticas del club (Premium, migración 209): líderes, tabla por
@@ -124,6 +125,13 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={tema.main} colors={[tema.main]} />
           }
         >
+          {/* ── Racha (211): el fueguito desde 3 victorias seguidas ── */}
+          {textoRacha(datos.racha) ? (
+            <View style={styles.racha}>
+              <Text style={styles.rachaTexto}>{textoRacha(datos.racha)}</Text>
+            </View>
+          ) : null}
+
           {/* ── Líderes ── */}
           <Text style={styles.tituloSeccion}>Líderes</Text>
           <View style={styles.lideres}>
@@ -160,6 +168,28 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
               PJ partidos jugados · G goles · A asistencias · TA amarillas · TR rojas. Sólo cuentan las
               nóminas cerradas.
             </Text>
+          </View>
+
+          {/* ── Logros (211) ── */}
+          <Text style={styles.tituloSeccion}>
+            Logros · {datos.logros.length} de {grillaDeLogros().length}
+          </Text>
+          <View style={styles.logros}>
+            {grillaDeLogros(datos.logros.map((l) => ({ codigo: l.codigo, obtenido_at: l.obtenidoAt }))).map((l) => (
+              <View
+                key={l.codigo}
+                style={[styles.logro, l.obtenido ? { borderColor: tema.border } : styles.logroBloqueado]}
+                accessibilityLabel={`${l.titulo}: ${l.obtenido ? 'obtenido' : 'por obtener'}. ${l.detalle}`}
+              >
+                <Text style={[styles.logroEmoji, !l.obtenido && { opacity: 0.3 }]}>{l.emoji}</Text>
+                <Text style={[styles.logroTitulo, !l.obtenido && { color: C.textMuted }]} numberOfLines={1}>
+                  {l.titulo}
+                </Text>
+                <Text style={styles.logroDetalle} numberOfLines={2}>
+                  {l.detalle}
+                </Text>
+              </View>
+            ))}
           </View>
 
           {/* ── Partidos ── */}
@@ -339,4 +369,30 @@ const styles = StyleSheet.create({
   partidoMeta: { color: C.textSecondary, fontSize: 12.5, marginTop: 2 },
   partidoEstado: { color: C.textMuted, fontSize: 12, marginTop: 4, fontFamily: F.semiBold },
   partidoAccion: { fontSize: 12.5, fontFamily: F.semiBold },
+  racha: {
+    marginTop: 14,
+    borderRadius: R.card,
+    backgroundColor: C.amberSoft,
+    borderWidth: 1,
+    borderColor: C.amberBorder,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  rachaTexto: { color: C.amber, fontSize: 16, fontFamily: F.extraBold },
+  logros: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  logro: {
+    flexBasis: '30%',
+    flexGrow: 1,
+    backgroundColor: C.surface,
+    borderRadius: R.card,
+    borderWidth: 1,
+    borderColor: C.borderSoft,
+    padding: 10,
+    gap: 2,
+    alignItems: 'center',
+  },
+  logroBloqueado: { backgroundColor: C.bgDeep },
+  logroEmoji: { fontSize: 24 },
+  logroTitulo: { color: C.textPrimary, fontSize: 12.5, fontFamily: F.bold, textAlign: 'center' },
+  logroDetalle: { color: C.textFaint, fontSize: 10.5, textAlign: 'center' },
 });

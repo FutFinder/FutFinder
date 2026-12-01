@@ -721,7 +721,7 @@ export async function listThreadMessages(threadKeyStr, { limit = 40, before = nu
       };
     }
     const baseCols =
-      'id, created_at, sender_id, receiver_id, match_id, content, read_at' +
+      'id, created_at, sender_id, receiver_id, match_id, content, read_at, tarjeta' +
       (v32 ? ', is_important' : '') +
       (v39 ? ', mention_all' : '');
     const cols =
@@ -895,7 +895,7 @@ export async function sendMessage(threadKeyStr, content, { important = false, me
   if (mentionAll) payload.mention_all = true;
 
   const baseCols =
-    'id, created_at, sender_id, receiver_id, match_id, content, read_at' +
+    'id, created_at, sender_id, receiver_id, match_id, content, read_at, tarjeta' +
     (v32 ? ', is_important' : '') +
     (v39 ? ', mention_all' : '');
   const cols =

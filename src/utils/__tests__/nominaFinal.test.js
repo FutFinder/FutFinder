@@ -218,3 +218,13 @@ test('horasParaRecordar respeta el tope de 12 horas', () => {
   // Recién mandado con el reloj del teléfono un poco atrasado: 12, no 13.
   assert.equal(N.horasParaRecordar(new Date(ahora + 500).toISOString(), ahora), 12);
 });
+
+test('normalizarEstadisticas trae la racha y los logros (211)', () => {
+  const e = N.normalizarEstadisticas({
+    premium: true, jugadores: [], partidos: [], racha: 3,
+    logros: [{ codigo: 'racha_3', obtenido_at: '2026-12-01T20:00:00Z' }],
+  });
+  assert.equal(e.racha, 3);
+  assert.deepEqual(e.logros, [{ codigo: 'racha_3', obtenidoAt: '2026-12-01T20:00:00Z' }]);
+  assert.equal(N.normalizarEstadisticas({ premium: true }).racha, 0);
+});
