@@ -67,6 +67,27 @@ export async function listComplejosCerca({ lat, lng, query, limite = 50 } = {}) 
 }
 
 /**
+ * Los recintos con una hora libre un DÍA dado y, si se pide, a una HORA dada
+ * («¿Cuándo?» de la portada). Mismas columnas que `listComplejosCerca`, pero
+ * sólo los que tienen ese bloque libre, y `proximaHoraLibre` es esa hora (o
+ * la primera libre del día). RPC `complejos_libres_en`, migración 207.
+ */
+export async function listComplejosLibresEn({ fecha, hora, lat, lng, query, limite = 50 } = {}) {
+  if (!isSupabaseConfigured) return SIN_CONFIG;
+  const { data, error } = await supabase.rpc('complejos_libres_en', {
+    p_fecha: fecha ?? null,
+    p_hora: hora ?? null,
+    p_lat: lat ?? null,
+    p_lng: lng ?? null,
+    p_query: query ?? null,
+    p_limit: limite,
+  });
+  const res = comoListaRecinto(data, error, 'listComplejosLibresEn');
+  if (res.error) return res;
+  return { data: (res.data || []).map(comoComplejoDeLista), error: null };
+}
+
+/**
  * El bloque «juega hoy»: los recintos que todavía tienen una hora libre.
  *
  * Se deriva de la misma llamada del listado en vez de pedir otra cosa — es

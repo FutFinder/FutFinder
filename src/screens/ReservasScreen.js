@@ -8,6 +8,7 @@ import {
   Star,
   SlidersHorizontal,
   CalendarDays,
+  CalendarClock,
   ShieldCheck,
   Building2,
   ChevronRight,
@@ -19,9 +20,11 @@ import NotificationBell from '../components/NotificationBell';
 import WalletButton from '../components/WalletButton';
 import ClubHeaderButton from '../components/club/ClubHeaderButton';
 import FiltrosSheet from '../components/reservas/FiltrosSheet';
+import CuandoSheet from '../components/reservas/CuandoSheet';
 import { Card, Button, Chip, Badge, Foto } from '../components/reservas/ui';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
-import { listComplejosCerca } from '../services/reservas';
+import { listComplejosCerca, listComplejosLibresEn } from '../services/reservas';
+import { etiquetaCuando } from '../utils/cuandoReservar';
 import { formatCLP } from '../services/reservasRules';
 import { misRecintos, agendaDelDia, miAutorizacionRecinto } from '../services/recinto';
 import { misReservas } from '../services/reservas';
@@ -62,7 +65,10 @@ export default function ReservasScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const [vista, setVista] = useState('lista');
   const [query, setQuery] = useState('');
-  const [soloHoy, setSoloHoy] = useState(false);
+  // «¿Cuándo?»: { fecha, hora } o null. Con algo elegido, la lista la arma el
+  // servidor sólo con los recintos que tienen esa hora libre (migración 207).
+  const [cuando, setCuando] = useState(null);
+  const [cuandoOpen, setCuandoOpen] = useState(false);
   const [soloFutbol7, setSoloFutbol7] = useState(false);
   const [hasta30k, setHasta30k] = useState(false);
   const [filtrosOpen, setFiltrosOpen] = useState(false);
@@ -87,13 +93,16 @@ export default function ReservasScreen({ navigation }) {
     useCallback(() => {
       let vivo = true;
       (async () => {
-        const { data: cs } = await listComplejosCerca();
+        setLoading(true);
+        const { data: cs } = cuando
+          ? await listComplejosLibresEn({ fecha: cuando.fecha, hora: cuando.hora })
+          : await listComplejosCerca();
         if (!vivo) return;
         setComplejos(cs || []);
         setLoading(false);
       })();
       return () => { vivo = false; };
-    }, []),
+    }, [cuando]),
   );
 
   // Acceso de administración (artboards 1a y 1b): solo aparece si de verdad
@@ -171,10 +180,9 @@ export default function ReservasScreen({ navigation }) {
       if (q && !normalizar(c.nombre).includes(q)) return false;
       if (soloFutbol7 && !c.tipos.includes('Fútbol 7')) return false;
       if (hasta30k && (c.desde == null || c.desde > 30000)) return false;
-      if (soloHoy && !c.proximaHoraLibre) return false;
       return true;
     });
-  }, [complejos, query, soloFutbol7, hasta30k, soloHoy]);
+  }, [complejos, query, soloFutbol7, hasta30k]);
 
   // «Juega hoy» sale de los MISMOS recintos que la lista: antes ignoraba los
   // filtros y con «Hasta $30.000» seguía ofreciendo una hora de $45.000.
@@ -267,9 +275,14 @@ export default function ReservasScreen({ navigation }) {
         </View>
 
         <View style={styles.chipsRow}>
-          {/* Deja los recintos con alguna hora libre hoy. Decía «Hoy · 20:00»,
-              pero nunca filtró por esa hora. */}
-          <Chip label="Libre hoy" active={soloHoy} onPress={() => setSoloHoy((v) => !v)} />
+          {/* Un día y, si se quiere, una hora: el servidor deja sólo los
+              recintos con esa hora libre (reemplaza el chip fijo «Libre hoy»). */}
+          <Chip
+            label={etiquetaCuando(cuando, hoyISO())}
+            icon={CalendarClock}
+            active={!!cuando}
+            onPress={() => setCuandoOpen(true)}
+          />
           <Chip label="Fútbol 7" active={soloFutbol7} onPress={() => setSoloFutbol7((v) => !v)} />
           <Chip label="Hasta $30.000" active={hasta30k} onPress={() => setHasta30k((v) => !v)} />
           <Chip
@@ -389,7 +402,8 @@ export default function ReservasScreen({ navigation }) {
           </View>
         ) : (
           <>
-            {horasHoy.length > 0 ? (
+            {/* «Juega hoy» es de hoy: con otro día elegido, la lista ya trae esa hora. */}
+            {!cuando && horasHoy.length > 0 ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
                   <Text style={styles.sectionLabel}>JUEGA HOY · HORAS LIBRES</Text>
@@ -426,11 +440,15 @@ export default function ReservasScreen({ navigation }) {
               {loading ? (
                 <Text style={styles.loadingText}>Buscando complejos…</Text>
               ) : complejosFiltrados.length === 0 ? (
-                <Text style={styles.loadingText}>Ningún complejo calza con estos filtros.</Text>
+                <Text style={styles.loadingText}>
+                  {cuando && complejos.length === 0
+                    ? 'Ningún recinto tiene esa hora libre. Prueba otra hora u otro día.'
+                    : 'Ningún complejo calza con estos filtros.'}
+                </Text>
               ) : (
                 <View style={{ gap: 11 }}>
                   {complejosFiltrados.map((c) => (
-                    <ComplejoCard key={c.id} complejo={c} onPress={() => goComplejo(c.id)} />
+                    <ComplejoCard key={c.id} complejo={c} conHoraElegida={!!cuando?.hora} onPress={() => goComplejo(c.id)} />
                   ))}
                 </View>
               )}
@@ -442,6 +460,14 @@ export default function ReservasScreen({ navigation }) {
 
         <View style={{ height: 40 }} />
       </ScrollView>
+
+      <CuandoSheet
+        visible={cuandoOpen}
+        onClose={() => setCuandoOpen(false)}
+        hoy={hoyISO()}
+        cuando={cuando}
+        onAplicar={setCuando}
+      />
 
       <FiltrosSheet
         visible={filtrosOpen}
@@ -533,7 +559,7 @@ function InvitacionRecinto({ solicitud, navigation }) {
   );
 }
 
-function ComplejoCard({ complejo, onPress }) {
+function ComplejoCard({ complejo, onPress, conHoraElegida = false }) {
   return (
     <Card padded={false} onPress={onPress} radius={R.hero}>
       <Foto
@@ -574,7 +600,7 @@ function ComplejoCard({ complejo, onPress }) {
           ))}
         </View>
         {complejo.proximaHoraLibre ? (
-          <Text style={styles.proximaHora}>próxima {complejo.proximaHoraLibre}</Text>
+          <Text style={styles.proximaHora}>{conHoraElegida ? 'libre' : 'próxima'} {complejo.proximaHoraLibre}</Text>
         ) : null}
       </View>
     </Card>
