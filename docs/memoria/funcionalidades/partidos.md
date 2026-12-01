@@ -85,6 +85,8 @@ Se muestran estados de carga, vacío, sin red, sin ubicación y bloqueos acciona
 
 **Revisión como jugador (2026-11-30).** Sin partidos y sin GPS, Partidos decía «Ubicación desactivada»: la lista nunca dependió de la ubicación (G01), así que ahora el vacío dice que no hay partidos y la pista del GPS va como línea aparte. Partidos parte en la región (y la comuna, si se eligió en Ajustes) guardada en `pref_region`/`pref_comuna`, que antes nadie leía (`utils/filtrosIniciales.js`). La Región Metropolitana va primera en toda lista de regiones (`REGIONES`). En el detalle, «Este partido ya terminó» va arriba, «Por qué no puedes unirte» ya no le sale al organizador ni a un partido terminado o cancelado, y «Detalles del partido» no repite modalidad, nivel ni duración.
 
+**Revisión como jugador, prioridad media (2026-12-01).** El Inicio abre con «Lo próximo» (el partido o la reserva que pasa primero, `utils/loProximo.js`); salió la tarjeta grande de TrueScore y «Acceso rápido» es Reservar cancha · Publicar partido · Desafiar a un club · Mis reservas. El «+» de la barra abre una hoja con esas tres cosas (`utils/botonCrear.js`) en vez de ir directo a publicar. Publicar: la modalidad va primero y fija el total típico (`totalAlElegirModalidad`); el título es opcional y se arma con modalidad y comuna (`tituloDelPartido`). La lista de jugadores muestra la posición y dice «TrueScore», no «Trust».
+
 ## Notas relacionadas
 
 - [Reglas de negocio](../producto/reglas-de-negocio.md)

@@ -81,6 +81,7 @@ import { filtrosConPreferencia } from '../utils/filtrosIniciales';
 import { DIST_OPTS, modalidadLabel } from '../services/matchRules';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { nombrePuntajeDe } from '../utils/trueScore';
+import { etiquetaPosiciones } from '../utils/playerMeta';
 
 const CACHE_KEY = 'partidos/open';
 
@@ -964,12 +965,15 @@ export default function PartidosScreen({ navigation, route }) {
                           @{p.username || 'jugador'}
                         </Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                          {etiquetaPosiciones(p.posicion_preferida) ? (
+                            <Tag label={etiquetaPosiciones(p.posicion_preferida).split(' · ')[0]} />
+                          ) : null}
                           {p.comuna ? <Tag label={p.comuna} /> : null}
                           <Tag
                             label={
                               p.rating_count > 0
                                 ? `★ ${Number(p.rating_nivel_avg || 0).toFixed(1)} (${p.rating_count})`
-                                : `Trust ${p.trust_score ?? '—'}`
+                                : `${nombreTS} ${p.trust_score ?? '—'}`
                             }
                             tone="green"
                           />

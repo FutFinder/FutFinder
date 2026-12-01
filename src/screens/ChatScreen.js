@@ -29,6 +29,7 @@ import {
 import { isSupabaseConfigured } from '../services/supabase';
 import {
   filterThreads,
+  separarChatsTerminados,
   filterCounts,
   solicitudesTrasCargar,
   sortThreadsByActivity,
@@ -161,10 +162,13 @@ export default function ChatScreen({ navigation }) {
     [threads, listaAmigos]
   );
   const enAmigos = filter === 'amigos';
-  const visible = useMemo(
-    () => (enAmigos ? filtrarAmigos(listaAmigos, busqueda) : filterThreads(threads, filter)),
-    [enAmigos, listaAmigos, busqueda, threads, filter]
-  );
+  // Los chats de partidos que ya pasaron van al final, bajo «Anteriores».
+  const visible = useMemo(() => {
+    if (enAmigos) return filtrarAmigos(listaAmigos, busqueda);
+    const { activos, anteriores } = separarChatsTerminados(filterThreads(threads, filter), new Date());
+    if (anteriores.length === 0) return activos;
+    return [...activos, { key: '__anteriores', __seccion: 'Anteriores' }, ...anteriores];
+  }, [enAmigos, listaAmigos, busqueda, threads, filter]);
 
   const openThread = useCallback(
     (thread) => {
@@ -220,9 +224,13 @@ export default function ChatScreen({ navigation }) {
       <FlatList
         data={visible}
         keyExtractor={(t) => t.key}
-        renderItem={({ item }) => (
-          <ConversationCard thread={item} now={now} onPress={() => openThread(item)} />
-        )}
+        renderItem={({ item }) =>
+          item.__seccion ? (
+            <Text style={styles.seccionAnteriores}>{item.__seccion.toUpperCase()}</Text>
+          ) : (
+            <ConversationCard thread={item} now={now} onPress={() => openThread(item)} />
+          )
+        }
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
         ListHeaderComponent={
@@ -316,6 +324,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: F.semiBold,
     textAlign: 'center',
+  },
+  seccionAnteriores: {
+    marginTop: 14,
+    marginBottom: 2,
+    marginLeft: 4,
+    color: C.textSecondary,
+    fontFamily: F.bold,
+    fontSize: 11,
+    letterSpacing: 2.2,
   },
   softError: {
     marginTop: 18,

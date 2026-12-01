@@ -268,6 +268,33 @@ export function filterThreads(threads, filter) {
   return (threads || []).filter((t) => tipos.includes(t.type));
 }
 
+/** Horas después del inicio en que un partido se da por terminado. */
+const HORAS_HASTA_TERMINAR = 4;
+
+/**
+ * Separa los chats de partidos que ya pasaron, para mostrarlos al final bajo
+ * «Anteriores» (revisión como jugador, 2026-11-30): los de hace meses, sin un
+ * mensaje, se mezclaban con los vivos.
+ *
+ * Va a «Anteriores» el chat de un partido cancelado, finalizado o que empezó
+ * hace más de unas horas, salvo que tenga mensajes sin leer: eso sigue
+ * siendo algo que mirar. Clubes, desafíos y amigos nunca se mueven.
+ */
+export function separarChatsTerminados(threads, ahora = new Date()) {
+  const activos = [];
+  const anteriores = [];
+  const limite = ahora.getTime() - HORAS_HASTA_TERMINAR * 3600 * 1000;
+  for (const t of threads || []) {
+    const inicio = t?.hora ? new Date(t.hora).getTime() : NaN;
+    const termino =
+      t?.type === 'match' &&
+      !(t.unread > 0) &&
+      (t.estado === 'cancelado' || t.estado === 'finalizado' || (Number.isFinite(inicio) && inicio < limite));
+    (termino ? anteriores : activos).push(t);
+  }
+  return { activos, anteriores };
+}
+
 /**
  * Orden por actividad más reciente. Las conversaciones sin actividad
  * (`last_at` nulo) quedan al final en vez de arriba.

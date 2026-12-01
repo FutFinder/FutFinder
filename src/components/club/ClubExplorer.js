@@ -41,6 +41,7 @@ import {
   listMyInvitations,
   respondToRequest,
   listRivalCandidates,
+  requestToJoin,
 } from '../../services/clubs';
 import { idsConDesafioPendiente } from '../../services/clubChallenges';
 import { estadoDelExplorador } from '../../utils/rivalClubsQuery';
@@ -78,12 +79,30 @@ export default function ClubExplorer({
   const [error, setError] = useState(false);
   const [clubs, setClubs] = useState([]);
   const [invitations, setInvitations] = useState([]);
-  const [soyAdminDeAlgo, setSoyAdminDeAlgo] = useState(false);
   const [misClubIds, setMisClubIds] = useState(new Set());
   const [hasMaxClubs, setHasMaxClubs] = useState(false);
   // Clubes a los que mi club ya les mandó un desafío sin responder.
   const [yaDesafiados, setYaDesafiados] = useState(new Set());
   const [banner, setBanner] = useState(initialBanner);
+  // Clubes a los que pedí unirme en esta visita: en vez del botón, el estado.
+  const [solicitudes, setSolicitudes] = useState(() => new Set());
+  const unirme = async (club) => {
+    const { error: err } = await requestToJoin(club.id);
+    // Ya la había pedido antes: no es un error para el jugador, es el estado.
+    if (err && /solicitud pendiente/.test(err.message || '')) {
+      setSolicitudes((s) => new Set(s).add(club.id));
+    }
+    if (err) {
+      setBanner({ type: 'error', title: 'No se pudo enviar', message: err.message });
+      return;
+    }
+    setSolicitudes((s) => new Set(s).add(club.id));
+    setBanner({
+      type: 'success',
+      title: 'Solicitud enviada',
+      message: `Un administrador de ${club.nombre} la va a revisar. Te avisamos cuando responda.`,
+    });
+  };
 
   const [query, setQuery] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
@@ -140,15 +159,12 @@ export default function ClubExplorer({
     const [, { data: mine }, { data: pendientes }] = await Promise.all([
       fetchClubs(),
       getMyClubs(),
-      // Los que ya tienen un desafío mío sin responder. Se pide siempre que
-      // haya un club que reta, incluso fuera de `modoRival`: el botón
-      // «Desafiar» también sale en el catálogo completo.
+      // Los que ya tienen un desafío mío sin responder (modo rival).
       idsConDesafioPendiente(retadorClubId),
     ]);
     setYaDesafiados(new Set(pendientes || []));
     const misIds = new Set((mine || []).map((m) => m.club?.id).filter(Boolean));
     setMisClubIds(misIds);
-    setSoyAdminDeAlgo((mine || []).some((m) => m.miRol === 'admin'));
     setHasMaxClubs((mine || []).length >= 3);
     // Elegir rival no es momento de responder invitaciones a otros clubes.
     if (!modoRival && (mine || []).length < 3) {
@@ -408,8 +424,10 @@ export default function ClubExplorer({
           renderItem={({ item }) => {
             // En modo rival la lista ya viene depurada por el servicio, así que
             // todo lo que se ve es desafiable.
-            const puedoDesafiar =
-              modoRival || (soyAdminDeAlgo && !misClubIds.has(item.id));
+            // El catálogo es para unirse; desafiar es el modo rival, al que
+            // llevan «Desafiar a un club» del Inicio y del «+» (2026-11-30).
+            const puedoDesafiar = modoRival;
+            const puedoUnirme = !modoRival && !misClubIds.has(item.id);
             // Ya le mandé uno y sigue sin responder: el índice único del
             // servidor rechazaría el segundo, así que en vez del botón va el
             // estado. Antes seguía diciendo «Desafiar» y el error aparecía
@@ -425,6 +443,8 @@ export default function ClubExplorer({
                   distanciaKm={item.distanciaKm}
                   puedeDesafiar={puedoDesafiar}
                   desafioEnviado={yaLoDesafie}
+                  onJoin={puedoUnirme ? () => unirme(item) : undefined}
+                  solicitudEnviada={solicitudes.has(item.id)}
                   onPress={() => navigation.navigate('ClubDetail', { clubId: item.id })}
                   onChallenge={() =>
                     navigation.navigate('ClubChallenge', {

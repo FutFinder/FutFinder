@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { MapPin, Zap } from 'lucide-react-native';
+import { MapPin, Zap, UserPlus } from 'lucide-react-native';
 
 import { paleta as C, radios as R, fuentes as F } from '../../theme/colors';
 import { temaDeClub } from '../../theme/clubThemes';
@@ -36,6 +36,10 @@ export default function RivalClubCard({
   // Ya le mandé un desafío que sigue sin respuesta: el índice único del
   // servidor rechazaría el segundo, así que va el estado en vez del botón.
   desafioEnviado = false,
+  // En el catálogo («Explorar clubes») el botón principal es unirse, no
+  // desafiar (2026-11-30). `solicitudEnviada` muestra el estado en su lugar.
+  onJoin,
+  solicitudEnviada = false,
   ancho = ANCHO_TARJETA_RIVAL,
 }) {
   const tema = temaDeClub(club);
@@ -94,7 +98,21 @@ export default function RivalClubCard({
       ) : null}
 
       <View style={styles.botones}>
-        {puedeDesafiar && desafioEnviado ? (
+        {onJoin && solicitudEnviada ? (
+          <View style={styles.enviado} accessibilityLabel={`Ya pediste unirte a ${club.nombre}`}>
+            <Text style={styles.enviadoTexto}>Solicitud enviada</Text>
+          </View>
+        ) : onJoin ? (
+          <Pressable
+            onPress={onJoin}
+            accessibilityRole="button"
+            accessibilityLabel={`Pedir unirme a ${club.nombre}`}
+            style={({ pressed }) => [styles.desafiar, pressed && { backgroundColor: C.greenSoftStrong }]}
+          >
+            <UserPlus color={C.green} size={15} strokeWidth={2.4} />
+            <Text style={styles.desafiarTexto}>Unirme</Text>
+          </Pressable>
+        ) : puedeDesafiar && desafioEnviado ? (
           <View style={styles.enviado} accessibilityLabel={`Ya desafiaste a ${club.nombre}`}>
             <Text style={styles.enviadoTexto}>Desafío enviado</Text>
           </View>
@@ -115,7 +133,7 @@ export default function RivalClubCard({
           accessibilityLabel={`Ver el club ${club.nombre}`}
           style={({ pressed }) => [
             styles.verClub,
-            !puedeDesafiar && styles.verClubAncho,
+            !puedeDesafiar && !onJoin && styles.verClubAncho,
             pressed && { backgroundColor: C.surfaceHover },
           ]}
         >

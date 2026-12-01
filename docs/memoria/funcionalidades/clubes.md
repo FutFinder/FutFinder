@@ -689,6 +689,8 @@ La tab mantiene un loader hasta resolver membresía y refresca al aceptar invita
 
 **«Rivales cercanos» sólo nombra a los cercanos** (2026-11-30). SixSiete, en Arica, mostraba un club de Maipú a 1.673 km. `seccionDeRivales()` (`clubsHomeSources.js`) deja los que están a 60 km o menos; si no hay ninguno, la sección se llama «Otros clubes para desafiar» y muestra todos.
 
+**«Explorar clubes» es para unirse** (2026-12-01). En el catálogo el botón de cada club es «Unirme» (`requestToJoin`, la misma solicitud de la ficha) y, ya enviada, «Solicitud enviada». «Desafiar» queda en el modo rival, al que llevan «Desafiar a un club» del Inicio y del «+».
+
 ## Notas relacionadas
 
 - [El ciclo de desafíos entre clubes, de la invitación al historial](../decisiones/2026-08-17-ciclo-desafios-clubes.md) — **empieza por acá** para entender el ciclo completo

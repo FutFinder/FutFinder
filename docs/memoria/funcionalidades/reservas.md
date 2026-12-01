@@ -234,6 +234,8 @@ La disponibilidad horaria (`getDisponibilidad()`) ya sale de `get_disponibilidad
 
 **Los filtros de la portada dicen lo que hacen** (2026-11-30). «Hoy · 20:00» nunca filtró por las 20:00 (deja los recintos con alguna hora libre hoy): ahora se llama «Libre hoy». «Juega hoy · horas libres» sale de los recintos ya filtrados; antes ignoraba los filtros.
 
+**La ficha del recinto tiene un mapa de verdad** (2026-12-01): imagen estática de Mapbox con el alfiler en el recinto (`utils/mapaEstatico.js`). Antes era un recuadro negro con un punto.
+
 ## Notas relacionadas
 
 - [Sistema visual](../diseno/sistema-visual.md)

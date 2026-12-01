@@ -1,0 +1,36 @@
+/**
+ * «Explorar clubes» es para unirse; desafiar es otro camino.
+ *
+ * Revisión como jugador (2026-11-30, prioridad media): en el catálogo cada
+ * club tenía «Desafiar» como botón principal, aunque el Inicio lo anuncia
+ * como «Explorar clubes · Únete a un equipo». Para unirse había que entrar
+ * a la ficha y buscar «Solicitar unirme». Ahora en el catálogo el botón es
+ * «Unirme» (la misma solicitud de la ficha), y «Desafiar» queda en el modo
+ * rival, al que llevan «Desafiar a un club» del Inicio y del «+».
+ *
+ * Se ejecutan con: npm test
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const RAIZ = path.resolve(__dirname, '../..');
+const explorador = fs.readFileSync(path.join(RAIZ, 'components', 'club', 'ClubExplorer.js'), 'utf8');
+const tarjeta = fs.readFileSync(path.join(RAIZ, 'components', 'club', 'RivalClubCard.js'), 'utf8');
+
+test('en el catálogo se ofrece unirse; desafiar sólo en modo rival', () => {
+  assert.match(explorador, /const puedoDesafiar = modoRival;/);
+  assert.match(explorador, /const puedoUnirme = !modoRival && !misClubIds\.has\(item\.id\);/);
+  assert.match(explorador, /onJoin=\{puedoUnirme \? \(\) => unirme\(item\) : undefined\}/);
+});
+
+test('unirse usa la misma solicitud que la ficha del club', () => {
+  assert.match(explorador, /await requestToJoin\(club\.id\)/);
+});
+
+test('la tarjeta dibuja «Unirme» y, ya enviada, el estado en vez del botón', () => {
+  assert.match(tarjeta, />Unirme</);
+  assert.match(tarjeta, />Solicitud enviada</);
+});

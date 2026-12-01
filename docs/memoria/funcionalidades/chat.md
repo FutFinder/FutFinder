@@ -44,6 +44,8 @@ El servicio distingue falta de sesión de inbox vacío. Si falta la migración 3
 
 El proyecto SÍ tiene ESLint y `CLAUDE.md` exige cero errores en `npm run lint`; `no-undef` es justamente la regla que atrapa el identificador mal escrito que Babel no ve y que deja la pantalla en blanco. (Esta nota afirmaba lo contrario y mandaba a correr `npx eslint --no-config-lookup` a mano: era cierto cuando se escribió y dejó de serlo.)
 
+**Bandeja (2026-12-01).** Los chats de partidos terminados o cancelados van al final bajo «Anteriores» (`separarChatsTerminados`), salvo que tengan mensajes sin leer. El ícono de los chats de partido es un balón (`components/FootballIcon.js`), no una cámara de video.
+
 ## Notas relacionadas
 
 - [Seguridad y privacidad](../arquitectura/seguridad-y-privacidad.md)

@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BellOff, Shield, Video, TriangleAlert, Swords } from 'lucide-react-native';
+import { BellOff, Shield, TriangleAlert, Swords } from 'lucide-react-native';
+import FootballIcon from '../FootballIcon';
 
 import ThreadAvatar from './ThreadAvatar';
 import {
@@ -138,7 +139,7 @@ export default function ConversationCard({ thread, now, onPress }) {
           ) : (
             <View style={styles.kindRow}>
               {thread.type === 'match' && (
-                <Video
+                <FootballIcon
                   color={hasUnread ? C.green : C.textGhost}
                   size={12}
                   strokeWidth={2}

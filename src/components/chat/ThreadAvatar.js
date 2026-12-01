@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Shield, Video, Swords } from 'lucide-react-native';
+import { Shield, Swords } from 'lucide-react-native';
+import FootballIcon from '../FootballIcon';
 
 import {
   paleta as C,
@@ -63,7 +64,7 @@ export default function ThreadAvatar({ type, fotoUrl, name, size = 46, radius = 
   if (type === 'match') {
     return (
       <View style={[styles.base, box, styles.green]}>
-        <Video color={C.green} size={iconSize} strokeWidth={1.7} />
+        <FootballIcon color={C.green} size={iconSize} strokeWidth={1.7} />
       </View>
     );
   }

@@ -17,6 +17,8 @@ import {
   nivelLabel,
 } from '../../services/matchRules';
 import { contadorDeJugadores } from '../../utils/asientos.js';
+import { useTrueScoreAjustes } from '../../services/trueScore';
+import { nombrePuntajeDe } from '../../utils/trueScore';
 
 /**
  * Tarjeta del listado «Descubrir partidos» (variante 1a del handoff).
@@ -26,6 +28,8 @@ import { contadorDeJugadores } from '../../utils/asientos.js';
  * se inventa ni se rellena con datos de ejemplo.
  */
 export default function PartidoCard({ match, onPress, isMine, distanceKm }) {
+  // El mismo nombre que el resto de la app («TrueScore»), no «Trust» a mano.
+  const nombreTS = nombrePuntajeDe(!!useTrueScoreAjustes().fase1);
   const libres = match.cupos_disponibles ?? 0;
   const totales = match.cupos_totales ?? 0;
   const full = libres <= 0;
@@ -103,7 +107,7 @@ export default function PartidoCard({ match, onPress, isMine, distanceKm }) {
         {match.duracion_min ? <Tag label={`${match.duracion_min}'`} /> : null}
         {edad ? <Tag label={edad} /> : null}
         {match.min_trust_score > 0 ? (
-          <Tag label={`Trust ${match.min_trust_score}+`} tone="green" />
+          <Tag label={`${nombreTS} ${match.min_trust_score}+`} tone="green" />
         ) : null}
         {estado.label !== 'Abierto' ? (
           <Tag

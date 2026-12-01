@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, useWindowDimensions, Linking, Platform,
+  View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, useWindowDimensions, Linking, Platform, Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, AlertTriangle, MapPin } from 'lucide-react-native';
@@ -12,6 +12,7 @@ import { getComplejoById } from '../services/reservas';
 import { formatCLP } from '../services/reservasRules';
 import { PROPORCION_PORTADA } from '../utils/encuadre';
 import { enlaceComoLlegar } from '../utils/comoLlegar';
+import { urlMapaEstatico } from '../utils/mapaEstatico';
 import BarraDelPartido from '../components/reservas/BarraDelPartido';
 
 /** Pantalla 5 del handoff `Reservas.dc.html`: perfil de un complejo. */
@@ -79,6 +80,7 @@ export default function ComplejoDetailScreen({ navigation, route }) {
 
   const hayCanchas = complejo.canchas.length > 0;
   const mapa = enlaceComoLlegar(complejo, Platform.OS);
+  const mapaUrl = urlMapaEstatico(complejo, process.env.EXPO_PUBLIC_MAPBOX_TOKEN);
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -184,9 +186,19 @@ export default function ComplejoDetailScreen({ navigation, route }) {
 
           <Text style={styles.sectionLabel}>UBICACIÓN</Text>
           <View style={styles.mapCard}>
-            <View style={styles.mapArt}>
-              <View style={styles.mapDot} />
-            </View>
+            {/* Un mapa de verdad: antes era un recuadro negro con un punto. */}
+            {mapaUrl ? (
+              <Image
+                source={{ uri: mapaUrl }}
+                style={styles.mapArt}
+                resizeMode="cover"
+                accessibilityLabel={`Mapa de la ubicación de ${complejo.nombre}`}
+              />
+            ) : (
+              <View style={styles.mapArt}>
+                <View style={styles.mapDot} />
+              </View>
+            )}
             <View style={styles.direccionRow}>
               <Text style={styles.direccionText} numberOfLines={3}>{complejo.direccion}</Text>
               {/* Apple Maps en iPhone, Google Maps en Android y la web

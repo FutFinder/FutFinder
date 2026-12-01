@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
-import { MessageSquare, RotateCw, TriangleAlert, WifiOff, Video, UserPlus } from 'lucide-react-native';
+import { MessageSquare, RotateCw, TriangleAlert, WifiOff, UserPlus } from 'lucide-react-native';
+import FootballIcon from '../FootballIcon';
 
 import {
   paleta as C,
@@ -76,7 +77,7 @@ export function InboxEmpty({ onSearchPlayers, onSearchMatches }) {
           accessibilityLabel="Buscar partidos"
           style={({ pressed }) => [styles.ctaOutline, pressed && { opacity: 0.8 }]}
         >
-          <Video color={C.green} size={18} strokeWidth={1.9} />
+          <FootballIcon color={C.green} size={18} strokeWidth={1.9} />
           <Text style={styles.ctaOutlineText}>Buscar partidos</Text>
         </Pressable>
       </View>
