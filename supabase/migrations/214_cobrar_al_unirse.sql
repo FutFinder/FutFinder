@@ -1,5 +1,5 @@
 -- =============================================================
--- FutFinder migration 209: cobrar al unirse (Entrega 2 del cargo por servicio)
+-- FutFinder migration 214: cobrar al unirse (Entrega 2 del cargo por servicio)
 -- =============================================================
 -- Diseño: docs/superpowers/specs/2026-12-01-cargo-por-servicio-y-cobro-al-unirse-design.md
 -- Plan:   docs/superpowers/plans/2026-12-01-entrega-2-cobrar-al-unirse.md
@@ -44,7 +44,11 @@ alter table public.balance_movimientos
         or (tipo = 'cobro_reserva' and monto < 0)
         or (tipo in ('devolucion_cancelacion', 'devolucion_reserva') and monto > 0));
 
--- La lista es la de producción del 2026-12-01 (leída del `check` vigente)
+-- La lista es la de producción del 2026-12-01 después de la 212 (leída del
+-- `check` vigente, con `club_cobro_recordatorio` de la 210). ANTES DE APLICAR
+-- se vuelve a comparar con el `check` de producción: esta lista lo reemplaza
+-- entero, y una migración de otra sesión (p. ej. la 213, `club_pausa` y
+-- `club_premium_vencido`) puede haber sumado tipos entretanto.
 -- más los dos tipos nuevos. Escrita entera, como en las migraciones
 -- anteriores: `avisosCompletos.test.js` la lee de acá.
 alter table public.notifications drop constraint if exists notifications_type_check;
@@ -69,7 +73,8 @@ alter table public.notifications
         'reserva_cuota_recalculada', 'reserva_saldo_insuficiente', 'reserva_cancelacion_solicitada',
         'balance_cargado', 'complejo_admin_agregado', 'reserva_recordatorio_pago',
         'reserva_participante_quitado', 'reserva_cancelacion_rechazada', 'waitlist_turno_vencido',
-        'club_invite', 'club_open_challenge_response', 'reserva_parte_devuelta',
+        'club_invite', 'club_open_challenge_response', 'club_cobro_recordatorio',
+        'reserva_parte_devuelta',
         'reserva_participante_salio'
     ]));
 
@@ -196,7 +201,7 @@ begin
         return json_build_object('ok', false, 'reason', 'Monto inválido');
     end if;
 
-    -- Con candado (209): dos toques seguidos, o dos personas a la vez, no
+    -- Con candado (214): dos toques seguidos, o dos personas a la vez, no
     -- pueden cobrar sobre la misma lectura.
     select * into v_reserva from public.reservas where id = p_reserva_id for update;
     if v_reserva is null then
@@ -244,7 +249,7 @@ begin
         insert into public.autorizaciones_cobro (reserva_id, user_id, monto, vigente)
         values (p_reserva_id, v_me, p_monto, true);
     else
-        -- ── Cobrar al unirse (209) ──
+        -- ── Cobrar al unirse (214) ──
         select -coalesce(sum(monto), 0)::integer into v_pagado
           from public.balance_movimientos
          where reserva_id = p_reserva_id and user_id = v_me;
@@ -389,7 +394,7 @@ begin
            and id <> v_reserva.id
     ) into v_ya_confirmada;
     if v_ya_confirmada then
-        -- 209: en una dividida ya hay partes pagadas. Si la hora es de otro,
+        -- 214: en una dividida ya hay partes pagadas. Si la hora es de otro,
         -- el grupo se cierra y se devuelve todo (normalmente lo hizo ya el
         -- trigger al confirmarse la otra; esto cubre lo que haya quedado).
         if v_reserva.modalidad <> 'completa' then
@@ -434,7 +439,7 @@ begin
     end if;
 
     -- ── Parte vigente de CADA pagador ──
-    -- En las divididas (209) la parte ya está PAGADA: además de la
+    -- En las divididas (214) la parte ya está PAGADA: además de la
     -- autorización vigente se mira que el neto pagado cubra la cuota.
     for i in 1 .. array_length(v_pagadores, 1) loop
         v_uid := v_pagadores[i];
@@ -574,7 +579,7 @@ begin
        set n_jugadores = p_n_jugadores, cuota = v_cuota
      where id = p_reserva_id;
 
-    -- 209: nadie queda pagando una cuota que ya no es la vigente. Se le
+    -- 214: nadie queda pagando una cuota que ya no es la vigente. Se le
     -- devuelve a cada uno lo que puso y vuelve a pagar la nueva.
     for v_uid in
         select distinct user_id from public.balance_movimientos where reserva_id = p_reserva_id
@@ -646,7 +651,7 @@ begin
         return json_build_object('ok', false, 'reason', 'Esa persona no está en la reserva');
     end if;
 
-    -- 209: lo que pagó vuelve a su saldo (y su parte deja de estar vigente:
+    -- 214: lo que pagó vuelve a su saldo (y su parte deja de estar vigente:
     -- sacado y vuelto a invitar, no entra con una parte vieja).
     v_devuelto := public.devolver_parte_reserva(
         p_reserva_id, p_user_id,
@@ -763,7 +768,7 @@ begin
             'No se juntó el pago de todos a tiempo y la hora se liberó. Te devolvemos tu parte.');
     end loop;
 
-    -- 209: las partes pagadas con saldo de las divididas vuelven al saldo.
+    -- 214: las partes pagadas con saldo de las divididas vuelven al saldo.
     for v_reserva in
         select r.id from public.reservas r
          where r.estado in ('armando', 'procesando')
@@ -812,7 +817,7 @@ begin
         return json_build_object('ok', true, 'already', true, 'estado', v_reserva.estado);
     end if;
 
-    -- 209: con cobro al unirse también una reserva que se armaba tiene plata.
+    -- 214: con cobro al unirse también una reserva que se armaba tiene plata.
     -- Se devuelve el NETO de cada persona (cobros menos lo ya devuelto), en
     -- cualquier estado activo: sumar sólo los cobros devolvería dos veces a
     -- quien pagó, recibió una devolución y volvió a pagar.
@@ -888,7 +893,7 @@ begin
         raise exception 'Escribe el motivo: es lo único que el jugador va a saber';
     end if;
 
-    -- Devolución a cada persona que puso plata: su NETO (209, ver arriba).
+    -- Devolución a cada persona que puso plata: su NETO (214, ver arriba).
     for v_pago in
         select user_id, -sum(monto)::integer as monto
           from public.balance_movimientos
@@ -969,7 +974,7 @@ begin
     if v_reserva.estado not in ('armando', 'procesando') then
         return json_build_object('ok', false, 'reason', 'Esta reserva ya no se puede pagar');
     end if;
-    -- 209: dividir es sólo con saldo FutFinder, aunque la reserva diga
+    -- 214: dividir es sólo con saldo FutFinder, aunque la reserva diga
     -- tarjeta (no hay forma de devolver a cada tarjeta una parte suelta).
     if v_reserva.modalidad in ('capitanes', 'jugadores') then
         return json_build_object('ok', false, 'reason',
@@ -1040,7 +1045,7 @@ end;
 $$;
 
 -- ── 12. Transición ───────────────────────────────────────────────
--- Antes de la 209 nadie pagaba al unirse: una parte «puesta» en una dividida
+-- Antes de la 214 nadie pagaba al unirse: una parte «puesta» en una dividida
 -- que se arma no tiene plata detrás. Se anula y se avisa que la vuelvan a
 -- poner (ahora se paga en el momento). Sólo las que no tienen movimientos:
 -- así re-ejecutar esto después no anula partes ya pagadas.

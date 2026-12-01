@@ -388,7 +388,7 @@ export async function quitarJugador(reservaId, userId) {
 /**
  * Poner mi parte.
  *
- * EN LAS DIVIDIDAS COBRA EN EL MOMENTO (migración 209): descuenta mi cuota de
+ * EN LAS DIVIDIDAS COBRA EN EL MOMENTO (migración 214): descuenta mi cuota de
  * mi saldo. Si el grupo no se completa, me salgo, me sacan, cambia la cuota,
  * otro grupo toma la hora o se cancela, la parte vuelve a mi saldo. Un segundo
  * toque no cobra otra vez (`ya_pagado`). En la `completa` sólo autoriza y el
@@ -410,7 +410,7 @@ export async function autorizarMiParte(reservaId, monto) {
 }
 
 /**
- * Salirme de una reserva entre todos que se está armando (migración 209): se
+ * Salirme de una reserva entre todos que se está armando (migración 214): se
  * me devuelve la parte que pagué y se le avisa al organizador. No existe para
  * capitanes de un desafío (su salida es cancelar el desafío).
  */

@@ -93,7 +93,7 @@ export const PUSH_SIEMPRE = [
   'reserva_saldo_insuficiente',
   'reserva_recordatorio_pago',
   'reserva_participante_quitado',
-  // Migración 209: plata que vuelve al saldo y alguien que deja tu grupo.
+  // Migración 214: plata que vuelve al saldo y alguien que deja tu grupo.
   'reserva_parte_devuelta',
   'reserva_participante_salio',
   'reserva_cancelacion_solicitada',

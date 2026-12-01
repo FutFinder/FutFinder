@@ -1,6 +1,6 @@
 /**
  * Pago dividido: se paga al unirse (Entrega 2 del cargo por servicio,
- * migración 209).
+ * migración 214).
  *
  * Antes «Poner mi parte» sólo autorizaba y el cobro llegaba cuando estaban
  * todos; la app decía «Nadie paga hasta ese momento». Ahora la parte se paga

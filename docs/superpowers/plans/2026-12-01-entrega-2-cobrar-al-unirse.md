@@ -20,7 +20,7 @@ Diseño: `docs/superpowers/specs/2026-12-01-cargo-por-servicio-y-cobro-al-unirse
 - `balance_movimientos`: tipos `carga`, `cobro_reserva`,
   `devolucion_cancelacion` (con `check` de signo). Avisos con `check` de tipo.
 
-## Migración 209 `cobrar_al_unirse` (una sola, idempotente)
+## Migración 214 `cobrar_al_unirse` (una sola, idempotente)
 
 1. Tipo de movimiento `devolucion_reserva` (> 0) y dos tipos de aviso:
    `reserva_parte_devuelta` y `reserva_participante_salio`.
@@ -52,7 +52,7 @@ Diseño: `docs/superpowers/specs/2026-12-01-cargo-por-servicio-y-cobro-al-unirse
 12. Transición: anula las autorizaciones vigentes de las divididas en
     `armando` (nadie había pagado) y avisa que vuelvan a poner su parte.
 
-Arnés `supabase/tests/209_cobrar_al_unirse_test.sql`, como `authenticated`
+Arnés `supabase/tests/214_cobrar_al_unirse_test.sql`, como `authenticated`
 con varias cuentas: cobro al unirse, doble toque, saldo insuficiente, salirse,
 sacar, cambio de cuota, otro grupo toma la hora, vence, cancelación (jugador y
 recinto), devolución neta sin duplicar, tarjeta cerrada en divididas, y la

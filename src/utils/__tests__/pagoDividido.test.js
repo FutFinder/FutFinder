@@ -160,7 +160,7 @@ test('«ocupado» dice primero lo único que tranquiliza', () => {
   // La persona hizo todo bien y perdió la hora igual. Lo primero que
   // necesita saber es que no le cobraron.
   assert.match(motivoLegible('ocupado'), /No se te cobró nada/);
-  // Desde la 209 se paga al unirse: sin saldo no se cobra, y si la
+  // Desde la 214 se paga al unirse: sin saldo no se cobra, y si la
   // confirmación falla la parte de quien pagó ya está pagada.
   assert.match(motivoLegible('saldo_insuficiente'), /No se te cobró nada/);
   assert.match(motivoLegible('error_al_confirmar'), /Tu parte quedó pagada/);

@@ -1,14 +1,14 @@
 -- =============================================================
 -- FutFinder — pruebas de la migración 89 (núcleo del pago dividido con
--- tarjeta), RETIRADAS por la 209.
+-- tarjeta), RETIRADAS por la 214.
 --
 -- La 89 armó el pago dividido CON TARJETA: cada uno pagaba su cuota con una
 -- orden de Flow y el último confirmaba. El diseño del 2026-12-01 («cobrar al
--- unirse», migración 209) lo cierra a propósito: dividir es sólo con saldo
+-- unirse», migración 214) lo cierra a propósito: dividir es sólo con saldo
 -- FutFinder, porque no hay cómo devolver a cada tarjeta una parte suelta, y
 -- «que exista algún camino para dividir con tarjeta» está entre lo que sería
 -- un fracaso aunque funcione. Las quince pruebas de la 89 medían ese camino;
--- siguen en el historial de git (antes de la 209).
+-- siguen en el historial de git (antes de la 214).
 --
 -- Lo que queda vigente de la 89 —`confirmar_pago` para la modalidad
 -- `completa` y la devolución de lo pagado con tarjeta al cancelar— lo cubren
@@ -70,7 +70,7 @@ begin
   if exists (select 1 from public.pagos where reserva_id in (v_r, v_rc)) then
     raise exception 'FALLÓ: no debería quedar ninguna orden de pago';
   end if;
-  raise notice '=== LA PUERTA DE LA TARJETA EN LAS DIVIDIDAS ESTÁ CERRADA (89, revisada por la 209) ===';
+  raise notice '=== LA PUERTA DE LA TARJETA EN LAS DIVIDIDAS ESTÁ CERRADA (89, revisada por la 214) ===';
 end $$;
 
 rollback;

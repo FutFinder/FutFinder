@@ -1,5 +1,5 @@
 -- =============================================================
--- FutFinder — pruebas de la migración 209 (cobrar al unirse).
+-- FutFinder — pruebas de la migración 214 (cobrar al unirse).
 --
 --   1. Poner la parte en una dividida la cobra en el momento.
 --   2. Apretar dos veces no cobra dos veces.
@@ -27,22 +27,22 @@ begin;
 -- Lecturas de control: miran TODA la reserva como `postgres` (la RLS de
 -- `balance_movimientos` sólo le muestra a cada uno lo suyo). Se crean dentro
 -- de la transacción y el ROLLBACK final las borra.
-create function public.r209_neto(p_reserva uuid, p_user uuid default null) returns integer
+create function public.r214_neto(p_reserva uuid, p_user uuid default null) returns integer
 language sql security definer set search_path = public as $$
   select coalesce(sum(monto), 0)::integer from public.balance_movimientos
    where reserva_id = p_reserva and (p_user is null or user_id = p_user) $$;
-create function public.r209_cobros(p_reserva uuid, p_user uuid default null) returns integer
+create function public.r214_cobros(p_reserva uuid, p_user uuid default null) returns integer
 language sql security definer set search_path = public as $$
   select count(*)::integer from public.balance_movimientos
    where reserva_id = p_reserva and tipo = 'cobro_reserva' and (p_user is null or user_id = p_user) $$;
-create function public.r209_saldo(p_user uuid) returns integer
+create function public.r214_saldo(p_user uuid) returns integer
 language sql security definer set search_path = public as $$
   select coalesce(sum(monto), 0)::integer from public.balance_movimientos where user_id = p_user $$;
-create function public.r209_vigentes(p_reserva uuid) returns integer
+create function public.r214_vigentes(p_reserva uuid) returns integer
 language sql security definer set search_path = public as $$
   select count(*)::integer from public.autorizaciones_cobro where reserva_id = p_reserva and vigente $$;
-grant execute on function public.r209_neto(uuid, uuid), public.r209_cobros(uuid, uuid),
-  public.r209_saldo(uuid), public.r209_vigentes(uuid) to authenticated;
+grant execute on function public.r214_neto(uuid, uuid), public.r214_cobros(uuid, uuid),
+  public.r214_saldo(uuid), public.r214_vigentes(uuid) to authenticated;
 
 do $$
 declare
@@ -67,11 +67,11 @@ begin
     email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
     confirmation_token, email_change, email_change_token_new, recovery_token)
   select '00000000-0000-0000-0000-000000000000', u, 'authenticated', 'authenticated',
-         'r209-' || u || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', ''
+         'r214-' || u || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', ''
     from unnest(array[v_dueno, v_a, v_b, v_c, v_d]) as u;
 
   insert into public.complejos (id, nombre, comuna, latitud, longitud, publicado, aprobado_futfinder)
-  values (v_complejo, 'Complejo 209', 'Ñuñoa', -33.45, -70.60, true, true);
+  values (v_complejo, 'Complejo 214', 'Ñuñoa', -33.45, -70.60, true, true);
   insert into public.canchas_reservables (id, complejo_id, nombre, tipo, precio_hora, duracion_slot_min, activa)
   values (v_cancha, v_complejo, 'Cancha 20k', 'futbol_7', 20000, 60, true);
   insert into public.complejo_admins (complejo_id, user_id, rol, puede_canchas, puede_cobros, puede_ficha)
@@ -89,7 +89,7 @@ begin
   -- ── Caso 1: cobra al poner la parte ──────────────────────────
   perform set_config('request.jwt.claims', json_build_object('sub', v_a, 'role', 'authenticated')::text, true);
   v_j := public.crear_reserva(v_cancha, v_fecha, time '10:00', 'jugadores', 'balance', 3,
-    p_contacto_nombre := 'QA 209', p_contacto_telefono := '+56911111111');
+    p_contacto_nombre := 'QA 214', p_contacto_telefono := '+56911111111');
   v_r := (v_j->>'reserva_id')::uuid;
   if (select cuota from public.reservas where id = v_r) <> 7000 then
     raise exception 'FALLÓ (montaje): la cuota debería ser 7000';
@@ -98,7 +98,7 @@ begin
   if (v_j->>'ok')::boolean is not true then
     raise exception 'FALLÓ (caso 1): poner la parte debería funcionar: %', v_j;
   end if;
-  if public.r209_neto(v_r, v_a) <> -7000 then
+  if public.r214_neto(v_r, v_a) <> -7000 then
     raise exception 'FALLÓ (caso 1): al poner la parte se tiene que cobrar 7000';
   end if;
   raise notice 'OK (caso 1): se cobra al unirse';
@@ -108,7 +108,7 @@ begin
   if (v_j->>'ok')::boolean is not true or (v_j->>'ya_pagado')::boolean is not true then
     raise exception 'FALLÓ (caso 2): el segundo toque debería decir ya_pagado: %', v_j;
   end if;
-  v_n := public.r209_cobros(v_r, v_a);
+  v_n := public.r214_cobros(v_r, v_a);
   if v_n <> 1 then
     raise exception 'FALLÓ (caso 2): se cobró % veces', v_n;
   end if;
@@ -121,7 +121,7 @@ begin
   if (v_j->>'ok')::boolean is not false or v_j->>'reason' <> 'saldo_insuficiente' then
     raise exception 'FALLÓ (caso 3): sin saldo debería rechazarse con saldo_insuficiente: %', v_j;
   end if;
-  if public.r209_cobros(v_r, v_d) > 0 then
+  if public.r214_cobros(v_r, v_d) > 0 then
     raise exception 'FALLÓ (caso 3): a quien no le alcanza no se le cobra nada';
   end if;
   perform public.rechazar_invitacion_reserva(v_r);
@@ -136,7 +136,7 @@ begin
   if (v_j->>'ok')::boolean is not true then
     raise exception 'FALLÓ (caso 4): salirse debería funcionar: %', v_j;
   end if;
-  if public.r209_neto(v_r, v_b) <> 0 then
+  if public.r214_neto(v_r, v_b) <> 0 then
     raise exception 'FALLÓ (caso 4): al salirse se devuelve la parte entera';
   end if;
   if exists (select 1 from public.reserva_participantes where reserva_id = v_r and user_id = v_b) then
@@ -162,7 +162,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_a, 'role', 'authenticated')::text, true);
   v_j := public.quitar_participante_reserva(v_r, v_c);
   if (v_j->>'ok')::boolean is not true
-     or public.r209_neto(v_r, v_c) <> 0 then
+     or public.r214_neto(v_r, v_c) <> 0 then
     raise exception 'FALLÓ (caso 5): a quien sacan se le devuelve: %', v_j;
   end if;
   reset role;
@@ -182,10 +182,10 @@ begin
   if (v_j->>'cuota')::int <> 5250 then
     raise exception 'FALLÓ (caso 6): 21000 entre 4 = 5250, vino %', v_j;
   end if;
-  if public.r209_neto(v_r) <> 0 then
+  if public.r214_neto(v_r) <> 0 then
     raise exception 'FALLÓ (caso 6): al cambiar la cuota se devuelve a todos';
   end if;
-  if public.r209_vigentes(v_r) > 0 then
+  if public.r214_vigentes(v_r) > 0 then
     raise exception 'FALLÓ (caso 6): no queda ninguna parte vigente';
   end if;
   v_j := public.autorizar_cobro_reserva(v_r, 7000);
@@ -195,35 +195,35 @@ begin
   perform public.autorizar_cobro_reserva(v_r, 5250);
   perform set_config('request.jwt.claims', json_build_object('sub', v_b, 'role', 'authenticated')::text, true);
   perform public.autorizar_cobro_reserva(v_r, 5250);
-  if public.r209_neto(v_r) <> -10500 then
-    raise exception 'FALLÓ (caso 6): después de volver a pagar van 10500 cobrados, hay %: %', public.r209_neto(v_r), '';
+  if public.r214_neto(v_r) <> -10500 then
+    raise exception 'FALLÓ (caso 6): después de volver a pagar van 10500 cobrados, hay %: %', public.r214_neto(v_r), '';
   end if;
   raise notice 'OK (caso 6): cambio de cuota devuelve y se vuelve a pagar';
 
   -- ── Caso 7: cancelar devuelve el neto ────────────────────────
   perform set_config('request.jwt.claims', json_build_object('sub', v_a, 'role', 'authenticated')::text, true);
-  v_j := public.cancelar_reserva(v_r, 'Prueba 209');
+  v_j := public.cancelar_reserva(v_r, 'Prueba 214');
   if (v_j->>'ok')::boolean is not true then
     raise exception 'FALLÓ (caso 7): no se pudo cancelar: %', v_j;
   end if;
-  if public.r209_neto(v_r) <> 0 then
+  if public.r214_neto(v_r) <> 0 then
     raise exception 'FALLÓ (caso 7): la reserva cancelada tiene que quedar en cero, quedó %',
-      public.r209_neto(v_r);
+      public.r214_neto(v_r);
   end if;
-  if public.r209_saldo(v_b) <> 100000 then
+  if public.r214_saldo(v_b) <> 100000 then
     raise exception 'FALLÓ (caso 7): B tiene que volver a su saldo inicial, tiene %',
-      public.r209_saldo(v_b);
+      public.r214_saldo(v_b);
   end if;
   raise notice 'OK (caso 7): cancelar devuelve el neto, una sola vez';
 
   -- ── Caso 8: otro grupo toma la hora ──────────────────────────
   v_j := public.crear_reserva(v_cancha, v_fecha, time '11:00', 'jugadores', 'balance', 2,
-    p_contacto_nombre := 'QA 209', p_contacto_telefono := '+56911111111');
+    p_contacto_nombre := 'QA 214', p_contacto_telefono := '+56911111111');
   v_r2 := (v_j->>'reserva_id')::uuid;
   perform public.autorizar_cobro_reserva(v_r2, 10500);
   perform set_config('request.jwt.claims', json_build_object('sub', v_c, 'role', 'authenticated')::text, true);
   v_j := public.crear_reserva(v_cancha, v_fecha, time '11:00', 'completa', 'balance',
-    p_contacto_nombre := 'QA 209', p_contacto_telefono := '+56911111111');
+    p_contacto_nombre := 'QA 214', p_contacto_telefono := '+56911111111');
   v_r3 := (v_j->>'reserva_id')::uuid;
   perform public.autorizar_cobro_reserva(v_r3, 21000);
   v_j := public.confirmar_reserva(v_r3);
@@ -235,7 +235,7 @@ begin
     raise exception 'FALLÓ (caso 8): el grupo que se armaba queda rechazado, está %',
       (select estado from public.reservas where id = v_r2);
   end if;
-  if public.r209_neto(v_r2) <> 0 then
+  if public.r214_neto(v_r2) <> 0 then
     raise exception 'FALLÓ (caso 8): al grupo que perdió la hora se le devuelve todo';
   end if;
   if not exists (select 1 from public.notifications where user_id = v_a
@@ -248,7 +248,7 @@ begin
   -- ── Caso 9: con todos se confirma sin cobrar más ─────────────
   perform set_config('request.jwt.claims', json_build_object('sub', v_a, 'role', 'authenticated')::text, true);
   v_j := public.crear_reserva(v_cancha, v_fecha, time '12:00', 'jugadores', 'balance', 2,
-    p_contacto_nombre := 'QA 209', p_contacto_telefono := '+56911111111');
+    p_contacto_nombre := 'QA 214', p_contacto_telefono := '+56911111111');
   v_r := (v_j->>'reserva_id')::uuid;
   perform public.invitar_participante_reserva(v_r, v_b, 'jugador');
   perform public.autorizar_cobro_reserva(v_r, 10500);
@@ -257,8 +257,8 @@ begin
   if (v_j->>'confirmada')::boolean is not true then
     raise exception 'FALLÓ (caso 9): el último en pagar confirma: %', v_j;
   end if;
-  v_n := public.r209_cobros(v_r);
-  if v_n <> 2 or public.r209_neto(v_r) <> -21000 then
+  v_n := public.r214_cobros(v_r);
+  if v_n <> 2 or public.r214_neto(v_r) <> -21000 then
     raise exception 'FALLÓ (caso 9): dos cobros de 10500 y nada más (hay %)', v_n;
   end if;
   raise notice 'OK (caso 9): confirmar no cobra de nuevo';
@@ -266,14 +266,14 @@ begin
   -- ── Caso 10: vence la hora ───────────────────────────────────
   perform set_config('request.jwt.claims', json_build_object('sub', v_a, 'role', 'authenticated')::text, true);
   v_j := public.crear_reserva(v_cancha, v_fecha, time '13:00', 'jugadores', 'balance', 3,
-    p_contacto_nombre := 'QA 209', p_contacto_telefono := '+56911111111');
+    p_contacto_nombre := 'QA 214', p_contacto_telefono := '+56911111111');
   v_r := (v_j->>'reserva_id')::uuid;
   perform public.autorizar_cobro_reserva(v_r, 7000);
   reset role;
   update public.reservas set fecha = (now() at time zone 'America/Santiago')::date - 1 where id = v_r;
   perform public.vencer_reservas_pasadas();
   if (select estado from public.reservas where id = v_r) <> 'vencida'
-     or public.r209_neto(v_r) <> 0 then
+     or public.r214_neto(v_r) <> 0 then
     raise exception 'FALLÓ (caso 10): la que vence queda vencida y en cero';
   end if;
   set local role authenticated;
@@ -282,12 +282,12 @@ begin
   -- ── Caso 11: el recinto cancela ──────────────────────────────
   perform set_config('request.jwt.claims', json_build_object('sub', v_a, 'role', 'authenticated')::text, true);
   v_j := public.crear_reserva(v_cancha, v_fecha, time '14:00', 'jugadores', 'balance', 3,
-    p_contacto_nombre := 'QA 209', p_contacto_telefono := '+56911111111');
+    p_contacto_nombre := 'QA 214', p_contacto_telefono := '+56911111111');
   v_r := (v_j->>'reserva_id')::uuid;
   perform public.autorizar_cobro_reserva(v_r, 7000);
   perform set_config('request.jwt.claims', json_build_object('sub', v_dueno, 'role', 'authenticated')::text, true);
   v_j := public.admin_cancelar_reserva(v_r, 'Se inundó la cancha, lo sentimos');
-  if public.r209_neto(v_r) <> 0 then
+  if public.r214_neto(v_r) <> 0 then
     raise exception 'FALLÓ (caso 11): si el recinto cancela, se devuelve todo: %', v_j;
   end if;
   raise notice 'OK (caso 11): el recinto cancela y se devuelve';
@@ -311,11 +311,11 @@ begin
 
   -- ── Caso 13: capitanes ───────────────────────────────────────
   v_j := public.crear_reserva(v_cancha, v_fecha, time '16:00', 'capitanes', 'balance',
-    p_contacto_nombre := 'QA 209', p_contacto_telefono := '+56911111111');
+    p_contacto_nombre := 'QA 214', p_contacto_telefono := '+56911111111');
   v_r := (v_j->>'reserva_id')::uuid;
   perform public.invitar_participante_reserva(v_r, v_b, 'capitan');
   perform public.autorizar_cobro_reserva(v_r, 10500);
-  if public.r209_neto(v_r) <> -10500 then
+  if public.r214_neto(v_r) <> -10500 then
     raise exception 'FALLÓ (caso 13): el capitán organizador paga su mitad al unirse';
   end if;
   perform set_config('request.jwt.claims', json_build_object('sub', v_b, 'role', 'authenticated')::text, true);
@@ -325,7 +325,7 @@ begin
   end if;
   v_j := public.autorizar_cobro_reserva(v_r, 10500);
   if (v_j->>'confirmada')::boolean is not true
-     or public.r209_neto(v_r) <> -21000 then
+     or public.r214_neto(v_r) <> -21000 then
     raise exception 'FALLÓ (caso 13): con los dos capitanes se confirma: %', v_j;
   end if;
   raise notice 'OK (caso 13): capitanes pagan al unirse';
@@ -352,7 +352,7 @@ begin
   end if;
   raise notice 'OK (caso 14): permisos';
 
-  raise notice '=== TODOS LOS CASOS DE LA MIGRACIÓN 209 PASARON ===';
+  raise notice '=== TODOS LOS CASOS DE LA MIGRACIÓN 214 PASARON ===';
 end $$;
 
 rollback;

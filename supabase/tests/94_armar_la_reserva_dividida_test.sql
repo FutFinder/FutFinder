@@ -225,7 +225,7 @@ begin
   execute format('set local request.jwt.claims to %L',
                  json_build_object('sub', v_d, 'role', 'authenticated')::text);
   v_res := public.autorizar_cobro_reserva(v_r2, v_cuota);
-  -- Desde la 209 se paga al unirse: sin saldo la parte se rechaza en el
+  -- Desde la 214 se paga al unirse: sin saldo la parte se rechaza en el
   -- acto (no se autoriza nada) y la reserva sigue armándose.
   insert into r90 values ('P13',
     not (v_res->>'ok')::boolean

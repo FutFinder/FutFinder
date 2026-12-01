@@ -70,7 +70,7 @@ export default function ArmarReservaScreen({ navigation, route }) {
   // Al volver de invitar, la nómina cambió.
   useEffect(() => navigation.addListener('focus', load), [navigation, load]);
 
-  // Desde la migración 209 poner la parte COBRA en el momento: se pide
+  // Desde la migración 214 poner la parte COBRA en el momento: se pide
   // confirmación con el monto antes de tocar el saldo.
   const poneMiParte = () => {
     confirmar(
@@ -142,7 +142,7 @@ export default function ArmarReservaScreen({ navigation, route }) {
   };
 
   // Con la invitación pendiente, salirse es rechazarla. Ya dentro (y con la
-  // parte pagada), `salirDeReserva` devuelve la parte (migración 209).
+  // parte pagada), `salirDeReserva` devuelve la parte (migración 214).
   const salirme = () => {
     const yaDentro = detalle.miEstado === 'aceptado';
     confirmar(
@@ -298,7 +298,7 @@ export default function ArmarReservaScreen({ navigation, route }) {
         ) : null}
 
         {/* Los capitanes de un desafío no tienen «Salirme» ya dentro: su
-            salida es cancelar el desafío (migración 209). */}
+            salida es cancelar el desafío (migración 214). */}
         {!detalle.soyOrganizador && armando && detalle.miEstado !== 'rechazado'
           && (detalle.modalidad === 'jugadores' || detalle.miEstado !== 'aceptado') ? (
           <Button variant="secondary" label="Salirme de esta reserva" onPress={salirme} />

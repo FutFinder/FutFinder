@@ -61,7 +61,7 @@ begin
   returning id into v_match;
   update public.club_challenges set match_id = v_match where id = v_ch;
 
-  -- Desde la 209 la mitad se paga al unirse: el capitán necesita saldo.
+  -- Desde la 214 la mitad se paga al unirse: el capitán necesita saldo.
   insert into public.balance_movimientos (user_id, tipo, monto, metodo_carga)
   values (v_jefe, 'carga', 100000, 'transferencia');
 

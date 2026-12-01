@@ -27,7 +27,7 @@
 
 begin;
 
--- Desde la 209 una reserva dividida ya no se puede EMPEZAR a pagar con
+-- Desde la 214 una reserva dividida ya no se puede EMPEZAR a pagar con
 -- tarjeta (`iniciar_pago_reserva` la rechaza). Lo que este arnés mide sigue
 -- vigente —que lo pagado con tarjeta se devuelva al cancelar—, así que los
 -- pagos se crean como habrían quedado antes: una orden pendiente por quien
