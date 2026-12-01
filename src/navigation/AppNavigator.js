@@ -48,6 +48,8 @@ import ClubDetailScreen from '../screens/ClubDetailScreen';
 import ClubMembersScreen from '../screens/ClubMembersScreen';
 import ClubLineupScreen from '../screens/ClubLineupScreen';
 import ClubHistoryScreen from '../screens/ClubHistoryScreen';
+import ClubEstadisticasScreen from '../screens/ClubEstadisticasScreen';
+import ClubNominaFinalScreen from '../screens/ClubNominaFinalScreen';
 import ClubMatchCalendarScreen from '../screens/ClubMatchCalendarScreen';
 import ClubGalleryScreen from '../screens/ClubGalleryScreen';
 import ClubChallengeScreen from '../screens/ClubChallengeScreen';
@@ -150,6 +152,8 @@ const GuardedClubDetailScreen = withAuthGuard(ClubDetailScreen, 'ClubDetail');
 const GuardedClubMembersScreen = withAuthGuard(ClubMembersScreen, 'ClubMembers');
 const GuardedClubLineupScreen = withAuthGuard(ClubLineupScreen, 'ClubLineup');
 const GuardedClubHistoryScreen = withAuthGuard(ClubHistoryScreen, 'ClubHistory');
+const GuardedClubEstadisticasScreen = withAuthGuard(ClubEstadisticasScreen, 'ClubEstadisticas');
+const GuardedClubNominaFinalScreen = withAuthGuard(ClubNominaFinalScreen, 'ClubNominaFinal');
 const GuardedClubMatchCalendarScreen = withAuthGuard(ClubMatchCalendarScreen, 'ClubMatchCalendar');
 const GuardedClubGalleryScreen = withAuthGuard(ClubGalleryScreen, 'ClubGallery');
 const GuardedClubChallengeScreen = withAuthGuard(ClubChallengeScreen, 'ClubChallenge');
@@ -403,6 +407,16 @@ export default function AppNavigator() {
         <Stack.Screen
           name="ClubHistory"
           component={GuardedClubHistoryScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="ClubEstadisticas"
+          component={GuardedClubEstadisticasScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="ClubNominaFinal"
+          component={GuardedClubNominaFinalScreen}
           options={{ animation: 'slide_from_right' }}
         />
         <Stack.Screen

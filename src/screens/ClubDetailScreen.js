@@ -22,6 +22,7 @@ import {
   ChevronRight,
   Trophy,
   Search,
+  ChartColumn,
 } from 'lucide-react-native';
 
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
@@ -56,7 +57,7 @@ import {
 import { RESULTADO, resumenEstadisticas } from '../utils/historialClub';
 import { distanciaEntreClubesKm } from '../utils/clubMeta';
 import { seccionDeRivales } from '../utils/clubsHomeSources';
-import { limitesDelClub } from '../utils/clubLimits';
+import { limitesDelClub, esClubPremium } from '../utils/clubLimits';
 
 /** Máximo de rivales en el carrusel. */
 const MAX_RIVALES = 10;
@@ -468,6 +469,17 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
                 titulo="Alineación"
                 subtitulo="La formación del club"
                 onPress={() => navigation.navigate('ClubLineup', { clubId: club.id })}
+              />
+              <View style={styles.divisor} />
+              <FilaAcceso
+                Icono={ChartColumn}
+                titulo="Estadísticas"
+                subtitulo={
+                  esClubPremium(club)
+                    ? 'Goleadores, asistencias, MVP y nóminas'
+                    : 'Disponible con Premium'
+                }
+                onPress={() => navigation.navigate('ClubEstadisticas', { clubId: club.id })}
               />
             </View>
           ) : null}

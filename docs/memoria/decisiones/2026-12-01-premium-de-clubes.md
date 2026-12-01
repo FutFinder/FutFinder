@@ -1,7 +1,10 @@
 # 2026-12-01 — Premium de clubes
 
-Estado: **decidido, sin implementar**. Nada de esto está en el código ni en
-producción todavía.
+Estado: **en construcción**. Etapa 1 (plan y topes, migración 208) en
+producción desde el 2026-12-01. Etapa 2 (nómina final y estadísticas,
+migración 209) escrita y probada. Falta: pagó/no pagó, deuda y
+recordatorios; resumen en el chat; logros; Galería de Trofeos; precio por
+persona y cobro; congelación al dejar de pagar.
 
 ## Contexto
 

@@ -1,0 +1,342 @@
+import React, { useCallback, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Pressable,
+  RefreshControl,
+  ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
+import { ArrowLeft, Crown, ChevronRight, Goal, Handshake, Star, CalendarCheck } from 'lucide-react-native';
+
+import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
+import { temaDeClub } from '../theme/clubThemes';
+import EmptyStateCard from '../components/ds/EmptyStateCard';
+import { getClubById } from '../services/clubs';
+import { getEstadisticasPremium } from '../services/nominaFinal';
+import {
+  lideresDelClub,
+  nombresDeLider,
+  estadoNomina,
+  textoMarcador,
+  fechaPartido,
+} from '../utils/nominaFinal';
+
+/**
+ * Estadísticas del club (Premium, migración 209): líderes, tabla por
+ * jugador y los últimos partidos con el estado de su nómina final. Desde
+ * acá un administrador o capitán abre la nómina de cada partido.
+ *
+ * Sólo cuentan las nóminas CERRADAS. Un club sin Premium ve por qué no hay
+ * datos, y que lo guardado no se perdió.
+ */
+export default function ClubEstadisticasScreen({ navigation, route }) {
+  const { clubId } = route.params || {};
+
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [club, setClub] = useState(null);
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState(null);
+
+  const load = useCallback(async () => {
+    const [{ data: c }, { data, error: err }] = await Promise.all([
+      getClubById(clubId),
+      getEstadisticasPremium(clubId),
+    ]);
+    setClub(c);
+    setDatos(data);
+    setError(err || null);
+    setLoading(false);
+  }, [clubId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
+  const tema = temaDeClub(club);
+  const lideres = datos?.premium ? lideresDelClub(datos.jugadores) : null;
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.root}>
+      <View style={styles.header}>
+        <Pressable
+          onPress={() => navigation.goBack()}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
+        >
+          <ArrowLeft color={C.textPrimary} size={20} strokeWidth={2.2} />
+        </Pressable>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            Estadísticas
+          </Text>
+          {club?.nombre ? (
+            <Text style={styles.headerSubtitle} numberOfLines={1}>
+              {club.nombre}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+
+      {loading ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator color={tema.main} />
+        </View>
+      ) : error ? (
+        <View style={styles.cuerpo}>
+          <EmptyStateCard
+            title="No se pudieron cargar las estadísticas"
+            subtitle="Revisa tu conexión y vuelve a intentarlo"
+            actionLabel="Reintentar"
+            onAction={load}
+          />
+        </View>
+      ) : !datos?.premium ? (
+        <View style={styles.cuerpo}>
+          <View style={[styles.premiumCard, { borderColor: tema.border }]}>
+            <Crown color={tema.main} size={22} strokeWidth={2.2} />
+            <Text style={styles.premiumTitulo}>Las estadísticas son parte de Premium</Text>
+            <Text style={styles.premiumTexto}>
+              Con Premium, después de cada partido marcan quién fue, los goles, las asistencias, las
+              tarjetas y el MVP, y acá se arma el ranking del club. Si el club ya tuvo Premium, lo que
+              registraron sigue guardado y vuelve al activarlo.
+            </Text>
+          </View>
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={tema.main} colors={[tema.main]} />
+          }
+        >
+          {/* ── Líderes ── */}
+          <Text style={styles.tituloSeccion}>Líderes</Text>
+          <View style={styles.lideres}>
+            <Lider Icono={Goal} titulo="Goleador" lider={lideres.goleador} unidad={['gol', 'goles']} tema={tema} />
+            <Lider Icono={Handshake} titulo="Asistidor" lider={lideres.asistidor} unidad={['asistencia', 'asistencias']} tema={tema} />
+            <Lider Icono={Star} titulo="Más MVP" lider={lideres.mvp} unidad={['vez MVP', 'veces MVP']} tema={tema} />
+            <Lider Icono={CalendarCheck} titulo="Más presente" lider={lideres.presente} unidad={['partido', 'partidos']} tema={tema} />
+          </View>
+
+          {/* ── Tabla ── */}
+          <Text style={styles.tituloSeccion}>Jugadores</Text>
+          <View style={styles.tabla}>
+            <View style={[styles.filaTabla, styles.cabeceraTabla]}>
+              <Text style={[styles.celdaNombre, styles.textoCabecera]}>Jugador</Text>
+              {['PJ', 'G', 'A', 'MVP', 'TA', 'TR'].map((t) => (
+                <Text key={t} style={[styles.celda, styles.textoCabecera]}>
+                  {t}
+                </Text>
+              ))}
+            </View>
+            {datos.jugadores.map((j) => (
+              <View key={j.userId} style={styles.filaTabla}>
+                <Text style={styles.celdaNombre} numberOfLines={1}>
+                  {j.username}
+                </Text>
+                {[j.partidos, j.goles, j.asistencias, j.mvps, j.amarillas, j.rojas].map((v, i) => (
+                  <Text key={i} style={[styles.celda, v === 0 && styles.celdaCero]}>
+                    {v}
+                  </Text>
+                ))}
+              </View>
+            ))}
+            <Text style={styles.leyenda}>
+              PJ partidos jugados · G goles · A asistencias · TA amarillas · TR rojas. Sólo cuentan las
+              nóminas cerradas.
+            </Text>
+          </View>
+
+          {/* ── Partidos ── */}
+          <Text style={styles.tituloSeccion}>Partidos</Text>
+          {datos.partidos.length === 0 ? (
+            <EmptyStateCard
+              title="Todavía no hay partidos jugados"
+              subtitle="Cuando el club juegue, la nómina de cada partido aparece acá"
+              variant="solid"
+            />
+          ) : (
+            <View style={styles.lista}>
+              {datos.partidos.map((p, i) => {
+                const estado = estadoNomina(p.nomina);
+                const marcador = textoMarcador(p.golesAFavor, p.golesEnContra);
+                const accion =
+                  datos.puedeEditar && p.nomina !== 'cerrada' ? 'Completar nómina' : 'Ver nómina';
+                return (
+                  <Pressable
+                    key={p.matchId}
+                    onPress={() =>
+                      navigation.navigate('ClubNominaFinal', { clubId, matchId: p.matchId })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`${accion} del partido contra ${p.rivalNombre}`}
+                    style={({ pressed }) => [
+                      styles.partido,
+                      i > 0 && styles.partidoDivisor,
+                      pressed && { opacity: 0.7 },
+                    ]}
+                  >
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.partidoTitulo} numberOfLines={1}>
+                        vs {p.rivalNombre}
+                      </Text>
+                      <Text style={styles.partidoMeta} numberOfLines={1}>
+                        {[fechaPartido(p.hora), marcador].filter(Boolean).join(' · ')}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.partidoEstado,
+                          estado.tono === 'ok' && { color: tema.main },
+                          estado.tono === 'aviso' && { color: C.amber },
+                        ]}
+                      >
+                        {estado.label}
+                      </Text>
+                    </View>
+                    <Text style={[styles.partidoAccion, { color: tema.main }]}>{accion}</Text>
+                    <ChevronRight color={C.textFaint} size={18} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
+}
+
+function Lider({ Icono, titulo, lider, unidad, tema }) {
+  return (
+    <View style={styles.lider}>
+      <View style={[styles.liderIcono, { backgroundColor: tema.soft }]}>
+        <Icono color={tema.main} size={16} strokeWidth={2.2} />
+      </View>
+      <Text style={styles.liderTitulo}>{titulo}</Text>
+      {lider ? (
+        <>
+          <Text style={styles.liderNombre} numberOfLines={2}>
+            {nombresDeLider(lider)}
+          </Text>
+          <Text style={[styles.liderValor, { color: tema.main }]}>
+            {lider.valor} {lider.valor === 1 ? unidad[0] : unidad[1]}
+          </Text>
+        </>
+      ) : (
+        <Text style={styles.liderVacio}>Sin datos todavía</Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: S.screenPadding,
+    paddingVertical: 10,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: R.iconBtn,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.borderSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerCenter: { flex: 1, minWidth: 0 },
+  headerTitle: { color: C.textPrimary, fontSize: 18, fontFamily: F.extraBold, letterSpacing: -0.3 },
+  headerSubtitle: { color: C.textMuted, fontSize: 12, marginTop: 2 },
+  loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  cuerpo: { paddingHorizontal: S.screenPadding, paddingTop: 8 },
+  scroll: { paddingHorizontal: S.screenPadding, paddingBottom: 40 },
+  premiumCard: {
+    backgroundColor: C.surface,
+    borderRadius: R.card,
+    borderWidth: 1,
+    padding: 18,
+    gap: 8,
+  },
+  premiumTitulo: { color: C.textPrimary, fontSize: 16, fontFamily: F.bold },
+  premiumTexto: { color: C.textSecondary, fontSize: 13.5, lineHeight: 19 },
+  tituloSeccion: {
+    color: C.textPrimary,
+    fontSize: 15,
+    fontFamily: F.bold,
+    marginTop: 18,
+    marginBottom: 10,
+  },
+  lideres: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  lider: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    backgroundColor: C.surface,
+    borderRadius: R.card,
+    borderWidth: 1,
+    borderColor: C.borderSoft,
+    padding: 12,
+    gap: 4,
+  },
+  liderIcono: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  liderTitulo: { color: C.textMuted, fontSize: 11.5, fontFamily: F.semiBold, textTransform: 'uppercase' },
+  liderNombre: { color: C.textPrimary, fontSize: 14, fontFamily: F.bold },
+  liderValor: { fontSize: 12.5, fontFamily: F.semiBold },
+  liderVacio: { color: C.textFaint, fontSize: 12.5 },
+  tabla: {
+    backgroundColor: C.surface,
+    borderRadius: R.card,
+    borderWidth: 1,
+    borderColor: C.borderSoft,
+    paddingVertical: 4,
+  },
+  filaTabla: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  cabeceraTabla: { borderBottomWidth: 1, borderBottomColor: C.divider },
+  textoCabecera: { color: C.textMuted, fontSize: 11, fontFamily: F.semiBold },
+  celdaNombre: { flex: 1, minWidth: 0, color: C.textPrimary, fontSize: 13.5, fontFamily: F.semiBold },
+  celda: { width: 34, textAlign: 'center', color: C.textPrimary, fontSize: 13, fontFamily: F.semiBold },
+  celdaCero: { color: C.textGhost },
+  leyenda: { color: C.textFaint, fontSize: 11, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8 },
+  lista: {
+    backgroundColor: C.surface,
+    borderRadius: R.card,
+    borderWidth: 1,
+    borderColor: C.borderSoft,
+  },
+  partido: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14 },
+  partidoDivisor: { borderTopWidth: 1, borderTopColor: C.divider },
+  partidoTitulo: { color: C.textPrimary, fontSize: 14.5, fontFamily: F.bold },
+  partidoMeta: { color: C.textSecondary, fontSize: 12.5, marginTop: 2 },
+  partidoEstado: { color: C.textMuted, fontSize: 12, marginTop: 4, fontFamily: F.semiBold },
+  partidoAccion: { fontSize: 12.5, fontFamily: F.semiBold },
+});
