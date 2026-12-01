@@ -41,3 +41,5 @@ Editar distingue carga, error y formulario listo para no mostrar datos vacíos. 
 - [Seguridad y privacidad](../arquitectura/seguridad-y-privacidad.md)
 - [Configuración](configuracion.md)
 - [Base de datos](../arquitectura/base-de-datos.md)
+
+**El perfil admite Fútbol 5** (2026-12-01, rama `futbol5-en-el-perfil`, espera la migración 206). `profiles.modalidad` pasa a usar el mismo vocabulario que el club (`clubModalidad.js`: una o varias de 5 · 7 · 11 con valor canónico, 'ambos' = 7 y 11) y «Editar perfil» marca varias, como crear y editar club. La 206 amplía `profiles_modalidad_check` a esos siete valores; la columna es descriptiva (ninguna función la lee) y los valores de antes siguen valiendo. **Orden:** primero la 206 en producción, después la app; con el `check` viejo, guardar 'futbol5' falla.

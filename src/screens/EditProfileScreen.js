@@ -44,7 +44,7 @@ import {
 } from '../services/gallery';
 import { isSupabaseConfigured } from '../services/supabase';
 import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
-import { OPCIONES_MODALIDAD, OPCIONES_NIVEL, inicialDe } from '../utils/playerMeta';
+import { OPCIONES_MODALIDAD, OPCIONES_NIVEL, inicialDe, modalidadesDe, alternarModalidad } from '../utils/playerMeta';
 import { validateImageAsset, commitProfileSave, getProfileLoadStatus } from '../utils/profileEdit';
 import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet';
 import { EDAD_MIN } from '../utils/fechaNacimiento';
@@ -603,13 +603,13 @@ export default function EditProfileScreen({ navigation }) {
                     <Pill
                       key={op.value}
                       label={op.label}
-                      active={modalidad === op.value}
-                      onPress={() => setModalidad(modalidad === op.value ? null : op.value)}
+                      active={modalidadesDe(modalidad).includes(op.value)}
+                      onPress={() => setModalidad(alternarModalidad(modalidad, op.value))}
                     />
                   ))}
                 </View>
                 <Text style={styles.fieldHint}>
-                  Se muestra en tu perfil. Sin elegir aparece como “Fútbol N.A.”.
+                  Marca una o varias. Se muestra en tu perfil.
                 </Text>
 
                 <Divider />
