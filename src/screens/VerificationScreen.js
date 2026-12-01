@@ -51,7 +51,6 @@ export default function VerificationScreen({ navigation, route }) {
   const esRegistro = Boolean(route?.params?.registro) || edad != null;
 
   const [digits, setDigits] = useState(Array(CODE_LENGTH).fill(''));
-  const [channel, setChannel] = useState('Correo'); // Correo | SMS
   const [error, setError] = useState(null);
   const [aviso, setAviso] = useState(null);
   const [seconds, setSeconds] = useState(ESPERA_REENVIO);
@@ -75,6 +74,22 @@ export default function VerificationScreen({ navigation, route }) {
     setDigits(casillas);
     if (foco !== idx) inputs.current[foco]?.focus();
   };
+
+  // Con el sexto dígito se verifica solo: tocar «Verificar código» después de
+  // escribir el código completo era un paso de más. Sólo al pasar de
+  // incompleto a completo, para no reintentar en bucle un código equivocado.
+  const codigoCompleto = digits.every((d) => d !== '');
+  const yaEnviado = useRef(false);
+  useEffect(() => {
+    if (!codigoCompleto) {
+      yaEnviado.current = false;
+      return;
+    }
+    if (yaEnviado.current || verificado) return;
+    yaEnviado.current = true;
+    handleVerify();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [codigoCompleto]);
 
   const handleKey = (e, idx) => {
     if (e.nativeEvent.key === 'Backspace' && !digits[idx] && idx > 0) {
@@ -262,7 +277,7 @@ export default function VerificationScreen({ navigation, route }) {
             <Text style={styles.subtitle}>
               {email
                 ? `Ingresa el código de 6 dígitos enviado a ${email}`
-                : 'Ingresa el código de 6 dígitos enviado a tu correo o SMS'}
+                : 'Ingresa el código de 6 dígitos enviado a tu correo'}
             </Text>
 
             <View style={styles.codeRow}>
@@ -293,30 +308,6 @@ export default function VerificationScreen({ navigation, route }) {
             </View>
 
             <View style={styles.channelRow}>
-              <View style={styles.channelGroup}>
-                {['Correo', 'SMS'].map((c) => {
-                  const active = channel === c;
-                  return (
-                    <Pressable
-                      key={c}
-                      onPress={() => setChannel(c)}
-                      style={[
-                        styles.channelBtn,
-                        active && styles.channelBtnActive,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.channelText,
-                          active && styles.channelTextActive,
-                        ]}
-                      >
-                        {c}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
               {!verificado && (
                 <Pressable
                   disabled={seconds > 0 || reenviando}
@@ -455,23 +446,11 @@ const styles = StyleSheet.create({
   codeBoxError: { borderColor: C.red },
   channelRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 8,
   },
-  channelGroup: {
-    flexDirection: 'row',
-    backgroundColor: C.bg,
-    borderRadius: R.pill,
-    padding: 3,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  channelBtn: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: R.pill },
-  channelBtnActive: { backgroundColor: C.green },
-  channelText: { color: C.textSecondary, fontSize: 13, fontFamily: F.semiBold },
-  channelTextActive: { color: '#0E0E0D' },
   resend: { color: C.textSecondary, fontSize: 13, fontFamily: F.medium },
   errorBox: {
     marginTop: 14,

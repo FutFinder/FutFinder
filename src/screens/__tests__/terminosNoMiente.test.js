@@ -13,6 +13,10 @@
  *
  * No se monta React: se lee el archivo y se comprueba la forma. Lo que
  * importa es que el resultado NO se tire a la basura.
+ *
+ * Desde 2026-12-01 el alta termina en «¿Dónde juegas?» (LocationPermission-
+ * Screen), que reemplazó a los términos repetidos y a «¡Todo listo!»: la
+ * regla es la misma, pero el destino ya no es `Success` sino el Inicio.
  */
 
 const test = require('node:test');
@@ -21,7 +25,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const SRC = fs.readFileSync(
-  path.join(__dirname, '..', 'TermsScreen.js'),
+  path.join(__dirname, '..', 'LocationPermissionScreen.js'),
   'utf8'
 );
 
@@ -40,10 +44,10 @@ test('el resultado de completeOnboarding se mira, no se descarta', () => {
   );
 });
 
-test('si falla, no se navega a Success', () => {
+test('si falla, no se entra a la app', () => {
   // El `return` temprano del error tiene que estar ANTES del navigate.
-  const i = SRC.indexOf('completeOnboarding(');
-  const j = SRC.indexOf("navigation.navigate('Success')");
+  const i = SRC.indexOf('await completeOnboarding(');
+  const j = SRC.indexOf('navigation.reset(rutasTrasEntrar(');
   assert.ok(i > 0 && j > i, 'no se encontró el orden esperado');
   const entre = SRC.slice(i, j);
   assert.ok(

@@ -91,6 +91,10 @@ Comprobado el 2026-08-27: `signInWithOtp` crea la cuenta **antes** de enviar el 
 
 Regresión que originó `authPolicy.js`: el login usaba `signInOrUp`, que convertía un inicio de sesión fallido en un registro. Con la autoconfirmación activa, cualquier correo inventado con una contraseña de 6+ caracteres creaba una cuenta real y entraba a `Main`. Las pruebas de `src/services/__tests__/authPolicy.test.js`, `src/navigation/__tests__/rutasPrivadas.test.js` y `src/contexts/__tests__/sesionCableado.test.js` fijan que no vuelva.
 
+## Registro más corto (2026-12-01)
+
+Revisión como jugador nuevo en el stack local. Ahora es bienvenida → «Crear cuenta» → código → «¿Dónde juegas?» → Inicio. La portada tiene «Crear cuenta» y «Ya tengo cuenta» fijos abajo (antes sólo decía «Desliza»), y el tutorial es opcional («Ver cómo funciona»); su «Saltar» lleva a crear la cuenta, no a «Qué bueno verte de vuelta». El código se verifica solo con el sexto dígito, y se quitó el selector «Correo / SMS», que no hacía nada. La ruta `LocationPermission` es ahora «¿Dónde juegas?»: pide región y comuna (las guarda en el perfil, que es de donde parte Partidos), ofrece la ubicación como opcional y «sólo mientras usas la app» (antes decía «de forma permanente», y la app nunca pidió eso), registra la aceptación de los términos y cierra el alta. Se borraron `TermsScreen` (los términos se aceptaban dos veces y su casilla de avisos no guardaba nada) y `SuccessScreen` («¡Todo listo!»). Si guardar falla, no se entra: el error queda a la vista. Pendiente: el correo y la edad siguen viajando en la URL de la verificación en la web; esconderlos rompe recargar la página a mitad del código.
+
 ## Notas relacionadas
 
 - [Navegación](../arquitectura/navegacion.md)

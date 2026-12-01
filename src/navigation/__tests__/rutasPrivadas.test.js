@@ -40,7 +40,6 @@ const PUBLICAS = new Set([
   // muestra datos de la cuenta después de que el código del correo la abre.
   'RecuperarContrasena',
   'LocationPermission',
-  'Terms',
   // Términos y políticas de privacidad y cookies: texto fijo que se lee
   // antes de crear la cuenta.
   'Terminos',
@@ -48,7 +47,6 @@ const PUBLICAS = new Set([
   'Cookies',
   // Cómo eliminar la cuenta: Google Play pide que se lea sin la app ni sesión.
   'EliminarCuenta',
-  'Success',
   // Galería interna de QA de las primitivas de Reservas: no importa ningún
   // servicio ni el cliente de Supabase, no lee datos de nadie y no está en la
   // config de deep links. Excepción a propósito, documentada en la pantalla.

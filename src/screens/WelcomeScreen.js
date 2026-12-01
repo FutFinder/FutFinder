@@ -7,7 +7,7 @@ import {
   ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarCheck, Swords, UserPlus, Star, ChevronDown } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -42,16 +42,17 @@ const SCROLL_RANGE = 296;
 // espacio muerto de por medio.
 const HERO_SPACER_HEIGHT = COLLAPSED_HERO_HEIGHT + SCROLL_RANGE;
 
-// Nombres de recintos ilustrativos para el ticker de la portada — copia de
-// marketing: no hay una consulta en vivo detrás (services/reservas.js
-// todavía sirve datos de ejemplo, ver docs/memoria/funcionalidades/
-// reservas.md), así que mostrar nombres reales de un complejo puntual
-// sería fabricar un dato, no ilustrarlo. Son comunas/nombres genéricos,
-// no afirmaciones puntuales.
+/** Alto de la barra fija de «Crear cuenta» / «Ya tengo cuenta» (sin el área segura). */
+const BARRA_ACCIONES = 132;
+
+// Lo que se puede hacer en FutFinder. Antes eran recintos inventados
+// con nombre y comuna: para alguien nuevo se leían como canchas
+// reales disponibles (revisión como jugador nuevo, 2026-12-01).
 const TICKER_ITEMS = [
-  'Cancha Los Álamos · Ñuñoa',
-  'Complejo Norte · Quilicura',
-  'Estadio Central · Santiago',
+  'Fútbol 5 · 7 · 11',
+  'Partidos abiertos cerca de ti',
+  'Reserva tu cancha desde la app',
+  'Arma tu club y desafía',
 ];
 
 const FEATURES = [
@@ -172,6 +173,7 @@ function FeatureRow({ icon: Icon, title, subtitle }) {
 }
 
 export default function WelcomeScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const [checking, setChecking] = useState(true);
   const { height: windowHeight } = useWindowDimensions();
   const expandedHeroHeight = windowHeight;
@@ -254,7 +256,7 @@ export default function WelcomeScreen({ navigation }) {
   // cargada, ancho de pantalla, etc.): sin esto el espaciador fijo de arriba
   // (HERO_SPACER_HEIGHT) puede no alcanzar y el héroe se queda a mitad de
   // contraer, tapando el contenido en vez de dejarlo justo debajo.
-  const bottomPad = Math.max(
+  const bottomPad = BARRA_ACCIONES + insets.bottom + Math.max(
     24,
     expandedHeroHeight + SCROLL_RANGE - HERO_SPACER_HEIGHT - restHeight
   );
@@ -287,14 +289,10 @@ export default function WelcomeScreen({ navigation }) {
               ))}
             </View>
 
-            <View style={{ marginTop: 10, gap: 9 }}>
-              <Button label="Siguiente" onPress={() => navigation.navigate('Tutorial')} />
-              <Text style={styles.legal}>
-                Al continuar aceptas nuestros{' '}
-                <Text style={styles.legalLink} onPress={() => navigation.navigate('Terminos')}>Términos</Text>
-                {' '}y{' '}
-                <Text style={styles.legalLink} onPress={() => navigation.navigate('Privacidad')}>Política de Privacidad</Text>
-              </Text>
+            {/* El tutorial queda como algo opcional: crear la cuenta está
+                siempre a la vista en la barra de abajo. */}
+            <View style={{ marginTop: 10 }}>
+              <Button label="Ver cómo funciona" variant="secondary" onPress={() => navigation.navigate('Tutorial')} />
             </View>
           </View>
 
@@ -341,9 +339,16 @@ export default function WelcomeScreen({ navigation }) {
             </Animated.Text>
           </Animated.View>
 
-          <ScrollHint style={{ opacity: hintOpacity }} />
+          <ScrollHint style={{ opacity: hintOpacity, marginBottom: BARRA_ACCIONES }} />
         </SafeAreaView>
       </Animated.View>
+
+      {/* Siempre a la vista: en un teléfono la portada sólo mostraba «Desliza»
+          y no había cómo entrar con una cuenta que ya existe. */}
+      <View style={[styles.acciones, { paddingBottom: 14 + insets.bottom }]}>
+        <Button label="Crear cuenta" onPress={() => navigation.navigate('Register')} />
+        <Button label="Ya tengo cuenta" variant="secondary" onPress={() => navigation.navigate('Login')} />
+      </View>
     </View>
   );
 }
@@ -392,8 +397,9 @@ const styles = StyleSheet.create({
   featureTitle: { fontFamily: F.extraBold, fontSize: 14, color: C.textPrimary, letterSpacing: -0.1 },
   featureSubtitle: { fontFamily: F.medium, fontSize: 11.5, lineHeight: 16, color: C.textSecondary, marginTop: 4 },
 
-  legal: {
-    fontFamily: F.medium, fontSize: 11, lineHeight: 17, color: C.textMuted, textAlign: 'center', marginTop: 10,
+  acciones: {
+    position: 'absolute', left: 0, right: 0, bottom: 0,
+    paddingHorizontal: 20, paddingTop: 12, gap: 9,
+    backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.hairline,
   },
-  legalLink: { color: C.green, fontFamily: F.semiBold },
 });

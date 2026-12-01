@@ -271,7 +271,8 @@ export default function HomeScreen({ navigation }) {
   const quickActions = [
     { label: 'Reservar cancha', hint: 'Horas libres hoy y esta semana', onPress: () => navigation.navigate('Main', { screen: 'ReservasTab' }) },
     { label: 'Publicar partido', hint: 'Te falta gente para jugar', onPress: () => navigation.navigate('CreateMatch') },
-    { label: 'Desafiar a un club', hint: club ? `Con ${club.nombre}` : 'Busca un rival', onPress: () => navigation.navigate('ExploreClubs', club?.role === 'admin' ? { modoRival: true, retadorClubId: club.id } : {}) },
+    // Sin club no hay con quién desafiar: lo que sirve es unirse a uno.
+    { label: club ? 'Desafiar a un club' : 'Únete a un club', hint: club ? `Con ${club.nombre}` : 'Juega con un equipo', onPress: () => navigation.navigate('ExploreClubs', club?.role === 'admin' ? { modoRival: true, retadorClubId: club.id } : {}) },
     { label: 'Mis reservas', hint: 'Las que reservaste o te invitaron', onPress: () => navigation.navigate('MisReservas') },
   ];
   const proximo = loProximo({ partido: proximoPartido, reserva: reservaProxima });

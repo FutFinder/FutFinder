@@ -52,7 +52,8 @@ test('el Inicio muestra «Lo próximo», sin la tarjeta de TrueScore y con acces
   for (const repetido of ["label: 'Buscar partido'", "label: 'Explorar clubes'"]) {
     assert.ok(!inicio.includes(repetido), `«Acceso rápido» repite una pestaña: ${repetido}`);
   }
-  for (const nuevo of ["label: 'Reservar cancha'", "label: 'Publicar partido'", "label: 'Desafiar a un club'"]) {
+  // «Desafiar a un club» sólo con club; sin club dice «Únete a un club» (2026-12-01).
+  for (const nuevo of ["label: 'Reservar cancha'", "label: 'Publicar partido'", "'Desafiar a un club'"]) {
     assert.ok(inicio.includes(nuevo), `falta el acceso ${nuevo}`);
   }
 });

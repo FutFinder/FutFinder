@@ -87,9 +87,9 @@ function Step3Asistencia() {
     <View style={styles.previewCard}>
       <View style={[styles.matchCard, { gap: 9 }]}>
         <StepLabel>¿Quién llegó?</StepLabel>
-        <AsistenciaRow letter="C" handle="@camilo_9" estado="Asistió" tono="ok" />
-        <AsistenciaRow letter="R" handle="@rodrigo.f" estado="Confirmar" tono="pendiente" />
-        <AsistenciaRow letter="J" handle="@johansedini0" estado="No llegó" tono="no" />
+        <AsistenciaRow letter="C" handle="@camila" estado="Asistió" tono="ok" />
+        <AsistenciaRow letter="R" handle="@rodrigo" estado="Confirmar" tono="pendiente" />
+        <AsistenciaRow letter="J" handle="@javiera" estado="No llegó" tono="no" />
       </View>
     </View>
   );
@@ -100,14 +100,14 @@ function Step4Reputacion() {
     <View style={styles.previewCard}>
       <View style={styles.matchCard}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
-          <View style={styles.trustAvatar}><Text style={styles.trustAvatarText}>V</Text></View>
+          <View style={styles.trustAvatar}><Text style={styles.trustAvatarText}>M</Text></View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.trustName}>@vicente22</Text>
+            <Text style={styles.trustName}>@matias</Text>
             <Text style={styles.matchMeta}>Lateral · Ñuñoa</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={styles.trustScore}>92</Text>
-            <Text style={styles.trustCaption}>TRUST</Text>
+            <Text style={styles.trustCaption}>TRUESCORE</Text>
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 7, marginTop: 13 }}>
@@ -156,10 +156,10 @@ function Step5Club() {
 }
 
 const STEPS = [
-  { Preview: Step1Partidos, label: '01 · Partidos', title: 'Encuentra un partido cerca de ti', subtitle: 'Filtra por comuna, nivel y precio. Te inscribes y quedas confirmado al instante.' },
+  { Preview: Step1Partidos, label: '01 · Partidos', title: 'Encuentra un partido cerca de ti', subtitle: 'Filtra por comuna, nivel y precio, y te inscribes en un toque.' },
   { Preview: Step2Crear, label: '02 · Crear', title: 'O crea el tuyo y completa los cupos', subtitle: 'Publicas hora, cancha y modalidad. Avisamos a jugadores cerca hasta llenar el equipo.' },
   { Preview: Step3Asistencia, label: '03 · Asistencia', title: 'Confirma quién realmente llega', subtitle: 'Al terminar el partido cada jugador valida la asistencia. Quien no aparece queda registrado.' },
-  { Preview: Step4Reputacion, label: '04 · Reputación', title: 'Tu Trust te abre mejores partidos', subtitle: 'Jugar y llegar sube tu reputación. Los organizadores la ven antes de aceptarte.' },
+  { Preview: Step4Reputacion, label: '04 · Reputación', title: 'Tu TrueScore te abre mejores partidos', subtitle: 'Jugar y llegar sube tu reputación. Los organizadores la ven antes de aceptarte.' },
   { Preview: Step5Club, label: '05 · Club y personas', title: 'Arma tu club y desafía rivales', subtitle: 'Crea o únete a un club, agrega amigos y manda desafíos a otros equipos de tu comuna.' },
 ];
 
@@ -205,7 +205,9 @@ export default function TutorialScreen({ navigation }) {
     else goStep(step - 1);
   };
   const goLogin = () => navigation.navigate('Login');
-  const skip = goLogin;
+  // «Saltar» es saltarse el tutorial, no ir a «Qué bueno verte de vuelta»:
+  // quien está mirando el tutorial casi siempre es alguien nuevo.
+  const skip = () => navigation.navigate('Register');
 
   return (
     <View style={styles.root}>

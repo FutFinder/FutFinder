@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,59 +7,96 @@ import {
   Pressable,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  ArrowLeft,
-  Navigation,
-  Search,
-  CheckCircle2,
-  ShieldCheck,
-} from 'lucide-react-native';
+import { MapPin, ChevronDown, Navigation, CheckCircle2 } from 'lucide-react-native';
 
 import Logo from '../components/Logo';
 import Button from '../components/Button';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { getCurrentLocation } from '../services/location';
-import { saveMyLocation } from '../services/profile';
+import { saveMyLocation, updateMyProfile, completeOnboarding } from '../services/profile';
+import { registrarAceptacionLegal } from '../services/aceptacionLegal';
+import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
+import { rutasTrasEntrar } from '../utils/routing';
+import { useAuth } from '../contexts/AuthContext';
 import { APP_VERSION } from '../utils/appVersion';
 
-const REASONS = [
-  {
-    icon: Search,
-    title: 'Encontrar partidos cercanos',
-    description:
-      'Te mostramos canchas y partidos disponibles a tu alrededor en tiempo real.',
-  },
-  {
-    icon: CheckCircle2,
-    title: 'Confirmar asistencia real',
-    description:
-      'Verificaremos que llegaste al partido para mejorar tu reputación.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Seguridad de la comunidad',
-    description:
-      'Protegemos a todos los jugadores validando ubicaciones reales.',
-  },
-];
-
+/**
+ * «¿Dónde juegas?»: el último paso del registro (la ruta conserva su nombre,
+ * `LocationPermission`, porque Splash, Login y la recuperación de contraseña
+ * mandan acá a quien no terminó el alta).
+ *
+ * REEMPLAZA TRES PANTALLAS (revisión como jugador nuevo, 2026-12-01):
+ *   - El permiso de ubicación decía que la pediríamos siempre, y la app sólo la
+ *     pide mientras se usa (`requestForegroundPermissionsAsync`). Ahora es un
+ *     botón opcional.
+ *   - Los términos se aceptaban dos veces: en la casilla de «Crear cuenta» y
+ *     otra vez en una pantalla aparte, con una casilla de avisos que no
+ *     guardaba nada. La aceptación se registra acá, sin preguntar de nuevo.
+ *   - «¡Todo listo!» era un paso más antes del Inicio.
+ *
+ * Y AGREGA LO QUE FALTABA: nadie decía dónde juega, y Partidos parte justo
+ * en la región del perfil (`filtrosIniciales.js`). Sin región, el Inicio de
+ * alguien nuevo decía «Sin partidos en tu radio» sin haber radio.
+ *
+ * SI NO SE PUDO GUARDAR, NO SE ENTRA (2026-10-17, ver terminosNoMiente.test):
+ * con `onboarding_completed` sin marcar, la persona volvería a este paso cada
+ * vez que abra la app sin saber por qué. Se queda acá con el error a la vista.
+ */
 export default function LocationPermissionScreen({ navigation }) {
-  const handleAllow = async () => {
-    // Pide GPS, lo lee y lo guarda en el perfil para no volver a pedirlo.
-    // Si el usuario rechaza, igual avanzamos a Terms.
+  const { consumePendingDestination } = useAuth();
+  const [region, setRegion] = useState('');
+  const [comuna, setComuna] = useState('');
+  const [regionOpen, setRegionOpen] = useState(false);
+  const [comunaOpen, setComunaOpen] = useState(false);
+  const [ubicacion, setUbicacion] = useState(null); // null | 'activa' | 'negada'
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState(null);
+
+  const comunas = region ? getComunasOfRegion(region) : [];
+
+  // Opcional y sólo mientras se usa la app: sirve para ordenar por distancia.
+  const activarUbicacion = async () => {
     try {
       const r = await getCurrentLocation();
       if (r?.ok) {
         await saveMyLocation({ latitud: r.latitude, longitud: r.longitude });
+        setUbicacion('activa');
+        return;
       }
     } catch (e) {
-      // Silencioso
+      // Se trata igual que una negativa.
     }
-    navigation.navigate('Terms');
+    setUbicacion('negada');
   };
 
-  const handleSkip = () => {
-    navigation.navigate('Terms');
+  const terminar = async () => {
+    if (guardando) return;
+    setGuardando(true);
+    setError(null);
+    if (region) {
+      const { error: errZona } = await updateMyProfile({ region, comuna: comuna || null });
+      if (errZona) {
+        setGuardando(false);
+        setError('No pudimos guardar tu zona. Revisa tu conexión e inténtalo de nuevo.');
+        return;
+      }
+    }
+    // Los términos se aceptaron en «Crear cuenta»; acá queda la constancia
+    // (qué versión y cuándo, migración 181) antes de dar el alta por hecha.
+    const { error: errAceptacion } = await registrarAceptacionLegal();
+    if (errAceptacion) {
+      setGuardando(false);
+      setError(errAceptacion.message);
+      return;
+    }
+    const { error: err } = await completeOnboarding();
+    setGuardando(false);
+    if (err) {
+      setError('No pudimos guardar tu aceptación. Revisa tu conexión e inténtalo de nuevo.');
+      return;
+    }
+    // Quien llegó por un link (la invitación a un partido) vuelve a ese link.
+    navigation.reset(rutasTrasEntrar(consumePendingDestination()));
   };
 
   return (
@@ -68,64 +105,128 @@ export default function LocationPermissionScreen({ navigation }) {
         <ScrollView
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
-          {/* Header */}
           <View style={styles.header}>
-            <Pressable
-              onPress={() => navigation.goBack()}
-              hitSlop={12}
-              style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
-            >
-              <ArrowLeft color={C.textPrimary} size={22} />
-            </Pressable>
-            <View style={styles.logoCenter}>
-              <Logo size={32} />
-            </View>
-            <View style={{ width: 40 }} />
+            <Logo size={32} />
           </View>
 
-          {/* Card destacada con marco verde */}
           <View style={styles.card}>
             <View style={styles.titleRow}>
-              <Navigation color={C.green} size={20} />
-              <Text style={styles.title}>Permiso de ubicación</Text>
+              <MapPin color={C.green} size={20} />
+              <Text style={styles.title}>¿Dónde juegas?</Text>
             </View>
             <Text style={styles.subtitle}>
-              Para brindarte la mejor experiencia, necesitamos acceder a tu
-              ubicación de forma permanente. Esto nos permite:
+              Te mostramos primero los partidos, canchas y clubes de tu zona. Puedes cambiarla
+              cuando quieras en tu perfil.
             </Text>
 
-            <View style={{ height: 14 }} />
-
-            {REASONS.map((r, idx) => (
-              <View key={idx} style={styles.reasonRow}>
-                <View style={styles.reasonIcon}>
-                  <r.icon color={C.green} size={18} strokeWidth={2.2} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.reasonTitle}>{r.title}</Text>
-                  <Text style={styles.reasonDesc}>{r.description}</Text>
-                </View>
+            <Text style={styles.label}>Región</Text>
+            <Pressable
+              onPress={() => { setRegionOpen(!regionOpen); setComunaOpen(false); }}
+              style={styles.pickerRow}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.pickerText, !region && styles.pickerPlaceholder]} numberOfLines={1}>
+                {region || 'Elige tu región'}
+              </Text>
+              <ChevronDown color={C.textMuted} size={17} />
+            </Pressable>
+            {regionOpen && (
+              <View style={styles.pickerList}>
+                <ScrollView style={{ maxHeight: 240 }} nestedScrollEnabled>
+                  {REGIONES.map((r) => (
+                    <Pressable
+                      key={r.nombre}
+                      onPress={() => {
+                        setRegion(r.nombre);
+                        if (!r.comunas.includes(comuna)) setComuna('');
+                        setRegionOpen(false);
+                        setComunaOpen(true);
+                      }}
+                      style={[styles.pickerOption, r.nombre === region && styles.pickerOptionActive]}
+                    >
+                      <Text
+                        style={[styles.pickerOptionText, r.nombre === region && styles.pickerOptionTextActive]}
+                        numberOfLines={1}
+                      >
+                        {r.nombre}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
               </View>
-            ))}
+            )}
+
+            <Text style={styles.label}>Comuna</Text>
+            <Pressable
+              onPress={() => { if (!region) return; setComunaOpen(!comunaOpen); setRegionOpen(false); }}
+              style={[styles.pickerRow, !region && { opacity: 0.5 }]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.pickerText, !comuna && styles.pickerPlaceholder]} numberOfLines={1}>
+                {comuna || (region ? 'Elige tu comuna' : 'Primero elige una región')}
+              </Text>
+              <ChevronDown color={C.textMuted} size={17} />
+            </Pressable>
+            {comunaOpen && region && (
+              <View style={styles.pickerList}>
+                <ScrollView style={{ maxHeight: 240 }} nestedScrollEnabled>
+                  {comunas.map((c) => (
+                    <Pressable
+                      key={c}
+                      onPress={() => { setComuna(c); setComunaOpen(false); }}
+                      style={[styles.pickerOption, c === comuna && styles.pickerOptionActive]}
+                    >
+                      <Text style={[styles.pickerOptionText, c === comuna && styles.pickerOptionTextActive]}>
+                        {c}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+
+            <Pressable
+              onPress={activarUbicacion}
+              disabled={ubicacion === 'activa'}
+              style={({ pressed }) => [styles.ubicacionBtn, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button"
+            >
+              {ubicacion === 'activa' ? (
+                <CheckCircle2 color={C.green} size={18} />
+              ) : (
+                <Navigation color={C.green} size={18} />
+              )}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.ubicacionTitulo}>
+                  {ubicacion === 'activa' ? 'Ubicación activada' : 'Usar mi ubicación (opcional)'}
+                </Text>
+                <Text style={styles.ubicacionTexto}>
+                  {ubicacion === 'negada'
+                    ? 'No pudimos leerla. Puedes activarla después desde Partidos.'
+                    : 'Sólo mientras usas la app, para ordenar por distancia.'}
+                </Text>
+              </View>
+            </Pressable>
 
             <View style={{ height: 18 }} />
 
             <Button
-              label="Permitir ubicación"
-              variant="primary"
-              onPress={handleAllow}
+              label={guardando ? 'Guardando…' : region ? 'Entrar a FutFinder' : 'Elegir después'}
+              variant={region ? 'primary' : 'secondary'}
+              onPress={terminar}
+              loading={guardando}
             />
-            <View style={{ height: 12 }} />
-            <Pressable
-              onPress={handleSkip}
-              style={({ pressed }) => [
-                styles.skipBtn,
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <Text style={styles.skipText}>Ahora no, decidir después</Text>
-            </Pressable>
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+
+            <Text style={styles.legal}>
+              Al entrar quedan registrados los{' '}
+              <Text style={styles.legalLink} onPress={() => navigation.navigate('Terminos')}>Términos</Text>
+              {' '}y la{' '}
+              <Text style={styles.legalLink} onPress={() => navigation.navigate('Privacidad')}>Política de privacidad</Text>
+              {' '}que aceptaste al crear tu cuenta.
+            </Text>
           </View>
 
           <Text style={styles.footer}>FutFinder{APP_VERSION ? ` v${APP_VERSION}` : ''} · © 2026</Text>
@@ -138,91 +239,40 @@ export default function LocationPermissionScreen({ navigation }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   scroll: { paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: C.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoCenter: { flex: 1, alignItems: 'center' },
+  header: { alignItems: 'center', paddingVertical: 12 },
   card: {
-    marginTop: 12,
+    marginTop: 8,
     backgroundColor: C.surfaceAlt,
     borderRadius: R.hero,
     padding: 22,
     borderWidth: 1.5,
     borderColor: C.green,
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  title: { color: C.textPrimary, fontSize: 20, fontFamily: F.extraBold, letterSpacing: -0.3 },
+  subtitle: { color: C.textSecondary, fontSize: 13, lineHeight: 18 },
+  label: { color: C.textSecondary, fontSize: 12, fontFamily: F.bold, marginTop: 16 },
+  pickerRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, marginTop: 8,
+    paddingHorizontal: 14, borderRadius: R.iconBtn, backgroundColor: C.bg, borderWidth: 1, borderColor: C.border,
   },
-  title: {
-    color: C.textPrimary,
-    fontSize: 20,
-    fontFamily: F.extraBold,
-    letterSpacing: -0.3,
+  pickerText: { flex: 1, fontFamily: F.bold, color: C.textPrimary, fontSize: 14 },
+  pickerPlaceholder: { color: C.textMuted, fontFamily: F.medium },
+  pickerList: {
+    marginTop: 6, backgroundColor: C.bg, borderRadius: R.iconBtn, borderWidth: 1, borderColor: C.border, overflow: 'hidden',
   },
-  subtitle: {
-    color: C.textSecondary,
-    fontSize: 13,
-    lineHeight: 18,
+  pickerOption: { paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: 1, borderTopColor: C.dividerInner },
+  pickerOptionActive: { backgroundColor: C.selectedBg },
+  pickerOptionText: { fontFamily: F.medium, color: C.textPrimary, fontSize: 13 },
+  pickerOptionTextActive: { fontFamily: F.bold, color: C.green },
+  ubicacionBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18,
+    padding: 14, borderRadius: R.cardSm, backgroundColor: C.bg, borderWidth: 1, borderColor: C.border,
   },
-  reasonRow: {
-    flexDirection: 'row',
-    gap: 12,
-    paddingVertical: 10,
-  },
-  reasonIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: C.greenSoft,
-    borderWidth: 1,
-    borderColor: C.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  reasonTitle: {
-    color: C.textPrimary,
-    fontSize: 14,
-    fontFamily: F.bold,
-    marginBottom: 2,
-  },
-  reasonDesc: {
-    color: C.textSecondary,
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  skipBtn: {
-    height: 50,
-    borderRadius: R.cardSm,
-    backgroundColor: C.bg,
-    borderWidth: 1,
-    borderColor: C.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  skipText: {
-    color: C.textPrimary,
-    fontSize: 14,
-    fontFamily: F.semiBold,
-  },
-  footer: {
-    textAlign: 'center',
-    color: C.textMuted,
-    fontSize: 11,
-    marginTop: 24,
-    letterSpacing: 0.5,
-  },
+  ubicacionTitulo: { color: C.textPrimary, fontSize: 14, fontFamily: F.bold },
+  ubicacionTexto: { color: C.textSecondary, fontSize: 12, lineHeight: 16, marginTop: 2 },
+  error: { color: C.red, fontFamily: F.medium, fontSize: 13, marginTop: 10 },
+  legal: { color: C.textMuted, fontSize: 11.5, lineHeight: 17, marginTop: 14, textAlign: 'center' },
+  legalLink: { color: C.green, fontFamily: F.semiBold },
+  footer: { textAlign: 'center', color: C.textMuted, fontSize: 11, marginTop: 24, letterSpacing: 0.5 },
 });

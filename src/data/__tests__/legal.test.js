@@ -44,7 +44,10 @@ test('la política de cookies nombra cada clave que la app guarda en el disposit
 });
 
 test('la app no enlaza más a términos ni políticas en una web externa que no responde', () => {
-  for (const archivo of ['src/screens/SettingsScreen.js', 'src/screens/RegisterScreen.js', 'src/screens/WelcomeScreen.js']) {
+  // Desde 2026-12-01 la portada ya no dice «Al continuar aceptas…» (no se
+  // acepta nada ahí): los enlaces están en «Crear cuenta» y en «¿Dónde
+  // juegas?», donde queda registrada la aceptación.
+  for (const archivo of ['src/screens/SettingsScreen.js', 'src/screens/RegisterScreen.js', 'src/screens/LocationPermissionScreen.js']) {
     const fuente = leer(archivo);
     for (const [web, ruta] of [['futfinder.cl/privacidad', 'Privacidad'], ['futfinder.cl/terminos', 'Terminos']]) {
       assert.ok(!fuente.includes(web), `${archivo} sigue abriendo ${web}`);

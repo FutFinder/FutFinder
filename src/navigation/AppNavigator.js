@@ -29,9 +29,7 @@ import LoginScreen from '../screens/LoginScreen';
 import RecuperarContrasenaScreen from '../screens/RecuperarContrasenaScreen';
 import VerificationScreen from '../screens/VerificationScreen';
 import LocationPermissionScreen from '../screens/LocationPermissionScreen';
-import TermsScreen from '../screens/TermsScreen';
 import LegalScreen from '../screens/LegalScreen';
-import SuccessScreen from '../screens/SuccessScreen';
 import PublishMatchScreen from '../screens/PublishMatchScreen';
 import EditMatchScreen from '../screens/EditMatchScreen';
 import ManageMatchScreen from '../screens/ManageMatchScreen';
@@ -119,14 +117,12 @@ const SafeVerificationScreen = withErrorBoundary(VerificationScreen, 'Verificati
 // «Olvidé mi contraseña»: por definición se usa sin poder iniciar sesión.
 const SafeRecuperarContrasenaScreen = withErrorBoundary(RecuperarContrasenaScreen, 'RecuperarContrasena');
 const SafeLocationPermissionScreen = withErrorBoundary(LocationPermissionScreen, 'LocationPermission');
-const SafeTermsScreen = withErrorBoundary(TermsScreen, 'Terms');
 // Términos y políticas se leen antes de tener cuenta (Bienvenida, Registro),
 // así que tampoco pasan por la guarda. Son texto fijo: no leen datos de nadie.
 const SafeTerminosScreen = withErrorBoundary(LegalScreen, 'Terminos');
 const SafePrivacidadScreen = withErrorBoundary(LegalScreen, 'Privacidad');
 const SafeCookiesScreen = withErrorBoundary(LegalScreen, 'Cookies');
 const SafeEliminarCuentaScreen = withErrorBoundary(LegalScreen, 'EliminarCuenta');
-const SafeSuccessScreen = withErrorBoundary(SuccessScreen, 'Success');
 // Galería interna de QA (Fase 1 del handoff de Reservas): no muestra datos
 // de usuario, así que no pasa por withAuthGuard — es la misma razón por la
 // que Welcome/Login tampoco lo hacen.
@@ -257,8 +253,8 @@ const linking = {
  *  RootStack
  *  ├── Splash (initial) → decide entre Welcome, LocationPermission o Main
  *  ├── Welcome / Tutorial / Register / Login / Verification /
- *  │   LocationPermission / Terms / Success  (onboarding; Terms es el paso
- *  │   de aceptar las condiciones, no la página legal)
+ *  │   LocationPermission  (onboarding; LocationPermission es «¿Dónde
+ *  │   juegas?», el último paso: registra los términos y cierra el alta)
  *  ├── Terminos / Privacidad / Cookies  (páginas legales públicas)
  *  ├── Main         ← BottomTabs (HomeTab, SearchTab, ClubsTab, CreateTab*,
  *  │                  ReservasTab, ChatTab, ProfileTab)
@@ -300,12 +296,10 @@ export default function AppNavigator() {
         <Stack.Screen name="Verification" component={SafeVerificationScreen} />
         <Stack.Screen name="RecuperarContrasena" component={SafeRecuperarContrasenaScreen} />
         <Stack.Screen name="LocationPermission" component={SafeLocationPermissionScreen} />
-        <Stack.Screen name="Terms" component={SafeTermsScreen} />
         <Stack.Screen name="Terminos" component={SafeTerminosScreen} options={{ title: 'Términos y condiciones' }} />
         <Stack.Screen name="Privacidad" component={SafePrivacidadScreen} options={{ title: 'Política de privacidad' }} />
         <Stack.Screen name="Cookies" component={SafeCookiesScreen} options={{ title: 'Política de cookies' }} />
         <Stack.Screen name="EliminarCuenta" component={SafeEliminarCuentaScreen} options={{ title: 'Eliminar tu cuenta' }} />
-        <Stack.Screen name="Success" component={SafeSuccessScreen} options={{ animation: 'fade' }} />
 
         {/* Una vez logueado, el usuario vive dentro de Main (tabs) */}
         <Stack.Screen name="Main" component={GuardedMainTabs} options={{ animation: 'fade' }} />

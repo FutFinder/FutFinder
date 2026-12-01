@@ -59,9 +59,11 @@ test('cualquier otro fallo sí es un error que se muestra', () => {
   assert.ok(interpretarAceptacion({ data: null, error: null }).error);
 });
 
-test('el paso de términos registra la aceptación antes de dar el onboarding por terminado', () => {
+test('el último paso del alta registra la aceptación antes de dar el onboarding por terminado', () => {
+  // Desde 2026-12-01 es «¿Dónde juegas?» (LocationPermissionScreen): la
+  // pantalla aparte de términos se quitó porque se aceptaban dos veces.
   // Sin comentarios: el de la pantalla nombra `await completeOnboarding()`.
-  const src = fs.readFileSync(path.join(RAIZ, 'src/screens/TermsScreen.js'), 'utf8')
+  const src = fs.readFileSync(path.join(RAIZ, 'src/screens/LocationPermissionScreen.js'), 'utf8')
     .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   const i = src.indexOf('await registrarAceptacionLegal()');
   const j = src.indexOf('await completeOnboarding()');
