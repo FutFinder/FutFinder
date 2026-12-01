@@ -494,6 +494,20 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
             </View>
           ) : null}
 
+          {/* ── Galería de Trofeos (212): la vitrina la ve cualquiera si el
+              club es Premium; a los integrantes de un club gratis se les
+              muestra para que sepan que existe. ── */}
+          {esClubPremium(club) || soyMiembro ? (
+            <View style={[styles.seccion, styles.lista]}>
+              <FilaAcceso
+                Icono={Trophy}
+                titulo="Galería de Trofeos"
+                subtitulo={esClubPremium(club) ? 'Los trofeos que ganó el club' : 'Disponible con Premium'}
+                onPress={() => navigation.navigate('ClubTrofeos', { clubId: club.id })}
+              />
+            </View>
+          ) : null}
+
           {/* ── Historial ── */}
           <View style={styles.seccion}>
             <CabeceraSeccion

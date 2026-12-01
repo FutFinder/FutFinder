@@ -64,6 +64,7 @@ const LLEGADAS = {
   ClubEstadisticas: { clubId: ID },
   ClubNominaFinal: { clubId: ID, matchId: ID },
   ClubCobros: { clubId: ID },
+  ClubTrofeos: { clubId: ID },
   ClubMatchCalendar: { clubId: ID, clubNombre: 'SixSiete' },
   ClubChallenges: { clubId: ID, prefillFecha: '2026-12-05' },
   PermisosClub: { clubId: ID, club: { id: ID, nombre: 'SixSiete' } },

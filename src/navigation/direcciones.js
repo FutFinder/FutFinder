@@ -73,6 +73,7 @@ export const DIRECCIONES = {
   ClubEstadisticas: 'clubes/:clubId/estadisticas',
   ClubNominaFinal: 'clubes/:clubId/nomina/:matchId',
   ClubCobros: 'clubes/:clubId/cobros',
+  ClubTrofeos: 'clubes/:clubId/trofeos',
   ClubMatchCalendar: 'clubes/:clubId/calendario',
   ClubChallenges: 'clubes/:clubId/desafios',
   // `club` es el club ya cargado, para no parpadear; sin él lo pide.
@@ -176,6 +177,7 @@ export const DEBAJO = {
   ClubEstadisticas: conId('ClubDetail', 'clubId'),
   ClubNominaFinal: conId('ClubEstadisticas', 'clubId'),
   ClubCobros: conId('ClubDetail', 'clubId'),
+  ClubTrofeos: conId('ClubDetail', 'clubId'),
   ClubMatchCalendar: conId('ClubDetail', 'clubId'),
   ClubChallenges: conId('ClubDetail', 'clubId'),
   PermisosClub: conId('ClubDetail', 'clubId'),

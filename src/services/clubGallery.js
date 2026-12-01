@@ -22,7 +22,7 @@ export async function getClubPhotos(clubId) {
 }
 
 // Helpers de upload (misma lógica que gallery.js / storage.js)
-function extFromAsset(asset) {
+export function extFromAsset(asset) {
   const fromMime = (asset.mimeType || '').split('/').pop();
   if (fromMime && ['jpeg', 'jpg', 'png', 'webp', 'gif'].includes(fromMime)) {
     return fromMime === 'jpeg' ? 'jpg' : fromMime;
@@ -48,7 +48,7 @@ function base64ToBytes(base64) {
   return bytes.subarray(0, p);
 }
 
-async function getUploadBody(asset) {
+export async function getUploadBody(asset) {
   if (Platform.OS === 'web' && asset.file) return asset.file;
   if (asset.base64) return base64ToBytes(asset.base64);
   const response = await fetch(asset.uri);
