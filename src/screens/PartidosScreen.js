@@ -550,11 +550,7 @@ export default function PartidosScreen({ navigation, route }) {
   return (
     <View style={styles.root}>
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
-        <Header
-          onFilters={() => setFiltersOpen(true)}
-          activeCount={activeCount}
-          showFilters={mode === 'matches'}
-        />
+        <Header />
 
         <ScrollView
           ref={scrollRef}
@@ -1029,7 +1025,9 @@ export default function PartidosScreen({ navigation, route }) {
   );
 }
 
-function Header({ onFilters, activeCount = 0, showFilters }) {
+function Header() {
+  // Sin botón de filtros: abría la misma hoja que el chip «Más filtros», y con
+  // él la cabecera no cabía en un teléfono de 375 px.
   return (
     <View style={styles.header}>
       <BrandMark />
@@ -1037,26 +1035,6 @@ function Header({ onFilters, activeCount = 0, showFilters }) {
         <ClubHeaderButton />
         <WalletButton />
         <NotificationBell />
-        {showFilters ? (
-          <Pressable
-            onPress={onFilters}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Abrir filtros"
-            style={({ pressed }) => [
-              styles.headerBtn,
-              activeCount > 0 && styles.headerBtnActive,
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <Filter color={activeCount > 0 ? C.green : C.textDim} size={16} strokeWidth={2} />
-            {activeCount > 0 ? (
-              <View style={styles.headerBadge}>
-                <Text style={styles.headerBadgeText}>{activeCount}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-        ) : null}
       </View>
     </View>
   );
@@ -1097,32 +1075,6 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: C.surface,
-    borderWidth: 1,
-    borderColor: C.hairline,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerBtnActive: { backgroundColor: alfa(C.green, 0.13), borderColor: C.greenBorder },
-  headerBadge: {
-    position: 'absolute',
-    top: -3,
-    right: -3,
-    minWidth: 15,
-    height: 15,
-    paddingHorizontal: 3,
-    borderRadius: 8,
-    backgroundColor: C.green,
-    borderWidth: 2,
-    borderColor: C.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerBadgeText: { fontSize: 9, fontFamily: F.bold, color: C.greenInk },
 
   titleBlock: { marginBottom: 14 },
   h1: { fontSize: 31, fontFamily: F.extraBold, color: C.textPrimary, letterSpacing: -1, lineHeight: 34 },

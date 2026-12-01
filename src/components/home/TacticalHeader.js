@@ -12,7 +12,7 @@ import {
 } from '../../theme/colors';
 
 export default function TacticalHeader({
-  userName, comuna, summary, greeting = 'Buenas noches',
+  userName, comuna, greeting = 'Buenas noches',
   trustScore, trustLabel = 'TRUST', verified, clubRoleLabel,
 }) {
   return (
@@ -35,10 +35,14 @@ export default function TacticalHeader({
       <View className="mt-5">
         <Text className="text-[11px] font-bold uppercase tracking-[0.22em] text-verde/75">{greeting}</Text>
         <Text className="mt-1 text-[30px] font-extrabold tracking-tight text-white">¡Hola, {userName}!</Text>
-        <View className="mt-1.5 flex-row items-center gap-1.5">
-          <MapPin size={12} color={C.textSecondary} />
-          <Text className="text-[14px] text-white/60">{comuna ? `${comuna} · ${summary}` : summary}</Text>
-        </View>
+        {/* La cuenta de partidos vive en «Partidos cerca de ti», más abajo:
+            repetirla acá decía dos veces «Sin partidos cerca». */}
+        {comuna ? (
+          <View className="mt-1.5 flex-row items-center gap-1.5">
+            <MapPin size={12} color={C.textSecondary} />
+            <Text className="text-[14px] text-white/60">{comuna}</Text>
+          </View>
+        ) : null}
       </View>
 
       <View className="mt-4 flex-row flex-wrap gap-2">

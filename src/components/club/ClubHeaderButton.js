@@ -76,7 +76,11 @@ export default function ClubHeaderButton() {
           pressed && { opacity: 0.7 },
         ]}
       >
-        <ClubLogo uri={club?.foto_url} size={26} borderRadius={9} tema={tema} />
+        <ClubLogo uri={club?.foto_url} size={20} borderRadius={6} tema={tema} />
+        {/* Sólo el logo se confundía con la foto de perfil: la palabra dice
+            que es el club. Sin flecha a propósito: con ella la cabecera no
+            cabe en 375 px y la campana se sale de la pantalla. */}
+        <Text style={styles.botonTexto}>Club</Text>
       </Pressable>
 
       <Modal
@@ -155,14 +159,17 @@ export default function ClubHeaderButton() {
 
 const styles = StyleSheet.create({
   boton: {
-    width: S.iconBtn,
     height: S.iconBtn,
-    borderRadius: R.iconBtn,
+    borderRadius: R.pill,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 5,
+    paddingLeft: 7,
+    paddingRight: 10,
     backgroundColor: 'rgba(25,29,26,0.8)',
     borderWidth: 1,
   },
+  botonTexto: { color: C.textPrimary, fontSize: 12.5, fontFamily: F.semiBold },
 
   fondo: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'flex-end' },
   hoja: {

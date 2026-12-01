@@ -101,3 +101,5 @@ Las capturas o handoffs específicos de una tarea permanecen fuera de esta memor
 - `src/components/ds/`, `src/components/club/`, `src/components/clubes/`, `src/components/player/`, `src/components/partidos/` y `src/components/reservas/`
 - `src/components/BrandMark.js` y `src/components/NotificationBell.js`
 - [Partidos](../funcionalidades/partidos.md), [Clubes](../funcionalidades/clubes.md) y [Perfil y amigos](../funcionalidades/perfil-y-amigos.md)
+
+**Cabecera: «Club» escrito y sin filtro duplicado** (2026-12-01). El botón del club activo (`ClubHeaderButton`, sólo con 2 o más clubes) era un cuadrado con el logo y se confundía con la foto de perfil: ahora es una píldora con el logo y la palabra «Club», sin flecha porque con ella no cabe en 375 px. En Partidos se quitó de la cabecera el botón de filtros, que abría la misma hoja que el chip «Más filtros»; sin eso la cabecera se salía de la pantalla. Ojo: con saldos de seis cifras (p. ej. «$100.000») la cabecera vuelve a no caber; se revisa cuando se decida el saldo con los pagos. Bajo el saludo del Inicio va sólo la comuna (si la hay): «Sin partidos cerca» repetía la sección «Partidos cerca de ti».

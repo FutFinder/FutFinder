@@ -266,12 +266,6 @@ export default function HomeScreen({ navigation }) {
    */
   const clubRoleLabel = etiquetaAdminDeClubes(club?.role, misMembresias);
 
-  const summary = matches.length
-    ? `${matches.length} ${matches.length === 1 ? 'partido cerca de ti' : 'partidos cerca de ti'}`
-    : errorPartidos
-    ? 'No pudimos cargar los partidos'
-    : 'Sin partidos cerca';
-
   // Lo que se hace, no a dónde se va: «Buscar partido» y «Explorar clubes»
   // repetían las pestañas de abajo.
   const quickActions = [
@@ -330,7 +324,6 @@ export default function HomeScreen({ navigation }) {
           <TacticalHeader
             userName={username}
             comuna={profile?.comuna}
-            summary={summary}
             greeting={greetingFor()}
             trustScore={trustScore}
             trustLabel={nombreTS.toUpperCase()}
