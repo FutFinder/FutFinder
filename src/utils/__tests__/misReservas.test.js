@@ -196,6 +196,22 @@ test('sin cuota guardada se calcula igual que el servidor', () => {
   assert.equal(p.monto, 9001);
 });
 
+test('el número del jugador incluye el cargo por servicio (total_jugador)', () => {
+  const normal = lineaDePrecio(dividida({ cupos: 1, cuota: null, precioTotal: 20000, totalJugador: 21000 }));
+  assert.equal(normal.monto, 21000);
+  const grupo = lineaDePrecio(dividida({ cupos: 3, cuota: 7000, precioTotal: 20000, totalJugador: 21000 }));
+  assert.equal(grupo.monto, 7000);
+  assert.equal(grupo.total, 21000);
+  const sinCuota = lineaDePrecio(dividida({ cupos: 2, cuota: null, precioTotal: 20001, totalJugador: 21001 }));
+  assert.equal(sinCuota.monto, 10501);
+});
+
+test('comoReserva trae el cargo y el total del jugador', () => {
+  const f = comoReserva({ id: 'a', precio_total: 20000, cargo_servicio: 1000, total_jugador: 21000 });
+  assert.equal(f.cargoServicio, 1000);
+  assert.equal(f.totalJugador, 21000);
+});
+
 test('una reserva normal muestra el total, como siempre', () => {
   const mio = lineaDePrecio(dividida({ cupos: 1, cuota: null, precioTotal: 18000 }));
   assert.equal(mio.etiqueta, 'Total');

@@ -131,7 +131,7 @@ export default function PagoReservaScreen({ navigation, route }) {
   const accion = accionDeFase(fase);
   const esperando = sigueEsperando(fase);
   // `monto` vuelve de la URL como texto.
-  const total = detalle?.precio_total ?? (monto != null ? Number(monto) : null);
+  const total = detalle?.total_jugador ?? (monto != null ? Number(monto) : null);
 
   const ejecutar = () => {
     if (accion?.accion === 'reserva') navigation.navigate('MisReservas');

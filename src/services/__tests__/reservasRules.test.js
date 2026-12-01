@@ -2,8 +2,8 @@
  * Pruebas de las reglas puras del vertical Reservas: formato CLP, redondeo de
  * cuota, límites de jugadores y validación de carga de Balance.
  *
- * Ya no se prueba un cargo de servicio al jugador porque no existe: la
- * comisión la paga el recinto y el jugador no la ve (migración 62).
+ * El cargo por servicio al jugador no se calcula acá: lo calcula el servidor
+ * (`calcular_cargo_servicio`, migración 205).
  *
  * Se ejecutan con: npm test
  */
@@ -91,10 +91,9 @@ test('computeCuota: 30.000 entre 14 da 2.143, no 2.150', () => {
   assert.equal(computeCuota(30000, 14), 2143);
 });
 
-test('el jugador no paga ningún cargo de servicio: el total es el precio de la cancha', () => {
-  // REGRESIÓN: `computeTotal()` sumaba $1.500 arriba del precio. La comisión
-  // la paga el recinto (migración 62) y el jugador nunca la ve, así que ese
-  // helper se eliminó. Si alguien lo vuelve a agregar, esta prueba lo caza.
+test('el cliente no calcula el cargo por servicio: no hay helper ni constante', () => {
+  // REGRESIÓN: el cargo lo calcula la base (migración 205); el cliente solo
+  // lo pide y lo suma. Un `computeTotal` o una constante acá lo duplicaría.
   const reglas = require('../reservasRules.js');
   assert.equal(reglas.computeTotal, undefined, 'computeTotal no debe volver');
   assert.equal(reglas.SERVICE_FEE_CLP, undefined, 'SERVICE_FEE_CLP no debe volver');

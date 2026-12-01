@@ -8,6 +8,7 @@
  * Se ejecutan con: npm test
  */
 
+const { repartoDeCuotas } = require('../pagoDividido.js');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -103,17 +104,38 @@ test('totalDeReserva suma los adicionales elegidos', () => {
   assert.equal(total, 43000);
 });
 
-test('al jugador NO se le suma ningún cargo de servicio', () => {
-  // REGRESIÓN: `reservasRules` tenía un SERVICE_FEE_CLP de $1.500 sumado
-  // arriba del precio. La comisión la paga el recinto (migración 62) y el
-  // jugador nunca la ve. Si alguien la vuelve a sumar, esto lo caza.
-  const { total } = totalDeReserva({ precioBloque: 28000, cobros: [] });
-  assert.equal(total, 28000, 'el total es exactamente el precio del bloque');
+test('totalDeReserva suma el cargo por servicio que le pasa el servidor', () => {
+  assert.deepEqual(
+    totalDeReserva({ precioBloque: 20000, cobros: [{ precio: 3000 }], cargo: 1000 }),
+    { cancha: 20000, extras: 3000, cargo: 1000, total: 24000 },
+  );
+});
+
+test('sin cargo (todavía no llega) el total no lo inventa', () => {
+  const t = totalDeReserva({ precioBloque: 20000, cobros: [{ precio: 3000 }] });
+  assert.equal(t.cargo, 0);
+  assert.equal(t.total, 23000);
+});
+
+test('el cliente NO tiene las constantes del cargo: las pone el servidor', () => {
+  // REGRESIÓN de diseño: la tasa y el piso/techo viven en la base
+  // (`calcular_cargo_servicio`). Si aparecen acá, un día dirán cosas distintas.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  for (const archivo of ['utils/reservasJugador.js', 'screens/ResumenReservaScreen.js']) {
+    const texto = fs.readFileSync(path.join(__dirname, '..', '..', archivo), 'utf8');
+    assert.doesNotMatch(texto, /0\.05|3000/, `${archivo} no debe tener constantes del cargo`);
+  }
+});
+
+test('el reparto entre 3 incluye el cargo: 21.000 son 7.000 cada uno', () => {
+  const { total } = totalDeReserva({ precioBloque: 20000, cargo: 1000 });
+  assert.equal(repartoDeCuotas(total, 3).cuota, 7000);
 });
 
 test('totalDeReserva no revienta con entradas ausentes', () => {
-  assert.deepEqual(totalDeReserva(), { cancha: 0, extras: 0, total: 0 });
-  assert.deepEqual(totalDeReserva({ precioBloque: null, cobros: null }), { cancha: 0, extras: 0, total: 0 });
+  assert.deepEqual(totalDeReserva(), { cancha: 0, extras: 0, cargo: 0, total: 0 });
+  assert.deepEqual(totalDeReserva({ precioBloque: null, cobros: null }), { cancha: 0, extras: 0, cargo: 0, total: 0 });
 });
 
 test('reservaLista exige lo mismo que el servidor: bloque, nombre y teléfono', () => {

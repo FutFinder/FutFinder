@@ -143,6 +143,8 @@ export function comoDetalle(json) {
     modalidad: r.modalidad,
     medioPago: r.medio_pago,
     precioTotal: r.precio_total,
+    cargoServicio: r.cargo_servicio ?? 0,
+    totalJugador: r.total_jugador ?? r.precio_total,
     nJugadores: r.n_jugadores,
     cuota: r.cuota,
     organizadorId: r.organizador_id,

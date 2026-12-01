@@ -252,6 +252,23 @@ export async function crearReserva({
   return comoResultadoRecinto(data, error, 'crearReserva');
 }
 
+/**
+ * El cargo por servicio sobre el precio de la cancha, PARA MOSTRARLO ANTES de
+ * que exista la reserva. Lo calcula el servidor (`calcular_cargo_servicio`,
+ * migración 205); el cliente no tiene la fórmula ni sus constantes.
+ */
+export async function cargoServicioDe(base) {
+  if (!isSupabaseConfigured) return { data: null, error: null };
+  const monto = Number(base);
+  if (!Number.isFinite(monto) || monto <= 0) return { data: 0, error: null };
+  const { data, error } = await supabase.rpc('calcular_cargo_servicio', { p_base: Math.round(monto) });
+  if (error) {
+    console.error('[FutFinder] cargoServicioDe:', error);
+    return { data: null, error: { message: 'No pudimos calcular el cargo por servicio. Inténtalo de nuevo.' } };
+  }
+  return { data: Number(data) || 0, error: null };
+}
+
 /* ── Mis reservas ──────────────────────────────────────────────── */
 
 /**

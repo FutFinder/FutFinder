@@ -69,6 +69,14 @@ const DET = (extra = {}) => comoDetalle({
   ...extra,
 });
 
+test('el detalle trae el cargo y el total del jugador, y precioTotal sigue siendo el del recinto', () => {
+  const d = DET({ reserva: { id: 'r1', precio_total: 20000, cargo_servicio: 1000, total_jugador: 21000, cuota: 7000, n_jugadores: 3 } });
+  assert.equal(d.precioTotal, 20000);
+  assert.equal(d.cargoServicio, 1000);
+  assert.equal(d.totalJugador, 21000);
+  assert.equal(d.cuota, 7000);
+});
+
 test('una respuesta que no viene ok no se convierte en un detalle a medias', () => {
   // Devolver un objeto con todo en `undefined` dejaría la pantalla pintando
   // «0 de 0» como si fuera un dato real.

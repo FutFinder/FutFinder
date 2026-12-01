@@ -130,17 +130,18 @@ export function comoCancha(fila) {
 }
 
 /**
- * El total que paga el grupo: el precio del BLOQUE elegido más los
- * adicionales tomados.
+ * El total que paga el grupo: el precio del BLOQUE elegido, los adicionales
+ * tomados y el cargo por servicio.
  *
- * Sin comisión: la paga el recinto y el jugador no la ve (regla 2). Si algún
- * día alguien intenta sumarle un cargo de servicio acá, que sea contra esta
- * línea y su prueba.
+ * El `cargo` lo calcula el servidor (`calcular_cargo_servicio`, migración 205)
+ * y llega por parámetro: acá no hay tasa, piso ni techo, a propósito. Si el
+ * cargo todavía no llega, vale 0 y la pantalla no debe mostrar ese total.
  */
-export function totalDeReserva({ precioBloque, cobros = [] } = {}) {
+export function totalDeReserva({ precioBloque, cobros = [], cargo } = {}) {
   const cancha = Number(precioBloque) || 0;
   const extras = (cobros || []).reduce((suma, c) => suma + (Number(c?.precio) || 0), 0);
-  return { cancha, extras, total: cancha + extras };
+  const cargoServicio = Number(cargo) || 0;
+  return { cancha, extras, cargo: cargoServicio, total: cancha + extras + cargoServicio };
 }
 
 /**

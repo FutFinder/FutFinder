@@ -210,7 +210,7 @@ export default function ArmarReservaScreen({ navigation, route }) {
             <View style={[styles.barraLlena, { width: `${Math.min(100, (avance.listos / Math.max(1, avance.cupos)) * 100)}%` }]} />
           </View>
           <Text style={styles.totalNota}>
-            Total de la cancha {formatCLP(detalle.precioTotal)}, dividido entre {avance.cupos}.
+            Total de la reserva {formatCLP(detalle.totalJugador)}, dividido entre {avance.cupos}.
           </Text>
         </Card>
 

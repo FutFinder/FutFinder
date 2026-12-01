@@ -10,7 +10,7 @@ import {
 import { FieldLabel, TextField, ChoiceCard } from '../components/reservas/recintoUi';
 import {
   getComplejoById, cobrosDelComplejo, crearReserva, getMiBalance,
-  reservarCanchaDelPartido,
+  reservarCanchaDelPartido, cargoServicioDe,
 } from '../services/reservas';
 import { estadoPasarela } from '../services/pagos';
 import { totalDeReserva, reservaLista } from '../utils/reservasJugador';
@@ -85,6 +85,11 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const [modalidad, setModalidad] = useState(() => (leerIntencion() ? 'capitanes' : 'completa'));
   const [nJugadores, setNJugadores] = useState(null);
   const [saldo, setSaldo] = useState(null);
+  // El cargo por servicio lo calcula el servidor. `null` = todavía no llega o
+  // falló: en ese caso no se muestra un total y el botón queda apagado.
+  const [cargo, setCargo] = useState(null);
+  const [cargoError, setCargoError] = useState(null);
+  const [cargoVez, setCargoVez] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -105,6 +110,27 @@ export default function ResumenReservaScreen({ navigation, route }) {
   }, [complejoId]);
 
   useEffect(() => { load(); }, [load]);
+
+  // El cargo por servicio se calcula sobre el precio de la cancha (sin los
+  // adicionales) y lo responde el servidor.
+  const baseDelCargo = precioBloque != null
+    ? Number(precioBloque)
+    : (complejo?.canchas || []).find((k) => k.id === canchaId)?.base;
+  useEffect(() => {
+    if (loading) return undefined;
+    let vivo = true;
+    setCargo(null);
+    setCargoError(null);
+    cargoServicioDe(baseDelCargo).then(({ data, error }) => {
+      if (!vivo) return;
+      if (error || data === null || data === undefined) {
+        setCargoError(error?.message || 'No pudimos calcular el cargo por servicio. Inténtalo de nuevo.');
+        return;
+      }
+      setCargo(data);
+    });
+    return () => { vivo = false; };
+  }, [loading, baseDelCargo, cargoVez]);
 
   const alternar = (id) =>
     setElegidos((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -203,7 +229,8 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const elegidosDetalle = cobros.filter((c) => elegidos.includes(c.id));
   // El precio del bloque, no el base de la cancha: con tarifas por franja no
   // son lo mismo.
-  const dinero = totalDeReserva({ precioBloque: precioBloque != null ? Number(precioBloque) : cancha?.base, cobros: elegidosDetalle });
+  const dinero = totalDeReserva({ precioBloque: baseDelCargo, cobros: elegidosDetalle, cargo });
+  const cargoListo = cargo !== null;
   const telefonoOk = telefonoAceptable(telefono);
   const baseLista = telefonoOk && reservaLista({
     canchaId, fecha, hora: horaInicio, contactoNombre: nombre, contactoTelefono: telefono,
@@ -219,9 +246,9 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const cuantos = entreCapitanes ? 2 : (nJugadores ?? tope);
   const reparto = repartoDeCuotas(dinero.total, cuantos) || repartoDeCuotas(dinero.total, MIN_JUGADORES);
   const divide = modalidad !== 'completa';
-  const saldoCorto = divide && !!reparto && alcanzaPara(saldo, reparto.cuota) === false;
+  const saldoCorto = divide && cargoListo && !!reparto && alcanzaPara(saldo, reparto.cuota) === false;
   const calza = desafio ? calzaConElPartido(desafio.horaPartido, fecha, horaInicio) : null;
-  const listo = baseLista && !saldoCorto;
+  const listo = baseLista && !saldoCorto && cargoListo;
 
   // EN NEGOCIACIÓN SÓLO SE ELIGE (migración 202, variante A). La cancha y la
   // hora viajan a la propuesta oficial y nadie paga hasta que el rival
@@ -289,7 +316,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
             Esta cancha y esta hora van a la propuesta oficial de{' '}
             <Text style={{ fontFamily: F.extraBold }}>{desafio.titulo || 'tu desafío'}</Text>. Nadie paga
             todavía: cuando {desafio.clubRival || 'el club rival'} apruebe, reservas con un toque y se
-            divide entre los dos capitanes ({formatCLP(Math.ceil(dinero.cancha / 2))} por club).
+            divide entre los dos capitanes ({cargoListo ? formatCLP(Math.ceil(dinero.total / 2)) : '—'} por club, con el cargo por servicio).
           </NoticeCard>
           <NoticeCard tone="warning">
             El horario no queda tomado mientras tanto: si otro grupo lo reserva antes, al aprobarse
@@ -364,7 +391,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
           <View style={{ gap: 9, marginTop: 12 }}>
             <ChoiceCard
               titulo="Pago yo todo"
-              descripcion={`${formatCLP(dinero.total)} con tarjeta. La hora queda tuya apenas se completa el pago.`}
+              descripcion={`${cargoListo ? formatCLP(dinero.total) : '—'} con tarjeta. La hora queda tuya apenas se completa el pago.`}
               seleccionado={!divide}
               onPress={() => setModalidad('completa')}
             />
@@ -487,12 +514,16 @@ export default function ResumenReservaScreen({ navigation, route }) {
               <Text style={styles.precioV}>{formatCLP(c.precio)}</Text>
             </View>
           ))}
+          <View style={[styles.precioRow, styles.precioDivider]}>
+            <Text style={styles.precioK}>Cargo por servicio</Text>
+            <Text style={styles.precioV}>{cargoListo ? formatCLP(dinero.cargo) : '—'}</Text>
+          </View>
           <View style={styles.totalRow}>
             <Text style={styles.totalK}>Total a pagar</Text>
-            <Text style={styles.totalV}>{formatCLP(dinero.total)}</Text>
+            <Text style={styles.totalV}>{cargoListo ? formatCLP(dinero.total) : '—'}</Text>
           </View>
           <Text style={styles.totalNota}>
-            Precio final. Sin cargos adicionales al llegar al recinto.
+            Precio final, con el cargo por servicio incluido. Sin cargos adicionales al llegar al recinto.
           </Text>
         </Card>
 
@@ -523,13 +554,20 @@ export default function ResumenReservaScreen({ navigation, route }) {
           </NoticeCard>
         ) : null}
 
+        {cargoError ? (
+          <NoticeCard tone="warning">
+            {cargoError}{' '}
+            <Text style={{ fontFamily: F.bold }} onPress={() => setCargoVez((v) => v + 1)}>Reintentar</Text>
+          </NoticeCard>
+        ) : null}
+
         {toast ? <NoticeCard tone="warning">{toast}</NoticeCard> : null}
       </ScrollView>
 
       <StickyFooter>
         <Button
           label={divide
-            ? `${entreCapitanes ? 'Armar la reserva' : 'Armar el grupo'} · ${formatCLP(reparto.cuota)} c/u`
+            ? `${entreCapitanes ? 'Armar la reserva' : 'Armar el grupo'}${cargoListo ? ` · ${formatCLP(reparto.cuota)} c/u` : ''}`
             : (listo ? `Continuar al pago · ${formatCLP(dinero.total)}` : 'Continuar al pago')}
           disabled={!listo || (!divide && (pasarela === false || enPausa))}
           loading={creando}

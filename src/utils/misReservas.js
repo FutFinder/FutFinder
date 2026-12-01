@@ -28,6 +28,8 @@ export function comoReserva(fila) {
     modalidad: fila.modalidad,
     medioPago: fila.medio_pago,
     precioTotal: fila.precio_total,
+    cargoServicio: fila.cargo_servicio ?? 0,
+    totalJugador: fila.total_jugador ?? fila.precio_total,
     cuota: fila.cuota,
     soyOrganizador: !!fila.soy_organizador,
     canchaNombre: fila.cancha_nombre,
@@ -217,15 +219,15 @@ export function lineaDePrecio(reserva) {
   if (cupos <= 1) {
     return {
       etiqueta: reserva.soyOrganizador ? 'Total' : 'Total del partido',
-      monto: reserva.precioTotal,
+      monto: reserva.totalJugador ?? reserva.precioTotal,
       total: null,
       cupos,
     };
   }
   return {
     etiqueta: 'Tu parte',
-    monto: reserva.cuota ?? Math.ceil(reserva.precioTotal / cupos),
-    total: reserva.precioTotal,
+    monto: reserva.cuota ?? Math.ceil((reserva.totalJugador ?? reserva.precioTotal) / cupos),
+    total: reserva.totalJugador ?? reserva.precioTotal,
     cupos,
   };
 }

@@ -92,7 +92,7 @@ export default function MisReservasScreen({ navigation }) {
     if (clave === 'pagar') {
       navigation.navigate('PagoReserva', {
         reservaId: reserva.id,
-        monto: reserva.precioTotal,
+        monto: reserva.totalJugador ?? reserva.precioTotal,
         resumen: {
           recinto: reserva.complejoNombre,
           cancha: reserva.canchaNombre,

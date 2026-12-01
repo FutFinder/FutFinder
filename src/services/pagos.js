@@ -107,7 +107,7 @@ export async function estadoDePago(reservaId) {
       .limit(1),
     supabase
       .from('reservas')
-      .select('id, estado, precio_total, fecha, hora_inicio')
+      .select('id, estado, precio_total, total_jugador, fecha, hora_inicio')
       .eq('id', reservaId)
       .maybeSingle(),
   ]);
