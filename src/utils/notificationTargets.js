@@ -172,6 +172,19 @@ export function resolveNotificationTarget(n) {
           }
         : null;
 
+    case 'club_premium_vencido':
+      // Venció el Premium del club (213): a la pantalla Premium, donde el
+      // admin ve quiénes quedarían en pausa y elige a quién mantener.
+      return data.clubId
+        ? { screen: 'ClubPremium', params: { clubId: data.clubId }, resource: { kind: 'club', id: data.clubId } }
+        : null;
+
+    case 'club_pausa':
+      // Quedó en pausa o volvió (213): al club.
+      return data.clubId
+        ? { screen: 'ClubDetail', params: { clubId: data.clubId }, resource: { kind: 'club', id: data.clubId } }
+        : null;
+
     case 'club_cobro_recordatorio':
       // Recordatorio de una deuda del club (migración 210): abre «Cobros»,
       // donde el deudor ve a quién le debe y cuánto.

@@ -50,6 +50,8 @@ const SAMPLE_DATA_BY_TYPE = {
   club_challenge: { clubRetadoId: 'c1', clubRetadorId: 'c2' },
   club_open_challenge_response: { clubId: 'c1', openChallengeId: 'o1', responseId: 'r1', clubRespondedorId: 'c2' },
   club_cobro_recordatorio: { clubId: 'c1', pagadorId: 'u1', monto: 5000, partidos: 1 },
+  club_premium_vencido: { clubId: 'c1', graciaHasta: '2026-12-08T00:00:00Z' },
+  club_pausa: { clubId: 'c1', estado: 'pausa' },
   club_challenge_accepted: { clubRetadorId: 'c1', clubRetadoId: 'c2' },
   club_challenge_rejected: { clubRetadorId: 'c1', clubRetadoId: 'c2' },
   // Ciclo formal (migración 43): los tres primeros ocurren dentro de la
@@ -115,6 +117,8 @@ const EXPECTED_SCREEN_BY_TYPE = {
   club_challenge: 'ClubChallenges',
   club_open_challenge_response: 'ClubChallenges',
   club_cobro_recordatorio: 'ClubCobros',
+  club_premium_vencido: 'ClubPremium',
+  club_pausa: 'ClubDetail',
   club_challenge_accepted: 'ClubChallenges',
   club_challenge_rejected: 'ClubChallenges',
   club_challenge_extension: 'ChatThread',

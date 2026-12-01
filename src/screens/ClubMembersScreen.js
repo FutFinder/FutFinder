@@ -38,6 +38,7 @@ import {
   fuentes as F,
   alfa,
 } from '../theme/colors';
+import { integrantesActivos } from '../utils/premiumClub';
 import { etiquetaPosiciones } from '../utils/playerMeta';
 import { haceCuanto } from '../utils/tiempoRelativo.js';
 import { temaDeClub } from '../theme/clubThemes';
@@ -442,7 +443,9 @@ export default function ClubMembersScreen({ navigation, route }) {
   }
 
   const limites = limitesDelClub(club);
-  const cuposRestantes = Math.max(0, limites.miembros - members.length);
+  // 213: quien está en pausa no ocupa cupo.
+  const activos = integrantesActivos(members).length;
+  const cuposRestantes = Math.max(0, limites.miembros - activos);
   const admins = members.filter((m) => m.rol === 'admin').length;
   const tema = temaDeClub(club);
   const isSolicitudesTab = soyAdmin && tab === 'solicitudes';
@@ -457,8 +460,8 @@ export default function ClubMembersScreen({ navigation, route }) {
       ? `Quedan ${cuposRestantes} cupo${cuposRestantes === 1 ? '' : 's'}`
       : 'Plantel completo'
     : soyAdmin
-      ? `${members.length} de ${limites.miembros} · ${admins} de ${limites.admins} administradores`
-      : `${club.nombre} · ${members.length} de ${limites.miembros}`;
+      ? `${activos} de ${limites.miembros} · ${admins} de ${limites.admins} administradores`
+      : `${club.nombre} · ${activos} de ${limites.miembros}`;
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -686,7 +689,7 @@ export default function ClubMembersScreen({ navigation, route }) {
                         {item.rol === 'admin' && <Crown color={C.green} size={11} strokeWidth={2.4} />}
                         {item.rol === 'capitan' && <Star color={C.gold} size={11} strokeWidth={2.4} />}
                         <Text style={styles.memberMeta} numberOfLines={1}>
-                          {linea}
+                          {item.congelado ? `En pausa · ${linea}` : linea}
                         </Text>
                       </View>
                     </View>

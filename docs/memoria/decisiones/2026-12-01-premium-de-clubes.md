@@ -7,8 +7,9 @@ deuda y recordatorios, migración 210) en producción desde el 2026-12-01.
 Etapa 4 (resumen en el chat, logros y racha, migración 211) en producción
 desde el 2026-12-01. Etapa 5 (Galería de Trofeos, migración 212) en producción
 desde el 2026-12-01. Pantalla Premium (precio por persona y advertencia) en
-el cliente, con el botón de pago deshabilitado hasta la pasarela. Falta: el cobro de la
-suscripción (espera la pasarela); congelación al dejar de pagar. Recordatorio: tope de uno cada 12 h por
+el cliente, con el botón de pago deshabilitado hasta la pasarela. Congelación al dejar de pagar
+(migración 213) escrita y probada. Falta: el cobro de la suscripción (espera
+la pasarela). Recordatorio: tope de uno cada 12 h por
 pareja (contra el hostigamiento; sigue siendo manual).
 
 ## Contexto
