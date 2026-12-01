@@ -15,13 +15,13 @@
  * `utils/avisoCookies.js`, que vuelve a mostrar el aviso en web.
  */
 
-export const ACTUALIZADO = '18 de noviembre de 2026';
+export const ACTUALIZADO = '1 de diciembre de 2026';
 /**
  * La misma fecha, como la guarda el servidor al aceptar (`aceptar_terminos`,
  * migración 181). Es la versión del texto: súbela junto con `ACTUALIZADO`
  * cada vez que cambie algo de fondo. Una prueba falla si se separan.
  */
-export const VERSION_LEGAL = '2026-11-18';
+export const VERSION_LEGAL = '2026-12-01';
 /**
  * Qué cambió de fondo en esta versión, en una línea cada cosa. Lo ve quien
  * ya tenía cuenta cuando se le pide aceptar de nuevo (`TerminosActualizados`
@@ -29,10 +29,9 @@ export const VERSION_LEGAL = '2026-11-18';
  * `VERSION_LEGAL`: si no, se le muestran a la gente los cambios de otra vez.
  */
 export const CAMBIOS_DE_ESTA_VERSION = {
-  version: '2026-11-18',
+  version: '2026-12-01',
   cambios: [
-    'Ahora dicen quién ofrece el servicio y responde por tus datos: FutFinder SpA.',
-    'La edad mínima para usar FutFinder es 14 años.',
+    'Las reservas de cancha pagadas en FutFinder llevan un cargo por servicio a tu cargo: se te muestra antes de pagar, forma parte del total y se devuelve si la reserva se cancela.',
   ],
 };
 export const CORREO_PRIVACIDAD = 'futfindercl@gmail.com';
@@ -259,6 +258,7 @@ const terminos = {
       lista: [
         'Las canchas las administra cada recinto. FutFinder te permite ver su disponibilidad, reservar y pagar, pero no es dueño de las canchas ni responde por su estado o por lo que ocurra en ellas.',
         'Los pagos con tarjeta los procesa Flow. Los montos se muestran en pesos chilenos antes de pagar.',
+        'Al reservar una cancha y pagar en FutFinder, el jugador paga además un cargo por servicio. Se te muestra antes de pagar, forma parte del total que pagas y se te devuelve si la reserva se cancela o no alcanza a confirmarse. El recinto recibe el precio completo de su cancha.',
         'Puedes cancelar una reserva confirmada hasta 12 horas antes de su inicio; lo pagado vuelve a tu Balance FutFinder. Después de ese plazo no se puede cancelar desde la app.',
         'Si pagaste y la reserva no alcanzó a confirmarse, por ejemplo porque otro grupo tomó el horario antes, te devolvemos el monto completo.',
         'Lo que tengas en tu Balance solo se usa para pagar reservas dentro de FutFinder.',
