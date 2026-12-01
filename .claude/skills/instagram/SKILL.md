@@ -57,8 +57,9 @@ gráficas, «Fut» va en blanco y «Finder» en verde.
   desafío recién aceptado) se usan solo cuando significan eso mismo.
 - Medidas: carrusel 1080×1350, Reel/historia 1080×1920, dejando libres los
   250 px de arriba y de abajo.
-- Imagen: video real de canchas (mejor de noche con focos) y capturas de la
-  app dentro de un mockup de teléfono sobre `#0A0C0A`.
+- Imagen: capturas de la app dentro de un mockup de teléfono sobre `#0A0C0A`,
+  tipografía grande y gráficos simples. Mientras nadie grabe (ver «Datos de la
+  cuenta»), nada de video de cancha.
 
 ## 2. Pilares
 
@@ -123,11 +124,12 @@ Entrega cada pieza con estas secciones y en este orden:
 
 > **Pieza 1 · Reel de 12 s · Pilar 1 · Objetivo: alcance · jueves 20:30**
 > Ganchos: «Jueves 21:00: "¿Quién se baja?" 💀» / «El amigo que dice "voy"…» / «POV: faltan dos y es hoy»
-> Escenas: un chat de WhatsApp que se va vaciando → una cara de desesperación →
+> Escenas (animación, sin grabar): un chat de grupo dibujado que se va vaciando
+> («me bajo», «no alcanzo», «sorry») → texto grande «Faltan 2. Es hoy.» →
 > captura de FutFinder llenando los cupos → el pin se asienta y el nombre se desliza.
-> Copy: «Todos tenemos ese amigo que dice "voy" y desaparece 👻 En FutFinder
+> Copy: «Todos tenemos ese amigo que dice "voy" y desaparece 👻 Con FutFinder
 > completas el equipo con gente cerca de ti y queda registrado quién llega de
-> verdad. ¿A quién etiquetarías? 👇»
+> verdad. Muy pronto en tu teléfono: síguenos y te avisamos 🔔 ¿A quién etiquetarías? 👇»
 > #FutFinder #Pichanga #FutbolAmateur #FutbolChile #Futbolito
 
 ## 6. Configuración del perfil (ya decidida)
@@ -138,9 +140,10 @@ Entrega cada pieza con estas secciones y en este orden:
   ```
   ¿Te falta uno pa' la pichanga? ⚽
   Encuentra partidos y jugadores cerca de ti 📍
-  Clubes, desafíos y reputación real
-  👇 Únete gratis
+  Quien llega, suma ✅
+  🔔 Muy pronto en App Store y Google Play
   ```
+  Cuando la app salga, la última línea pasa a «👇 Descarga gratis».
 - Highlights: Cómo funciona · Partidos · Clubes · Comunidad · Ayuda (portadas
   con fondo `#0A0C0A` e ícono de línea en `#55DF69`).
 
@@ -149,10 +152,25 @@ Entrega cada pieza con estas secciones y en este orden:
 Actualiza esta sección cuando el usuario conteste. Lo que esté «por confirmar»
 se pregunta antes del primer calendario.
 
-- **Estado del lanzamiento:** por confirmar (¿ya está en App Store y Google
-  Play, o solo en www.futfinder.cl? ¿hay fecha?). Define si el llamado a la
-  acción es «descarga» o «lista de espera».
-- **Zona y público inicial:** por confirmar (¿todo Chile o algunas comunas de
-  Santiago? ¿jugadores sueltos, organizadores y clubes, dueños de canchas?).
-- **Recursos de producción:** por confirmar (¿alguien da la cara y graba en
-  pichangas reales? ¿Canva, CapCut u otro? ¿cuántas horas a la semana?).
+Respuestas del 2026-11-30:
+
+- **Estado del lanzamiento:** la app **todavía no está en las tiendas**. Primero
+  se conecta el banco con Flow y después se sube a App Store y Google Play; no
+  hay fecha fija. Mientras tanto la cuenta está en **fase de prelanzamiento**:
+  - Llamado a la acción: «Síguenos y activa las notificaciones: te avisamos el
+    día que salga» (y www.futfinder.cl en la bio). **Nunca** «descárgala» ni
+    enlaces a las tiendas hasta que el usuario confirme que la app salió.
+  - No anuncies una fecha de lanzamiento que el usuario no haya dado.
+  - Cuando el usuario diga que la app salió, cambia el llamado a la acción a
+    «Descarga gratis» y actualiza esta sección.
+- **Público inicial:** los jugadores que **buscan gente para completar su
+  partido** y los que **buscan un partido donde jugar** (las dos caras del
+  mismo problema). Clubes, desafíos y canchas pasan a segundo plano: el pilar
+  2 se concentra en publicar un partido, llenar cupos, inscribirse y el Trust.
+  Zona: Chile, sin una comuna en particular.
+- **Recursos de producción:** **nadie graba ni da la cara**, y el usuario
+  quiere automatizarlo. Por eso las piezas se diseñan para hacerse sin
+  filmar: carruseles con texto y capturas de la app, Reels de animación con
+  texto, capturas y transiciones (sin video de cancha), y memes o «POV» con
+  texto sobre fondo de marca. No propongas tomas que exijan grabar personas o
+  canchas salvo como idea opcional marcada así.
