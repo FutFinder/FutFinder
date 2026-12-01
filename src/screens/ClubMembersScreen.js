@@ -63,7 +63,7 @@ import {
   transferAdmin,
   setCaptain,
   setApodo,
-  CLUB_LIMITS,
+  limitesDelClub,
 } from '../services/clubs';
 import useConfirmacion from '../components/useConfirmacion';
 import { getMisPermisosEnClub } from '../services/clubPermissions';
@@ -262,7 +262,7 @@ export default function ClubMembersScreen({ navigation, route }) {
   };
 
   const handlePromote = async (member) => {
-    const limites = CLUB_LIMITS;
+    const limites = limitesDelClub(club);
     // Cuenta fresca, no la del último `load()`: si otro admin cambió el
     // plantel entremedio, decidir con el número viejo podía ofrecer «se
     // suma sin que dejes de ser admin» con el cupo ya lleno (o al revés), y
@@ -290,7 +290,7 @@ export default function ClubMembersScreen({ navigation, route }) {
         }
       );
     } else {
-      // sin cupo (ya hay 3 admins): ceder mi administración
+      // sin cupo (el plan ya no admite más admins): ceder mi administración
       confirmar(
         `¿Ceder la administración a ${member.username}?`,
         `Un club puede tener hasta ${limites.admins} admin${limites.admins > 1 ? 's' : ''}: tú pasarás a ser jugador.`,
@@ -441,7 +441,7 @@ export default function ClubMembersScreen({ navigation, route }) {
     );
   }
 
-  const limites = CLUB_LIMITS;
+  const limites = limitesDelClub(club);
   const cuposRestantes = Math.max(0, limites.miembros - members.length);
   const admins = members.filter((m) => m.rol === 'admin').length;
   const tema = temaDeClub(club);

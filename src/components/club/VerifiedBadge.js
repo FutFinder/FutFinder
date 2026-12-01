@@ -4,7 +4,11 @@ import Svg, { Path } from 'react-native-svg';
 import { temaClub } from '../../theme/clubThemes';
 
 /**
- * Insignia de club verificado: escudo festoneado de 12 puntas con un check.
+ * Sello de club Premium: escudo festoneado de 12 puntas con un check.
+ *
+ * Se dibuja cuando `club.verificado` es verdadero, y desde la migración 208
+ * `verificado` lo deriva el servidor del plan: es el sello Premium, no una
+ * verificación de identidad.
  *
  * Se dibuja, no se importa: hace falta en cuatro tamaños (13 en el chip del
  * club activo, 17 en el resumen y 21 en la cabecera de «Mi club») y en
@@ -31,7 +35,7 @@ export default function VerifiedBadge({ size = 17, tema, style }) {
       viewBox="0 0 24 24"
       style={style}
       accessibilityRole="image"
-      accessibilityLabel="Club verificado"
+      accessibilityLabel="Club Premium"
     >
       <Path d={ESCUDO} fill={escala.main} />
       <Path

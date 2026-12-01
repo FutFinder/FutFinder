@@ -120,16 +120,25 @@ test('el plural se respeta: una sola pendiente no dice «pendientes»', () => {
 // ── Cupos del club ──────────────────────────────────────────────────
 
 test('las solicitudes pendientes NO ocupan cupo de integrante', () => {
-  const cupos = D.cuposDelClub({ miembrosActivos: 11, admins: 1 });
+  const cupos = D.cuposDelClub({ miembrosActivos: 11, admins: 1, plan: 'gratis' });
   assert.equal(cupos.members.used, 11);
-  assert.equal(cupos.members.max, 26);
+  assert.equal(cupos.members.max, 15);
 });
 
-test('todos los clubes tienen el mismo tope: 26 integrantes y 3 admins', () => {
-  const cupos = D.cuposDelClub({ miembrosActivos: 20, admins: 2 });
-  assert.equal(cupos.members.max, 26);
-  assert.equal(cupos.admins.used, 2);
-  assert.equal(cupos.admins.max, 3);
+test('un club gratis tiene 15 integrantes y 2 admins; uno Premium, 26 y 5', () => {
+  const gratis = D.cuposDelClub({ miembrosActivos: 12, admins: 2, plan: 'gratis' });
+  assert.equal(gratis.members.max, 15);
+  assert.equal(gratis.admins.used, 2);
+  assert.equal(gratis.admins.max, 2);
+
+  const premium = D.cuposDelClub({ miembrosActivos: 20, admins: 2, plan: 'premium' });
+  assert.equal(premium.members.max, 26);
+  assert.equal(premium.admins.max, 5);
+});
+
+test('sin plan conocido, el cupo es el de un club gratis (lo que aplica el servidor)', () => {
+  assert.equal(D.cuposDelClub({ miembrosActivos: 3 }).members.max, 15);
+  assert.equal(D.cuposDelClub({ plan: 'oro' }).admins.max, 2);
 });
 
 // ── Permisos ────────────────────────────────────────────────────────

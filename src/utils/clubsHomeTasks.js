@@ -25,7 +25,7 @@
 
 import { ESTADOS_CERRADOS } from '../services/clubChallengeRules.js';
 import { challengeThreadKey } from './challengeThread.js';
-import { CLUB_LIMITS } from './clubLimits.js';
+import { limitesDelClub } from './clubLimits.js';
 
 /**
  * Prioridad de la lista: es el orden del handoff, no alfabético.
@@ -661,12 +661,14 @@ export function repartirTareas(tareas, { tope = TOPE_VISIBLE } = {}) {
 
 /**
  * Cupos del club. `miembrosActivos` son integrantes de verdad: una solicitud
- * pendiente no ocupa cupo, o un club con espacio diría que está lleno.
+ * pendiente no ocupa cupo, o un club con espacio diría que está lleno. Los
+ * máximos salen del plan (208); sin plan, los de un club gratis.
  */
-export function cuposDelClub({ miembrosActivos = 0, admins = 0 } = {}) {
+export function cuposDelClub({ miembrosActivos = 0, admins = 0, plan } = {}) {
+  const limites = limitesDelClub(plan);
   return {
-    members: { used: miembrosActivos, max: CLUB_LIMITS.miembros },
-    admins: { used: admins, max: CLUB_LIMITS.admins },
+    members: { used: miembrosActivos, max: limites.miembros },
+    admins: { used: admins, max: limites.admins },
   };
 }
 

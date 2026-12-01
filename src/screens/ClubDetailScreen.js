@@ -56,7 +56,7 @@ import {
 import { RESULTADO, resumenEstadisticas } from '../utils/historialClub';
 import { distanciaEntreClubesKm } from '../utils/clubMeta';
 import { seccionDeRivales } from '../utils/clubsHomeSources';
-import { CLUB_LIMITS } from '../utils/clubLimits';
+import { limitesDelClub } from '../utils/clubLimits';
 
 /** Máximo de rivales en el carrusel. */
 const MAX_RIVALES = 10;
@@ -565,7 +565,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
               <FilaAcceso
                 Icono={Users}
                 titulo="Gestionar miembros"
-                subtitulo={`${members.length} de ${CLUB_LIMITS.miembros} integrantes · ${admins} de ${CLUB_LIMITS.admins} administradores`}
+                subtitulo={`${members.length} de ${limitesDelClub(club).miembros} integrantes · ${admins} de ${limitesDelClub(club).admins} administradores`}
                 cuenta={solicitudesPendientes}
                 onPress={() => navigation.navigate('ClubMembers', { clubId: club.id })}
               />

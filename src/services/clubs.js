@@ -14,8 +14,9 @@ import { buildMisClubesAdminQuery } from '../utils/permisosDesafio';
 /**
  * Servicio de clubes.
  *
- * Tope por club: 26 integrantes y 3 administradores, igual para todos.
- * Lo valida un trigger en la BD (check_club_limits, migración 152).
+ * Tope por club según su plan: gratis 15 integrantes, 2 administradores y
+ * 2 capitanes; Premium 26, 5 y 5. Lo valida un trigger en la BD
+ * (check_club_limits, migración 208).
  *
  * Ingreso al club (club_join_requests):
  *   tipo 'solicitud'  → el jugador pide entrar, un admin responde
@@ -27,7 +28,7 @@ import { buildMisClubesAdminQuery } from '../utils/permisosDesafio';
  * que reemplazó el límite anterior de un club por persona.
  */
 
-export { CLUB_LIMITS } from '../utils/clubLimits.js';
+export { LIMITES_POR_PLAN, limitesDelClub, esClubPremium } from '../utils/clubLimits.js';
 
 /**
  * Cuántos clubes puede tener una persona a la vez.
@@ -957,11 +958,11 @@ export async function promoteToAdmin(memberId) {
  * Nombra o quita el capitán de un integrante. `on=true` lo nombra
  * capitán; `on=false` lo vuelve a jugador.
  *
- * NO CUENTA CONTRA EL TOPE DE ADMINISTRADORES DEL PLAN: `check_club_limits`
- * sólo mira `rol = 'admin'` (migración 90), así que nombrar capitán nunca
- * choca con el límite. Puede haber más de un capitán a la vez — no hay
- * exclusividad, es un rol más, no una banda que se le saca a alguien más
- * para dársela a otro.
+ * No cuenta contra el tope de administradores, pero desde la 208 tiene el
+ * suyo: 2 capitanes en un club gratis y 5 en uno Premium. Si se pasa,
+ * `check_club_limits` rechaza y el error vuelve con el mensaje del tope.
+ * Puede haber más de un capitán a la vez — es un rol más, no una banda que
+ * se le saca a alguien para dársela a otro.
  *
  * `.neq('rol', 'admin')` es una guarda de más, no de la RLS: esta función
  * es sólo para alternar entre capitán y jugador, nunca para tocar a un

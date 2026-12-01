@@ -122,7 +122,7 @@ export default function ClubSummaryCarousel({ clubs, activeClubId, tema, onSelec
                 stats={esActiva ? club?.estadisticas : null}
                 ratingLabel={formatearRating(club?.rating)}
                 totalMiembros={totalMiembros}
-                maxMiembros={cuposDelClub({ miembrosActivos: totalMiembros }).members.max}
+                maxMiembros={cuposDelClub({ miembrosActivos: totalMiembros, plan: club?.plan }).members.max}
                 onVerClub={() => onVerClub?.(club.id)}
               />
             </View>

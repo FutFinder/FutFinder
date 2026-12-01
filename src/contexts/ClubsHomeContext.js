@@ -502,6 +502,7 @@ export function ClubsHomeProvider({ children }) {
           can,
           misPermisos: permisosDelegados,
           limits: cuposDelClub({
+            plan: membresiaActiva?.club?.plan,
             miembrosActivos: miembrosData.length,
             admins: miembrosData.filter((m) => m.rol === 'admin').length,
           }),

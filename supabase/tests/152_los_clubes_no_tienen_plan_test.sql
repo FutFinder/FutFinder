@@ -1,6 +1,10 @@
 -- =============================================================
 -- FutFinder — pruebas de la migración 152
 --
+-- REEMPLAZADO por 208_el_plan_del_club_vuelve_test.sql: la 208 devuelve
+-- `clubs.plan` y cambia los topes, así que este arnés ya falla en el caso 1
+-- a propósito. Se conserva como historia de la 152.
+--
 -- Qué cubre:
 --   1. La columna `clubs.plan` ya no existe.
 --   2. `check_club_limits()` ya no nombra `plan` en su cuerpo, y sigue
