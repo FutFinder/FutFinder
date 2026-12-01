@@ -85,6 +85,8 @@ export const CATEGORY = {
   reserva_saldo_insuficiente: 'partidos',
   reserva_recordatorio_pago: 'partidos',
   reserva_participante_quitado: 'partidos',
+  reserva_parte_devuelta: 'partidos',
+  reserva_participante_salio: 'partidos',
   reserva_cancelacion_solicitada: 'partidos',
   reserva_cancelacion_rechazada: 'partidos',
   balance_cargado: 'partidos',

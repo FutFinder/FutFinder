@@ -18,6 +18,8 @@ const TIPOS = {
   carga: { titulo: 'Cargaste saldo', tono: 'entra' },
   cobro_reserva: { titulo: 'Pagaste tu parte', tono: 'sale' },
   devolucion_cancelacion: { titulo: 'Te devolvimos', tono: 'entra' },
+  // Migración 209: la parte de una reserva entre varios que no se concretó.
+  devolucion_reserva: { titulo: 'Te devolvimos tu parte', tono: 'entra' },
 };
 
 const METODOS = { tarjeta: 'con tarjeta', transferencia: 'por transferencia' };

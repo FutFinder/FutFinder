@@ -400,7 +400,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
             />
             <ChoiceCard
               titulo="Lo dividimos entre todos"
-              descripcion="Cada uno pone su parte con su saldo FutFinder. No se cobra a nadie hasta que estén todos."
+              descripcion="Cada uno paga su parte al unirse, con su saldo FutFinder. Si el grupo no se completa, se le devuelve."
               seleccionado={modalidad === 'jugadores'}
               onPress={() => setModalidad('jugadores')}
             />

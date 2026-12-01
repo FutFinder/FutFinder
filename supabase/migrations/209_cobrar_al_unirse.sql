@@ -44,30 +44,34 @@ alter table public.balance_movimientos
         or (tipo = 'cobro_reserva' and monto < 0)
         or (tipo in ('devolucion_cancelacion', 'devolucion_reserva') and monto > 0));
 
--- Los tipos de aviso se leen del `check` vigente y se le suman los dos
--- nuevos: escribir la lista a mano borraría los que otra migración haya
--- agregado entretanto.
-do $$
-declare
-    v_tipos text[];
-begin
-    select array_agg(distinct m[1] order by m[1])
-      into v_tipos
-      from pg_constraint c,
-           regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''', 'g') as m
-     where c.conname = 'notifications_type_check'
-       and c.conrelid = 'public.notifications'::regclass;
-
-    v_tipos := array(
-        select distinct t from unnest(coalesce(v_tipos, array[]::text[])
-            || array['reserva_parte_devuelta', 'reserva_participante_salio']) as t
-        order by t);
-
-    alter table public.notifications drop constraint if exists notifications_type_check;
-    execute format(
-        'alter table public.notifications add constraint notifications_type_check check (type = any (%L::text[]))',
-        v_tipos);
-end $$;
+-- La lista es la de producción del 2026-12-01 (leída del `check` vigente)
+-- más los dos tipos nuevos. Escrita entera, como en las migraciones
+-- anteriores: `avisosCompletos.test.js` la lee de acá.
+alter table public.notifications drop constraint if exists notifications_type_check;
+alter table public.notifications
+    add constraint notifications_type_check
+    check (type = any (array[
+        'match_join', 'friend_request', 'moderacion',
+        'friend_accept', 'message_new', 'match_reminder',
+        'match_rate', 'join_request', 'join_approved',
+        'join_rejected', 'match_cancelled', 'match_updated',
+        'match_slot_free', 'waitlist_turn', 'match_left',
+        'match_attendance', 'club_request', 'club_request_accepted',
+        'club_request_rejected', 'club_member_joined', 'club_member_left',
+        'club_invite_accepted', 'club_challenge', 'club_challenge_accepted',
+        'club_challenge_rejected', 'chat_mention_all', 'club_challenge_extension',
+        'club_challenge_closed', 'club_challenge_proposal', 'club_challenge_proposal_rejected',
+        'club_match_published', 'club_match_reserva_omitida', 'club_match_change',
+        'club_match_change_responded', 'club_match_cancelled', 'club_sancionado',
+        'club_revision_resuelta', 'club_resultado_propuesto', 'club_resultado_confirmado',
+        'club_resultado_disputado', 'reserva_confirmada', 'reserva_cancelada',
+        'reserva_invitacion_capitan', 'reserva_invitacion_jugador', 'reserva_invitacion_rechazada',
+        'reserva_cuota_recalculada', 'reserva_saldo_insuficiente', 'reserva_cancelacion_solicitada',
+        'balance_cargado', 'complejo_admin_agregado', 'reserva_recordatorio_pago',
+        'reserva_participante_quitado', 'reserva_cancelacion_rechazada', 'waitlist_turno_vencido',
+        'club_invite', 'club_open_challenge_response', 'reserva_parte_devuelta',
+        'reserva_participante_salio'
+    ]));
 
 -- ── 2. La única que devuelve una parte ───────────────────────────
 -- Devuelve el neto de esa persona en esa reserva (si es positivo), deja su

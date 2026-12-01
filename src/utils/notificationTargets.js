@@ -127,7 +127,12 @@ export function resolveNotificationTarget(n) {
     case 'reserva_recordatorio_pago':
     case 'reserva_saldo_insuficiente':
     case 'reserva_cuota_recalculada':
+    case 'reserva_participante_salio':
       return data.reservaId ? { screen: 'ArmarReserva', params: { reservaId: data.reservaId } } : null;
+
+    // Plata que volvió al saldo: donde se ve el movimiento.
+    case 'reserva_parte_devuelta':
+      return { screen: 'Saldo' };
 
     case 'reserva_confirmada':
     case 'reserva_cancelada':

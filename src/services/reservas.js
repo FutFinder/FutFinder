@@ -388,9 +388,11 @@ export async function quitarJugador(reservaId, userId) {
 /**
  * Poner mi parte.
  *
- * NO MUEVE PLATA: autoriza que se cobre mi cuota del Balance cuando el grupo
- * esté completo. Si el grupo nunca se completa, nunca se cobró nada — por eso
- * el pago dividido es solo con Balance.
+ * EN LAS DIVIDIDAS COBRA EN EL MOMENTO (migración 209): descuenta mi cuota de
+ * mi saldo. Si el grupo no se completa, me salgo, me sacan, cambia la cuota,
+ * otro grupo toma la hora o se cancela, la parte vuelve a mi saldo. Un segundo
+ * toque no cobra otra vez (`ya_pagado`). En la `completa` sólo autoriza y el
+ * cobro llega al confirmar, como siempre.
  *
  * El monto va explícito y tiene que calzar EXACTO con la cuota vigente. Es a
  * propósito: si alguien cambió entre cuántos se divide mientras yo miraba la
@@ -405,6 +407,17 @@ export async function autorizarMiParte(reservaId, monto) {
     p_reserva_id: reservaId, p_monto: monto,
   });
   return comoResultadoRecinto(data, error, 'autorizarMiParte');
+}
+
+/**
+ * Salirme de una reserva entre todos que se está armando (migración 209): se
+ * me devuelve la parte que pagué y se le avisa al organizador. No existe para
+ * capitanes de un desafío (su salida es cancelar el desafío).
+ */
+export async function salirDeReserva(reservaId) {
+  if (!isSupabaseConfigured) return { data: null, error: { message: 'Sin conexión a la base' } };
+  const { data, error } = await supabase.rpc('salir_de_reserva', { p_reserva_id: reservaId });
+  return comoResultadoRecinto(data, error, 'salirDeReserva');
 }
 
 /** Rechazar la invitación a una reserva. */

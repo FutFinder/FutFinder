@@ -160,8 +160,10 @@ test('«ocupado» dice primero lo único que tranquiliza', () => {
   // La persona hizo todo bien y perdió la hora igual. Lo primero que
   // necesita saber es que no le cobraron.
   assert.match(motivoLegible('ocupado'), /No se te cobró nada/);
-  assert.match(motivoLegible('saldo_insuficiente'), /Todavía no se cobró nada/);
-  assert.match(motivoLegible('error_al_confirmar'), /No se cobró nada/);
+  // Desde la 209 se paga al unirse: sin saldo no se cobra, y si la
+  // confirmación falla la parte de quien pagó ya está pagada.
+  assert.match(motivoLegible('saldo_insuficiente'), /No se te cobró nada/);
+  assert.match(motivoLegible('error_al_confirmar'), /Tu parte quedó pagada/);
   // Un motivo que no está en la tabla se muestra tal cual, no se traga.
   assert.equal(motivoLegible('algo_nuevo_del_servidor'), 'algo_nuevo_del_servidor');
   assert.equal(motivoLegible(null), null);

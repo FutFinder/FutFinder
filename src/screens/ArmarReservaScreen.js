@@ -9,7 +9,7 @@ import {
 } from '../components/reservas/ui';
 import {
   detalleReserva, autorizarMiParte, quitarJugador, recordarPago,
-  rechazarInvitacion, getMiBalance,
+  rechazarInvitacion, getMiBalance, salirDeReserva,
 } from '../services/reservas';
 import {
   avanceDeGrupo, etiquetaDeParticipante, miAccion, motivoLegible, puedeQuitar, puedeRecordar,
@@ -70,26 +70,38 @@ export default function ArmarReservaScreen({ navigation, route }) {
   // Al volver de invitar, la nómina cambió.
   useEffect(() => navigation.addListener('focus', load), [navigation, load]);
 
-  const poneMiParte = async () => {
-    setOcupado(true);
-    setAviso(null);
-    const { data, error: e } = await autorizarMiParte(reservaId, detalle.cuota);
-    setOcupado(false);
+  // Desde la migración 209 poner la parte COBRA en el momento: se pide
+  // confirmación con el monto antes de tocar el saldo.
+  const poneMiParte = () => {
+    confirmar(
+      '¿Pagar tu parte?',
+      `Vas a pagar ${formatCLP(detalle.cuota)} de tu saldo para esta reserva. `
+        + 'Si el grupo no se completa, te sales u otro grupo toma la hora, vuelve a tu saldo.',
+      async () => {
+        if (ocupado) return;
+        setOcupado(true);
+        setAviso(null);
+        const { data, error: e } = await autorizarMiParte(reservaId, detalle.cuota);
+        setOcupado(false);
 
-    if (e || !data?.ok) {
-      setAviso({ tono: 'warning', texto: motivoLegible(data?.reason) || e?.message || 'No se pudo.' });
-      return;
-    }
-    if (data.confirmada) {
-      setAviso({ tono: 'success', texto: '¡Listo! Entraste último y la cancha quedó reservada.' });
-    } else if (data.confirmacion && !data.confirmacion.ok) {
-      // Estaban todos, pero la confirmación no pasó. Lo que la persona
-      // necesita saber es que SU parte quedó dada y que no le cobraron.
-      setAviso({ tono: 'warning', texto: motivoLegible(data.confirmacion.reason) });
-    } else {
-      setAviso({ tono: 'success', texto: 'Tu parte quedó puesta. Se cobra cuando estén todos.' });
-    }
-    load();
+        if (e || !data?.ok) {
+          setAviso({ tono: 'warning', texto: motivoLegible(data?.reason) || e?.message || 'No se pudo.' });
+          return;
+        }
+        if (data.confirmada) {
+          setAviso({ tono: 'success', texto: '¡Listo! Entraste último y la cancha quedó reservada.' });
+        } else if (data.confirmacion && !data.confirmacion.ok) {
+          // Estaban todos, pero la confirmación no pasó: su parte ya está pagada.
+          setAviso({ tono: 'warning', texto: motivoLegible(data.confirmacion.reason) });
+        } else if (data.ya_pagado) {
+          setAviso({ tono: 'success', texto: 'Tu parte ya estaba pagada.' });
+        } else {
+          setAviso({ tono: 'success', texto: 'Pagaste tu parte. La cancha se reserva cuando estén todos.' });
+        }
+        load();
+      },
+      { confirmar: `Pagar ${formatCLP(detalle.cuota)}`, cancelar: 'Ahora no' }
+    );
   };
 
   const sacar = (p) => {
@@ -129,12 +141,19 @@ export default function ArmarReservaScreen({ navigation, route }) {
     else navigation.navigate('MisReservas');
   };
 
+  // Con la invitación pendiente, salirse es rechazarla. Ya dentro (y con la
+  // parte pagada), `salirDeReserva` devuelve la parte (migración 209).
   const salirme = () => {
+    const yaDentro = detalle.miEstado === 'aceptado';
     confirmar(
       '¿Salirte de esta reserva?',
-      'Le avisamos al organizador para que invite a alguien más. No pagaste nada, así que no hay nada que devolver.',
+      yaDentro
+        ? 'Te devolvemos tu parte a tu saldo y le avisamos al organizador para que invite a alguien más.'
+        : 'Le avisamos al organizador para que invite a alguien más. No pagaste nada, así que no hay nada que devolver.',
       async () => {
-        const { data } = await rechazarInvitacion(reservaId);
+        const { data } = yaDentro
+          ? await salirDeReserva(reservaId)
+          : await rechazarInvitacion(reservaId);
         if (data?.ok) volver();
         else setAviso({ tono: 'warning', texto: data?.reason || 'No se pudo.' });
       },
@@ -217,7 +236,8 @@ export default function ArmarReservaScreen({ navigation, route }) {
         {armando ? (
           <NoticeCard tone="info" icon={Info}>
             La hora todavía no es del grupo: sigue disponible para otros hasta que estén todos.
-            Nadie paga hasta ese momento — si el grupo no se completa, no se cobra nada a nadie.
+            Pagas tu parte al unirte, desde tu saldo. Si el grupo no se completa, te sales u otro
+            grupo toma la hora, vuelve a tu saldo.
           </NoticeCard>
         ) : null}
 
@@ -277,7 +297,10 @@ export default function ArmarReservaScreen({ navigation, route }) {
           </View>
         ) : null}
 
-        {!detalle.soyOrganizador && armando && detalle.miEstado !== 'rechazado' ? (
+        {/* Los capitanes de un desafío no tienen «Salirme» ya dentro: su
+            salida es cancelar el desafío (migración 209). */}
+        {!detalle.soyOrganizador && armando && detalle.miEstado !== 'rechazado'
+          && (detalle.modalidad === 'jugadores' || detalle.miEstado !== 'aceptado') ? (
           <Button variant="secondary" label="Salirme de esta reserva" onPress={salirme} />
         ) : null}
       </ScrollView>

@@ -248,11 +248,11 @@ export function puedeQuitar(detalle, participante) {
 const MOTIVOS = {
   ocupado: 'Justo tomaron esa hora. No se te cobró nada: elige otro horario.',
   cupos_llenos: 'Ya invitaste a todos los cupos. Saca a alguien o cambia entre cuántos se divide.',
-  saldo_insuficiente: 'A alguien del grupo no le alcanza el saldo. Todavía no se cobró nada.',
+  saldo_insuficiente: 'No te alcanza el saldo para tu parte. No se te cobró nada.',
   faltan_jugadores: 'Falta gente por sumarse.',
   falta_capitan: 'Falta el segundo capitán.',
   autorizacion_pendiente: 'Falta que alguien ponga su parte.',
-  error_al_confirmar: 'No se pudo cerrar la reserva. No se cobró nada: vuelve a intentar.',
+  error_al_confirmar: 'No se pudo cerrar la reserva. Tu parte quedó pagada: vuelve a intentar.',
 };
 
 export function motivoLegible(reason) {
