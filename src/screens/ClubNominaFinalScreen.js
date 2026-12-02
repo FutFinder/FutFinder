@@ -304,7 +304,7 @@ function SeccionCobro({ editable, cobro, integrantes, tema, onElegir, onMonto })
     <View style={styles.cobro}>
       <View style={styles.cobroTituloFila}>
         <Wallet color={tema.main} size={16} strokeWidth={2.2} />
-        <Text style={styles.cobroTitulo}>¿Alguien puso la plata de la cancha por todos?</Text>
+        <Text style={styles.cobroTitulo}>¿Alguien realizó el pago de la cancha por todos?</Text>
       </View>
       <View style={styles.chips}>
         <Chip activo={!cobro.pagadorId} tema={tema} onPress={() => onElegir(null)} texto="Nadie" />
@@ -365,7 +365,7 @@ function FilaJugador({ fila, editable, tema, onAsistio, onMvp, onAjustar, pago, 
         </Text>
         {esPagador ? (
           <View style={[styles.pago, { backgroundColor: tema.soft }]}>
-            <Text style={[styles.pagoTexto, { color: tema.main }]}>Puso la plata</Text>
+            <Text style={[styles.pagoTexto, { color: tema.main }]}>Pagó por todos</Text>
           </View>
         ) : pago ? (
           <Pressable
@@ -435,19 +435,7 @@ function Contador({ etiqueta, valor, campo, editable, onAjustar, color }) {
     <View style={styles.contador}>
       <Text style={[styles.contadorEtiqueta, color && valor > 0 && { color }]}>{etiqueta}</Text>
       <View style={styles.contadorFila}>
-        {editable ? (
-          <Pressable
-            onPress={() => onAjustar(campo, -1)}
-            disabled={valor === 0}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={`Restar ${etiqueta.toLowerCase()}`}
-            style={[styles.paso, valor === 0 && styles.pasoApagado]}
-          >
-            <Minus color={C.textPrimary} size={14} strokeWidth={2.4} />
-          </Pressable>
-        ) : null}
-        <Text style={[styles.contadorValor, valor === 0 && { color: C.textGhost }]}>{valor}</Text>
+        {/* El + a la izquierda y el − a la derecha (pedido de Vicente). */}
         {editable ? (
           <Pressable
             onPress={() => onAjustar(campo, 1)}
@@ -458,6 +446,19 @@ function Contador({ etiqueta, valor, campo, editable, onAjustar, color }) {
             style={[styles.paso, valor >= tope && styles.pasoApagado]}
           >
             <Plus color={C.textPrimary} size={14} strokeWidth={2.4} />
+          </Pressable>
+        ) : null}
+        <Text style={[styles.contadorValor, valor === 0 && { color: C.textGhost }]}>{valor}</Text>
+        {editable ? (
+          <Pressable
+            onPress={() => onAjustar(campo, -1)}
+            disabled={valor === 0}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`Restar ${etiqueta.toLowerCase()}`}
+            style={[styles.paso, valor === 0 && styles.pasoApagado]}
+          >
+            <Minus color={C.textPrimary} size={14} strokeWidth={2.4} />
           </Pressable>
         ) : null}
       </View>
@@ -517,8 +518,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   filaApagada: { backgroundColor: C.bgDeep },
-  filaArriba: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  nombre: { flex: 1, minWidth: 0, color: C.textPrimary, fontSize: 15, fontFamily: F.bold },
+  // Con «Pagó por todos», MVP y Asistió el nombre se cortaba a «vice…»:
+  // si no caben, las etiquetas bajan a otra línea y el nombre queda entero.
+  filaArriba: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  nombre: { flexGrow: 1, flexShrink: 1, flexBasis: 110, color: C.textPrimary, fontSize: 15, fontFamily: F.bold },
   mvp: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -540,8 +543,10 @@ const styles = StyleSheet.create({
     borderColor: C.border,
   },
   asistioTexto: { color: C.textSecondary, fontSize: 12, fontFamily: F.semiBold },
-  contadores: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
-  contador: { flex: 1, alignItems: 'center', gap: 4 },
+  // En un celular caben dos contadores por fila: con cuatro, el − de uno
+  // quedaba pegado al + del siguiente y se tocaba el equivocado.
+  contadores: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, columnGap: 8 },
+  contador: { flexGrow: 1, flexBasis: '22%', minWidth: 118, alignItems: 'center', gap: 4 },
   contadorEtiqueta: { color: C.textMuted, fontSize: 11, fontFamily: F.semiBold },
   contadorFila: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   contadorValor: {

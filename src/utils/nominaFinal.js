@@ -160,7 +160,7 @@ export function cobroParaGuardar(cobro) {
 export function validarCobro(cobro) {
   if (!cobro?.pagadorId) return null;
   const monto = Number(cobro.monto);
-  if (!Number.isFinite(monto) || monto < 1) return 'Escribe cuánto le debe cada uno a quien puso la plata.';
+  if (!Number.isFinite(monto) || monto < 1) return 'Escribe cuánto le debe cada uno a quien pagó por todos.';
   if (monto > MONTO_MAXIMO) return `El monto por persona no puede pasar de ${pesos(MONTO_MAXIMO)}.`;
   return null;
 }

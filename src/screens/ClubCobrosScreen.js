@@ -143,7 +143,7 @@ export default function ClubCobrosScreen({ navigation, route }) {
             <Crown color={tema.main} size={22} strokeWidth={2.2} />
             <Text style={styles.premiumTitulo}>Los cobros son parte de Premium</Text>
             <Text style={styles.premiumTexto}>
-              Con Premium, quien pone la plata de la cancha marca en la nómina quién le pagó y quién le
+              Con Premium, quien paga la cancha por todos marca en la nómina quién le pagó y quién le
               debe, ve todo sumado acá y puede mandar un recordatorio. Lo registrado sigue guardado y
               vuelve al activarlo.
             </Text>
@@ -166,7 +166,7 @@ export default function ClubCobrosScreen({ navigation, route }) {
           <Text style={styles.tituloSeccion}>Te deben</Text>
           {datos.teDeben.length === 0 ? (
             <Text style={styles.vacio}>
-              Nadie te debe. Cuando pongas la plata de un partido, márcalo en la nómina final.
+              Nadie te debe. Cuando pagues un partido por todos, márcalo en la nómina final.
             </Text>
           ) : (
             <View style={styles.lista}>
@@ -280,7 +280,7 @@ export default function ClubCobrosScreen({ navigation, route }) {
           )}
 
           <Text style={styles.pie}>
-            FutFinder no cobra ni mueve esta plata: sólo lleva la cuenta entre ustedes.
+            FutFinder no cobra ni mueve este dinero: sólo lleva la cuenta entre ustedes.
           </Text>
         </ScrollView>
       )}

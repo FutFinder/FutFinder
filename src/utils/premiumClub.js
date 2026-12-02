@@ -42,7 +42,7 @@ export function beneficiosPremium() {
     {
       clave: 'cobros',
       titulo: 'Cobros entre ustedes',
-      detalle: 'Quién puso la plata, quién debe y cuánto, sumado entre partidos, con recordatorio por notificación.',
+      detalle: 'Quién pagó por todos, quién debe y cuánto, sumado entre partidos, con recordatorio por notificación.',
     },
     {
       clave: 'resumen',

@@ -544,7 +544,7 @@ function Vacio({ cancha, regla }) {
       </Text>
       <Text style={styles.vacioTexto}>
         Un martes a las 13:00 no vale lo mismo que un viernes a las 21:00. Baja el precio de las
-        horas muertas y llénalas: es plata que hoy no entra.
+        horas muertas y llénalas: es dinero que hoy no entra.
       </Text>
       <Text style={styles.vacioPie}>
         Sin tarifas, la cancha se sigue arrendando a su precio base. No se rompe nada.
