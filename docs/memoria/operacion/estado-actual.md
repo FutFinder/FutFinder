@@ -118,8 +118,7 @@ de canchas. `src/services/` concentra las llamadas de dominio.
   tenerlo. **Qué versión está desplegada de cada una vive en
   `supabase/functions/despliegues.json`**, con el sha256 de cada archivo;
   una prueba falla si el repositorio se adelanta al despliegue. Hizo falta:
-  `send-push` llevaba dos meses corriendo código viejo (ver
-  [Pendientes](pendientes.md)).
+  `send-push` llevaba dos meses corriendo código viejo.
 
 ## Lo que la app no ha vivido todavía
 

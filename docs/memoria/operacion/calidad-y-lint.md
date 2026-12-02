@@ -49,12 +49,8 @@ verdad** y la puerta significa algo.
   seis paletas que se borraron (`colors`, `dsColors`, `clubColors`,
   `chatColors`, `tactical`, `partidos` y sus radios, tamaños y fuentes). Va
   por patrón y no por ruta exacta, porque el mismo módulo se importa como
-  `../theme/colors` y como `../../theme/colors`. **Ojo: su mensaje está
-  desactualizado.** Manda a usar `reservas`/`reservasRadius`/`reservasSizes`/
-  `reservasFonts`, y esas familias ya no existen: el commit `0555ab9` las
-  renombró y hoy los exports de `src/theme/colors.js` son `paleta`, `radios`,
-  `medidas` y `fuentes`. Quien tropiece con la regla leerá un nombre que no
-  puede importar (ver [Pendientes](pendientes.md), comentarios desactualizados).
+  `../theme/colors` y como `../../theme/colors`. Su mensaje manda a `paleta`, `radios`,
+  `medidas` y `fuentes`, los exports vigentes de `src/theme/colors.js`.
 
 Estado actual: **0 errores y 25 avisos** (importaciones muertas y
 dependencias de efectos), medido el 2026-09-25. **No se volvió a medir el
