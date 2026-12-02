@@ -44,13 +44,12 @@ alter table public.balance_movimientos
         or (tipo = 'cobro_reserva' and monto < 0)
         or (tipo in ('devolucion_cancelacion', 'devolucion_reserva') and monto > 0));
 
--- La lista es la de producción del 2026-12-01 después de la 212 (leída del
--- `check` vigente, con `club_cobro_recordatorio` de la 210). ANTES DE APLICAR
--- se vuelve a comparar con el `check` de producción: esta lista lo reemplaza
--- entero, y una migración de otra sesión (p. ej. la 213, `club_pausa` y
--- `club_premium_vencido`) puede haber sumado tipos entretanto.
--- más los dos tipos nuevos. Escrita entera, como en las migraciones
--- anteriores: `avisosCompletos.test.js` la lee de acá.
+-- La lista es la de producción del 2026-12-01 después de la 213 (leída del
+-- `check` vigente: `club_cobro_recordatorio` de la 210, `club_premium_vencido`
+-- y `club_pausa` de la 213) más los dos tipos nuevos. Esta lista reemplaza la
+-- vigente ENTERA: la primera versión se escribió antes de la 213 y le borraba
+-- sus dos tipos. `avisosCompletos.test.js` la lee de acá y falla si la última
+-- lista pierde algún tipo de la anterior.
 alter table public.notifications drop constraint if exists notifications_type_check;
 alter table public.notifications
     add constraint notifications_type_check
@@ -74,6 +73,7 @@ alter table public.notifications
         'balance_cargado', 'complejo_admin_agregado', 'reserva_recordatorio_pago',
         'reserva_participante_quitado', 'reserva_cancelacion_rechazada', 'waitlist_turno_vencido',
         'club_invite', 'club_open_challenge_response', 'club_cobro_recordatorio',
+        'club_premium_vencido', 'club_pausa',
         'reserva_parte_devuelta',
         'reserva_participante_salio'
     ]));

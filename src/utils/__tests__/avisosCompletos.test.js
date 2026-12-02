@@ -132,3 +132,48 @@ test('el mapa de preferencias de la app y el de la Edge Function son el mismo', 
   assert.deepEqual(faltanEnEdge, [], `la Edge Function no conoce: ${faltanEnEdge.join(', ')}`);
   assert.deepEqual(faltanEnApp, [], `la app no conoce: ${faltanEnApp.join(', ')}`);
 });
+
+/**
+ * Cada migración que toca el `check` lo reescribe ENTERO, así que la que
+ * viene después tiene que copiar todos los tipos de la anterior. Si una
+ * sesión escribe su lista antes de que otra aplique la suya (las dos Macs,
+ * dos sesiones a la vez), la segunda en aplicarse borra en silencio los
+ * tipos de la primera: los avisos de esos tipos dejan de poder insertarse y
+ * la función que los crea revienta. Pasó con la 214, escrita antes de que
+ * la 213 sumara `club_pausa` y `club_premium_vencido`; las otras pruebas
+ * no lo veían porque sólo miran la última lista.
+ *
+ * Si algún día un tipo se retira a propósito, va en RETIRADOS con su razón.
+ */
+const RETIRADOS = new Set([]);
+
+function declaracionesDelCheck() {
+  const archivos = fs
+    .readdirSync(MIGRACIONES)
+    .filter((f) => f.endsWith('.sql'))
+    .sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+  const out = [];
+  for (const f of archivos) {
+    const sql = sinComentarios(fs.readFileSync(path.join(MIGRACIONES, f), 'utf8'));
+    const i = sql.lastIndexOf('notifications_type_check');
+    if (i === -1) continue;
+    const desde = sql.indexOf('array[', i);
+    if (desde === -1) continue;
+    const abre = desde + 'array['.length;
+    const tipos = [...sql.slice(abre, sql.indexOf(']', abre)).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+    if (tipos.length > 40) out.push({ archivo: f, tipos: new Set(tipos) });
+  }
+  return out;
+}
+
+test('la última lista de tipos no pierde ninguno de la anterior', () => {
+  const decl = declaracionesDelCheck();
+  assert.ok(decl.length >= 2, 'se esperaban al menos dos declaraciones del check');
+  const [anterior, ultima] = decl.slice(-2);
+  const perdidos = [...anterior.tipos].filter((t) => !ultima.tipos.has(t) && !RETIRADOS.has(t));
+  assert.deepEqual(
+    perdidos,
+    [],
+    `${ultima.archivo} borra tipos que ${anterior.archivo} había sumado: ${perdidos.join(', ')}`
+  );
+});
