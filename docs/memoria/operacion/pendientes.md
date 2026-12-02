@@ -1,8 +1,48 @@
 # Pendientes
 
-Última revisión: 2026-11-14
+Última revisión: 2026-12-02
 
 Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios ya versionados y requiere una comprobación explícita para cerrarse.
+
+## Lo que sigue abierto (2026-12-02)
+
+Resumen de todo lo vivo de esta nota; el detalle y la evidencia están en la sección que se cita. Medido el 2026-12-02 contra producción con consultas de sólo lectura: tiene todas las migraciones hasta la **216** salvo la **149** y la **190**; `mfa_obligatoria_staff` y `pagos_en_pausa` apagadas; ningún cron llama a `conciliar-pagos`; 0 pagos `pendiente` de más de 24 horas.
+
+**Espera un build nuevo.** Las apps instaladas no traen `expo-updates` (está en el repositorio desde la auditoría de lanzamiento, pero nunca se probó en un build), así que todo lo que cambia lo que el servidor exige tiene que esperar a que la gente actualice:
+
+- La **149**, que cierra las nueve columnas de preferencias de `profiles` (hoy `authenticated` todavía lee `search_radius_km` de otro perfil). Ver «P2 — La 149 espera un build».
+- Los **tipos de carácter de la contraseña** en el panel, en el mismo build que la 149. Ver «P2 — Los tipos de carácter de la contraseña…».
+- Encender **`mfa_obligatoria_staff`** (167), cuando el personal haya activado su código.
+- Íconos, imagen de inicio, permisos sobrantes y el color de la notificación de Android, que ya están en el repositorio.
+- **Probar `expo-updates`** en ese build: si funciona, lo que venga después ya no espera a las tiendas.
+- **Push de punta a punta en teléfonos reales**. Ver «P1 — Validar el envío push…». No se puede desde una Mac sin Xcode ni SDK de Android.
+
+**Espera a la empresa y a Flow** (decisión de Vicente: las credenciales van a nombre de FutFinder SpA):
+
+- La **190** y la Edge Function `conciliar-pagos`, construidas y probadas, sin aplicar ni desplegar. Ver «Diseño propuesto: conciliar los pagos…».
+- Las claves de Flow. Hasta entonces no hay cómo cargar saldo, y la devolución a tarjeta sigue siendo manual.
+
+**Cuentas o pagos que tiene que hacer Vicente** (ver «Operación» en la auditoría de lanzamiento):
+
+1. Supabase al plan Pro: respaldos, que no se pause y la protección de contraseñas filtradas.
+2. Sentry: organización, proyecto y DSN en EAS y Vercel.
+3. Expo: seguridad reforzada de push, con el token en `send-push` y en Vault.
+4. Panel de Supabase → Authentication: TOTP, duración del OTP, del JWT y rotación del refresh token.
+5. Enlaces universales: el Team ID de Apple y la huella SHA-256 de Android.
+
+**Decisiones de producto abiertas:**
+
+- **¿Hay superficie pública sin cuenta?** `anon` no ejecuta ninguna de las funciones que se le habían dado a propósito (historial del club, disponibilidad, precios, estadísticas). Ver «P2 — La migración 114…» y «P4 — `historial_publico_club()`…».
+- **Partidos entre clubes y «partidos jugados» del perfil:** hoy no suman. Ver «Otros pendientes, verificados el 2026-11-05».
+- **Los dos textos del aviso de desafío:** producción manda la versión corta. Ver «Lo que queda decidido a medias».
+- **`ratings.rater_id`:** cualquiera con sesión ve quién calificó a quién (comprobado el 2026-12-02).
+- **`matches` se lee sin cuenta con `id_organizador`:** va con la decisión de la superficie pública.
+
+**Justo antes del lanzamiento:** la limpieza de clubes y usuarios de prueba, preparada y ensayada; se corre con respaldo y con el sí de Vicente.
+
+**Conocido y aceptado por ahora:** «Ver todo» del Perfil trae sólo las últimas 20 participaciones; un aviso en `failed` no se reenvía (a propósito).
+
+Lo que dejó la revisión como jugador (2026-11-30 y 2026-12-01) se cerró entero en `main`: registro más corto, nombre de pila, Fútbol 5 en el perfil (206), «¿Cuándo?» en Reservas (207), «Unirme» y la limpieza de lo que quedó sin uso.
 
 Los dos informes del 2026-09-23 (`PENDIENTES_CALIDAD_2026-09-23.md`, la lista de calidad de Inicio, Chat, Perfil, Avisos y Ajustes, y `ERRORES_CHATS_NOTIFICACIONES_2026-09-23.txt`, la auditoría de chats y avisos que la alimentaba) **se cerraron enteros y se borraron el 2026-11-13**: cada ítem quedó con su commit en `main`, listado abajo en «Cerrados de los informes del 2026-09-23». El texto completo sigue en el historial de git.
 
@@ -491,7 +531,7 @@ Apple (guía 1.2) y Google Play exigen actuar sobre lo reportado: quitar el cont
 
 - **Dominio afectado:** registro y cambio de contraseña.
 - **Evidencia (2026-09-18, contra el servidor):** el panel exige **mínimo 8**, activo y verificado (`Ab3!xyz` → `422 weak_password {reasons:["length"]}`). Los **tipos de carácter** se activaron ese día y se volvieron a apagar el mismo día: con ellos puestos, `contrasenalarga` daba `422 {reasons:["characters"]}`.
-- **Por qué se apagaron:** la app que está en los teléfonos sólo valida el largo. Con los tipos puestos, alguien escribe `contrasena123`, la app la acepta, se crea la cuenta, se manda el código, la persona verifica su correo y **recién ahí** `updateUser` falla. La contraseña pendiente es de un solo uso: no hay reintento y queda una cuenta confirmada sin contraseña usable. **No hay actualizaciones por aire** (`expo-updates` no está instalado), así que el arreglo del cliente no llega hasta que se distribuye un build.
+- **Por qué se apagaron:** la app que está en los teléfonos sólo valida el largo. Con los tipos puestos, alguien escribe `contrasena123`, la app la acepta, se crea la cuenta, se manda el código, la persona verifica su correo y **recién ahí** `updateUser` falla. La contraseña pendiente es de un solo uso: no hay reintento y queda una cuenta confirmada sin contraseña usable. **No hay actualizaciones por aire** (las apps instaladas no traen `expo-updates`; está en el repositorio, pero llega recién con el próximo build), así que el arreglo del cliente no llega hasta que se distribuye un build.
 - **Estado del cliente:** ya listo. `validarPassword()` espeja las reglas y corre antes de crear nada; `describeAuthError` traduce el motivo real (`length` / `characters`) en vez de uno fijo.
 - **Acción:** distribuir un build con ese cambio y **después** volver a activar «Letters, digits and symbols» en Authentication → Sign In / Providers → Email.
 - **Verificación necesaria:** contra el servidor, que `contrasenalarga` vuelva a dar 422 por `characters` y que una válida siga dando 200; y que la app muestre qué falta, no un mensaje genérico.
@@ -530,7 +570,7 @@ Apple (guía 1.2) y Google Play exigen actuar sobre lo reportado: quitar el cont
 - **Por qué privilegios por columna y no una tabla aparte,** al revés que la 138 y la 139: se probó primero, contra producción y revertido. La política de lectura de la 143 lee `privacy_visible_in_search` y **sigue funcionando** con la columna revocada —una política sobre su propia tabla no exige privilegio de columna—, `buscar_jugadores` es `security definer` y `send-push` usa `service_role`, así que a ninguno le afecta. Mover los datos habría exigido además un trigger, un CHECK, migrar filas y tocar la Edge Function.
 - **La trampa, medida antes de escribir nada:** la política `friendships_insert` comprobaba `privacy_friend_requests <> 'nobody'` leyendo la columna directo. Con el revoke falla con `42501 permission denied for table profiles`, y falla **cerrada**: nadie podría mandar una solicitud de amistad y ninguna pantalla lo diría. La 148 la rehizo sobre `perfil_acepta_solicitudes()`.
 - **Y el dueño también perdía lo suyo:** los privilegios por columna no son por fila, así que sin `mis_ajustes()` una persona no podría leer ni su propio radio de búsqueda. También medido.
-- **POR QUÉ LA 149 ESPERA.** Quitar el `select` de tabla hace que `select('*')` falle entero. Las apps instaladas lo usan en cuatro lugares y **no hay OTA** (`expo-updates` no está instalado), así que aplicarla antes del build las deja sin perfil, sin Ajustes y sin Inicio. Es el mismo bloqueo que los tipos de carácter de la contraseña, y **van juntas en el mismo build**.
+- **POR QUÉ LA 149 ESPERA.** Quitar el `select` de tabla hace que `select('*')` falle entero. Las apps instaladas lo usan en cuatro lugares y **no hay OTA** (las apps instaladas no traen `expo-updates`; está en el repositorio, pero llega recién con el próximo build), así que aplicarla antes del build las deja sin perfil, sin Ajustes y sin Inicio. Es el mismo bloqueo que los tipos de carácter de la contraseña, y **van juntas en el mismo build**.
 - **Lo que ya está hecho y es seguro hoy:** la 148 (aplicada) y el cliente, que ya no pide `select('*')` en ninguno de los cuatro sitios y trae las nueve por la RPC. Comprobado contra el esquema aplicado que una app instalada sigue funcionando: `select('*')` todavía pasa.
 - **Verificación:** arnés `149_..._test.sql`, que aplica la 149 **dentro de la transacción** y la revierte: control + **8/8**. Y seis pruebas de `npm test` que impiden que vuelva un `select('*')` y que la lista de columnas del cliente se separe de la de la migración.
 - **Para cerrarlo:** distribuir el build, aplicar la 149, y recién entonces activar también los tipos de carácter de la contraseña.
