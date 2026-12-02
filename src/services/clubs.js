@@ -186,7 +186,9 @@ export async function getMyClubs() {
 
   const [{ data: clubsData }, { data: membersData }] = await Promise.all([
     supabase.from('clubs').select('*').in('id', clubIds),
-    supabase.from('club_members').select('club_id').in('club_id', clubIds),
+    // Los pausados (213) siguen en el club pero no ocupan cupo: se cuentan
+    // los activos, igual que `check_club_limits`.
+    supabase.from('club_members').select('club_id').in('club_id', clubIds).eq('congelado', false),
   ]);
 
   const countById = new Map();
@@ -413,7 +415,8 @@ export async function searchClubs(args = '') {
     const { data: members } = await supabase
       .from('club_members')
       .select('club_id')
-      .in('club_id', ids);
+      .in('club_id', ids)
+      .eq('congelado', false);
     for (const m of members || []) {
       countById.set(m.club_id, (countById.get(m.club_id) || 0) + 1);
     }
@@ -471,7 +474,8 @@ export async function listRivalCandidates({
     const { data: members } = await supabase
       .from('club_members')
       .select('club_id')
-      .in('club_id', ids);
+      .in('club_id', ids)
+      .eq('congelado', false);
     for (const m of members || []) {
       countById.set(m.club_id, (countById.get(m.club_id) || 0) + 1);
     }
@@ -729,7 +733,8 @@ export async function listMyInvitations() {
   const { data: members } = await supabase
     .from('club_members')
     .select('club_id')
-    .in('club_id', ids);
+    .in('club_id', ids)
+    .eq('congelado', false);
   for (const m of members || []) {
     countById.set(m.club_id, (countById.get(m.club_id) || 0) + 1);
   }

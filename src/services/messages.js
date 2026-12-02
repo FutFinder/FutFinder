@@ -72,6 +72,7 @@ import { esEstadoActivo, estadoLabel } from './clubChallengeRules';
 import { accesoAlChatDelPartido, participaEnElChatDelPartido } from './matchRules';
 // `blockedUsers` no importa nada de acá, así que no hay ciclo.
 import { isBlockedByMe } from './blockedUsers';
+import { TEXTO_EN_PAUSA } from '../utils/premiumClub';
 
 // ============================================================
 // TOLERANCIA A MIGRACIONES SIN APLICAR
@@ -440,7 +441,7 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
   if (t.type === 'club') {
     const { data, error } = await supabase
       .from('club_members')
-      .select('rol')
+      .select('rol, congelado')
       .eq('club_id', t.id)
       .eq('user_id', me)
       .maybeSingle();
@@ -453,6 +454,19 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
         reason: 'not_member',
         title: 'Este chat es solo para el club',
         message: 'Únete al club para leer y escribir en su chat.',
+      };
+    }
+    // 213: en pausa se lee pero no se escribe (`trg_en_pausa_no_escribe`).
+    // Sin esto el compositor quedaba abierto y el mensaje fallaba sin decir
+    // por qué.
+    if (data.congelado) {
+      return {
+        ...ok,
+        canWrite: false,
+        reason: 'en_pausa',
+        title: 'Estás en pausa en este club',
+        message: TEXTO_EN_PAUSA,
+        isClubAdmin: false,
       };
     }
     return { ...ok, isClubAdmin: data.rol === 'admin' };

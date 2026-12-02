@@ -351,7 +351,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
         <ClubHeader
           club={club}
           tema={tema}
-          totalMiembros={members.length}
+          totalMiembros={integrantesActivos(members).length}
           record={estadisticas}
           onBack={portada ? undefined : () => navigation.goBack()}
           misClubes={portada?.totalClubes}

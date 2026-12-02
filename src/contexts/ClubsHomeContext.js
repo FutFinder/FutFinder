@@ -31,6 +31,7 @@ import {
   rivalesPorCercania,
 } from '../utils/clubsHomeSources.js';
 import { distanciaEntreClubesKm } from '../utils/clubMeta';
+import { integrantesActivos } from '../utils/premiumClub';
 import {
   normalizarTareas,
   contarConAccion,
@@ -503,7 +504,8 @@ export function ClubsHomeProvider({ children }) {
           misPermisos: permisosDelegados,
           limits: cuposDelClub({
             plan: membresiaActiva?.club?.plan,
-            miembrosActivos: miembrosData.length,
+            // Los pausados no ocupan cupo (213).
+            miembrosActivos: integrantesActivos(miembrosData).length,
             admins: miembrosData.filter((m) => m.rol === 'admin').length,
           }),
           tasks,
