@@ -466,7 +466,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
               <FilaAcceso
                 Icono={Crown}
                 titulo="Premium"
-                subtitulo={subtituloPremium(club, integrantesActivos(members).length)}
+                subtitulo={subtituloPremium(club, members.length)}
                 onPress={() => navigation.navigate('ClubPremium', { clubId: club.id })}
               />
               <View style={styles.divisor} />

@@ -40,3 +40,8 @@ test('en pausa, el chat del club queda en solo lectura y dice por qué', () => {
   assert.match(src, /if \(data\.congelado\)[\s\S]{0,120}canWrite: false/);
   assert.match(src, /message: TEXTO_EN_PAUSA/);
 });
+
+test('el precio por persona se reparte entre todos: renovar devuelve a los pausados', () => {
+  assert.match(leer('screens/ClubPremiumScreen.js'), /setIntegrantes\(\(miembros \|\| \[\]\)\.length\)/);
+  assert.match(leer('screens/ClubDetailScreen.js'), /subtituloPremium\(club, members\.length\)/);
+});

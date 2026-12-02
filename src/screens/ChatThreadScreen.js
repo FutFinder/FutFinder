@@ -1852,9 +1852,13 @@ export default function ChatThreadScreen({ route, navigation }) {
           </View>
         ) : timeline.length === 0 ? (
           <ThreadEmpty
-            title={isGroup ? 'Sé el primero en saludar' : 'Empieza la conversación'}
+            // Sin permiso de escribir (en pausa, solo lectura) no se invita a
+            // saludar: el compositor de abajo ya dice por qué.
+            title={!canWrite ? 'Sin mensajes todavía' : isGroup ? 'Sé el primero en saludar' : 'Empieza la conversación'}
             message={
-              t?.type === 'club'
+              !canWrite
+                ? null
+                : t?.type === 'club'
                 ? 'Coordina con los jugadores del club sin compartir números.'
                 : t?.type === 'match'
                 ? 'Coordina con los jugadores del partido sin compartir números.'

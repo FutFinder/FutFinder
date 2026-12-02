@@ -18,7 +18,6 @@ import {
   advertenciaDejarDePagar,
   textoVigencia,
   textoGracia,
-  integrantesActivos,
 } from '../utils/premiumClub';
 
 /**
@@ -47,7 +46,9 @@ export default function ClubPremiumScreen({ navigation, route }) {
       getEstadoPremium(clubId),
     ]);
     setClub(c);
-    setIntegrantes(integrantesActivos(miembros || []).length);
+    // Se reparte entre TODOS, pausados incluidos: renovar los devuelve a
+    // todos (213), así que son ellos los que pagan.
+    setIntegrantes((miembros || []).length);
     setEstado(e);
     setLoading(false);
   }, [clubId]);

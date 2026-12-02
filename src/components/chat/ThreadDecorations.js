@@ -64,7 +64,7 @@ export function ThreadEmpty({ title, message }) {
         <MessageSquare color={alfa(C.green, 0.75)} size={26} strokeWidth={1.6} />
       </View>
       <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptyText}>{message}</Text>
+      {message ? <Text style={styles.emptyText}>{message}</Text> : null}
     </View>
   );
 }
