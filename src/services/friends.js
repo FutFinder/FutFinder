@@ -366,41 +366,13 @@ export async function listOutgoingRequests() {
   return { data: filas, error: null };
 }
 
-/**
- * Realtime sobre `friendships`: avisa cuando llega, se acepta o se cancela
- * una solicitud, para refrescar contadores y listas sin recargar a mano.
- * Devuelve la función de limpieza.
- *
- * OJO con el nombre del canal: el cliente de Supabase reutiliza el canal que
- * ya existe con ese nombre, y agregarle un `.on()` después de `subscribe()`
- * lanza una excepción. Como la bandeja y la pantalla de amigos pueden estar
- * montadas a la vez, cada suscripción usa un nombre propio.
+/*
+ * Antes había aquí `subscribeToFriendships`, un canal de `postgres_changes`
+ * sobre `friendships`. Esa tabla nunca estuvo en la publicación
+ * `supabase_realtime`, así que el canal se abría y no recibía nada: sólo
+ * gastaba una unión a canal por pantalla. Se quitó el 2026-12-01. Si algún día
+ * hace falta enterarse en vivo, que sea por Broadcast, como el chat.
  */
-let friendshipsChannelSeq = 0;
-
-export function subscribeToFriendships(onChange) {
-  if (!isSupabaseConfigured) return () => {};
-  friendshipsChannelSeq += 1;
-  const channel = supabase
-    .channel(`friendships:${friendshipsChannelSeq}`)
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'friendships' },
-      (payload) => {
-        try {
-          onChange(payload);
-        } catch (e) {
-          console.error('[FutFinder] friendships realtime handler:', e);
-        }
-      }
-    )
-    .subscribe();
-  return () => {
-    try {
-      supabase.removeChannel(channel);
-    } catch {}
-  };
-}
 
 export async function countPendingRequests() {
   if (!isSupabaseConfigured) return 0;

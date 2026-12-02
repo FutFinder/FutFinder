@@ -25,7 +25,6 @@ import {
   acceptFriendRequest,
   rejectFriendRequest,
   cancelFriendRequest,
-  subscribeToFriendships,
 } from '../services/friends';
 import { notify } from '../utils/notify';
 import { threadTimeLabel } from '../utils/chatMeta';
@@ -90,13 +89,6 @@ export default function FriendsScreen({ navigation }) {
 
   useEffect(() => {
     load();
-  }, [load]);
-
-  useEffect(() => {
-    const unsub = subscribeToFriendships(() => load());
-    return () => {
-      try { unsub(); } catch {}
-    };
   }, [load]);
 
   const counts = useMemo(

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { leerUsuarioLocal } from './sesionLocal';
+import { comprimirParaSubir } from './storage';
 
 /**
  * Galería de fotos de un club (tabla club_photos + bucket club-gallery).
@@ -63,12 +64,15 @@ export async function uploadClubPhoto(asset, clubId) {
   const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { data: null, error: { message: 'No autenticado' } };
 
-  const ext = extFromAsset(asset);
+  // Redimensionada y en JPEG antes de subir: la galería del club se mira
+  // entera y cada foto sale del ancho de banda del plan.
+  const processed = await comprimirParaSubir(asset);
+  const ext = extFromAsset(processed);
   const filename = `${Date.now()}.${ext}`;
   const path = `${clubId}/${filename}`;
-  const contentType = asset.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+  const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
 
-  const body = await getUploadBody(asset);
+  const body = await getUploadBody(processed);
   const { error: uploadError } = await supabase.storage
     .from('club-gallery')
     .upload(path, body, { contentType, cacheControl: '3600' });

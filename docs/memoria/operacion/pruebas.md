@@ -237,6 +237,14 @@ Comparar dos huellas tampoco bastaba: columnas y privilegios cuadraban desde el 
 - **colima sólo comparte `/Users/...`.** El proyecto del stack vivía en `/private/tmp` y Docker montó la plantilla dentro del contenedor como un **directorio vacío**, sin quejarse; gotrue mandó un listado de directorio en vez del código. El proyecto del stack local vive ahora en `~/.futfinder-local` — fuera del repositorio, para que `supabase db reset` no pueda aplicar las migraciones en orden alfabético.
 - **`[api]` y `[realtime]` estaban apagados.** Para los arneses da igual —se habla con Postgres directo— pero con la app encima el `/auth` funciona y **cada `supabase.from(...)` vuelve 503**: Inicio decía «¡Hola, jugador!» y «No pudimos cargar tu reputación». Parecían dos fallos de la app y eran uno solo del entorno.
 
+## Prueba de carga contra la base local (2026-12-01)
+
+`scripts/carga-local.mjs` simula N personas recorriendo la app a la vez (Inicio, Clubes, Chat, Partidos, con 3 a 8 s entre pantallas y el 30 % mandando un mensaje), con las mismas consultas que hace el cliente. Antes, `scripts/carga-local-semilla.sql` crea 100 usuarios `vu-NNN@carga.test`, 10 clubes con partido y chat. Se niega a correr contra algo que no sea `127.0.0.1`/`localhost`, y firma los tokens con la clave de demostración del stack local, porque Auth limita a 30 inicios de sesión cada 5 minutos por IP. No mide Realtime ni Storage.
+
+Resultado del 2026-12-01 con 100 usuarios: 66 peticiones por segundo, **cero errores**, p50 ≈ 25 ms y p95 ≈ 200 ms. La base usó 0,21 núcleos de promedio (3 ms de CPU por petición), y limitando el contenedor a medio núcleo dio lo mismo. El 40 % del tiempo de base fue `get_my_threads`, seguido de `get_chat_unread_total` y del `exigir_mfa_por_peticion()` que corre en cada petición. **Ojo con las conclusiones sobre el chat:** en producción la primera llamada en una conexión nueva cuesta ~195 ms y las siguientes ~12 ms; el costo es de arranque (compilar y planificar con la RLS), no del volumen de mensajes. Reescribirla para partir de los hilos del usuario dio lo mismo (3,5 contra 3,3 ms con 30 000 mensajes), así que se descartó.
+
+`docker update --cpus 0` no quita un límite de CPU puesto con `docker update`: para devolverlo hay que poner `--cpus` igual a las CPU de la máquina virtual de Docker (2 en esta Mac).
+
 ## Lo que los arneses miden sin querer: el reloj y el calendario (2026-10-17)
 
 El caso M7 de la **86** salió por casualidad —se corrió la suite de mañana y no de noche—, así que se buscaron los demás a propósito. Hay dos familias y se distinguen bien.

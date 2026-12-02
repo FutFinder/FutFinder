@@ -24,7 +24,6 @@ import { listMyThreads, subscribeToMessages } from '../services/messages';
 import {
   listIncomingRequests,
   listMyFriends,
-  subscribeToFriendships,
 } from '../services/friends';
 import { isSupabaseConfigured } from '../services/supabase';
 import {
@@ -141,15 +140,14 @@ export default function ChatScreen({ navigation }) {
     load,
   ]);
 
-  // Realtime: mensajes nuevos y cambios en las solicitudes de amistad.
+  // Realtime: mensajes nuevos. Los cambios de amistad no llegan por Realtime
+  // (`friendships` no está en la publicación); se ven al volver a la pestaña.
   useEffect(() => {
     const unsubMessages = subscribeToMessages(scheduleReload, {
       onStatus: reportChannelStatus,
     });
-    const unsubFriends = subscribeToFriendships(scheduleReload);
     return () => {
       try { unsubMessages(); } catch {}
-      try { unsubFriends(); } catch {}
     };
   }, [scheduleReload, reportChannelStatus]);
 

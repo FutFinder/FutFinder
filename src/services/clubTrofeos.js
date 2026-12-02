@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { extFromAsset, getUploadBody } from './clubGallery';
+import { comprimirParaSubir } from './storage';
 import { filaDeTrofeo, normalizarTrofeo, rutaDeTrofeo } from '../utils/trofeos';
 
 /**
@@ -28,10 +29,12 @@ export async function agregarTrofeo(clubId, asset, formulario) {
   if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo' } };
   if (!clubId || !asset) return { data: null, error: { message: 'Falta la foto del trofeo' } };
 
-  const ext = extFromAsset(asset);
+  // Como la galería del club: redimensionada y en JPEG antes de subir.
+  const foto = await comprimirParaSubir(asset);
+  const ext = extFromAsset(foto);
   const path = rutaDeTrofeo(clubId, ext);
-  const contentType = asset.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
-  const body = await getUploadBody(asset);
+  const contentType = foto.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+  const body = await getUploadBody(foto);
 
   const { error: subidaError } = await supabase.storage
     .from('club-gallery')

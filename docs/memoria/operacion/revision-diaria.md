@@ -137,6 +137,8 @@ select jobname, active,
   from cron.job j where jobname like 'futfinder-%';
 ```
 
+La migración 216 (escrita y ensayada el 2026-12-01, pendiente del sí de Vicente para aplicarla) agrega `futfinder-limpiar-historial-cron`, que cada noche borra de `cron.job_run_details` lo de más de 7 días **salvo la última corrida de cada trabajo**, justamente para que esta consulta siga mostrando `ultima_corrida` del trabajo mensual (`truescore-inactividad`).
+
 ## Notas relacionadas
 
 - [Aprobar recintos](aprobar-recintos.md)

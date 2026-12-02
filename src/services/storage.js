@@ -218,6 +218,19 @@ async function resizeAndCompress(asset, { maxDimension, compress = 0.7, recorte 
  * original (lo mismo que hace `resizeAndCompress`): mejor subir la foto
  * entera que no poder subir nada.
  */
+/**
+ * Deja una foto lista para subir: como mucho 1600 px por lado y en JPEG al
+ * 70 %. Es lo mismo que ya hacían el avatar, la portada y la galería de
+ * perfil, abierto para los servicios que viven en otro archivo (la galería
+ * del club subía el original: fotos de 1,2 MB de promedio y hasta 2,6 MB,
+ * medido el 2026-12-01). Si la compresión falla, vuelve la foto original:
+ * mejor subirla pesada que no poder subirla.
+ */
+export async function comprimirParaSubir(asset) {
+  if (!asset) return asset;
+  return resizeAndCompress(asset);
+}
+
 export async function recortarFoto(asset, recorte, { maxDimension = 1600 } = {}) {
   if (!asset) return asset;
   return resizeAndCompress(asset, { maxDimension, compress: 0.85, recorte });
