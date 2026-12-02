@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * La alineación del club (migración 92): un tablero por club, no por
@@ -47,7 +48,7 @@ export async function saveClubLineup(
   { modo, formacion, personalizado, asignaciones, puestosPersonalizados, expectedUpdatedAt = null }
 ) {
   if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo' } };
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await leerUsuarioLocal();
   const uid = auth?.user?.id;
   if (!uid) return { data: null, error: { message: 'No autenticado' } };
 

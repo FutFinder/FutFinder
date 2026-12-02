@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Galería de fotos de un club (tabla club_photos + bucket club-gallery).
@@ -59,7 +60,7 @@ export async function uploadClubPhoto(asset, clubId) {
   if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo' } };
   if (!asset || !clubId) return { data: null, error: { message: 'Faltan datos' } };
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { data: null, error: { message: 'No autenticado' } };
 
   const ext = extFromAsset(asset);

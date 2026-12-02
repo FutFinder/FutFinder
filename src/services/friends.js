@@ -3,6 +3,7 @@ import {
   describeFriendRequestError,
   PRIVACY_BLOCKED_MESSAGE,
 } from '../utils/friendRequestPrivacy';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Servicio de amistades.
@@ -10,7 +11,7 @@ import {
  */
 
 async function getMe() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   return user?.id || null;
 }
 

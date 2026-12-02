@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { buildBlockedUsersSelect } from '../utils/blockedUsersQuery';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Bloqueo de usuarios (tabla blocked_users, migración 51).
@@ -20,7 +21,7 @@ import { buildBlockedUsersSelect } from '../utils/blockedUsersQuery';
 async function getMe() {
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await leerUsuarioLocal();
   return user?.id || null;
 }
 

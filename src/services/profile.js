@@ -3,6 +3,7 @@ import { buildBuscarJugadoresParams } from '../utils/buscarJugadoresParams';
 import { COLUMNAS_PUBLICAS } from './perfilColumnas';
 import { esFaltaDeEsquema } from '../utils/cambioRpc.js';
 import { contadoresDeAsistencia } from '../utils/playerMeta.js';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Servicio de perfil del jugador.
@@ -32,7 +33,7 @@ export async function misAjustes() {
 
 export async function getMyProfile() {
   if (!isSupabaseConfigured) return null;
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return null;
   // `select('*')` ya no sirve: la 148 dejó nueve columnas fuera del
   // alcance del cliente y un `*` falla entero con «permission denied».
@@ -56,7 +57,7 @@ export async function getMyProfile() {
  */
 export async function getMyProfileWithStatus() {
   if (!isSupabaseConfigured) return { data: null, error: null };
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { data: null, error: { message: 'No autenticado' } };
   const [{ data, error }, ajustes] = await Promise.all([
     supabase.from('profiles').select(COLUMNAS_PUBLICAS).eq('id', user.id).single(),
@@ -79,7 +80,7 @@ export async function getMyProfileWithStatus() {
  */
 export async function getMyAccountStatus() {
   if (!isSupabaseConfigured) return { suspended: false, trust_score: null, suspended_until: null };
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { suspended: false, trust_score: null, suspended_until: null };
   const { data } = await supabase
     .from('profiles')
@@ -167,7 +168,7 @@ export async function searchPlayers(query, { limit = 30, filters = {} } = {}) {
 
 export async function updateMyProfile(patch) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { error: { message: 'No autenticado' } };
 
   // Sanitiza: solo permitimos estos campos desde el cliente.
@@ -252,7 +253,7 @@ export async function saveMyLocation({ latitud, longitud }) {
  */
 export async function getOnboardingState() {
   if (!isSupabaseConfigured) return null;
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return null;
   const { data, error } = await supabase
     .from('profiles')
@@ -272,7 +273,7 @@ export async function getOnboardingState() {
  */
 export async function getMyAttendanceHistory(limit = 8) {
   if (!isSupabaseConfigured) return [];
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return [];
   return getAttendanceHistoryFor(user.id, limit);
 }

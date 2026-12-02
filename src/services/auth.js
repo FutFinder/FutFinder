@@ -14,6 +14,7 @@ import { olvidarDatosDeLaCuenta } from '../utils/datosLocales';
 import { cerrarSesionEnOrden } from '../utils/cierreDeSesion';
 import { limpiarNombre } from '../utils/saludo';
 import { unregisterPushToken } from './notifications';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Servicio de autenticación de FutFinder.
@@ -213,7 +214,7 @@ export async function signOut() {
 
 export async function getCurrentUser() {
   if (!isSupabaseConfigured) return null;
-  const { data } = await supabase.auth.getUser();
+  const { data } = await leerUsuarioLocal();
   return data?.user ?? null;
 }
 

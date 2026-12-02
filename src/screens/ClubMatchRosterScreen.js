@@ -37,6 +37,7 @@ import {
   puedoConfirmarNomina,
   clubesDelPartido,
 } from '../services/clubMatchRules';
+import { leerUsuarioLocal } from '../services/sesionLocal';
 
 /**
  * Nómina de un partido entre clubes: quién va por cada club, quién postuló y
@@ -88,7 +89,7 @@ export default function ClubMatchRosterScreen({ navigation, route }) {
         getMatchById(matchId),
         getNominaPartido(matchId),
         getMyClubs(),
-        supabase.auth.getUser(),
+        leerUsuarioLocal(),
       ]);
     // `getMatchById` trae la fila plana. La nómina necesita además nombres y
     // escudos para no pintar «Club local vs Club visitante» cuando sí existen.

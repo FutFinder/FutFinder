@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { TIPOS_DE_CONTENIDO, interpretarReporteDeContenido } from '../utils/reporteDeContenido';
+import { leerUsuarioLocal } from './sesionLocal';
 
 export { TIPOS_DE_CONTENIDO };
 
@@ -39,7 +40,7 @@ export function esMotivoValido(v) {
 async function getMe() {
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await leerUsuarioLocal();
   return user?.id || null;
 }
 

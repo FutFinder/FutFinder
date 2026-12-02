@@ -9,6 +9,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 // para el chat: se reutiliza en vez de escribir una segunda versión.
 import { createSharedChannel } from '../utils/chatMeta';
 import { aplicarFiltrosDeAvisos, filtroDeClub, paginaDeAvisos } from '../utils/consultaDeAvisos.js';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Servicio de notificaciones push de FutFinder.
@@ -198,7 +199,7 @@ export function addNotificationListeners({ onReceived, onTapped } = {}) {
  */
 export async function listNotifications({ limit = 50, tipos = null, clubId = null, cursor = null } = {}) {
   if (!isSupabaseConfigured) return { data: [], hasMore: false, error: null };
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { data: [], hasMore: false, error: { message: 'No autenticado' } };
   // Categoría y club van en la consulta, antes del límite, y se pagina por
   // (created_at, id): filtrar después de traer 50 dejaba fuera para siempre
@@ -310,7 +311,7 @@ export async function deleteNotification(notificationId) {
 /** Borra TODAS las notificaciones del usuario actual. */
 export async function deleteAllNotifications() {
   if (!isSupabaseConfigured) return { error: null };
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { error: { message: 'No autenticado' } };
   const { error } = await supabase
     .from('notifications')

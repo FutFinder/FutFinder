@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { getClubEstadisticas } from './clubMatches';
 import { distanciaEntreClubesKm } from '../utils/clubMeta';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * El tablero abierto de desafíos (migración 112): en paralelo al desafío
@@ -22,7 +23,7 @@ function esFaltaDeEsquema(error) {
 async function getMe() {
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await leerUsuarioLocal();
   return user?.id || null;
 }
 

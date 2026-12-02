@@ -61,6 +61,7 @@ import { formatCLP } from '../services/reservasRules';
 import { referenciaDeCancha } from '../utils/reservasJugador';
 import { guardarIntencion } from '../utils/intencionDeReserva';
 import { irAPestana } from '../utils/navigation';
+import { leerUsuarioLocal } from '../services/sesionLocal';
 
 /**
  * Propuesta oficial de un desafío: crearla o revisar la que mandó el rival.
@@ -230,7 +231,7 @@ export default function ClubProposalScreen({ navigation, route }) {
       const [{ data: ch }, { data: prop }, { data: { user } = {} }] = await Promise.all([
         getChallenge(challengeId),
         getPropuestaVigente(challengeId),
-        supabase.auth.getUser(),
+        leerUsuarioLocal(),
       ]);
       if (!alive) return;
       setChallenge(ch || null);

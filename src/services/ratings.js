@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { partidoAdmiteEvaluaciones } from './matchRules';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Servicio de calificaciones post-partido.
@@ -19,7 +20,7 @@ import { partidoAdmiteEvaluaciones } from './matchRules';
 async function getMyId() {
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await leerUsuarioLocal();
   return user?.id || null;
 }
 

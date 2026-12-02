@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Servicio de permisos del club (migración 119).
@@ -129,7 +130,7 @@ export async function getMisPermisosEnClub(clubId) {
   if (!isSupabaseConfigured) {
     return { data: { rol: null, isAdmin: false, permisos: permisosVacios() }, error: null };
   }
-  const { data: sesion } = await supabase.auth.getUser();
+  const { data: sesion } = await leerUsuarioLocal();
   const userId = sesion?.user?.id;
   if (!userId) return { data: { rol: null, isAdmin: false, permisos: permisosVacios() }, error: null };
 
@@ -176,7 +177,7 @@ export async function getMisPermisosEnClub(clubId) {
 export async function getMisClubesConPermiso(permisos) {
   const lista = Array.isArray(permisos) ? permisos : [permisos];
   if (!isSupabaseConfigured) return { data: [], error: null };
-  const { data: sesion } = await supabase.auth.getUser();
+  const { data: sesion } = await leerUsuarioLocal();
   const userId = sesion?.user?.id;
   if (!userId) return { data: [], error: null };
 

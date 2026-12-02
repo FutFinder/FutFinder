@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { challengeThreadKey } from '../utils/challengeThread';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Desafíos entre clubes (tabla club_challenges).
@@ -27,7 +28,7 @@ function esFaltaDeEsquema(error) {
 }
 
 async function getMe() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   return user?.id || null;
 }
 

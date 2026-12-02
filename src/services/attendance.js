@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { getCurrentLocation } from './location';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Confirma la asistencia del usuario actual a un partido leyendo su GPS
@@ -43,7 +44,7 @@ export async function confirmAttendanceWithGPS(matchId) {
 export async function listMyAttendances() {
   if (!isSupabaseConfigured) return { data: [], error: null };
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { data: [], error: { message: 'No autenticado' } };
 
   const { data, error } = await supabase

@@ -142,6 +142,7 @@ import {
   threadHeaderTitle,
 } from '../utils/chatMeta';
 import useConnection from '../utils/useConnection';
+import { leerUsuarioLocal } from '../services/sesionLocal';
 
 const PAGE_SIZE = 40;
 
@@ -377,7 +378,7 @@ export default function ChatThreadScreen({ route, navigation }) {
 
     (async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { user } } = await leerUsuarioLocal();
         if (!mountedRef.current) return;
         setMyId(user?.id || null);
 
@@ -487,7 +488,7 @@ export default function ChatThreadScreen({ route, navigation }) {
       const [{ data: eventos }, { data: { user } = {} }, { data: respuestas }, { data: prop }] =
         await Promise.all([
           listChallengeEvents(challengeId),
-          supabase.auth.getUser(),
+          leerUsuarioLocal(),
           listRespuestasProrroga(challengeId),
           getPropuestaVigente(challengeId),
         ]);

@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { uploadSupportScreenshot, removeSupportScreenshotFile } from './storage';
 import { APP_VERSION } from '../utils/appVersion';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * "Reportar un problema" (Ajustes → Soporte).
@@ -50,7 +51,7 @@ export function esCategoriaValida(v) {
 async function getMe() {
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await leerUsuarioLocal();
   return user?.id || null;
 }
 

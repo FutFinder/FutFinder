@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { estadoCostoSalida, fijarNombrePuntaje } from '../utils/trueScore.js';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Frontera de la app con TrueScore (migración 134).
@@ -137,7 +138,7 @@ export async function expulsarJugador(matchId, jugadorId) {
  */
 export async function listMisEventosTrueScore({ limite = 100, antesDe = null } = {}) {
   if (!isSupabaseConfigured) return { data: [], error: null, hayMas: false };
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { data: [], error: { message: 'No autenticado' }, hayMas: false };
   let q = supabase
     .from('truescore_eventos')

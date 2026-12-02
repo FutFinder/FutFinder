@@ -4,6 +4,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { recorteParaProporcion, PROPORCION_PORTADA } from '../utils/encuadre';
 import { computeTargetDimensions } from '../utils/profileEdit';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Servicio de fotos:
@@ -233,7 +234,7 @@ export async function uploadAvatarFile(asset) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
   if (!asset) return { error: { message: 'Sin imagen' } };
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { error: { message: 'No autenticado' } };
 
   const processed = await resizeAndCompress(asset);
@@ -348,7 +349,7 @@ export async function uploadBannerFile(asset) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
   if (!asset) return { error: { message: 'Falta la imagen' } };
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { error: { message: 'No autenticado' } };
 
   const processed = await resizeAndCompress(asset);
@@ -548,7 +549,7 @@ export async function uploadFotoSolicitud(asset) {
   if (!isSupabaseConfigured) return { error: { message: 'Sin conexión a la base' } };
   if (!asset) return { error: { message: 'Falta la imagen' } };
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { error: { message: 'Inicia sesión para adjuntar fotos.' } };
 
   const processed = await resizeAndCompress(asset, { maxDimension: 1600 });

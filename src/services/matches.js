@@ -6,6 +6,7 @@ import { nombrePuntaje } from '../utils/trueScore.js';
 import { cancelarConMotivo } from '../utils/motivoDeCancelacion.js';
 import { cajaDeBusqueda } from '../utils/cajaDeBusqueda.js';
 import { aceptaACualquiera, rangoDeFecha } from './matchRules';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * `tema` → migración 53. Sin ella, pedirla en el `select` explícito de
@@ -656,7 +657,7 @@ export async function createMatch({
 }) {
   if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo mode' } };
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { data: null, error: { message: 'No autenticado' } };
 
   const payload = {

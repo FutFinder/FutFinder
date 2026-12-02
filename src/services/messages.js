@@ -73,6 +73,8 @@ import { accesoAlChatDelPartido, participaEnElChatDelPartido } from './matchRule
 // `blockedUsers` no importa nada de acá, así que no hay ciclo.
 import { isBlockedByMe } from './blockedUsers';
 import { TEXTO_EN_PAUSA } from '../utils/premiumClub';
+import { crearAvisoLocal } from '../utils/avisoLocal';
+import { leerUsuarioLocal } from './sesionLocal';
 
 // ============================================================
 // TOLERANCIA A MIGRACIONES SIN APLICAR
@@ -146,7 +148,7 @@ async function tieneEsquemaV42() {
 }
 
 async function getMe() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   return user?.id || null;
 }
 
@@ -223,6 +225,13 @@ export async function isThreadMuted(threadKeyStr) {
 
 /** Silencia o reactiva una conversación. `muted` es el estado deseado. */
 export async function setThreadMuted(threadKeyStr, muted) {
+  const resultado = await guardarSilencio(threadKeyStr, muted);
+  // Silenciar saca el hilo del total del badge; reactivarlo lo devuelve.
+  if (!resultado?.error) cambiosDeNoLeidos.avisar();
+  return resultado;
+}
+
+async function guardarSilencio(threadKeyStr, muted) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
   if (!(await tieneEsquemaV32())) {
     return { error: { message: 'Silenciar no está disponible: aplica la migración 32 en Supabase.' } };
@@ -277,10 +286,32 @@ export async function getUnreadByThread() {
 }
 
 /**
+ * Avisa dentro de la app que los no leídos pudieron cambiar por algo que hizo
+ * ESTE usuario (leer o silenciar un hilo). El badge del tab Chat se suscribe
+ * con `subscribeToUnreadChanges` y recarga sólo entonces, en vez de pedir
+ * `get_chat_unread_total` en cada cambio de navegación (ver
+ * `utils/avisoLocal.js`). Los mensajes que llegan siguen avisando por
+ * Realtime (`subscribeToMessages`).
+ */
+const cambiosDeNoLeidos = crearAvisoLocal();
+
+export function subscribeToUnreadChanges(onChange) {
+  return cambiosDeNoLeidos.suscribir(onChange);
+}
+
+/**
  * Marca una conversación como leída (marcador agregado, 1 escritura).
  * En DMs además actualiza `read_at` para el doble check del emisor.
  */
 export async function markThreadAsRead(threadKeyStr) {
+  try {
+    await marcarHiloComoLeido(threadKeyStr);
+  } finally {
+    cambiosDeNoLeidos.avisar();
+  }
+}
+
+async function marcarHiloComoLeido(threadKeyStr) {
   if (!isSupabaseConfigured || !threadKeyStr) return;
   const t = parseThreadKey(threadKeyStr);
   if (!t) return;

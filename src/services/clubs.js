@@ -10,6 +10,7 @@ import {
 } from '../utils/columnasOpcionales';
 import { buildRivalClubsQuery, RIVAL_CLUB_COLUMNS } from '../utils/rivalClubsQuery';
 import { buildMisClubesAdminQuery } from '../utils/permisosDesafio';
+import { leerUsuarioLocal } from './sesionLocal';
 
 /**
  * Servicio de clubes.
@@ -57,7 +58,7 @@ export const MAX_CLUBES_POR_JUGADOR = 3;
 const columnasClub = crearRegistroDeColumnas(['modalidad', 'tema', 'nivel']);
 
 async function getMe() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await leerUsuarioLocal();
   return user?.id || null;
 }
 

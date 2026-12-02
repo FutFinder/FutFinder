@@ -35,6 +35,7 @@ import {
   escribirDireccion,
   ubicacionFijada,
 } from '../utils/ubicacionPropuesta';
+import { leerUsuarioLocal } from '../services/sesionLocal';
 
 /**
  * Pedir un cambio de un partido de clubes ya publicado.
@@ -136,7 +137,7 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
         getMatchById(matchId),
         getClubMatchLocation(matchId),
         getCambioPendiente(matchId),
-        supabase.auth.getUser(),
+        leerUsuarioLocal(),
       ]);
 
     if (!mountedRef.current) return;

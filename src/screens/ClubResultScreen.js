@@ -29,6 +29,7 @@ import { clubesDelPartido, iniciales } from '../services/clubMatchRules';
 import { refreshChallenge } from '../services/clubChallenges';
 import { proponerResultado, confirmarResultado, getResultadoActivo } from '../services/clubResults';
 import { accionesDeResultado } from '../utils/resultadoRpc';
+import { leerUsuarioLocal } from '../services/sesionLocal';
 
 /**
  * Proponer o confirmar el resultado de un partido entre clubes (migración 48).
@@ -87,7 +88,7 @@ export default function ClubResultScreen({ navigation, route }) {
         // confirmar el marcador. `accionesDeResultado` es puro y no sabe de
         // permisos — sólo mira si el club está en esta lista.
         getMisClubesConPermiso('results'),
-        supabase.auth.getUser(),
+        leerUsuarioLocal(),
       ]);
     const [mConClubes] = await withClubs(m ? [m] : []);
     if (!vivo.current) return;

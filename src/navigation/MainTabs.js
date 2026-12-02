@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, AppState } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
@@ -23,7 +23,7 @@ import SearchFootballIcon from '../components/SearchFootballIcon';
 import {
   paleta as C,
 } from '../theme/colors';
-import { countUnreadTotal, subscribeToMessages } from '../services/messages';
+import { countUnreadTotal, subscribeToMessages, subscribeToUnreadChanges } from '../services/messages';
 
 import { ClubsHomeProvider, useClubsHome } from '../contexts/ClubsHomeContext';
 import { SaldoProvider } from '../contexts/SaldoContext';
@@ -77,6 +77,18 @@ function CustomTabBar({ state, navigation }) {
   // Mensajes sin leer del tab Chat. El total lo calcula el servidor
   // (`get_chat_unread_total`), que ya descuenta las conversaciones
   // silenciadas salvo que tengan un aviso /importante pendiente.
+  //
+  // CUÁNDO SE PIDE. Es la RPC más cara por llamada del cliente (43 ms de
+  // promedio y hasta 3 s, medido el 2026-12-01) y crece con el total de
+  // mensajes de la app. Antes se pedía en CADA cambio de navegación
+  // (`navigation.addListener('state')`), es decir, en cada pantalla que se
+  // abría o cerraba. Ahora sólo cuando el número puede haber cambiado:
+  //   · llega o se borra un mensaje (Realtime, `subscribeToMessages`);
+  //   · este usuario lee o silencia un hilo (`subscribeToUnreadChanges`);
+  //   · la app vuelve a primer plano (pudo leer en otro dispositivo);
+  //   · cambia la pestaña activa (red de seguridad para lo demás: entrar a
+  //     un club o a un partido con mensajes previos).
+  const recargarNoLeidosRef = useRef(() => {});
   useEffect(() => {
     let mounted = true;
     let pending = null;
@@ -85,26 +97,44 @@ function CustomTabBar({ state, navigation }) {
       const n = await countUnreadTotal();
       if (mounted) setChatUnread(n || 0);
     };
-    // Una ráfaga de mensajes no debe disparar una consulta por mensaje.
+    // Una ráfaga de mensajes o de lecturas no debe disparar una consulta por
+    // cada una: se agrupan en una sola.
     const scheduleReload = () => {
       if (pending) return;
       pending = setTimeout(() => {
         pending = null;
         reload();
-      }, 600);
+      }, 1500);
     };
+    recargarNoLeidosRef.current = scheduleReload;
 
     reload();
     const unsubscribe = subscribeToMessages(scheduleReload);
-    const navUnsub = navigation.addListener('state', scheduleReload);
+    const unsubLecturas = subscribeToUnreadChanges(scheduleReload);
+    const alCambiarApp = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') scheduleReload();
+    });
 
     return () => {
       mounted = false;
+      recargarNoLeidosRef.current = () => {};
       if (pending) clearTimeout(pending);
       try { unsubscribe(); } catch {}
-      navUnsub();
+      try { unsubLecturas(); } catch {}
+      try { alCambiarApp?.remove?.(); } catch {}
     };
-  }, [navigation]);
+  }, []);
+
+  const pestanaActiva = state.index;
+  const primeraPestanaRef = useRef(true);
+  useEffect(() => {
+    // La carga inicial ya la hace el efecto de arriba.
+    if (primeraPestanaRef.current) {
+      primeraPestanaRef.current = false;
+      return;
+    }
+    recargarNoLeidosRef.current();
+  }, [pestanaActiva]);
 
   const renderTab = (route) => {
     const index = state.routes.indexOf(route);
