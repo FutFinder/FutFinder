@@ -217,7 +217,7 @@ test('el buscador de reservas se recarga al volver a la pestaña', () => {
     'ReservasScreen no debe cargar el buscador en un useEffect de montaje',
   );
   assert.ok(
-    /useFocusEffect\([\s\S]*listComplejosCerca\(\)/.test(src),
+    /useFocusEffect\([\s\S]*listComplejosCerca\(/.test(src),
     'listComplejosCerca debe pedirse dentro de un useFocusEffect',
   );
 });

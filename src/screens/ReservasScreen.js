@@ -35,6 +35,13 @@ import { resumenDelPanel } from '../utils/recintoAgenda';
 import { hoyISO } from '../utils/recintoPantallas';
 import { PROPORCION_PORTADA } from '../utils/encuadre';
 import BarraDelPartido from '../components/reservas/BarraDelPartido';
+import { getCurrentLocation } from '../services/location';
+import {
+  FILTROS_INICIALES,
+  aplicarFiltros,
+  contarFiltrosActivos,
+  conteoPorZona,
+} from '../utils/filtrosReservas';
 
 // Búsqueda sin distinguir tilde/mayúscula ("maipu" debe encontrar "Maipú") —
 // mismo patrón que ya usa PickerSheet en el módulo Partidos.
@@ -72,9 +79,22 @@ export default function ReservasScreen({ navigation }) {
   const [soloFutbol7, setSoloFutbol7] = useState(false);
   const [hasta30k, setHasta30k] = useState(false);
   const [filtrosOpen, setFiltrosOpen] = useState(false);
-  const [comuna, setComuna] = useState('Cerca de mí');
-  const [tipo, setTipo] = useState('Todas');
-  const [franja, setFranja] = useState('Tarde');
+  // Lo de la hoja de filtros (ubicación, tipo, precio): ver `filtrosReservas`.
+  const [filtros, setFiltros] = useState(FILTROS_INICIALES);
+  // Dónde está quien busca, sólo si eligió una distancia: no se pide la
+  // ubicación al entrar a la pestaña.
+  const [posicion, setPosicion] = useState(null);
+  const [estadoUbicacion, setEstadoUbicacion] = useState('sin_pedir');
+  const pedirUbicacion = useCallback(async () => {
+    setEstadoUbicacion('pidiendo');
+    const r = await getCurrentLocation();
+    if (r?.ok) {
+      setPosicion({ lat: r.latitude, lng: r.longitude });
+      setEstadoUbicacion('ok');
+    } else {
+      setEstadoUbicacion('denegada');
+    }
+  }, []);
 
   const [complejos, setComplejos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -94,15 +114,17 @@ export default function ReservasScreen({ navigation }) {
       let vivo = true;
       (async () => {
         setLoading(true);
+        // Con la posición, el servidor devuelve la distancia de cada uno.
+        const coords = posicion ? { lat: posicion.lat, lng: posicion.lng } : {};
         const { data: cs } = cuando
-          ? await listComplejosLibresEn({ fecha: cuando.fecha, hora: cuando.hora })
-          : await listComplejosCerca();
+          ? await listComplejosLibresEn({ fecha: cuando.fecha, hora: cuando.hora, ...coords })
+          : await listComplejosCerca(coords);
         if (!vivo) return;
         setComplejos(cs || []);
         setLoading(false);
       })();
       return () => { vivo = false; };
-    }, [cuando]),
+    }, [cuando, posicion]),
   );
 
   // Acceso de administración (artboards 1a y 1b): solo aparece si de verdad
@@ -176,13 +198,16 @@ export default function ReservasScreen({ navigation }) {
 
   const complejosFiltrados = useMemo(() => {
     const q = normalizar(query);
-    return complejos.filter((c) => {
+    const rapidos = complejos.filter((c) => {
       if (q && !normalizar(c.nombre).includes(q)) return false;
       if (soloFutbol7 && !c.tipos.includes('Fútbol 7')) return false;
       if (hasta30k && (c.desde == null || c.desde > 30000)) return false;
       return true;
     });
-  }, [complejos, query, soloFutbol7, hasta30k]);
+    return aplicarFiltros(rapidos, filtros, posicion);
+  }, [complejos, query, soloFutbol7, hasta30k, filtros, posicion]);
+  const filtrosActivos = contarFiltrosActivos(filtros);
+  const conteoZonas = useMemo(() => conteoPorZona(complejos), [complejos]);
 
   // «Juega hoy» sale de los MISMOS recintos que la lista: antes ignoraba los
   // filtros y con «Hasta $30.000» seguía ofreciendo una hora de $45.000.
@@ -286,9 +311,9 @@ export default function ReservasScreen({ navigation }) {
           <Chip label="Fútbol 7" active={soloFutbol7} onPress={() => setSoloFutbol7((v) => !v)} />
           <Chip label="Hasta $30.000" active={hasta30k} onPress={() => setHasta30k((v) => !v)} />
           <Chip
-            label="Filtros"
+            label={filtrosActivos ? `Filtros · ${filtrosActivos}` : 'Filtros'}
             icon={SlidersHorizontal}
-            active={false}
+            active={filtrosActivos > 0}
             onPress={() => setFiltrosOpen(true)}
           />
         </View>
@@ -472,17 +497,12 @@ export default function ReservasScreen({ navigation }) {
       <FiltrosSheet
         visible={filtrosOpen}
         onClose={() => setFiltrosOpen(false)}
-        comuna={comuna}
-        onComuna={setComuna}
-        tipo={tipo}
-        onTipo={setTipo}
-        franja={franja}
-        onFranja={setFranja}
-        onLimpiar={() => {
-          setComuna('Cerca de mí');
-          setTipo('Todas');
-          setFranja('Tarde');
-        }}
+        filtros={filtros}
+        onFiltros={setFiltros}
+        estadoUbicacion={estadoUbicacion}
+        onPedirUbicacion={pedirUbicacion}
+        conteo={conteoZonas}
+        onLimpiar={() => setFiltros(FILTROS_INICIALES)}
         resultCount={complejosFiltrados.length}
       />
     </SafeAreaView>
