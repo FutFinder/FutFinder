@@ -4,12 +4,10 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native';
 import {
   Search,
-  MapPin,
   Star,
   SlidersHorizontal,
   CalendarDays,
   CalendarClock,
-  ShieldCheck,
   Building2,
   ChevronRight,
   Handshake,
@@ -53,11 +51,11 @@ const normalizar = (s) =>
 
 /**
  * Pantalla «Reservas» (pantallas 2, 3 y 4 del handoff `Reservas.dc.html`):
- * lista de complejos + hoy con horas libres, su hoja de filtros, y la vista
- * de mapa con dos pines destacados que abren una vista previa. El mapa es
- * esquemático a propósito (igual que el prototipo): no es un `MapView` real,
- * así que no hereda el hueco pendiente de mapa real en web
- * (`docs/memoria/operacion/pendientes.md`).
+ * lista de complejos + hoy con horas libres y su hoja de filtros.
+ *
+ * La vista «Mapa» (pantalla 4) se quitó el 2026-12-07: era una ilustración
+ * con dos pines fijos, no un mapa, y no aportaba nada que la lista no diera.
+ * Vuelve cuando haya un mapa real (está en el historial de git).
  *
  * `mostrarJuegaHoy`/`mostrarAccesoComplejos` en el prototipo son props del
  * editor de diseño; acá van fijas en `true` (son las que trae el handoff
@@ -70,7 +68,6 @@ export default function ReservasScreen({ navigation }) {
   // Un número fijo no sirve: en un teléfono con muesca el área segura son 34
   // puntos más y volvería a taparse.
   const insets = useSafeAreaInsets();
-  const [vista, setVista] = useState('lista');
   const [query, setQuery] = useState('');
   // «¿Cuándo?»: { fecha, hora } o null. Con algo elegido, la lista la arma el
   // servidor sólo con los recintos que tienen esa hora libre (migración 207).
@@ -98,7 +95,6 @@ export default function ReservasScreen({ navigation }) {
 
   const [complejos, setComplejos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [mapSel, setMapSel] = useState(null); // índice del pin elegido en la vista de mapa
 
   // SE VUELVE A PEDIR AL VOLVER A LA PESTAÑA, no solo al montar. En un
   // navegador de pestañas esta pantalla queda montada toda la sesión, así
@@ -190,11 +186,6 @@ export default function ReservasScreen({ navigation }) {
     (complejoId) => navigation.navigate('ComplejoDetail', { complejoId }),
     [navigation]
   );
-
-  // Los dos pines destacados del mapa (pantalla 4 del handoff) muestran
-  // complejos reales, no datos aparte: A es el más cercano, B el segundo.
-  const mapPins = useMemo(() => [complejos[0], complejos[1]].filter(Boolean), [complejos]);
-  const mapCard = mapSel != null ? mapPins[mapSel] : null;
 
   const complejosFiltrados = useMemo(() => {
     const q = normalizar(query);
@@ -318,170 +309,59 @@ export default function ReservasScreen({ navigation }) {
           />
         </View>
 
-        <View style={styles.segmented}>
-          <Pressable
-            onPress={() => setVista('lista')}
-            style={[styles.segmentBtn, vista === 'lista' && styles.segmentBtnActive]}
-          >
-            <Text style={[styles.segmentLabel, vista === 'lista' && styles.segmentLabelActive]}>Lista</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setVista('mapa')}
-            style={[styles.segmentBtn, vista === 'mapa' && styles.segmentBtnActive]}
-          >
-            <Text style={[styles.segmentLabel, vista === 'mapa' && styles.segmentLabelActive]}>Mapa</Text>
-          </Pressable>
+        {/* «Juega hoy» es de hoy: con otro día elegido, la lista ya trae esa hora. */}
+        {!cuando && horasHoy.length > 0 ? (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionLabel}>JUEGA HOY · HORAS LIBRES</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horasScroll}>
+              {horasHoy.map((h) => (
+                <Card key={h.id} style={styles.horaCard}>
+                  <View style={styles.horaTopRow}>
+                    <Text style={styles.horaTime}>{h.hora}</Text>
+                    <Text style={styles.horaHoy}>· hoy</Text>
+                  </View>
+                  <Text style={styles.horaNombre} numberOfLines={1}>{h.nombre}</Text>
+                  <Text style={styles.horaMeta} numberOfLines={1}>{h.meta}</Text>
+                  <View style={styles.horaBottomRow}>
+                    <Text style={styles.horaPrecio}>{formatCLP(h.precio)}</Text>
+                    <Pressable
+                      onPress={() => goComplejo(h.complejoId)}
+                      style={({ pressed }) => [styles.horaReservarBtn, pressed && { opacity: 0.85 }]}
+                    >
+                      <Text style={styles.horaReservarText}>Reservar</Text>
+                    </Pressable>
+                  </View>
+                </Card>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionLabel}>COMPLEJOS CERCA DE TI</Text>
+          </View>
+
+          {loading ? (
+            <Text style={styles.loadingText}>Buscando complejos…</Text>
+          ) : complejosFiltrados.length === 0 ? (
+            <Text style={styles.loadingText}>
+              {cuando && complejos.length === 0
+                ? 'Ningún recinto tiene esa hora libre. Prueba otra hora u otro día.'
+                : 'Ningún complejo calza con estos filtros.'}
+            </Text>
+          ) : (
+            <View style={{ gap: 11 }}>
+              {complejosFiltrados.map((c) => (
+                <ComplejoCard key={c.id} complejo={c} conHoraElegida={!!cuando?.hora} onPress={() => goComplejo(c.id)} />
+              ))}
+            </View>
+          )}
         </View>
 
-
-        {vista === 'mapa' ? (
-          <View style={styles.mapWrap}>
-            <View style={styles.mapArt}>
-              <View style={styles.mapStreetH} />
-              <View style={styles.mapStreetV} />
-              <View style={styles.mapUserDot} />
-
-              {mapPins.map((c, i) => {
-                const on = mapSel === i;
-                return (
-                  <Pressable
-                    key={c.id}
-                    onPress={() => setMapSel(i)}
-                    style={[
-                      styles.mapPin,
-                      i === 0 ? styles.mapPinA : styles.mapPinB,
-                      on && styles.mapPinOn,
-                    ]}
-                  >
-                    <View style={styles.mapPinIcon}>
-                      <MapPin color={C.green} size={i === 0 ? 18 : 17} strokeWidth={1.9} />
-                    </View>
-                    <View>
-                      <Text style={[styles.mapPinPrecio, i !== 0 && { fontSize: 13.5 }]}>
-                        {formatCLP(c.desde)}
-                      </Text>
-                      <Text style={styles.mapPinMeta}>
-                        {[c.reseñas > 0 ? `★ ${Number(c.rating).toFixed(1)}` : null, c.proximaHoraLibre]
-                          .filter(Boolean).join(' · ')}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {mapCard ? (
-              <View style={styles.mapPreview}>
-                <Foto
-                  uri={mapCard.fotoUrl}
-                  style={styles.mapPreviewPhoto}
-                  iconSize={20}
-                  alt={`Foto de ${mapCard.nombre}`}
-                >
-                  <View style={styles.mapPreviewRating}>
-                    <Text style={styles.mapPreviewRatingText}>
-                      {mapCard.reseñas > 0 ? `★ ${Number(mapCard.rating).toFixed(1)}` : 'nuevo'}
-                    </Text>
-                  </View>
-                </Foto>
-                <View style={styles.mapPreviewBody}>
-                  <Pressable onPress={() => goComplejo(mapCard.id)} style={styles.mapPreviewTitleRow}>
-                    <Text style={styles.mapPreviewNombre} numberOfLines={1}>{mapCard.nombre}</Text>
-                    <ShieldCheck color={C.green} size={15} strokeWidth={2.1} />
-                    <Text style={styles.mapPreviewPrecioBig}>{formatCLP(mapCard.desde)}</Text>
-                  </Pressable>
-                  <Text style={styles.mapPreviewMeta} numberOfLines={1}>
-                    {[mapCard.sector,
-                      mapCard.distanciaKm != null ? `${mapCard.distanciaKm} km` : null,
-                      mapCard.tipos.join(' y ')].filter(Boolean).join(' · ')}
-                  </Text>
-                  <View style={styles.mapPreviewTags}>
-                    {mapCard.tipos.slice(0, 3).map((t) => (
-                      <Badge key={t} label={t} tone="neutral" />
-                    ))}
-                  </View>
-                  {mapCard.proximaHoraLibre ? (
-                    <>
-                      <Text style={styles.mapPreviewLabel}>HOY, ÚLTIMAS HORAS LIBRES</Text>
-                      <View style={styles.mapPreviewHoraChip}>
-                        <Text style={styles.mapPreviewHoraChipText}>{mapCard.proximaHoraLibre}</Text>
-                      </View>
-                    </>
-                  ) : null}
-                  <Pressable
-                    onPress={() => goComplejo(mapCard.id)}
-                    style={({ pressed }) => [styles.mapPreviewCta, pressed && { opacity: 0.9 }]}
-                  >
-                    <Text style={styles.mapPreviewCtaText}>Ver disponibilidad</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : (
-              <View style={styles.mapEmptyCard}>
-                <MapPin color={C.green} size={18} strokeWidth={1.9} />
-                <Text style={styles.mapEmptyText}>
-                  Toca un complejo del mapa para ver sus fotos, servicios y horas libres antes de entrar.
-                </Text>
-              </View>
-            )}
-          </View>
-        ) : (
-          <>
-            {/* «Juega hoy» es de hoy: con otro día elegido, la lista ya trae esa hora. */}
-            {!cuando && horasHoy.length > 0 ? (
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionLabel}>JUEGA HOY · HORAS LIBRES</Text>
-                </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horasScroll}>
-                  {horasHoy.map((h) => (
-                    <Card key={h.id} style={styles.horaCard}>
-                      <View style={styles.horaTopRow}>
-                        <Text style={styles.horaTime}>{h.hora}</Text>
-                        <Text style={styles.horaHoy}>· hoy</Text>
-                      </View>
-                      <Text style={styles.horaNombre} numberOfLines={1}>{h.nombre}</Text>
-                      <Text style={styles.horaMeta} numberOfLines={1}>{h.meta}</Text>
-                      <View style={styles.horaBottomRow}>
-                        <Text style={styles.horaPrecio}>{formatCLP(h.precio)}</Text>
-                        <Pressable
-                          onPress={() => goComplejo(h.complejoId)}
-                          style={({ pressed }) => [styles.horaReservarBtn, pressed && { opacity: 0.85 }]}
-                        >
-                          <Text style={styles.horaReservarText}>Reservar</Text>
-                        </Pressable>
-                      </View>
-                    </Card>
-                  ))}
-                </ScrollView>
-              </View>
-            ) : null}
-
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionLabel}>COMPLEJOS CERCA DE TI</Text>
-              </View>
-
-              {loading ? (
-                <Text style={styles.loadingText}>Buscando complejos…</Text>
-              ) : complejosFiltrados.length === 0 ? (
-                <Text style={styles.loadingText}>
-                  {cuando && complejos.length === 0
-                    ? 'Ningún recinto tiene esa hora libre. Prueba otra hora u otro día.'
-                    : 'Ningún complejo calza con estos filtros.'}
-                </Text>
-              ) : (
-                <View style={{ gap: 11 }}>
-                  {complejosFiltrados.map((c) => (
-                    <ComplejoCard key={c.id} complejo={c} conHoraElegida={!!cuando?.hora} onPress={() => goComplejo(c.id)} />
-                  ))}
-                </View>
-              )}
-            </View>
-
-            {recintos.length === 0 ? <InvitacionRecinto solicitud={solicitud} navigation={navigation} /> : null}
-          </>
-        )}
+        {recintos.length === 0 ? <InvitacionRecinto solicitud={solicitud} navigation={navigation} /> : null}
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -666,98 +546,6 @@ const styles = StyleSheet.create({
 
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
 
-  segmented: {
-    flexDirection: 'row',
-    backgroundColor: C.surface,
-    borderRadius: R.row,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 3,
-    marginTop: 16,
-  },
-  segmentBtn: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: R.row - 3 },
-  segmentBtnActive: { backgroundColor: C.surfaceAlt },
-  segmentLabel: { fontFamily: F.bold, fontSize: 13, color: C.textSecondary },
-  segmentLabelActive: { color: C.textPrimary },
-
-
-  mapWrap: { marginTop: 16 },
-  mapArt: {
-    height: 260,
-    borderRadius: 24,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: '#0B0E0B',
-    overflow: 'hidden',
-  },
-  mapStreetH: {
-    position: 'absolute', left: -20, top: 100, width: 430, height: 10,
-    backgroundColor: '#101510', transform: [{ rotate: '-8deg' }],
-  },
-  mapStreetV: {
-    position: 'absolute', left: 90, top: -20, width: 10, height: 300,
-    backgroundColor: '#101510', transform: [{ rotate: '6deg' }],
-  },
-  mapUserDot: {
-    position: 'absolute', left: 46, top: 170, width: 12, height: 12, borderRadius: 999,
-    backgroundColor: '#7FA9FF', shadowColor: '#7FA9FF', shadowOpacity: 0.5, shadowRadius: 10, elevation: 3,
-  },
-  mapPin: {
-    position: 'absolute',
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    height: 42, paddingHorizontal: 10, borderRadius: 999, backgroundColor: C.green,
-    shadowColor: C.green, shadowOpacity: 0.35, shadowRadius: 12, elevation: 4,
-  },
-  mapPinA: { left: 16, top: 54 },
-  mapPinB: { left: 150, top: 150, height: 40 },
-  mapPinOn: { borderWidth: 2, borderColor: C.textPrimary },
-  mapPinIcon: {
-    width: 26, height: 26, borderRadius: 999, backgroundColor: C.textOnGreen,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  mapPinPrecio: { fontFamily: F.extraBold, fontSize: 14, color: C.textOnGreen },
-  mapPinMeta: { fontFamily: F.bold, fontSize: 9.5, color: 'rgba(6,19,10,0.66)', marginTop: 2 },
-
-  mapPreview: {
-    backgroundColor: C.surface, borderWidth: 1, borderColor: C.border,
-    borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden',
-  },
-  mapPreviewPhoto: {
-    // Igual que la del listado: 110 de alto daba 3,18:1, todavía peor.
-    aspectRatio: PROPORCION_PORTADA, backgroundColor: C.surfaceAlt, overflow: 'hidden',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  mapPreviewRating: {
-    position: 'absolute', left: 12, top: 12, height: 24, paddingHorizontal: 9, borderRadius: 999,
-    backgroundColor: 'rgba(8,10,8,0.82)', borderWidth: 1, borderColor: C.border, justifyContent: 'center',
-  },
-  mapPreviewRatingText: { fontFamily: F.bold, fontSize: 11, color: C.textPrimary },
-  mapPreviewBody: { padding: 14 },
-  mapPreviewTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  mapPreviewNombre: { flex: 1, fontFamily: F.extraBold, fontSize: 16, color: C.textPrimary },
-  mapPreviewPrecioBig: { fontFamily: F.extraBold, fontSize: 16, color: C.textPrimary },
-  mapPreviewMeta: { fontFamily: F.medium, fontSize: 12, color: C.textSecondary, marginTop: 5 },
-  mapPreviewTags: { flexDirection: 'row', gap: 6, marginTop: 11, flexWrap: 'wrap' },
-  mapPreviewLabel: { fontFamily: F.bold, fontSize: 10, letterSpacing: 1.4, color: C.textSecondary, marginTop: 14, marginBottom: 9 },
-  mapPreviewHoraChip: {
-    height: 42, borderRadius: 13, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16,
-  },
-  mapPreviewHoraChipText: { fontFamily: F.extraBold, fontSize: 13.5, color: C.textOnGreen },
-  mapPreviewCta: {
-    height: 46, borderRadius: 15, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginTop: 12,
-  },
-  mapPreviewCtaText: { fontFamily: F.extraBold, fontSize: 13.5, color: C.textOnGreen },
-
-  mapEmptyCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 20,
-    backgroundColor: C.surface, borderWidth: 1, borderColor: C.border,
-    borderBottomLeftRadius: 24, borderBottomRightRadius: 24,
-  },
-  mapEmptyText: { flex: 1, fontFamily: F.medium, fontSize: 12.5, lineHeight: 18, color: C.textSecondary },
 
   section: { marginTop: 24 },
   sectionHeader: { marginBottom: 12 },
