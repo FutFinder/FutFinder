@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="pieza" content="carrusel">
+<title>Grilla del perfil: pin · Fut · Finder</title>
+<link rel="stylesheet" href="../marca.css">
+<style>
+  /*
+   * Tres posts sueltos que, juntos en la fila de arriba del perfil, forman el
+   * logo: pin · «Fut» · «Finder».
+   *
+   * La grilla del perfil muestra cada post de 1080×1350 recortado a 3:4, o sea
+   * ~1012 px de ancho al centro: se pierden ~34 px por lado. Todo lo importante
+   * vive dentro de un margen de 90 px. Lo que cruza de un post a otro (la línea
+   * de cancha) está a la misma altura en los tres, así el corte no se nota.
+   */
+  .tile { padding: 0; align-items: center; }
+  .linea-cancha {
+    position: absolute; left: 0; right: 0; top: 1000px; height: 5px; background: var(--border);
+  }
+  .centro-cancha {
+    position: absolute; left: 50%; top: 600px; width: 700px; height: 700px;
+    margin: -350px 0 0 -350px; border-radius: 50%; border: 5px solid var(--surface-alt);
+  }
+  .grande {
+    position: absolute; left: 0; right: 0; top: 600px; transform: translateY(-50%);
+    display: flex; justify-content: center; align-items: center;
+  }
+  .grande svg { width: 470px; height: 584px; display: block; }
+  .palabra { font-size: 286px; font-weight: 800; letter-spacing: -11px; line-height: 1; }
+  .bajo {
+    position: absolute; left: 90px; right: 90px; top: 1080px; text-align: center;
+  }
+  .bajo .k { font-size: 26px; font-weight: 800; letter-spacing: 4px; color: var(--green); text-transform: uppercase; }
+  .bajo .t { font-size: 46px; font-weight: 700; color: var(--text-strong); margin-top: 14px; letter-spacing: -0.8px; }
+</style>
+</head>
+<body>
+
+<!-- Post de la izquierda: el pin -->
+<section class="slide tile">
+  <div class="linea-cancha"></div>
+  <div class="grande"><span data-pin></span></div>
+  <div class="bajo"><div class="k">Encuentra</div><div class="t">un partido cerca de ti</div></div>
+</section>
+
+<!-- Post del centro: «Fut» -->
+<section class="slide tile">
+  <div class="centro-cancha"></div>
+  <div class="linea-cancha"></div>
+  <div class="grande"><span class="palabra">Fut</span></div>
+  <div class="bajo"><div class="k">Completa</div><div class="t">tu equipo con gente cerca</div></div>
+</section>
+
+<!-- Post de la derecha: «Finder» -->
+<section class="slide tile">
+  <div class="linea-cancha"></div>
+  <div class="grande"><span class="palabra verde">Finder</span></div>
+  <div class="bajo"><div class="k">Llega</div><div class="t">y suma reputación</div></div>
+</section>
+
+<script src="../marca.js"></script>
+</body>
+</html>
