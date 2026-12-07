@@ -115,6 +115,9 @@ terminadas y el usuario las programa en Meta Business Suite. Para `semana`:
    las piezas `.html` y el `contenido.md` (la carpeta `salida/` no se versiona)
    y push.
 6. Termina diciendo dónde están los archivos y que falta programarlos.
+   Recuerda siempre que, al subir, se elige el recorte **«Original»** (4:5):
+   instagram.com propone 1:1 por defecto y eso corta las piezas (pasó con
+   la grilla del perfil el 2026-12-07).
 
 **No publiques ni programes nada en Instagram por tu cuenta.** El usuario
 revisa y programa cada semana.

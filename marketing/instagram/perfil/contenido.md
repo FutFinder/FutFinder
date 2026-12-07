@@ -22,8 +22,19 @@ Instagram pone arriba a la izquierda lo último que se publica:
 2. Después `grilla-logo-02.png` (centro: «utFi…»)
 3. Al final `grilla-logo-01.png` (izquierda: el pin)
 
-Publícalos seguidos, como **foto suelta en 4:5** (no como carrusel) y **sin
-recortar ni hacer zoom** al subirlos: cualquier recorte desalinea la imagen.
+Publícalos seguidos, como **foto suelta** (de a una, no como carrusel) y
+**en su formato original, sin zoom**:
+
+- En instagram.com, en el paso «Recortar», toca el ícono de las dos esquinas
+  (abajo a la izquierda) y elige **«Original»**. Por defecto Instagram la deja
+  en **1:1** (cuadrado): eso le corta arriba y abajo, y después la grilla le
+  corta los lados, así que el logo queda partido y no calza (pasó el
+  2026-12-07: se veía «utFir» en vez de «FutFinder»).
+- En el teléfono, en la vista previa, toca el ícono de expandir (abajo a la
+  izquierda de la foto) hasta que se vea la imagen completa, no el cuadrado.
+
+Una vez publicado no se puede cambiar el recorte: si salió en cuadrado, hay que
+borrarlo y volver a subirlo.
 
 ## Fijarlos
 
