@@ -26,6 +26,10 @@ generar una sola pieza, agrega su nombre de archivo al final.
 
 - **Carrusel:** `<meta name="pieza" content="carrusel">` y una
   `<section class="slide">` por slide.
+- **Panorama para la grilla del perfil:** `<meta name="pieza" content="panorama">`
+  y `<meta name="posts" content="3">`. Se diseña un solo lienzo de 3104×1350;
+  el generador lo parte en 3 PNG que en el perfil se ven pegados. Ejemplo:
+  `perfil/grilla-logo.html`.
 - **Reel:** `<meta name="pieza" content="reel">`, `<meta name="duracion" content="12">`
   (segundos) y `<meta name="portada" content="4000">` (milisegundo que sale como
   portada). Las animaciones son CSS con `animation-delay` absoluto desde el

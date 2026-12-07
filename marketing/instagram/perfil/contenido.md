@@ -1,66 +1,65 @@
-# Grilla del perfil: pin · Fut · Finder
+# Grilla del perfil: una sola imagen en 3 posts
 
-Tres posts sueltos que, en la fila de arriba del perfil, forman el logo de
-FutFinder. Archivos: `marketing/instagram/salida/perfil/grilla-logo-01.png`
-(pin), `-02.png` («Fut») y `-03.png` («Finder»). Se regeneran con
+Una cancha vista desde arriba con el logo de FutFinder al centro, partida en
+tres posts. Fijados en la fila de arriba del perfil, se ven como **una sola
+foto grande**: el pin y la palabra «FutFinder» cruzan de un post al otro.
+
+Archivos: `marketing/instagram/salida/perfil/grilla-logo-01.png` (izquierda),
+`-02.png` (centro) y `-03.png` (derecha). Se regeneran con
 `node marketing/instagram/render.mjs marketing/instagram/perfil`.
 
-Están hechos para el recorte de la grilla (3:4): nada importante queda en los
-bordes, y la línea de cancha está a la misma altura en los tres para que la
-fila se lea como una sola imagen.
+**Por qué calzan:** la grilla del perfil muestra cada post de 4:5 recortado a
+3:4, o sea, solo los 1012 px del centro. El generador parte la imagen
+justo en esos cortes, así que en el perfil las tres partes quedan pegadas. Al
+abrir un post suelto se ven 34 px más por lado, y es normal que ahí la palabra
+aparezca cortada.
 
 ## Orden: al revés
 
-Instagram pone arriba a la izquierda lo último que se publica. Para que se lea
-pin · Fut · Finder hay que publicarlos **del último al primero**, seguidos y con
-pocos minutos entre uno y otro:
+Instagram pone arriba a la izquierda lo último que se publica:
 
-1. Primero `grilla-logo-03.png` («Finder»)
-2. Después `grilla-logo-02.png` («Fut»)
-3. Al final `grilla-logo-01.png` (el pin)
+1. Primero `grilla-logo-03.png` (derecha: «…nder»)
+2. Después `grilla-logo-02.png` (centro: «utFi…»)
+3. Al final `grilla-logo-01.png` (izquierda: el pin)
 
-Publícalos como **foto**, no como carrusel, y sin recortar (formato 4:5).
+Publícalos seguidos, como **foto suelta en 4:5** (no como carrusel) y **sin
+recortar ni hacer zoom** al subirlos: cualquier recorte desalinea la imagen.
 
-## Fijarlos para que no se muevan
+## Fijarlos
 
-Cada post nuevo corre la grilla un lugar y desarma el logo. Para que quede
-siempre arriba, **fija los tres** (⋯ → Fijar en tu perfil). Instagram permite
-fijar 3, así que primero quita el que esté fijado (el carrusel de
-presentación). Fíjalos en el mismo orden en que los publicaste: «Finder», después
-«Fut» y al final el pin. Si al entrar al perfil quedan en otro orden, quita los
-tres y vuelve a fijarlos.
+Para que la imagen quede siempre arriba, **fija los tres** (⋯ → Fijar en tu
+perfil). Como se pueden fijar solo 3, primero quita el carrusel de
+presentación. Fíjalos en el mismo orden en que los publicaste (derecha, centro,
+izquierda) y entra al perfil para confirmar que quedó pin · Fut · Finder. Si
+quedan en otro orden, quita los tres y vuelve a fijarlos.
 
-## Copy de cada post
+## Copy
 
-Cada uno sale suelto en el feed de quien te sigue, así que cada copy se
-entiende solo.
+Cada uno sale suelto en el feed, así que el copy explica que es parte de algo
+más grande.
 
-**«Finder» (se publica primero)**
+**Derecha (se publica primero)**
 ```
-✅ Llega y suma reputación.
+✅ Suma reputación: aquí el que llega, sube.
 
-Al terminar cada partido, los jugadores validan quién llegó. El que llega sube su Trust, y los organizadores lo ven antes de aceptarte.
-
-FutFinder llega muy pronto a App Store y Google Play. Síguenos y te avisamos 🔔
+Esto es 1 de 3. Entra a nuestro perfil para ver la imagen completa 👀
 ```
 #FutFinder #FutbolAmateur #Pichanga #FutbolChile
 
-**«Fut» (segundo)**
+**Centro (segundo)**
 ```
-⚽ Completa tu equipo con gente cerca.
+⚽ Completa tu equipo con jugadores cerca de ti.
 
-¿Te faltan dos para hoy? Publicas tu partido con hora, cancha y modalidad, y avisamos a jugadores cerca hasta llenar los cupos.
-
-Muy pronto en tu teléfono 🔔
+2 de 3. La imagen completa está en nuestro perfil 👀
 ```
 #FutFinder #Pichanga #Futbolito #FutbolChile
 
-**Pin (último)**
+**Izquierda (último)**
 ```
 📍 Encuentra un partido cerca de ti.
 
-Filtra por comuna, nivel y precio. Te inscribes y quedas confirmado al instante.
+Esto es FutFinder: la app para completar tu pichanga o encontrar una. Muy pronto en App Store y Google Play. Activa las notificaciones 🔔
 
-Esto es FutFinder. Muy pronto en App Store y Google Play: activa las notificaciones 🔔
+Entra al perfil y mira la imagen completa 👀
 ```
 #FutFinder #FutbolAmateur #Pichanga #FutbolChile

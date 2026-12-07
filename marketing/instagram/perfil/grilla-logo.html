@@ -2,64 +2,73 @@
 <html lang="es-CL">
 <head>
 <meta charset="utf-8">
-<meta name="pieza" content="carrusel">
-<title>Grilla del perfil: pin · Fut · Finder</title>
+<meta name="pieza" content="panorama">
+<meta name="posts" content="3">
+<title>Grilla del perfil: una cancha con el logo</title>
 <link rel="stylesheet" href="../marca.css">
 <style>
   /*
-   * Tres posts sueltos que, juntos en la fila de arriba del perfil, forman el
-   * logo: pin · «Fut» · «Finder».
+   * Una sola imagen partida en 3 posts. En la grilla del perfil (recorte 3:4)
+   * se ven pegados, como una foto grande: una cancha vista desde arriba con el
+   * logo al centro.
    *
-   * La grilla del perfil muestra cada post de 1080×1350 recortado a 3:4, o sea
-   * ~1012 px de ancho al centro: se pierden ~34 px por lado. Todo lo importante
-   * vive dentro de un margen de 90 px. Lo que cruza de un post a otro (la línea
-   * de cancha) está a la misma altura en los tres, así el corte no se nota.
+   * Lienzo: 3104×1350. Lo que se ve en la grilla va de x=34 a x=3070
+   * (3 × 1012 px); los 34 px de cada orilla sólo se ven al abrir el post.
+   * Centro de lo visible: x=1552. Cortes entre posts: x=1046 y x=2058.
    */
-  .tile { padding: 0; align-items: center; }
-  .linea-cancha {
-    position: absolute; left: 0; right: 0; top: 1000px; height: 5px; background: var(--border);
+  body { width: 3104px; }
+  .panorama { position: relative; width: 3104px; height: 1350px; overflow: hidden; background: var(--bg); }
+
+  /* Cancha: líneas sutiles que cruzan los tres posts. */
+  .cancha { position: absolute; inset: 0; }
+  .cancha line, .cancha rect, .cancha circle { stroke: #262B27; stroke-width: 6; fill: none; }
+  .cancha .punto { fill: #262B27; stroke: none; }
+
+  /* Logo grande al centro. */
+  .logo-xl {
+    position: absolute; left: 1552px; top: 640px; transform: translate(-50%, -50%);
+    display: flex; align-items: center; gap: 64px; white-space: nowrap;
   }
-  .centro-cancha {
-    position: absolute; left: 50%; top: 600px; width: 700px; height: 700px;
-    margin: -350px 0 0 -350px; border-radius: 50%; border: 5px solid var(--surface-alt);
+  .logo-xl .p svg { width: 430px; height: 534px; display: block; }
+  .logo-xl .w { font-size: 452px; font-weight: 800; letter-spacing: -18px; line-height: 1; }
+  .logo-xl .w i { font-style: normal; color: var(--green); }
+
+  /* Una frase por post, centrada en lo que se ve de cada uno. */
+  .frase {
+    position: absolute; top: 1030px; width: 900px; margin-left: -450px; text-align: center;
+    font-size: 34px; font-weight: 800; letter-spacing: 5px; text-transform: uppercase; color: var(--text-dim);
   }
-  .grande {
-    position: absolute; left: 0; right: 0; top: 600px; transform: translateY(-50%);
-    display: flex; justify-content: center; align-items: center;
-  }
-  .grande svg { width: 470px; height: 584px; display: block; }
-  .palabra { font-size: 286px; font-weight: 800; letter-spacing: -11px; line-height: 1; }
-  .bajo {
-    position: absolute; left: 90px; right: 90px; top: 1080px; text-align: center;
-  }
-  .bajo .k { font-size: 26px; font-weight: 800; letter-spacing: 4px; color: var(--green); text-transform: uppercase; }
-  .bajo .t { font-size: 46px; font-weight: 700; color: var(--text-strong); margin-top: 14px; letter-spacing: -0.8px; }
+  .frase b { color: var(--green); font-weight: 800; }
 </style>
 </head>
 <body>
+<div class="panorama">
 
-<!-- Post de la izquierda: el pin -->
-<section class="slide tile">
-  <div class="linea-cancha"></div>
-  <div class="grande"><span data-pin></span></div>
-  <div class="bajo"><div class="k">Encuentra</div><div class="t">un partido cerca de ti</div></div>
-</section>
+  <svg class="cancha" viewBox="0 0 3104 1350" xmlns="http://www.w3.org/2000/svg">
+    <!-- Bandas -->
+    <line x1="0" y1="150" x2="3104" y2="150"/>
+    <line x1="0" y1="1200" x2="3104" y2="1200"/>
+    <!-- Línea de mitad de cancha y círculo central -->
+    <line x1="1552" y1="150" x2="1552" y2="1200"/>
+    <circle cx="1552" cy="675" r="400"/>
+    <circle class="punto" cx="1552" cy="675" r="14"/>
+    <!-- Áreas: izquierda y derecha -->
+    <rect x="-10" y="370" width="330" height="610"/>
+    <rect x="-10" y="525" width="130" height="300"/>
+    <rect x="2784" y="370" width="330" height="610"/>
+    <rect x="2984" y="525" width="130" height="300"/>
+  </svg>
 
-<!-- Post del centro: «Fut» -->
-<section class="slide tile">
-  <div class="centro-cancha"></div>
-  <div class="linea-cancha"></div>
-  <div class="grande"><span class="palabra">Fut</span></div>
-  <div class="bajo"><div class="k">Completa</div><div class="t">tu equipo con gente cerca</div></div>
-</section>
+  <div class="logo-xl">
+    <span class="p" data-pin></span>
+    <span class="w">Fut<i>Finder</i></span>
+  </div>
 
-<!-- Post de la derecha: «Finder» -->
-<section class="slide tile">
-  <div class="linea-cancha"></div>
-  <div class="grande"><span class="palabra verde">Finder</span></div>
-  <div class="bajo"><div class="k">Llega</div><div class="t">y suma reputación</div></div>
-</section>
+  <div class="frase" style="left:540px"><b>·</b> Encuentra partido <b>·</b></div>
+  <div class="frase" style="left:1552px"><b>·</b> Completa tu equipo <b>·</b></div>
+  <div class="frase" style="left:2564px"><b>·</b> Suma reputación <b>·</b></div>
 
+</div>
 <script src="../marca.js"></script>
 </body>
 </html>

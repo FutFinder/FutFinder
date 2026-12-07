@@ -7,6 +7,9 @@
  *
  * Cada HTML declara qué es con <meta name="pieza">:
  *   - content="carrusel": cada <section class="slide"> sale como un PNG de 1080×1350.
+ *   - content="panorama" y <meta name="posts" content="3">: un solo lienzo de
+ *     3×1012 + 68 px de ancho que se parte en 3 PNG de 1080×1350; en la grilla
+ *     del perfil (recorte 3:4) se ven como una sola imagen continua.
  *   - content="reel" y <meta name="duracion" content="12">: un MP4 de 1080×1920
  *     a 30 cuadros por segundo, sin audio (el audio se elige en Instagram).
  *
@@ -132,6 +135,21 @@ try {
         writeFileSync(join(salida, `${nombre}-${String(i + 1).padStart(2, '0')}.png`), png);
       }
       console.log(`✓ ${nombre}: ${slides} slides`);
+    } else if (tipo === 'panorama') {
+      // Una sola imagen que se parte en N posts para la grilla del perfil.
+      // La grilla muestra cada post de 1080×1350 recortado a 3:4: sólo los
+      // 1012 px del centro. El lienzo mide N×1012 + 68 de ancho (34 px de
+      // sangrado por lado) y cada post toma 1080 px desde i×1012, así las
+      // partes visibles en la grilla quedan pegadas una a la otra.
+      const posts = Number(meta(html, 'posts') || 3);
+      const VISIBLE = 1012;
+      const SANGRADO = 34;
+      await abrir(archivo, posts * VISIBLE + 2 * SANGRADO, 1350);
+      for (let i = 0; i < posts; i++) {
+        const png = await captura({ x: i * VISIBLE, y: 0, width: 1080, height: 1350 });
+        writeFileSync(join(salida, `${nombre}-${String(i + 1).padStart(2, '0')}.png`), png);
+      }
+      console.log(`✓ ${nombre}: ${posts} posts que forman una sola imagen`);
     } else if (tipo === 'reel') {
       const duracion = Number(meta(html, 'duracion') || 10);
       const cuadros = Math.round(duracion * FPS);
