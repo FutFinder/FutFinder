@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="pieza" content="reel">
+<meta name="duracion" content="14">
+<meta name="portada" content="1600">
+<title>Fijada 1 · ¿Te faltan jugadores?</title>
+<link rel="stylesheet" href="../marca.css">
+<link rel="stylesheet" href="../editorial.css">
+<style>
+  .e { animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  /* En la grilla, el Reel se ve recortado a 3:4: solo la franja central
+     de 1440 px. La portada vive entera dentro de esa franja. */
+  .centro-grilla {
+    position: absolute; left: 90px; right: 90px; top: 240px; bottom: 240px;
+    display: flex; flex-direction: column; justify-content: flex-start; padding-top: 100px;
+  }
+  .portada-chat { margin-top: 110px; display: flex; flex-direction: column; gap: 18px; }
+  .portada-chat .burbuja { font-size: 46px; }
+  .reel .gigante { font-size: 150px; letter-spacing: -5.5px; }
+  .reel .bajada { font-size: 50px; }
+  .reel .pildora { font-size: 32px; padding: 16px 34px; }
+  .reel .grande { font-size: 84px; line-height: 1.04; letter-spacing: -2.8px; }
+
+  .chat-reel { display: flex; flex-direction: column; gap: 22px; margin-top: 60px; }
+  .chat-reel .burbuja { font-size: 44px; }
+  .chat-reel .burbuja .quien { font-size: 27px; }
+  .visto { align-self: flex-end; font-size: 30px; font-weight: 700; color: var(--text-faint); }
+  .tachado { font-size: 64px; font-weight: 800; color: var(--acento); margin-top: 50px; letter-spacing: -1.5px; }
+
+  .apilado { position: relative; margin-top: 60px; }
+  .apilado .partido { width: 100%; }
+  .cambia { position: relative; height: 40px; }
+  .cambia > span { position: absolute; left: 0; top: 0; white-space: nowrap; }
+  .avisos-reel { display: flex; flex-direction: column; gap: 20px; margin-top: 40px; }
+  .avisos-reel .aviso .t { font-size: 34px; }
+  .avisos-reel .aviso .s { font-size: 29px; }
+</style>
+</head>
+<body class="acento-violeta">
+<div class="reel">
+
+  <!-- Fondo fijo: manchas y puntitos de la marca -->
+  <div class="mancha a" style="width:720px;height:720px;right:-300px;top:120px"></div>
+  <div class="mancha v" style="width:600px;height:600px;left:-280px;bottom:140px"></div>
+  <div class="puntos" style="left:90px;top:110px"></div>
+  <div class="puntos" style="right:90px;bottom:330px"></div>
+
+  <!-- Escena 1 · gancho y portada (0 – 3 s) -->
+  <div class="escena" style="animation: sale .3s ease-in 2.9s forwards">
+    <div class="centro-grilla">
+      <span class="pildora e" style="animation: entra .4s .1s both">1 · Organizar</span>
+      <h1 class="gigante e" style="margin-top:44px; animation: entra .5s .3s both">¿Te faltan<br><span class="verde">jugadores?</span></h1>
+      <p class="bajada e" style="animation: entra .45s .8s both">Jueves, 21:00. <b>Es hoy.</b></p>
+      <div class="portada-chat">
+        <div class="burbuja mia e" style="animation: entra .4s 1.1s both">¿Quién se suma? Faltan 2 🙏</div>
+        <div class="visto e" style="animation: aparece .3s 1.4s both">Visto por 11</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Escena 2 · el problema (3 – 7 s) -->
+  <div class="escena" style="animation: aparece .01s 3s both, sale .3s ease-in 6.9s forwards">
+    <div class="seguro">
+      <span class="pildora e" style="animation: entra .4s 3.05s both">El problema</span>
+      <div class="chat-reel">
+        <div class="burbuja e" style="animation: entra .4s 3.3s both"><span class="quien">Mario</span>Sorry cabros, me salió pega 😓</div>
+        <div class="burbuja e" style="animation: entra .4s 3.8s both"><span class="quien">Nico</span>Yo tampoco alcanzo</div>
+        <div class="burbuja e" style="animation: entra .4s 4.3s both"><span class="quien">Seba</span>¿Alguien tiene un primo que juegue?</div>
+        <div class="burbuja mia e" style="animation: entra .4s 4.9s both">¿Quién se suma? Es HOY 🙏</div>
+        <div class="visto e" style="animation: aparece .3s 5.4s both">Visto por 11</div>
+      </div>
+      <div class="tachado e" style="animation: entra .45s 5.8s both">Y nadie responde.</div>
+    </div>
+  </div>
+
+  <!-- Escena 3 · la solución (7 – 11 s) -->
+  <div class="escena" style="animation: aparece .01s 7s both, sale .3s ease-in 10.9s forwards">
+    <div class="seguro">
+      <span class="pildora e" style="animation: entra .4s 7.05s both">La solución</span>
+      <h2 class="grande e" style="animation: entra .45s 7.25s both">Publica tu partido.<br><span class="verde">Se suman los<br>que están cerca.</span></h2>
+      <div class="apilado e" style="animation: entra .45s 7.8s both">
+        <div class="partido">
+          <div class="fila"><span class="cuando">Hoy 21:00</span><span class="aprob">Inmediata</span></div>
+          <div><div class="nombre">Pichanga del jueves</div><div class="lugar">Cancha Los Robles · Ñuñoa · 1,2 km</div></div>
+          <div class="linea"></div>
+          <div class="fila">
+            <div class="cambia" style="flex:1">
+              <span class="cupos pocos" style="animation: sale .2s 9.6s forwards">12/14 · quedan 2 cupos</span>
+              <span class="cupos" style="animation: aparece .25s 9.7s both">14/14 · completo ✓</span>
+            </div>
+            <span class="cuota">$3.500</span>
+          </div>
+        </div>
+      </div>
+      <div class="avisos-reel">
+        <div class="aviso e" style="animation: entra .4s 8.5s both"><span class="icono" data-pin></span><div><div class="t">Camila se unió a tu partido</div><div class="s">Pichanga del jueves · ahora</div></div></div>
+        <div class="aviso e" style="animation: entra .4s 9.1s both"><span class="icono" data-pin></span><div><div class="t">Felipe se unió a tu partido</div><div class="s">Pichanga del jueves · ahora</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Escena 4 · cierre de marca (11 – 14 s) -->
+  <div class="escena" style="animation: aparece .01s 11s both">
+    <div class="seguro outro">
+      <div class="marca">
+        <span class="p" data-pin style="animation: asienta .55s cubic-bezier(.2,.8,.2,1) 11.1s both"></span>
+        <span class="w" style="animation: desliza .6s cubic-bezier(.2,.8,.2,1) 11.7s both">Fut<i>Finder</i></span>
+      </div>
+      <div class="bajada" style="animation: aparece .4s 12.3s both">Completa tu partido con<br>jugadores cerca de ti.</div>
+      <div class="bajada" style="animation: aparece .4s 12.7s both; font-size:36px">Muy pronto en App Store y Google Play<br><span class="verde">Síguenos y te avisamos 🔔</span></div>
+    </div>
+  </div>
+
+</div>
+<script src="../marca.js"></script>
+</body>
+</html>
