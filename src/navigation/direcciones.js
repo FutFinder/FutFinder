@@ -72,6 +72,8 @@ export const DIRECCIONES = {
   ClubHistory: 'clubes/:clubId/historial',
   ClubEstadisticas: 'clubes/:clubId/estadisticas',
   ClubNominaFinal: 'clubes/:clubId/nomina/:matchId',
+  // 218: sin `partidoId` registra uno nuevo; con él (va como ?partidoId=) lo abre.
+  ClubPartidoExterno: 'clubes/:clubId/partido-externo',
   ClubCobros: 'clubes/:clubId/cobros',
   ClubTrofeos: 'clubes/:clubId/trofeos',
   ClubPremium: 'clubes/:clubId/premium',
@@ -177,6 +179,7 @@ export const DEBAJO = {
   ClubHistory: conId('ClubDetail', 'clubId'),
   ClubEstadisticas: conId('ClubDetail', 'clubId'),
   ClubNominaFinal: conId('ClubEstadisticas', 'clubId'),
+  ClubPartidoExterno: conId('ClubEstadisticas', 'clubId'),
   ClubCobros: conId('ClubDetail', 'clubId'),
   ClubTrofeos: conId('ClubDetail', 'clubId'),
   ClubPremium: conId('ClubDetail', 'clubId'),

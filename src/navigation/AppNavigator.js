@@ -50,6 +50,7 @@ import ClubLineupScreen from '../screens/ClubLineupScreen';
 import ClubHistoryScreen from '../screens/ClubHistoryScreen';
 import ClubEstadisticasScreen from '../screens/ClubEstadisticasScreen';
 import ClubNominaFinalScreen from '../screens/ClubNominaFinalScreen';
+import ClubPartidoExternoScreen from '../screens/ClubPartidoExternoScreen';
 import ClubCobrosScreen from '../screens/ClubCobrosScreen';
 import ClubTrofeosScreen from '../screens/ClubTrofeosScreen';
 import ClubPremiumScreen from '../screens/ClubPremiumScreen';
@@ -157,6 +158,7 @@ const GuardedClubLineupScreen = withAuthGuard(ClubLineupScreen, 'ClubLineup');
 const GuardedClubHistoryScreen = withAuthGuard(ClubHistoryScreen, 'ClubHistory');
 const GuardedClubEstadisticasScreen = withAuthGuard(ClubEstadisticasScreen, 'ClubEstadisticas');
 const GuardedClubNominaFinalScreen = withAuthGuard(ClubNominaFinalScreen, 'ClubNominaFinal');
+const GuardedClubPartidoExternoScreen = withAuthGuard(ClubPartidoExternoScreen, 'ClubPartidoExterno');
 const GuardedClubCobrosScreen = withAuthGuard(ClubCobrosScreen, 'ClubCobros');
 const GuardedClubTrofeosScreen = withAuthGuard(ClubTrofeosScreen, 'ClubTrofeos');
 const GuardedClubPremiumScreen = withAuthGuard(ClubPremiumScreen, 'ClubPremium');
@@ -424,6 +426,11 @@ export default function AppNavigator() {
           name="ClubNominaFinal"
           component={GuardedClubNominaFinalScreen}
           options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="ClubPartidoExterno"
+          component={GuardedClubPartidoExternoScreen}
+          options={{ animation: 'slide_from_bottom' }}
         />
         <Stack.Screen
           name="ClubCobros"

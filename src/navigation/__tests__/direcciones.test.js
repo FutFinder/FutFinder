@@ -63,6 +63,7 @@ const LLEGADAS = {
   ClubHistory: { clubId: ID, clubNombre: 'SixSiete' },
   ClubEstadisticas: { clubId: ID },
   ClubNominaFinal: { clubId: ID, matchId: ID },
+  ClubPartidoExterno: { clubId: ID, partidoId: ID },
   ClubCobros: { clubId: ID },
   ClubTrofeos: { clubId: ID },
   ClubPremium: { clubId: ID },

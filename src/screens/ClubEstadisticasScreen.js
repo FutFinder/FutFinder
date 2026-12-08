@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { ArrowLeft, Crown, ChevronRight, Goal, Handshake, Star, CalendarCheck } from 'lucide-react-native';
+import { ArrowLeft, Crown, ChevronRight, Goal, Handshake, Star, CalendarCheck, Plus } from 'lucide-react-native';
 
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
 import { temaDeClub } from '../theme/clubThemes';
@@ -25,6 +25,12 @@ import {
   fechaPartido,
 } from '../utils/nominaFinal';
 import { grillaDeLogros, textoRacha } from '../utils/tarjetasClub';
+import {
+  VISTAS_ESTADISTICAS,
+  jugadoresSegunVista,
+  etiquetaFecha,
+  hoyEnChile,
+} from '../utils/partidosExternos';
 
 /**
  * Estadísticas del club (Premium, migración 209): líderes, tabla por
@@ -42,6 +48,8 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
   const [club, setClub] = useState(null);
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState(null);
+  // 218: «Todo» suma lo de la app y lo de afuera; las otras dos los separan.
+  const [vista, setVista] = useState('todo');
 
   const load = useCallback(async () => {
     const [{ data: c }, { data, error: err }] = await Promise.all([
@@ -67,7 +75,10 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
   };
 
   const tema = temaDeClub(club);
-  const lideres = datos?.premium ? lideresDelClub(datos.jugadores) : null;
+  const jugadores = datos?.premium ? jugadoresSegunVista(datos.jugadores, vista) : [];
+  const lideres = datos?.premium ? lideresDelClub(jugadores) : null;
+  const hoy = hoyEnChile();
+  const registrarPartido = () => navigation.navigate('ClubPartidoExterno', { clubId });
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -139,6 +150,26 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
             </View>
           ) : null}
 
+          {/* ── Vista (218): lo de la app y lo de afuera, juntos o aparte ── */}
+          <View style={styles.vistas} accessibilityRole="tablist">
+            {VISTAS_ESTADISTICAS.map((v) => {
+              const activa = vista === v.clave;
+              return (
+                <Pressable
+                  key={v.clave}
+                  onPress={() => setVista(v.clave)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: activa }}
+                  style={[styles.vista, activa && { backgroundColor: tema.main }]}
+                >
+                  <Text style={[styles.vistaTexto, activa && { color: tema.ink }]} numberOfLines={1}>
+                    {v.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
           {/* ── Líderes ── */}
           <Text style={styles.tituloSeccion}>Líderes</Text>
           <View style={styles.lideres}>
@@ -159,7 +190,7 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
                 </Text>
               ))}
             </View>
-            {datos.jugadores.map((j) => (
+            {jugadores.map((j) => (
               <View key={j.userId} style={styles.filaTabla}>
                 <Text style={styles.celdaNombre} numberOfLines={1}>
                   {j.username}
@@ -172,8 +203,12 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
               </View>
             ))}
             <Text style={styles.leyenda}>
-              PJ partidos jugados · G goles · A asistencias · TA amarillas · TR rojas. Sólo cuentan las
-              nóminas cerradas.
+              PJ partidos jugados · G goles · A asistencias · TA amarillas · TR rojas.{' '}
+              {vista === 'fuera'
+                ? 'Sólo partidos registrados fuera de la app.'
+                : vista === 'app'
+                  ? 'Sólo nóminas cerradas de partidos en la app.'
+                  : 'Nóminas cerradas de la app más los partidos registrados fuera de ella.'}
             </Text>
           </View>
 
@@ -250,6 +285,71 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
                   </Pressable>
                 );
               })}
+            </View>
+          )}
+
+          {/* ── Fuera de la app (218) ── */}
+          <View style={styles.cabeceraExternos}>
+            <Text style={[styles.tituloSeccion, styles.sinMargenAbajo]}>Fuera de la app</Text>
+            {datos.puedeEditar ? (
+              <Pressable
+                onPress={registrarPartido}
+                accessibilityRole="button"
+                accessibilityLabel="Registrar un partido jugado fuera de la app"
+                style={({ pressed }) => [styles.registrar, { borderColor: tema.border }, pressed && { opacity: 0.7 }]}
+              >
+                <Plus color={tema.main} size={14} strokeWidth={2.6} />
+                <Text style={[styles.registrarTexto, { color: tema.main }]}>Registrar</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          <Text style={styles.notaExternos}>
+            Suman a estas estadísticas, pero no a ganados, empatados y perdidos ni al TrueScore.
+          </Text>
+          {datos.externos.length === 0 ? (
+            <EmptyStateCard
+              title="Sin partidos fuera de la app"
+              subtitle={
+                datos.puedeEditar
+                  ? 'Si jugaron por fuera de FutFinder, regístrenlo para que sume a las estadísticas'
+                  : 'Un administrador o capitán puede registrar los que jueguen por fuera'
+              }
+              variant="solid"
+            />
+          ) : (
+            <View style={styles.lista}>
+              {datos.externos.map((p, i) => (
+                <Pressable
+                  key={p.id}
+                  onPress={() => navigation.navigate('ClubPartidoExterno', { clubId, partidoId: p.id })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${datos.puedeEditar ? 'Editar' : 'Ver'} el partido contra ${p.rivalNombre}`}
+                  style={({ pressed }) => [
+                    styles.partido,
+                    i > 0 && styles.partidoDivisor,
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.partidoTitulo} numberOfLines={1}>
+                      vs {p.rivalNombre}
+                    </Text>
+                    <Text style={styles.partidoMeta} numberOfLines={1}>
+                      {[etiquetaFecha(p.jugadoEl, hoy), textoMarcador(p.golesAFavor, p.golesEnContra), p.lugar]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                    <Text style={styles.partidoEstado} numberOfLines={1}>
+                      {p.jugadores === 1 ? '1 jugador' : `${p.jugadores} jugadores`}
+                      {p.creadoPor ? ` · lo registró @${p.creadoPor}` : ''}
+                    </Text>
+                  </View>
+                  <Text style={[styles.partidoAccion, { color: tema.main }]}>
+                    {datos.puedeEditar ? 'Editar' : 'Ver'}
+                  </Text>
+                  <ChevronRight color={C.textFaint} size={18} />
+                </Pressable>
+              ))}
             </View>
           )}
         </ScrollView>
@@ -411,4 +511,35 @@ const styles = StyleSheet.create({
   logroEmoji: { fontSize: 24 },
   logroTitulo: { color: C.textPrimary, fontSize: 12.5, fontFamily: F.bold, textAlign: 'center' },
   logroDetalle: { color: C.textFaint, fontSize: 10.5, textAlign: 'center' },
+  vistas: {
+    flexDirection: 'row',
+    marginTop: 14,
+    padding: 3,
+    gap: 3,
+    borderRadius: R.pill,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.borderSoft,
+  },
+  vista: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: R.pill },
+  vistaTexto: { color: C.textSecondary, fontSize: 12.5, fontFamily: F.bold },
+  cabeceraExternos: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 18,
+    marginBottom: 4,
+  },
+  sinMargenAbajo: { marginTop: 0, marginBottom: 0 },
+  registrar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: R.pill,
+    borderWidth: 1,
+  },
+  registrarTexto: { fontSize: 13, fontFamily: F.bold },
+  notaExternos: { color: C.textFaint, fontSize: 12, marginBottom: 10 },
 });

@@ -6,7 +6,7 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 ## Lo que sigue abierto (2026-12-02)
 
-Resumen de todo lo vivo de esta nota; el detalle y la evidencia están en la sección que se cita. Medido el 2026-12-02 contra producción con consultas de sólo lectura: tiene todas las migraciones hasta la **216** salvo la **149** y la **190** (la **217**, cinco niveles de partido, se aplicó el 2026-12-08); `mfa_obligatoria_staff` y `pagos_en_pausa` apagadas; ningún cron llama a `conciliar-pagos`; 0 pagos `pendiente` de más de 24 horas.
+Resumen de todo lo vivo de esta nota; el detalle y la evidencia están en la sección que se cita. Medido el 2026-12-02 contra producción con consultas de sólo lectura: tiene todas las migraciones hasta la **216** salvo la **149** y la **190** (la **217**, cinco niveles de partido, y la **218**, partidos fuera de la app, se aplicaron el 2026-12-08); `mfa_obligatoria_staff` y `pagos_en_pausa` apagadas; ningún cron llama a `conciliar-pagos`; 0 pagos `pendiente` de más de 24 horas.
 
 **Espera un build nuevo.** Las apps instaladas no traen `expo-updates` (está en el repositorio desde la auditoría de lanzamiento, pero nunca se probó en un build), así que todo lo que cambia lo que el servidor exige tiene que esperar a que la gente actualice:
 

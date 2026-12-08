@@ -35,6 +35,7 @@ import ReportPlayerSheet from '../components/player/ReportPlayerSheet';
 import { reportarContenido } from '../services/reports';
 import RivalClubCard, { ANCHO_TARJETA_RIVAL } from '../components/club/RivalClubCard';
 import ClubPhotoGallery from '../components/club/ClubPhotoGallery';
+import AccesoEstadisticas from '../components/club/AccesoEstadisticas';
 import EmptyStateCard from '../components/ds/EmptyStateCard';
 import { getCurrentUser } from '../services/auth';
 import {
@@ -129,6 +130,8 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   // 213: estoy en pausa porque el club dejó de pagar Premium.
   const estoyEnPausa = members.some((m) => m.user_id === me && m.congelado);
   const soyAdmin = members.some((m) => m.user_id === me && m.rol === 'admin');
+  // 218: registrar partidos fuera de la app es de administradores y capitanes.
+  const soyAdminOCapitan = members.some((m) => m.user_id === me && ['admin', 'capitan'].includes(m.rol));
   // Editar el club es delegable (migración 119): un capitán o jugador con
   // el permiso concedido también ve el lápiz del encabezado.
   const puedeEditarClub = soyAdmin || !!misPermisos?.editClub;
@@ -460,6 +463,18 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
             </View>
           ) : null}
 
+          {/* ── Acceso rápido a las estadísticas (Premium, 218) ── */}
+          {soyMiembro && esClubPremium(club) ? (
+            <View style={styles.seccion}>
+              <AccesoEstadisticas
+                clubId={club.id}
+                navigation={navigation}
+                tema={tema}
+                puedeRegistrar={soyAdminOCapitan}
+              />
+            </View>
+          ) : null}
+
           {/* ── Accesos del club (sólo integrantes) ── */}
           {soyMiembro ? (
             <View style={[styles.seccion, styles.lista]}>
@@ -484,17 +499,18 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
                 subtitulo="La formación del club"
                 onPress={() => navigation.navigate('ClubLineup', { clubId: club.id })}
               />
-              <View style={styles.divisor} />
-              <FilaAcceso
-                Icono={ChartColumn}
-                titulo="Estadísticas"
-                subtitulo={
-                  esClubPremium(club)
-                    ? 'Goleadores, asistencias, MVP y nóminas'
-                    : 'Disponible con Premium'
-                }
-                onPress={() => navigation.navigate('ClubEstadisticas', { clubId: club.id })}
-              />
+              {/* Con Premium, la tarjeta de arriba ya lleva a Estadísticas. */}
+              {esClubPremium(club) ? null : (
+                <>
+                  <View style={styles.divisor} />
+                  <FilaAcceso
+                    Icono={ChartColumn}
+                    titulo="Estadísticas"
+                    subtitulo="Disponible con Premium"
+                    onPress={() => navigation.navigate('ClubEstadisticas', { clubId: club.id })}
+                  />
+                </>
+              )}
               <View style={styles.divisor} />
               <FilaAcceso
                 Icono={Wallet}

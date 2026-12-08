@@ -257,7 +257,7 @@ export function resumenNomina(filas) {
 /** La respuesta de `estadisticas_club_premium()` lista para dibujar. */
 export function normalizarEstadisticas(respuesta) {
   if (!respuesta || respuesta.premium !== true) {
-    return { premium: false, puedeEditar: respuesta?.puede_editar === true, jugadores: [], partidos: [] };
+    return { premium: false, puedeEditar: respuesta?.puede_editar === true, jugadores: [], partidos: [], externos: [] };
   }
   return {
     premium: true,
@@ -273,6 +273,16 @@ export function normalizarEstadisticas(respuesta) {
       amarillas: entero(j.amarillas),
       rojas: entero(j.rojas),
       mvps: entero(j.mvps),
+      // 218: lo de partidos fuera de la app, siempre aparte. Los campos de
+      // arriba son sólo lo jugado en la app.
+      externos: {
+        partidos: entero(j.ext_partidos),
+        goles: entero(j.ext_goles),
+        asistencias: entero(j.ext_asistencias),
+        amarillas: entero(j.ext_amarillas),
+        rojas: entero(j.ext_rojas),
+        mvps: entero(j.ext_mvps),
+      },
     })),
     partidos: (respuesta.partidos || []).map((p) => ({
       matchId: p.match_id,
@@ -285,6 +295,18 @@ export function normalizarEstadisticas(respuesta) {
     // 211: racha actual de victorias y logros obtenidos.
     racha: entero(respuesta.racha),
     logros: (respuesta.logros || []).map((l) => ({ codigo: l.codigo, obtenidoAt: l.obtenido_at || null })),
+    // 218: partidos registrados fuera de la app (no suman al registro público).
+    externos: (respuesta.externos || []).map((p) => ({
+      id: p.id,
+      jugadoEl: p.jugado_el ? String(p.jugado_el).slice(0, 10) : null,
+      rivalNombre: p.rival_nombre || 'Rival',
+      golesAFavor: entero(p.goles_a_favor),
+      golesEnContra: entero(p.goles_en_contra),
+      lugar: p.lugar || null,
+      creadoPor: p.creado_por_username || null,
+      jugadores: entero(p.jugadores),
+    })),
+    externosTotal: entero(respuesta.externos_total),
   };
 }
 
