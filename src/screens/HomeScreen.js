@@ -410,10 +410,8 @@ export default function HomeScreen({ navigation }) {
                   actionLabel="Ver club"
                   onAction={() => navigation.navigate('ClubDetail', { clubId: club.id })}
                 />
-                {/* Sin fila de chips: cambiar de club se hace desde el botón
-                    del club activo que llevan las seis cabeceras
-                    (`ClubHeaderButton`). Tenerlo dos veces en esta pantalla
-                    era repetir el mismo control a dos alturas. */}
+                {/* Sin fila de chips ni selector: el club activo se cambia
+                    sólo desde la pestaña Clubes (decisión del 2026-12-07). */}
                 <MyClubCard
                   club={club}
                   onPressClub={() => navigation.navigate('ClubDetail', { clubId: club.id })}

@@ -104,25 +104,26 @@ test('Inicio muestra el club ACTIVO, no la membresía más antigua', () => {
   );
 });
 
-/* ── El selector en la cabecera de todas las pestañas ──────────────── */
+/* ── El selector de club vive sólo en Clubes ──────────────────────── */
 
-const CABECERAS = {
+// Decisión de Vicente (2026-12-07): el club se cambia SÓLO desde la pestaña
+// Clubes. En el teléfono el botón se juntaba con el saldo y la campana en
+// Inicio, Partidos, Reservas y Chat.
+const SIN_SELECTOR = {
   Inicio: '../../components/home/TacticalHeader.js',
   Partidos: '../../screens/PartidosScreen.js',
-  Clubes: '../../components/club/ClubsHeader.js',
   Reservas: '../../screens/ReservasScreen.js',
   Chat: '../../components/chat/ChatInboxHeader.js',
 };
 
-test('las cinco cabeceras de marca llevan el selector de club', () => {
-  for (const [pestana, ruta] of Object.entries(CABECERAS)) {
-    const src = leer(ruta);
-    assert.match(
-      src,
+test('sólo la cabecera de Clubes lleva el selector de club', () => {
+  assert.match(leer('../../components/club/ClubsHeader.js'), /<ClubHeaderButton/);
+  for (const [pestana, ruta] of Object.entries(SIN_SELECTOR)) {
+    assert.doesNotMatch(
+      leer(ruta),
       /<ClubHeaderButton/,
-      `la cabecera de ${pestana} se quedó sin selector: cambiar de club vuelve a depender de ir a la pestaña Clubes`
+      `${pestana} volvió a tener el selector de club: se cambia sólo desde Clubes`
     );
-    assert.match(src, /import ClubHeaderButton from/, `${pestana} lo usa sin importarlo`);
   }
 });
 
