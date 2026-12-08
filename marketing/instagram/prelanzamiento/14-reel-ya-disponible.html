@@ -15,10 +15,9 @@
   .reel .grande { font-size: 88px; letter-spacing: -3px; line-height: 1.03; }
   .reel .bajada { font-size: 46px; }
   .reel .pildora { font-size: 32px; padding: 16px 34px; }
-  /* Centrado sin transform: la animación «entra» usa transform y lo pisaría. */
-  .tel-reel { position: absolute; left: 0; right: 0; margin: 0 auto; top: 780px; }
-  .tel-reel.telefono { width: 560px; border-radius: 76px; padding: 16px; }
-  .tel-reel.telefono img { border-radius: 62px; }
+  /* Solo el trozo importante de cada pantalla, centrado. Sin transform en
+     el contenedor: la animación «entra» lo usa. */
+  .tel-reel { position: absolute; left: 0; right: 0; top: 780px; display: flex; flex-direction: column; align-items: center; gap: 28px; }
 </style>
 </head>
 <body class="acento-violeta">
@@ -37,25 +36,35 @@
     <div class="arriba">
       <h2 class="grande e" style="animation: entra .4s 3.25s both"><span class="verde">Partidos cerca de ti</span></h2>
     </div>
-    <div class="telefono tel-reel e" style="top:620px; animation: entra .45s 3.40s both"><img src="../salida/capturas/inicio.png"></div>
+    <div class="tel-reel e" style="top:620px; animation: entra .45s 3.40s both">
+      <div class="recorte " style="--x:40;--y:770;--w:1130;--h:800;--s:0.796"><img src="../salida/capturas/inicio-cerca.png"></div>
+    </div>
   </div>
   <div class="escena" style="animation: aparece .01s 5.40s both, sale .3s ease-in 7.50s forwards">
     <div class="arriba">
       <h2 class="grande e" style="animation: entra .4s 5.45s both"><span class="verde">Súmate con un toque</span></h2>
     </div>
-    <div class="telefono tel-reel e" style="top:620px; animation: entra .45s 5.60s both"><img src="../salida/capturas/partido-unirme.png"></div>
+    <div class="tel-reel e" style="top:620px; animation: entra .45s 5.60s both">
+      <div class="recorte " style="--x:0;--y:165;--w:1170;--h:390;--s:0.769"><img src="../salida/capturas/partido-unirme.png"></div>
+      <div class="recorte " style="--x:30;--y:2220;--w:1110;--h:255;--s:0.769"><img src="../salida/capturas/partido-unirme.png"></div>
+    </div>
   </div>
   <div class="escena" style="animation: aparece .01s 7.60s both, sale .3s ease-in 9.70s forwards">
     <div class="arriba">
       <h2 class="grande e" style="animation: entra .4s 7.65s both"><span class="verde">Arma tu club</span></h2>
     </div>
-    <div class="telefono tel-reel e" style="top:620px; animation: entra .45s 7.80s both"><img src="../salida/capturas/club.png"></div>
+    <div class="tel-reel e" style="top:620px; animation: entra .45s 7.80s both">
+      <div class="recorte " style="--x:0;--y:720;--w:1170;--h:520;--s:0.769"><img src="../salida/capturas/club.png"></div>
+      <div class="recorte " style="--x:30;--y:1290;--w:1140;--h:600;--s:0.769"><img src="../salida/capturas/club.png"></div>
+    </div>
   </div>
   <div class="escena" style="animation: aparece .01s 9.80s both, sale .3s ease-in 11.90s forwards">
     <div class="arriba">
       <h2 class="grande e" style="animation: entra .4s 9.85s both"><span class="verde">El que llega, suma</span></h2>
     </div>
-    <div class="telefono tel-reel e" style="top:620px; animation: entra .45s 10.00s both"><img src="../salida/capturas/truescore.png"></div>
+    <div class="tel-reel e" style="top:620px; animation: entra .45s 10.00s both">
+      <div class="recorte " style="--x:50;--y:170;--w:1070;--h:760;--s:0.841"><img src="../salida/capturas/truescore.png"></div>
+    </div>
   </div>
   <div class="escena" style="animation: aparece .01s 12.00s both">
     <div class="seguro outro">

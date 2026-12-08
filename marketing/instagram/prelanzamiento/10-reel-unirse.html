@@ -15,10 +15,9 @@
   .reel .grande { font-size: 88px; letter-spacing: -3px; line-height: 1.03; }
   .reel .bajada { font-size: 46px; }
   .reel .pildora { font-size: 32px; padding: 16px 34px; }
-  /* Centrado sin transform: la animación «entra» usa transform y lo pisaría. */
-  .tel-reel { position: absolute; left: 0; right: 0; margin: 0 auto; top: 780px; }
-  .tel-reel.telefono { width: 560px; border-radius: 76px; padding: 16px; }
-  .tel-reel.telefono img { border-radius: 62px; }
+  /* Solo el trozo importante de cada pantalla, centrado. Sin transform en
+     el contenedor: la animación «entra» lo usa. */
+  .tel-reel { position: absolute; left: 0; right: 0; top: 780px; display: flex; flex-direction: column; align-items: center; gap: 28px; }
 </style>
 </head>
 <body class="acento-celeste">
@@ -38,21 +37,28 @@
       <span class="pildora e" style="animation: entra 0.4s 3.05s both">Toque 1</span>
       <h2 class="grande e" style="margin-top:30px; animation: entra .45s 3.2s both">Abres <span class="verde">Partidos</span></h2>
     </div>
-    <div class="telefono tel-reel e" style="animation: entra .5s 3.5s both"><img src="../salida/capturas/partidos.png"></div>
+    <div class="tel-reel e" style="animation: entra .5s 3.5s both">
+      <div class="recorte " style="--x:45;--y:1660;--w:1080;--h:530;--s:0.833"><img src="../salida/capturas/partidos.png"></div>
+    </div>
   </div>
   <div class="escena" style="animation: aparece .01s 6.50s both, sale .3s ease-in 9.90s forwards">
     <div class="arriba">
       <span class="pildora e" style="animation: entra 0.4s 6.55s both">Toque 2</span>
       <h2 class="grande e" style="margin-top:30px; animation: entra .45s 6.7s both">Eliges uno y<br><span class="verde">«Unirme al partido»</span></h2>
     </div>
-    <div class="telefono tel-reel e" style="animation: entra .5s 7.1s both"><img src="../salida/capturas/partido-unirme.png"></div>
+    <div class="tel-reel e" style="animation: entra .5s 7.1s both">
+      <div class="recorte " style="--x:0;--y:165;--w:1170;--h:390;--s:0.769"><img src="../salida/capturas/partido-unirme.png"></div>
+      <div class="recorte " style="--x:30;--y:2220;--w:1110;--h:255;--s:0.769"><img src="../salida/capturas/partido-unirme.png"></div>
+    </div>
   </div>
   <div class="escena" style="animation: aparece .01s 10.00s both, sale .3s ease-in 12.90s forwards">
     <div class="arriba">
       <span class="pildora e" style="animation: entra 0.4s 10.05s both">Toque 3</span>
       <h2 class="grande e" style="margin-top:30px; animation: entra .45s 10.2s both">Saludas en el<br><span class="verde">chat del partido</span></h2>
     </div>
-    <div class="telefono tel-reel e" style="animation: entra .5s 10.6s both"><img src="../salida/capturas/chat-partido.png"></div>
+    <div class="tel-reel e" style="animation: entra .5s 10.6s both">
+      <div class="recorte " style="--x:0;--y:390;--w:1170;--h:1560;--s:0.551"><img src="../salida/capturas/chat-partido.png"></div>
+    </div>
   </div>
   <div class="escena" style="animation: aparece .01s 13.00s both">
     <div class="seguro outro">

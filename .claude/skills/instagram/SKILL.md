@@ -104,8 +104,12 @@ carga después de `marca.css`. Los modelos para copiar están en
 interfaces: toda pantalla, botón, aviso o tarjeta de la app que aparezca en una
 pieza es una **captura de la app real**, sacada con
 `marketing/instagram/capturas/` (app web contra la base local, cuentas demo;
-ver su README). Va dentro del marco `.telefono` o como trozo ampliado
-`.recorte` de `editorial.css`. Si falta una pantalla, se agrega una toma a
+ver su README). **Se muestra solo el trozo importante**, ampliado con
+`.recorte` de `editorial.css`: la tarjeta, el botón, el aviso o el chat. Sin la
+barra de arriba ni el menú de abajo, y en los Reels nunca la pantalla entera,
+porque es demasiada información de golpe (pedido de Vicente, 2026-12-08). Si
+hacen falta dos trozos de la misma pantalla (el partido y su botón «Unirme al
+partido»), van uno sobre otro. El marco `.telefono` queda para casos puntuales. Si falta una pantalla, se agrega una toma a
 `capturas/tomas.mjs` y, si hace falta, datos a `capturas/datos-demo.sql`; no se
 dibuja a mano. Las conversaciones del «problema» (el grupo que no responde)
 sí son ilustración, porque no son la app. En los textos se usan las palabras

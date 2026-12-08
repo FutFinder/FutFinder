@@ -36,6 +36,8 @@ Después: `node marketing/instagram/render.mjs <carpeta de piezas>`.
 - Ningún texto de la app se inventa: si una pieza muestra un botón, un aviso o
   una pantalla, sale de una captura. Los textos sueltos de las piezas usan
   las palabras de la app (por ejemplo «TrueScore», no «Trust»).
+- En las piezas se usa solo el trozo importante de cada captura (`.recorte`):
+  sin barra superior ni menú inferior.
 - Los datos de ejemplo no son de personas reales.
 - La base local la comparten otras sesiones: los clubes demo van en La Reina
   y Peñalolén porque en Ñuñoa y Providencia hay clubes de prueba que se
