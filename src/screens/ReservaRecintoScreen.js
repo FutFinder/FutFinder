@@ -148,7 +148,9 @@ export default function ReservaRecintoScreen({ navigation, route }) {
               <Text style={styles.sinContacto}>
                 {estado === 'jugada'
                   ? 'El teléfono dejó de mostrarse: pasaron más de 12 horas desde el partido.'
-                  : 'Todavía no hay teléfono de contacto: se muestra cuando la reserva quede confirmada.'}
+                  : estado === 'cancelada'
+                    ? 'La reserva se canceló: el teléfono de contacto ya no se muestra.'
+                    : 'Todavía no hay teléfono de contacto: se muestra cuando la reserva quede confirmada.'}
               </Text>
             )}
           </Card>
@@ -167,6 +169,9 @@ export default function ReservaRecintoScreen({ navigation, route }) {
             </Card>
           ) : null}
 
+          {/* Cancelada no hay nada que recibir: el aviso de abajo lo explica, y
+              «Recibes $20.000» sobre una reserva cancelada se leía como un pago. */}
+          {estado !== 'cancelada' ? (
           <Card>
             <Text style={styles.seccionTitulo}>Cuánto recibes</Text>
             <MoneyBreakdown
@@ -194,6 +199,7 @@ export default function ReservaRecintoScreen({ navigation, route }) {
                   : 'Pago único con balance FutFinder.'}
             </Text>
           </Card>
+          ) : null}
 
           {sePuedeCancelar ? (
             <Card>
@@ -255,8 +261,8 @@ function HojaCancelar({ visible, reserva, dinero, motivo, setMotivo, enviando, e
 
           <View style={{ gap: 11 }}>
             <Consecuencia icon={RotateCcw}>
-              Se le devuelven los <Text style={styles.fuerte}>{formatCLP(dinero.bruto)}</Text> completos,
-              cancha y adicionales.
+              Se le devuelve todo lo que pagó: los <Text style={styles.fuerte}>{formatCLP(dinero.bruto)}</Text> de
+              cancha y adicionales, y también el cargo por servicio.
             </Consecuencia>
             <Consecuencia icon={Receipt}>
               No te cobramos comisión y esta reserva sale de tu liquidación.

@@ -249,7 +249,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
 
             <Card>
               <FieldLabel>Nombre</FieldLabel>
-              <TextField value={nombre} onChangeText={setNombre} placeholder="MaiClub" maxLength={80} />
+              <TextField value={nombre} onChangeText={setNombre} placeholder="Ej: Complejo Deportivo El Bosque" maxLength={80} />
               {!nombreOk ? (
                 <Text style={styles.errorCampo}>El recinto necesita un nombre.</Text>
               ) : null}
