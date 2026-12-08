@@ -10,6 +10,9 @@ marketing/instagram/
 ├── editorial.css    estilo editorial (2026-12-07): títulos gigantes, manchas, píldoras, un acento por pieza
 ├── marca.js         el pin del logo y el control de las animaciones
 ├── plantillas/      carruseles modelo del estilo editorial, para copiar
+├── capturas/        capturas REALES de la app (base local + cuentas demo); ver su README
+├── fijadas/         las 3 publicaciones fijadas del perfil y su copy
+├── prelanzamiento/  la campaña antes de que salga la app: calendario D-28 → D+1 y copy
 ├── render.mjs       HTML → PNG / MP4 (Chrome + ffmpeg)
 ├── preparar-subida.mjs  PNG → JPEG y URL pública temporal, para publicar por Composio
 ├── semanas/<lunes>/ las piezas .html de la semana y su contenido.md (copy, horarios, hashtags)

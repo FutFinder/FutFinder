@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="pieza" content="reel">
+<meta name="duracion" content="14">
+<meta name="portada" content="1600">
+<title>Día D · Ya está disponible</title>
+<link rel="stylesheet" href="../marca.css">
+<link rel="stylesheet" href="../editorial.css">
+<style>
+  .e { animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  .arriba { position: absolute; left: 90px; right: 90px; top: 330px; }
+  .reel .gigante { font-size: 136px; letter-spacing: -5px; }
+  .reel .grande { font-size: 88px; letter-spacing: -3px; line-height: 1.03; }
+  .reel .bajada { font-size: 46px; }
+  .reel .pildora { font-size: 32px; padding: 16px 34px; }
+  /* Centrado sin transform: la animación «entra» usa transform y lo pisaría. */
+  .tel-reel { position: absolute; left: 0; right: 0; margin: 0 auto; top: 780px; }
+  .tel-reel.telefono { width: 560px; border-radius: 76px; padding: 16px; }
+  .tel-reel.telefono img { border-radius: 62px; }
+</style>
+</head>
+<body class="acento-violeta">
+<div class="reel">
+  <div class="mancha a" style="width:720px;height:720px;right:-300px;top:120px"></div>
+  <div class="mancha v" style="width:600px;height:600px;left:-280px;bottom:140px"></div>
+  <div class="puntos" style="left:90px;top:110px"></div>
+  <div class="escena" style="animation: sale .3s ease-in 3.10s forwards">
+    <div class="arriba" style="top:420px">
+      <span class="pildora e" style="animation: entra 0.4s 0.10s both">Hoy</span>
+      <h1 class="gigante e" style="margin-top:44px; animation: entra .5s .3s both">Ya está<br><span class="verde">disponible.</span></h1>
+      <p class="bajada e" style="animation: entra 0.45s 0.90s both">FutFinder, en tu teléfono.</p>
+    </div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 3.20s both, sale .3s ease-in 5.30s forwards">
+    <div class="arriba">
+      <h2 class="grande e" style="animation: entra .4s 3.25s both"><span class="verde">Partidos cerca de ti</span></h2>
+    </div>
+    <div class="telefono tel-reel e" style="top:620px; animation: entra .45s 3.40s both"><img src="../salida/capturas/inicio.png"></div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 5.40s both, sale .3s ease-in 7.50s forwards">
+    <div class="arriba">
+      <h2 class="grande e" style="animation: entra .4s 5.45s both"><span class="verde">Súmate con un toque</span></h2>
+    </div>
+    <div class="telefono tel-reel e" style="top:620px; animation: entra .45s 5.60s both"><img src="../salida/capturas/partido-unirme.png"></div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 7.60s both, sale .3s ease-in 9.70s forwards">
+    <div class="arriba">
+      <h2 class="grande e" style="animation: entra .4s 7.65s both"><span class="verde">Arma tu club</span></h2>
+    </div>
+    <div class="telefono tel-reel e" style="top:620px; animation: entra .45s 7.80s both"><img src="../salida/capturas/club.png"></div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 9.80s both, sale .3s ease-in 11.90s forwards">
+    <div class="arriba">
+      <h2 class="grande e" style="animation: entra .4s 9.85s both"><span class="verde">El que llega, suma</span></h2>
+    </div>
+    <div class="telefono tel-reel e" style="top:620px; animation: entra .45s 10.00s both"><img src="../salida/capturas/truescore.png"></div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 12.00s both">
+    <div class="seguro outro">
+      <div class="marca">
+        <span class="p" data-pin style="animation: asienta .55s cubic-bezier(.2,.8,.2,1) 12.05s both"></span>
+        <span class="w" style="animation: desliza .6s cubic-bezier(.2,.8,.2,1) 12.60s both">Fut<i>Finder</i></span>
+      </div>
+      <div class="bajada" style="animation: aparece .4s 13.10s both">Descárgala en App Store y Google Play<br><span class="verde">Link en la bio 👆</span></div>
+    </div>
+  </div>
+</div>
+<script src="../marca.js"></script>
+</body>
+</html>

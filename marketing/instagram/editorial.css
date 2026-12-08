@@ -130,3 +130,39 @@
 .cierre .pildora { align-self: center; }
 .listo { font-size: 64px; font-weight: 800; color: var(--green); margin-top: 40px; letter-spacing: -1.5px; }
 .cierre .boton { margin-top: 56px; }
+
+/* ---------- Capturas reales de la app (desde 2026-12-07) ----------
+ * Las pantallas salen de marketing/instagram/salida/capturas/ (las genera
+ * capturas/capturar.mjs con la app real). No se dibujan a mano.
+ */
+/* Teléfono: la captura completa (1170×2532) dentro de un marco. */
+.telefono {
+  position: relative; width: 460px; aspect-ratio: 1170 / 2532;
+  border-radius: 64px; padding: 14px; background: #1A1E1B;
+  box-shadow: 0 40px 90px rgba(0,0,0,.55), inset 0 0 0 2px #2C322D;
+  flex: none;
+}
+.telefono img { display: block; width: 100%; height: 100%; border-radius: 52px; object-fit: cover; object-position: top; }
+.telefono.chico { width: 380px; border-radius: 54px; padding: 12px; }
+.telefono.chico img { border-radius: 44px; }
+.telefono.grande { width: 560px; border-radius: 76px; padding: 16px; }
+.telefono.grande img { border-radius: 62px; }
+/* El teléfono que se sale por abajo de la lámina, para dar profundidad. */
+.telefono.sale-abajo { position: absolute; left: 50%; bottom: -330px; transform: translateX(-50%); }
+.telefono.sale-abajo.inclinado { transform: translateX(-50%) rotate(-6deg); }
+.telefono.inclinado { transform: rotate(-6deg); }
+
+/* Recorte: un trozo de una captura, ampliado. --x, --y, --w, --h en píxeles
+ * de la captura (1170 de ancho) y --s la escala. */
+.recorte {
+  position: relative; overflow: hidden; flex: none;
+  width: calc(var(--w) * var(--s) * 1px); height: calc(var(--h) * var(--s) * 1px);
+  border-radius: 36px; box-shadow: 0 30px 70px rgba(0,0,0,.5), 0 0 0 2px #2C322D;
+}
+.recorte img {
+  position: absolute; width: calc(1170px * var(--s));
+  left: calc(var(--x) * var(--s) * -1px); top: calc(var(--y) * var(--s) * -1px);
+}
+.recorte.sin-borde { box-shadow: 0 30px 70px rgba(0,0,0,.5); }
+.recorte.marca { box-shadow: 0 30px 70px rgba(0,0,0,.5), 0 0 0 4px var(--acento); }
+.recorte.inclinado { transform: rotate(-4deg); }

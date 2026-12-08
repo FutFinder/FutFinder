@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="pieza" content="reel">
+<meta name="duracion" content="15">
+<meta name="portada" content="1500">
+<title>D-8 · Súmate a un partido en 3 toques</title>
+<link rel="stylesheet" href="../marca.css">
+<link rel="stylesheet" href="../editorial.css">
+<style>
+  .e { animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  .arriba { position: absolute; left: 90px; right: 90px; top: 330px; }
+  .reel .gigante { font-size: 136px; letter-spacing: -5px; }
+  .reel .grande { font-size: 88px; letter-spacing: -3px; line-height: 1.03; }
+  .reel .bajada { font-size: 46px; }
+  .reel .pildora { font-size: 32px; padding: 16px 34px; }
+  /* Centrado sin transform: la animación «entra» usa transform y lo pisaría. */
+  .tel-reel { position: absolute; left: 0; right: 0; margin: 0 auto; top: 780px; }
+  .tel-reel.telefono { width: 560px; border-radius: 76px; padding: 16px; }
+  .tel-reel.telefono img { border-radius: 62px; }
+</style>
+</head>
+<body class="acento-celeste">
+<div class="reel">
+  <div class="mancha a" style="width:720px;height:720px;right:-300px;top:120px"></div>
+  <div class="mancha v" style="width:600px;height:600px;left:-280px;bottom:140px"></div>
+  <div class="puntos" style="left:90px;top:110px"></div>
+  <div class="escena" style="animation: sale .3s ease-in 2.90s forwards">
+    <div class="arriba">
+      <span class="pildora e" style="animation: entra 0.4s 0.10s both">2 · Jugar</span>
+      <h1 class="gigante e" style="margin-top:44px; animation: entra .5s .3s both">¿Quieres<br>jugar <span class="verde">hoy</span>?</h1>
+      <p class="bajada e" style="animation: entra 0.45s 0.80s both">Mira lo que hay cerca. 👇</p>
+    </div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 3.00s both, sale .3s ease-in 6.40s forwards">
+    <div class="arriba">
+      <span class="pildora e" style="animation: entra 0.4s 3.05s both">Toque 1</span>
+      <h2 class="grande e" style="margin-top:30px; animation: entra .45s 3.2s both">Abres <span class="verde">Partidos</span></h2>
+    </div>
+    <div class="telefono tel-reel e" style="animation: entra .5s 3.5s both"><img src="../salida/capturas/partidos.png"></div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 6.50s both, sale .3s ease-in 9.90s forwards">
+    <div class="arriba">
+      <span class="pildora e" style="animation: entra 0.4s 6.55s both">Toque 2</span>
+      <h2 class="grande e" style="margin-top:30px; animation: entra .45s 6.7s both">Eliges uno y<br><span class="verde">«Unirme al partido»</span></h2>
+    </div>
+    <div class="telefono tel-reel e" style="animation: entra .5s 7.1s both"><img src="../salida/capturas/partido-unirme.png"></div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 10.00s both, sale .3s ease-in 12.90s forwards">
+    <div class="arriba">
+      <span class="pildora e" style="animation: entra 0.4s 10.05s both">Toque 3</span>
+      <h2 class="grande e" style="margin-top:30px; animation: entra .45s 10.2s both">Saludas en el<br><span class="verde">chat del partido</span></h2>
+    </div>
+    <div class="telefono tel-reel e" style="animation: entra .5s 10.6s both"><img src="../salida/capturas/chat-partido.png"></div>
+  </div>
+  <div class="escena" style="animation: aparece .01s 13.00s both">
+    <div class="seguro outro">
+      <div class="marca">
+        <span class="p" data-pin style="animation: asienta .55s cubic-bezier(.2,.8,.2,1) 13.05s both"></span>
+        <span class="w" style="animation: desliza .6s cubic-bezier(.2,.8,.2,1) 13.60s both">Fut<i>Finder</i></span>
+      </div>
+      <div class="bajada" style="animation: aparece .4s 14.10s both">Muy pronto · Síguenos y te avisamos 🔔</div>
+    </div>
+  </div>
+</div>
+<script src="../marca.js"></script>
+</body>
+</html>

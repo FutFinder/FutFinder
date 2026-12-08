@@ -50,7 +50,7 @@ Archivo: `2-carrusel-con-quien-jugar.html` → 6 PNG.
 ```
 ¿Tu grupo ya no se junta? No es excusa para dejar de jugar ⚽
 
-En FutFinder buscas partidos cerca de ti, filtras por comuna, nivel y precio, y te sumas. Al final se valida quién llegó: el que cumple sube su Trust y lo aceptan más fácil.
+En FutFinder buscas partidos cerca de ti, filtras por día y modalidad, y te sumas con un toque. El que llega a tiempo sube su TrueScore, y los organizadores lo ven.
 
 📲 Muy pronto en App Store y Google Play. Síguenos y te avisamos el día que salga 🔔
 
@@ -66,7 +66,7 @@ Archivo: `3-carrusel-club-sin-rivales.html` → 6 PNG.
 ```
 Siempre contra los mismos… o contra nadie 😴
 
-En FutFinder armas tu club, encuentras rivales cerca y los desafías. Cada resultado queda en el historial y suma al récord del club.
+En FutFinder armas tu club, encuentras rivales cerca y los desafías. Propones fecha y hora, y si aceptan queda armado el partido.
 
 📲 Muy pronto en App Store y Google Play. Síguenos y te avisamos el día que salga 🔔
 

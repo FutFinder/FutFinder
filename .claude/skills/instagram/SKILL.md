@@ -100,6 +100,18 @@ carga después de `marca.css`. Los modelos para copiar están en
 - El cierre lleva el logo grande, un título-remate, una línea corta en verde
   (`.listo`: «¡Y listo!», «¿Quién se anima?») y el llamado a la acción.
 
+**Pantallas reales (decidido el 2026-12-07).** Vicente pidió no inventar
+interfaces: toda pantalla, botón, aviso o tarjeta de la app que aparezca en una
+pieza es una **captura de la app real**, sacada con
+`marketing/instagram/capturas/` (app web contra la base local, cuentas demo;
+ver su README). Va dentro del marco `.telefono` o como trozo ampliado
+`.recorte` de `editorial.css`. Si falta una pantalla, se agrega una toma a
+`capturas/tomas.mjs` y, si hace falta, datos a `capturas/datos-demo.sql`; no se
+dibuja a mano. Las conversaciones del «problema» (el grupo que no responde)
+sí son ilustración, porque no son la app. En los textos se usan las palabras
+de la app: **TrueScore** (no «Trust»), «Unirme al partido», «Publicar
+partido», «Desafiar», «Tu cupo queda confirmado al instante».
+
 **Palabras.**
 - Una idea por lámina. Frases cortas, en imperativo y tuteando: «Toca Crear
   club», «Suma a tu equipo», «Encuentra rivales cerca».
@@ -175,6 +187,15 @@ sigue sirviendo si Composio falla. Para `semana`:
    suben a mano, recuerda que hay que elegir el recorte **«Original»** (4:5):
    instagram.com propone 1:1 por defecto y eso corta las piezas (pasó con
    la grilla del perfil el 2026-12-07). Por la API el recorte se respeta.
+
+### Campaña de prelanzamiento
+
+Lista desde el 2026-12-07 en `marketing/instagram/prelanzamiento/`: 12 piezas
+más las 3 fijadas (`marketing/instagram/fijadas/`), con el calendario contado
+hacia atrás desde el día D del lanzamiento y el copy de cada una en
+`contenido.md`. **No se publica hasta que Vicente dé una fecha.** Ese día se
+vuelven a sacar las capturas, se convierten los «D-n» en fechas y se publica
+pieza por pieza con su sí.
 
 ### Publicar por Composio
 
