@@ -29,6 +29,7 @@ import { updateClub, getClubById } from '../services/clubs';
 import { getMisClubesConPermiso } from '../services/clubPermissions';
 import { pickImage, uploadClubLogo, uploadClubBanner } from '../services/storage';
 import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet';
+import { correrPasos, mensajeDePaso } from '../utils/pasosDeGuardado';
 import { NOMBRES_REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 import { OPCIONES_MODALIDAD } from '../utils/clubMeta';
 import { alternarModalidad, modalidadesDe } from '../utils/clubModalidad';
@@ -198,41 +199,32 @@ export default function EditClubScreen({ navigation, route }) {
     setSaving(true);
     setBanner(null);
 
+    // Cada paso con tiempo límite y try/catch (`correrPasos`): un iPhone se
+    // quedó con «Guardar cambios» girando sin mandar nada al servidor.
+    // Ahora un paso que falla, lanza o no responde termina en un mensaje
+    // que dice cuál fue.
+    const pasos = [];
     if (newLogoAsset) {
-      const { error: logoErr } = await uploadClubLogo(club.id, newLogoAsset);
-      if (logoErr) {
-        setSaving(false);
-        setBanner({ type: 'error', title: 'No se pudo subir el logo', message: logoErr.message });
-        return;
-      }
+      pasos.push({ nombre: 'subir el logo', fn: () => uploadClubLogo(club.id, newLogoAsset) });
     }
-
     if (newBannerAsset) {
-      const { error: bannerErr } = await uploadClubBanner(club.id, newBannerAsset);
-      if (bannerErr) {
-        setSaving(false);
-        setBanner({ type: 'error', title: 'No se pudo subir el banner', message: bannerErr.message });
-        return;
-      }
+      pasos.push({ nombre: 'subir el banner', fn: () => uploadClubBanner(club.id, newBannerAsset) });
     }
-
-    const { error, temaOmitido, nivelOmitido } = await updateClub(club.id, {
-      nombre,
-      descripcion,
-      region,
-      comuna,
-      modalidad,
-      tema,
-      nivel,
+    pasos.push({
+      nombre: 'guardar los cambios',
+      fn: () => updateClub(club.id, { nombre, descripcion, region, comuna, modalidad, tema, nivel }),
     });
+    const { error, paso, resultado } = await correrPasos(pasos);
     setSaving(false);
 
     if (error) {
       // El color elegido se queda como previsualización y nada más: el club
       // sigue con el que tenía guardado.
-      setBanner({ type: 'error', title: 'No se pudo guardar', message: error.message });
+      console.error(`[FutFinder] EditClub: falló «${paso}»`, error);
+      setBanner({ type: 'error', title: 'No se pudo guardar', message: mensajeDePaso(paso, error) });
       return;
     }
+    const { temaOmitido, nivelOmitido } = resultado;
 
     if (temaOmitido) {
       // Se guardó todo menos el color, porque este entorno todavía no tiene
