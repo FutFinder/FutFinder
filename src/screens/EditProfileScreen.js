@@ -542,8 +542,6 @@ export default function EditProfileScreen({ navigation }) {
                 <FieldLabel>Tu nombre</FieldLabel>
                 <TextInput
                   style={styles.input}
-                  placeholder="ej: Carlos Méndez"
-                  placeholderTextColor={C.textMuted}
                   value={nombre}
                   onChangeText={(v) => setNombre(v.slice(0, 60))}
                   autoCapitalize="words"
@@ -556,7 +554,7 @@ export default function EditProfileScreen({ navigation }) {
                 <FieldLabel>@username</FieldLabel>
                 <TextInput
                   style={styles.input}
-                  placeholder="ej: CarlosMendez_10"
+                  placeholder="@usuario"
                   placeholderTextColor={C.textMuted}
                   value={username}
                   onChangeText={(v) => setUsername(v.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20))}

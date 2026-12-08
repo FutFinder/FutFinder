@@ -307,7 +307,7 @@ export default function AdministradoresScreen({ navigation, route }) {
             <TextField
               value={texto}
               onChangeText={setTexto}
-              placeholder="@jorgetapia"
+              placeholder="@usuario"
               maxLength={40}
             />
           </View>

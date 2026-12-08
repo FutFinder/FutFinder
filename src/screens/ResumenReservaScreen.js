@@ -636,7 +636,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
           <View style={{ gap: 12, marginTop: 12 }}>
             <View>
               <FieldLabel>Tu nombre</FieldLabel>
-              <TextField value={nombre} onChangeText={setNombre} placeholder="Vicente" maxLength={60} />
+              <TextField value={nombre} onChangeText={setNombre} maxLength={60} />
             </View>
             <View>
               <FieldLabel>Teléfono</FieldLabel>

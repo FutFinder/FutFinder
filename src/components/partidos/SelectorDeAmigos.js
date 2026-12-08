@@ -145,7 +145,7 @@ export function NombreDeAsientoSheet({ visible, onClose, onGuardar, inicial = ''
             setNombre(t);
             if (error) setError(null);
           }}
-          placeholder="Ej: Johan"
+                    placeholder="Nombre"
           maxLength={NOMBRE_MAX}
           error={!!error}
         />
