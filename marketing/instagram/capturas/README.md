@@ -31,6 +31,20 @@ de la **app web contra la base local**, con un elenco de cuentas demo
 
 Después: `node marketing/instagram/render.mjs <carpeta de piezas>`.
 
+## Grabaciones (video de la app real)
+
+`node marketing/instagram/capturas/grabar.mjs <guion>` abre la app con la
+cuenta demo, sigue un guion de `guiones.mjs` (tocar, escribir letra por
+letra, desplazarse) y graba la pantalla real. Deja el MP4, un JSON con el
+segundo de cada marca y una captura por marca para revisar. El guion
+`publicar` publica un partido en la base LOCAL; `cargar-demo.mjs` lo borra.
+La ubicación del teléfono es el Estadio Nacional, para que «Usar mi
+ubicación» muestre un lugar público y no una casa.
+
+`node marketing/instagram/componer-reel.mjs <pieza.mjs>` monta esa grabación
+en un Reel: capas de marca (HTML con fondo transparente y una «ventana») y,
+por tramo, qué segundos, a qué velocidad y qué franja del teléfono se ve.
+
 ## Reglas
 
 - Ningún texto de la app se inventa: si una pieza muestra un botón, un aviso o

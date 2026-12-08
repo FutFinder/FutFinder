@@ -16,6 +16,12 @@ del «problema» son ilustraciones de un chat cualquiera, no la app.
 
 ## Antes de publicar (cuando haya fecha)
 
+Los Reels hechos con grabación real (el 16) se rehacen así: `node
+marketing/instagram/capturas/grabar.mjs publicar` y después `node
+marketing/instagram/componer-reel.mjs marketing/instagram/prelanzamiento/16-reel-publicar.mjs`.
+Si la app cambió y el guion ya no encuentra un botón, ajustar
+`capturas/guiones.mjs`; si cambian los segundos, los tramos de la pieza .mjs.
+
 1. Revisar que la app no haya cambiado: volver a sacar las capturas
    (`node marketing/instagram/capturas/capturar.mjs`) y volver a generar
    (`node marketing/instagram/render.mjs marketing/instagram/prelanzamiento` y
@@ -40,6 +46,7 @@ el viernes, 19:00).
 | D-21 | 05 · Los 6 que nunca faltan en una pichanga | Carrusel | Expectativa | Compartidos y etiquetas |
 | D-18 | 06 · Así se ve FutFinder por dentro | Carrusel | Expectativa | Primer vistazo de la app |
 | D-14 | 07 · Publica tu partido en 3 pasos | Carrusel | Así funciona | Guardados |
+| D-13 | 16 · Reel «Publica tu partido» (grabación real del asistente) | Reel | Así funciona | Guardados y alcance |
 | D-12 | 08 · ¿Qué es el TrueScore? | Carrusel | Así funciona | Guardados |
 | D-10 | 09 · Desafía a otro club | Carrusel | Así funciona | Clubes |
 | D-8 | 10 · Súmate a un partido en 3 toques | Reel | Así funciona | Alcance |
@@ -117,6 +124,30 @@ Los partidos cerca de ti, unirte con un toque, el chat con los que van y tu club
 📲 Muy pronto en App Store y Google Play. Síguenos y te avisamos 🔔
 
 Guárdalo para el próximo jueves 📌
+
+#FutFinder #Pichanga #FutbolAmateur #FutbolSantiago #Futbolito
+```
+
+### 16 · Reel «Publica tu partido» (D-13)
+
+Es la **grabación real** del asistente de la app, de principio a fin, con un
+título por paso. Se arma con `componer-reel.mjs` (ver más abajo). Audio:
+tendencia tranquila y rítmica; el video no tiene voz.
+
+```
+¿Te faltan jugadores? Así publicas tu partido en FutFinder ⚽
+
+1️⃣ Fútbol 5, 7 u 11, cuántos juegan y cuántos te faltan
+2️⃣ Cuota, nivel, duración y, si quieres, TrueScore mínimo y rango de edad
+3️⃣ Cancha, ubicación, día y hora
+4️⃣ Aprobación inmediata o manual, y recordatorio 1 h antes
+5️⃣ Tu nómina: los que ya van, con su cuenta o su nombre
+
+Los cupos libres son los que se publican y aparecen en Partidos para los jugadores cerca.
+
+📲 Muy pronto en App Store y Google Play. Síguenos y te avisamos 🔔
+
+Guárdalo para el próximo partido 📌
 
 #FutFinder #Pichanga #FutbolAmateur #FutbolSantiago #Futbolito
 ```

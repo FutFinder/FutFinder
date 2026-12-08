@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<title>Capas · Reel «Publica tu partido»</title>
+<link rel="stylesheet" href="../../marca.css">
+<link rel="stylesheet" href="../../editorial.css">
+<style>
+  /* Capas que componer-reel.mjs pone ENCIMA de la grabación real de la app.
+     El fondo es transparente: la «ventana» deja ver la grabación (1170×1326
+     del teléfono → 900×1020 acá), y todo lo demás lo tapa la sombra. */
+  html, body { background: transparent !important; }
+  .capa { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  .capa.completa, .capa.cierre { background: var(--bg); }
+  .ventana {
+    position: absolute; left: 90px; top: 690px; width: 900px; height: 1020px;
+    border-radius: 44px; box-shadow: 0 0 0 2600px var(--bg);
+  }
+  .borde { position: absolute; left: 90px; top: 690px; width: 900px; height: 1020px;
+    border-radius: 44px; box-shadow: inset 0 0 0 3px var(--acento-borde); z-index: 3; }
+  .capa .mancha, .capa .puntos { z-index: 2; }
+  .texto { position: absolute; left: 90px; right: 90px; top: 300px; z-index: 4; }
+  .capa.completa .texto { top: 620px; }
+  .capa .pildora { font-size: 32px; padding: 16px 34px; }
+  .titulo-capa { font-size: 92px; font-weight: 800; letter-spacing: -3px; line-height: 1.02; margin-top: 30px; }
+  .capa.completa .titulo-capa { font-size: 150px; letter-spacing: -5.5px; }
+  .sub { font-size: 40px; font-weight: 600; color: var(--text-dim); margin-top: 22px; }
+  .capa.completa .sub { font-size: 50px; margin-top: 40px; }
+</style>
+</head>
+<body class="acento-violeta">
+
+<section class="capa completa">
+  
+  <div class="mancha a" style="width:520px;height:520px;right:-260px;top:-180px"></div><div class="mancha v" style="width:460px;height:460px;left:-260px;bottom:-200px"></div>
+  <div class="puntos" style="right:90px;top:120px"></div>
+  <div class="texto">
+    <span class="pildora">1 · Organizar</span>
+    <h2 class="titulo-capa">¿Te faltan<br><span class="verde">jugadores?</span></h2>
+    <p class="sub">Así publicas tu partido en FutFinder 👇</p>
+  </div>
+</section>
+
+<section class="capa con-ventana">
+  <div class="ventana"></div><div class="borde"></div>
+  <div class="mancha v" style="width:460px;height:460px;right:-260px;top:-160px"></div><div class="mancha a" style="width:420px;height:420px;left:-240px;bottom:-200px"></div>
+  <div class="puntos" style="right:90px;top:120px"></div>
+  <div class="texto">
+    <span class="pildora">Paso 1 · Formato y cupos</span>
+    <h2 class="titulo-capa">Fútbol 5, 7 u 11<br>y <span class="verde">cuántos te faltan</span></h2>
+    
+  </div>
+</section>
+
+<section class="capa con-ventana">
+  <div class="ventana"></div><div class="borde"></div>
+  <div class="mancha a" style="width:520px;height:520px;right:-260px;top:-180px"></div><div class="mancha v" style="width:460px;height:460px;left:-260px;bottom:-200px"></div>
+  <div class="puntos" style="right:90px;top:120px"></div>
+  <div class="texto">
+    <span class="pildora">Paso 1 · Formato y cupos</span>
+    <h2 class="titulo-capa">Cuota, nivel<br>y <span class="verde">duración</span></h2>
+    
+  </div>
+</section>
+
+<section class="capa con-ventana">
+  <div class="ventana"></div><div class="borde"></div>
+  <div class="mancha v" style="width:460px;height:460px;right:-260px;top:-160px"></div><div class="mancha a" style="width:420px;height:420px;left:-240px;bottom:-200px"></div>
+  <div class="puntos" style="right:90px;top:120px"></div>
+  <div class="texto">
+    <span class="pildora">Paso 1 · Opcional</span>
+    <h2 class="titulo-capa">Quién puede<br><span class="verde">unirse</span></h2>
+    <p class="sub">TrueScore mínimo y rango de edad</p>
+  </div>
+</section>
+
+<section class="capa con-ventana">
+  <div class="ventana"></div><div class="borde"></div>
+  <div class="mancha a" style="width:520px;height:520px;right:-260px;top:-180px"></div><div class="mancha v" style="width:460px;height:460px;left:-260px;bottom:-200px"></div>
+  <div class="puntos" style="right:90px;top:120px"></div>
+  <div class="texto">
+    <span class="pildora">Paso 1 · Opcional</span>
+    <h2 class="titulo-capa">Una nota<br><span class="verde">para el grupo</span></h2>
+    
+  </div>
+</section>
+
+<section class="capa con-ventana">
+  <div class="ventana"></div><div class="borde"></div>
+  <div class="mancha v" style="width:460px;height:460px;right:-260px;top:-160px"></div><div class="mancha a" style="width:420px;height:420px;left:-240px;bottom:-200px"></div>
+  <div class="puntos" style="right:90px;top:120px"></div>
+  <div class="texto">
+    <span class="pildora">Paso 2 · Dónde</span>
+    <h2 class="titulo-capa">Cancha y<br><span class="verde">ubicación</span></h2>
+    
+  </div>
+</section>
+
+<section class="capa con-ventana">
+  <div class="ventana"></div><div class="borde"></div>
+  <div class="mancha a" style="width:520px;height:520px;right:-260px;top:-180px"></div><div class="mancha v" style="width:460px;height:460px;left:-260px;bottom:-200px"></div>
+  <div class="puntos" style="right:90px;top:120px"></div>
+  <div class="texto">
+    <span class="pildora">Paso 2 · Cuándo</span>
+    <h2 class="titulo-capa">Día y<br><span class="verde">hora</span></h2>
+    
+  </div>
+</section>
+
+<section class="capa con-ventana">
+  <div class="ventana"></div><div class="borde"></div>
+  <div class="mancha v" style="width:460px;height:460px;right:-260px;top:-160px"></div><div class="mancha a" style="width:420px;height:420px;left:-240px;bottom:-200px"></div>
+  <div class="puntos" style="right:90px;top:120px"></div>
+  <div class="texto">
+    <span class="pildora">Paso 3 · Acceso</span>
+    <h2 class="titulo-capa">Aprobación<br><span class="verde">y avisos</span></h2>
+    <p class="sub">Inmediata o manual · recordatorio 1 h antes</p>
+  </div>
+</section>
+
+<section class="capa con-ventana">
+  <div class="ventana"></div><div class="borde"></div>
+  <div class="mancha a" style="width:520px;height:520px;right:-260px;top:-180px"></div><div class="mancha v" style="width:460px;height:460px;left:-260px;bottom:-200px"></div>
+  <div class="puntos" style="right:90px;top:120px"></div>
+  <div class="texto">
+    <span class="pildora">Paso 3 · Tu nómina</span>
+    <h2 class="titulo-capa">Los que ya van:<br><span class="verde">amigos o nombres</span></h2>
+    <p class="sub">Los cupos libres son los que se publican</p>
+  </div>
+</section>
+
+<section class="capa con-ventana">
+  <div class="ventana"></div><div class="borde"></div>
+  <div class="mancha v" style="width:460px;height:460px;right:-260px;top:-160px"></div><div class="mancha a" style="width:420px;height:420px;left:-240px;bottom:-200px"></div>
+  <div class="puntos" style="right:90px;top:120px"></div>
+  <div class="texto">
+    <span class="pildora">Listo</span>
+    <h2 class="titulo-capa"><span class="verde">Partido<br>publicado.</span></h2>
+    <p class="sub">Ya aparece para los jugadores cerca</p>
+  </div>
+</section>
+
+<section class="capa cierre">
+  <div class="mancha a" style="width:520px;height:520px;right:-260px;top:-180px"></div><div class="mancha v" style="width:460px;height:460px;left:-260px;bottom:-200px"></div>
+  <div class="seguro outro" style="z-index:4">
+    <div class="marca"><span class="p" data-pin></span><span class="w">Fut<i>Finder</i></span></div>
+    <div class="bajada">Completa tu partido con<br>jugadores cerca de ti.</div>
+    <div class="bajada" style="font-size:36px">Muy pronto en App Store y Google Play<br><span class="verde">Síguenos y te avisamos 🔔</span></div>
+  </div>
+</section>
+
+<script src="../../marca.js"></script>
+</body>
+</html>

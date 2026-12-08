@@ -109,7 +109,11 @@ ver su README). **Se muestra solo el trozo importante**, ampliado con
 barra de arriba ni el menú de abajo, y en los Reels nunca la pantalla entera,
 porque es demasiada información de golpe (pedido de Vicente, 2026-12-08). Si
 hacen falta dos trozos de la misma pantalla (el partido y su botón «Unirme al
-partido»), van uno sobre otro. El marco `.telefono` queda para casos puntuales. Si falta una pantalla, se agrega una toma a
+partido»), van uno sobre otro. El marco `.telefono` queda para casos puntuales.
+Para mostrar un recorrido (publicar un partido, unirse), lo mejor es la
+**grabación real**: `capturas/grabar.mjs` usa la app sola siguiendo un guion
+y `componer-reel.mjs` la monta con un título por paso y solo la franja donde
+pasa la acción. Modelo: `prelanzamiento/16-reel-publicar.mjs`. Si falta una pantalla, se agrega una toma a
 `capturas/tomas.mjs` y, si hace falta, datos a `capturas/datos-demo.sql`; no se
 dibuja a mano. Las conversaciones del «problema» (el grupo que no responde)
 sí son ilustración, porque no son la app. En los textos se usan las palabras

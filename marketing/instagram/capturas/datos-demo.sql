@@ -55,8 +55,10 @@ insert into public.perfil_ubicaciones(user_id, latitud, longitud, actualizada_at
 select u.id, -33.4569, -70.5977, now() from auth.users u where u.email = 'matias@demo.futfinder.test'
 on conflict (user_id) do update set latitud = excluded.latitud, longitud = excluded.longitud, actualizada_at = now();
 
--- Lo demo anterior, fuera.
+-- Lo demo anterior, fuera (también los partidos que publica grabar.mjs).
 delete from public.matches where descripcion like '%[demo]%';
+delete from public.matches m using auth.users u
+where m.id_organizador = u.id and u.email = 'matias@demo.futfinder.test' and m.titulo = 'Pichanga del viernes';
 
 commit;
 
@@ -169,3 +171,13 @@ select pg_sleep(1.1);
 insert into public.messages(sender_id, match_id, content)
 select u.id, p.id, 'Yo llevo la pelota' from auth.users u, public.matches p
 where u.email = 'seba@demo.futfinder.test' and p.titulo = 'Pichanga del jueves' and p.descripcion like '%[demo]%';
+
+-- ── Amigos de Matías (para elegir la nómina al publicar) ───────────
+insert into public.friendships(requester_id, addressee_id, status)
+select m.id, u.id, 'accepted'
+from auth.users m, auth.users u
+where m.email = 'matias@demo.futfinder.test'
+  and u.email in ('camila@demo.futfinder.test','felipe@demo.futfinder.test','ignacia@demo.futfinder.test',
+                  'seba@demo.futfinder.test','benja@demo.futfinder.test','diego@demo.futfinder.test')
+  and not exists (select 1 from public.friendships f
+                  where (f.requester_id = m.id and f.addressee_id = u.id) or (f.requester_id = u.id and f.addressee_id = m.id));
