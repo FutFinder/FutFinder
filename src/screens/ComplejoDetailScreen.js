@@ -10,6 +10,7 @@ import { Badge, IconButton, NoticeCard, StickyFooter, Button, Foto } from '../co
 import NotificationBell from '../components/NotificationBell';
 import { getComplejoById } from '../services/reservas';
 import { formatCLP } from '../services/reservasRules';
+import { unidadDePrecio } from '../utils/reservasJugador';
 import { PROPORCION_PORTADA } from '../utils/encuadre';
 import { enlaceComoLlegar } from '../utils/comoLlegar';
 import { urlMapaEstatico } from '../utils/mapaEstatico';
@@ -166,7 +167,7 @@ export default function ComplejoDetailScreen({ navigation, route }) {
                         de 60 de una de 90. */}
                     <Text style={styles.canchaNota} numberOfLines={2}>{k.tipo} · {k.nota}</Text>
                     <Text style={styles.canchaPrecio}>
-                      {formatCLP(k.total)}<Text style={styles.canchaPrecioSub}> / hora</Text>
+                      {formatCLP(k.total)}<Text style={styles.canchaPrecioSub}> / {unidadDePrecio(k.duracionSlotMin)}</Text>
                     </Text>
                   </View>
                   <Pressable

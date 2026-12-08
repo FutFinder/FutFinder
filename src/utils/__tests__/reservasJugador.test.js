@@ -221,3 +221,26 @@ test('el buscador de reservas se recarga al volver a la pestaña', () => {
     'listComplejosCerca debe pedirse dentro de un useFocusEffect',
   );
 });
+
+test('desdeDeCanchas cuenta la franja más barata, igual que el listado', () => {
+  const { desdeDeCanchas } = require('../reservasJugador.js');
+  // Regresión 2026-12-07: la ficha decía «desde $25.000» (precio base) y el
+  // listado «$20.000» (la tarifa de la mañana) para el mismo recinto.
+  assert.equal(desdeDeCanchas([
+    { precio_hora: 25000, cancha_tarifas: [{ precio: 20000 }, { precio: 30000 }] },
+    { precio_hora: 35000, cancha_tarifas: [] },
+  ]), 20000);
+  // Una tarifa más cara que la base no sube el «desde».
+  assert.equal(desdeDeCanchas([{ precio_hora: 25000, cancha_tarifas: [{ precio: 30000 }] }]), 25000);
+  assert.equal(desdeDeCanchas([{ precio_hora: 25000 }]), 25000);
+  assert.equal(desdeDeCanchas([]), null);
+  assert.equal(desdeDeCanchas(null), null);
+});
+
+test('unidadDePrecio: el precio es por bloque, no siempre por hora', () => {
+  const { unidadDePrecio } = require('../reservasJugador.js');
+  assert.equal(unidadDePrecio(60), 'hora');
+  assert.equal(unidadDePrecio(90), '90 min');
+  assert.equal(unidadDePrecio(120), '120 min');
+  assert.equal(unidadDePrecio(undefined), 'hora');
+});

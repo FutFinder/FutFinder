@@ -149,7 +149,7 @@ export default function CobrosScreen({ navigation, route }) {
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Cobros adicionales</Text>
           <Text style={styles.headerSub} numberOfLines={1}>
-            {cargando ? nombre || '' : `${activos} ${activos === 1 ? 'activo' : 'activos'} de ${TOPE_ACTIVOS}`}
+            {cargando ? nombre || '' : `${activos} ${activos === 1 ? 'activo' : 'activos'} · máximo ${TOPE_ACTIVOS}`}
           </Text>
         </View>
       </View>

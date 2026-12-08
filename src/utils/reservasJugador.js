@@ -105,6 +105,33 @@ export function horasLibresDeHoy(complejos, limite = 6) {
 }
 
 /**
+ * La unidad del precio de una cancha. El precio es POR BLOQUE
+ * (`precio_de_bloque`), así que en una de 90 minutos «$80.000 / hora» decía
+ * lo que no es: el jugador paga $80.000 por el bloque de hora y media.
+ */
+export function unidadDePrecio(minutos) {
+  const n = Number(minutos);
+  if (!Number.isFinite(n) || n <= 0 || n === 60) return 'hora';
+  return `${n} min`;
+}
+
+/**
+ * El «desde» de un recinto: lo más barato que se puede pagar por un bloque,
+ * contando las tarifas por franja. Es la misma cuenta de `buscar_complejos`
+ * (migración 74): `least(precio_hora, min(tarifas))` por cancha y el mínimo
+ * entre canchas. Con solo el precio base, la ficha decía «desde $25.000» y
+ * el listado «$20.000» para el mismo recinto.
+ */
+export function desdeDeCanchas(filas) {
+  const precios = (filas || []).filter(Boolean).map((k) => {
+    const base = Number(k.precio_hora);
+    const tarifas = (k.cancha_tarifas || []).map((t) => Number(t.precio)).filter(Number.isFinite);
+    return Math.min(Number.isFinite(base) ? base : Infinity, ...tarifas);
+  }).filter(Number.isFinite);
+  return precios.length ? Math.min(...precios) : null;
+}
+
+/**
  * Una cancha, con los nombres que usan las pantallas.
  *
  * `base` y `total` valen lo mismo y los dos son el precio BASE: el total de

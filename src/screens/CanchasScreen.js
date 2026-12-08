@@ -14,6 +14,7 @@ import { Skeleton } from '../components/reservas/recintoUi';
 import { canchasDelRecinto } from '../services/recinto';
 import { pluraliza, resumenDeHorario, resumenDePrecio } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
+import { unidadDePrecio } from '../utils/reservasJugador';
 
 const TIPOS = {
   futbol_5: 'Fútbol 5',
@@ -160,7 +161,7 @@ export default function CanchasScreen({ navigation, route }) {
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={styles.precio}>{formatCLP(k.precio_hora)}</Text>
-                    <Text style={styles.precioSub}>/hora</Text>
+                    <Text style={styles.precioSub}>/{unidadDePrecio(k.duracion_slot_min)}</Text>
                   </View>
                   {/* La flecha promete «tocá y te llevo». En el modo de
                       horarios el destino no es uno solo, así que la fila no

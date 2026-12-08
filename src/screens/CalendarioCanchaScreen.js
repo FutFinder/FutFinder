@@ -9,7 +9,7 @@ import { Card, IconButton, Chip, Button, NoticeCard, StickyFooter } from '../com
 import { Skeleton, WeekStrip, BloqueFila } from '../components/reservas/recintoUi';
 import { canchasDelRecinto, calendarioDeCancha, eliminarBloqueo } from '../services/recinto';
 import { estadoDeBloque } from '../utils/recintoAgenda';
-import { hoyISO, semanaDe, rotuloDeSemana, fechaRelativa } from '../utils/recintoPantallas';
+import { hoyISO, semanaDe, rotuloDeSemana, fechaRelativa, bloqueYaPaso } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 
 /**
@@ -61,6 +61,9 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
 
   const cancha = useMemo(() => canchas.find((k) => k.id === canchaId) || null, [canchas, canchaId]);
   const slots = calendario?.slots || [];
+  // Lo que todavía se puede ocupar: un bloque que ya terminó no tiene sentido
+  // cerrarlo, y antes se ofrecía «Ocupar» en las 09:00 a las 21:00.
+  const primeroVigente = slots.find((s) => !bloqueYaPaso(fecha, s.hora_fin));
 
   const quitar = async (bloqueoId) => {
     const { error: err } = await eliminarBloqueo(bloqueoId);
@@ -155,6 +158,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
                 key={s.hora_inicio}
                 slot={s}
                 anterior={slots[i - 1]}
+                yaPaso={bloqueYaPaso(fecha, s.hora_fin)}
                 onOcupar={() => ocupar(s.hora_inicio)}
                 onQuitar={quitar}
                 onAbrirReserva={(id) => navigation.navigate('ReservaRecinto', { reservaId: id })}
@@ -164,9 +168,9 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
         )}
       </ScrollView>
 
-      {slots.length > 0 && !cargando ? (
+      {primeroVigente && !cargando ? (
         <StickyFooter>
-          <Button label="Ocupar un horario" icon={Plus} onPress={() => ocupar(slots[0].hora_inicio)} />
+          <Button label="Ocupar un horario" icon={Plus} onPress={() => ocupar(primeroVigente.hora_inicio)} />
         </StickyFooter>
       ) : null}
     </SafeAreaView>
@@ -174,7 +178,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
 }
 
 /** Una fila del día. `anterior` sirve para no repetir un bloqueo de varias horas. */
-function Slot({ slot, anterior, onOcupar, onQuitar, onAbrirReserva }) {
+function Slot({ slot, anterior, yaPaso, onOcupar, onQuitar, onAbrirReserva }) {
   const b = estadoDeBloque(slot);
   const precio = slot.precio ? formatCLP(slot.precio) : null;
 
@@ -222,6 +226,10 @@ function Slot({ slot, anterior, onOcupar, onQuitar, onAbrirReserva }) {
         onPress={() => onAbrirReserva(b.reserva.id)}
       />
     );
+  }
+
+  if (yaPaso) {
+    return <BloqueFila hora={slot.hora_inicio} titulo="Ya pasó" detalle={precio} />;
   }
 
   return (

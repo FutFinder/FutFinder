@@ -8,7 +8,7 @@ import { Card, IconButton, Button, NoticeCard, StickyFooter } from '../component
 import { ChoiceCard, FieldLabel, TextField, TimeField } from '../components/reservas/recintoUi';
 import { crearBloqueo, calendarioDeCancha } from '../services/recinto';
 import {
-  fechaLarga, horasElegibles, bloquesEnRango, reservasQueChocan, rangoSinChoque,
+  fechaLarga, diaDeLaSemana, horasElegibles, bloquesEnRango, reservasQueChocan, rangoSinChoque,
   etiquetaOcupar, telefonoAceptable,
 } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
@@ -139,8 +139,8 @@ function OcuparConBloques({ navigation, route, slots, errorCarga }) {
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <View style={{ gap: 16 }}>
             <NoticeCard tone="info">
-              Esto ocupa una sola fecha. Para cerrar todos los martes, eso se define en el horario de
-              atención de la cancha.
+              Esto ocupa una sola fecha. Para cerrar todos los {diaDeLaSemana(fecha)}, eso se define en
+              el horario de atención de la cancha.
             </NoticeCard>
 
             <View style={{ gap: 10 }}>

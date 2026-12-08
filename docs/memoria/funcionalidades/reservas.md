@@ -240,6 +240,8 @@ La disponibilidad horaria (`getDisponibilidad()`) ya sale de `get_disponibilidad
 
 **Los filtros de la portada dicen lo que hacen** (2026-11-30). «Hoy · 20:00» nunca filtró por las 20:00 (deja los recintos con alguna hora libre hoy): ahora se llama «Libre hoy». «Juega hoy · horas libres» sale de los recintos ya filtrados; antes ignoraba los filtros.
 
+**El precio es por bloque y el «desde» cuenta las franjas** (2026-12-07). Una cancha de 90 minutos ya no dice «$80.000 / hora» sino «/ 90 min» (`unidadDePrecio`). La ficha calcula el «desde» con las tarifas por franja (`desdeDeCanchas`, igual que `buscar_complejos`); antes decía $25.000 donde el listado decía $20.000. «Juega hoy» rotula el precio como «desde», porque es el mínimo del recinto y no el de esa hora. En el calendario del recinto, los bloques de hoy que ya terminaron salen como «Ya pasó», sin «Ocupar» (`bloqueYaPaso`, con el reloj del dispositivo: `admin_calendario_cancha` no trae `pasada`).
+
 **La ficha del recinto tiene un mapa de verdad** (2026-12-01): imagen estática de Mapbox con el alfiler en el recinto (`utils/mapaEstatico.js`). Antes era un recuadro negro con un punto.
 
 ## Notas relacionadas

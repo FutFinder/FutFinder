@@ -325,7 +325,12 @@ export default function ReservasScreen({ navigation }) {
                   <Text style={styles.horaNombre} numberOfLines={1}>{h.nombre}</Text>
                   <Text style={styles.horaMeta} numberOfLines={1}>{h.meta}</Text>
                   <View style={styles.horaBottomRow}>
-                    <Text style={styles.horaPrecio}>{formatCLP(h.precio)}</Text>
+                    {/* Es lo más barato del recinto, no el precio de esa hora: con
+                        tarifas por franja la noche cuesta más que la mañana. */}
+                    <View>
+                      <Text style={styles.horaDesde}>desde</Text>
+                      <Text style={styles.horaPrecio}>{formatCLP(h.precio)}</Text>
+                    </View>
                     <Pressable
                       onPress={() => goComplejo(h.complejoId)}
                       style={({ pressed }) => [styles.horaReservarBtn, pressed && { opacity: 0.85 }]}
@@ -561,6 +566,7 @@ const styles = StyleSheet.create({
   horaMeta: { fontFamily: F.medium, fontSize: 12, color: C.textSecondary, marginTop: 3 },
   horaBottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
   horaPrecio: { fontFamily: F.extraBold, fontSize: 13.5, color: C.textPrimary },
+  horaDesde: { fontFamily: F.medium, fontSize: 10.5, color: C.textSecondary },
   horaReservarBtn: {
     height: 34, paddingHorizontal: 14, borderRadius: 12,
     backgroundColor: C.shieldBg, borderWidth: 1, borderColor: C.greenDeepBorder,

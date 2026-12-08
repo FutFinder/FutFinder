@@ -562,3 +562,28 @@ test('textoDineroDelDia: con comisión (reservas antiguas) la sigue descontando'
   assert.ok(t.includes('menos'));
   assert.ok(t.includes('de comisión FutFinder'));
 });
+
+const { diaDeLaSemana } = require('../recintoPantallas.js');
+
+test('diaDeLaSemana: el día de la fecha elegida, para «cerrar todos los …»', () => {
+  // Antes el aviso decía siempre «todos los martes», también al ocupar un lunes.
+  assert.equal(diaDeLaSemana('2026-12-07'), 'lunes');
+  assert.equal(diaDeLaSemana('2026-12-08'), 'martes');
+  assert.equal(diaDeLaSemana('2026-12-12'), 'sábados');
+  assert.equal(diaDeLaSemana('2026-12-13'), 'domingos');
+  assert.equal(diaDeLaSemana(null), 'días');
+});
+
+const { bloqueYaPaso } = require('../recintoPantallas.js');
+
+test('bloqueYaPaso: hoy, sólo lo que ya terminó; ayer todo; mañana nada', () => {
+  const ahora = new Date(2026, 11, 7, 21, 15); // lunes 7, 21:15 local
+  assert.equal(bloqueYaPaso('2026-12-07', '10:00', ahora), true);
+  assert.equal(bloqueYaPaso('2026-12-07', '21:00', ahora), true);
+  // El bloque 21:00–22:00 está en curso: todavía se puede ocupar.
+  assert.equal(bloqueYaPaso('2026-12-07', '22:00', ahora), false);
+  assert.equal(bloqueYaPaso('2026-12-07', '00:00', ahora), false);
+  assert.equal(bloqueYaPaso('2026-12-06', '23:00', ahora), true);
+  assert.equal(bloqueYaPaso('2026-12-08', '10:00', ahora), false);
+  assert.equal(bloqueYaPaso('2026-12-07', null, ahora), false);
+});

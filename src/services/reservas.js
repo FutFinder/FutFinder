@@ -2,7 +2,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 import { comoListaRecinto, comoResultadoRecinto } from '../utils/recintoAgenda';
 import {
   nombreDeTipo, jugadoresDeTipo, notaDeCancha, comoComplejoDeLista, comoCancha,
-  horasLibresDeHoy, baseDeCargoValida,
+  horasLibresDeHoy, baseDeCargoValida, desdeDeCanchas,
 } from '../utils/reservasJugador';
 import { nombresDeServicios } from '../utils/serviciosRecinto';
 import { comoReserva } from '../utils/misReservas';
@@ -127,7 +127,10 @@ export async function getComplejoById(id) {
       .maybeSingle(),
     supabase
       .from('canchas_reservables')
-      .select('id, nombre, tipo, precio_hora, duracion_slot_min, foto_url')
+      // Las tarifas por franja vienen embebidas solo para el «desde»: tiene
+      // que ser el mismo número que el listado (`buscar_complejos`), que
+      // cuenta la franja más barata y no solo el precio base.
+      .select('id, nombre, tipo, precio_hora, duracion_slot_min, foto_url, cancha_tarifas(precio)')
       .eq('complejo_id', id)
       .eq('activa', true)
       .order('nombre'),
@@ -178,7 +181,7 @@ export async function getComplejoById(id) {
       // mismos servicios los muestren igual (migración 75).
       servicios: nombresDeServicios((servicios || []).map((f) => f.servicio)),
       canchas: kanchas,
-      desde: kanchas.length ? Math.min(...kanchas.map((k) => k.base)) : null,
+      desde: desdeDeCanchas(canchas),
       tipos: [...new Set(kanchas.map((k) => k.tipo))],
     },
     error: null,

@@ -8,6 +8,7 @@ import { Card, IconButton, Button, StickyFooter, NoticeCard, Foto } from '../com
 import NotificationBell from '../components/NotificationBell';
 import { getComplejoById } from '../services/reservas';
 import { formatCLP } from '../services/reservasRules';
+import { unidadDePrecio } from '../utils/reservasJugador';
 import BarraDelPartido from '../components/reservas/BarraDelPartido';
 import { leerIntencion } from '../utils/intencionDeReserva';
 
@@ -93,7 +94,7 @@ export default function ElegirCanchaScreen({ navigation, route }) {
                       </View>
                       <Text style={styles.nota} numberOfLines={1}>{k.nota}</Text>
                       <Text style={styles.precio}>
-                        {formatCLP(k.total)}<Text style={styles.precioSub}> / hora</Text>
+                        {formatCLP(k.total)}<Text style={styles.precioSub}> / {unidadDePrecio(k.duracionSlotMin)}</Text>
                       </Text>
                     </View>
                     <View style={[styles.check, on && styles.checkOn]}>

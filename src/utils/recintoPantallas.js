@@ -111,6 +111,34 @@ export function fechaLarga(fecha) {
 }
 
 /**
+ * Si un bloque de la agenda ya terminó. Con la hora local del dispositivo,
+ * igual que `hoyISO`. Un bloque en curso NO ha pasado: se puede seguir
+ * ocupando (alguien llega a jugar sin avisar).
+ */
+export function bloqueYaPaso(fecha, horaFin, ahora = new Date()) {
+  const hoy = hoyISO(ahora);
+  if (!fecha || fecha > hoy) return false;
+  if (fecha < hoy) return true;
+  const fin = String(horaFin || '').slice(0, 5);
+  if (!/^\d{2}:\d{2}$/.test(fin)) return false;
+  const reloj = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+  // 00:00 como fin es la medianoche del día siguiente, nunca «ya pasó» hoy.
+  return fin !== '00:00' && fin <= reloj;
+}
+
+/**
+ * El día de la semana de una fecha, en minúscula y plural de uso: «lunes»,
+ * «sábados». Para frases como «cerrar todos los lunes»: un ejemplo fijo
+ * («todos los martes») se leía como un error al ocupar un lunes.
+ */
+export function diaDeLaSemana(fecha) {
+  const d = desdeISO(fecha);
+  if (!d) return 'días';
+  const nombre = DIAS_LARGOS[d.getDay()].toLowerCase();
+  return nombre.endsWith('s') ? nombre : `${nombre}s`;
+}
+
+/**
  * 'Hoy', 'Mañana', o la fecha larga.
  *
  * Ayer no tiene rótulo propio a propósito: la agenda de un día pasado se lee
