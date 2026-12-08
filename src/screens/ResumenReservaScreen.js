@@ -10,7 +10,7 @@ import {
 import { FieldLabel, TextField, ChoiceCard } from '../components/reservas/recintoUi';
 import {
   getComplejoById, cobrosDelComplejo, crearReserva, getMiBalance,
-  reservarCanchaDelPartido, cargoServicioDe,
+  reservarCanchaDelPartido, cargoServicioDe, autorizarMiParte, confirmarReserva, cancelarMiReserva,
 } from '../services/reservas';
 import { estadoPasarela } from '../services/pagos';
 import { totalDeReserva, reservaLista } from '../utils/reservasJugador';
@@ -44,6 +44,12 @@ import BarraDelPartido from '../components/reservas/BarraDelPartido';
  * vertical y por eso está escrita en la pantalla y no solo en el backend.
  *
  * PAGAR SOLO O DIVIDIR SON DOS CAMINOS DISTINTOS, Y SE ELIGE ACÁ.
+ *
+ * PAGAR SOLO ADMITE SALDO O TARJETA (2026-12-07). Con saldo, la reserva se
+ * crea, se autoriza por `total_jugador` y se confirma en el mismo toque:
+ * `confirmar_reserva` descuenta el saldo y toma la hora. Si algo falla en
+ * el camino (otro grupo la tomó, no alcanzó), se cancela para no dejar una
+ * reserva colgando en «procesando».
  *
  * Dividir es SOLO con Balance, y no por una limitación técnica. Con Balance
  * nadie pone plata hasta que están todos: el cobro ocurre entero, a todos a
@@ -85,6 +91,9 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const [modalidad, setModalidad] = useState(() => (leerIntencion() ? 'capitanes' : 'completa'));
   const [nJugadores, setNJugadores] = useState(null);
   const [saldo, setSaldo] = useState(null);
+  // Cómo paga «Pago yo todo»: 'saldo' o 'tarjeta'. `null` = no lo eligió y
+  // manda el saldo si alcanza (abajo, `medio`).
+  const [medioElegido, setMedioElegido] = useState(null);
   // El cargo por servicio lo calcula el servidor. `null` = todavía no llega o
   // falló: en ese caso no se muestra un total y el botón queda apagado.
   const [cargo, setCargo] = useState(null);
@@ -136,6 +145,32 @@ export default function ResumenReservaScreen({ navigation, route }) {
     setElegidos((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   /**
+   * Autoriza y confirma una reserva «Pago yo todo» con saldo. Si no se puede
+   * cerrar, la cancela: una completa sin confirmar no ocupa la hora y no
+   * sirve para nada, salvo para confundir en «Mis reservas».
+   */
+  const pagarConSaldo = async (reservaId, monto) => {
+    const motivoDe = (r) => {
+      const razon = r?.error?.message || r?.data?.reason;
+      if (razon === 'saldo_insuficiente') return 'Tu saldo no alcanza para esta reserva.';
+      if (razon === 'ocupado') return 'Otro grupo tomó esa hora recién. Elige otra.';
+      return razon || 'No pudimos pagar con tu saldo.';
+    };
+    const autorizado = await autorizarMiParte(reservaId, monto);
+    const confirmado = autorizado.error || !autorizado.data?.ok
+      ? autorizado
+      : await confirmarReserva(reservaId);
+    if (confirmado.error || !confirmado.data?.ok) {
+      await cancelarMiReserva(reservaId, 'No se pudo pagar con saldo');
+      setToast(`${motivoDe(confirmado)} No se te cobró nada.`);
+      const { data: sal } = await getMiBalance();
+      setSaldo(sal?.saldo ?? null);
+      return false;
+    }
+    return true;
+  };
+
+  /**
    * Crea la reserva y manda a pagarla.
    *
    * El orden importa: primero existe la reserva, después el cobro. Cobrar
@@ -172,14 +207,15 @@ export default function ResumenReservaScreen({ navigation, route }) {
       return;
     }
 
+    const conSaldo = divide || medio === 'saldo';
     const { data, error } = await crearReserva({
       canchaId,
       fecha,
       horaInicio,
-      // Dividir exige Balance y pagar solo va por tarjeta: son dos caminos
-      // completos, no una casilla que se marca sobre el mismo.
+      // Dividir exige Balance; pagar solo va con saldo o con tarjeta, según
+      // lo elegido.
       modalidad: divide ? modalidad : 'completa',
-      medioPago: divide ? 'balance' : 'tarjeta',
+      medioPago: conSaldo ? 'balance' : 'tarjeta',
       // `n_jugadores` es solo de la modalidad 'jugadores': en capitanes el
       // servidor calcula la mitad solo, y mandarlo choca con el CHECK de la
       // tabla (`reservas_jugadores_datos`).
@@ -188,12 +224,21 @@ export default function ResumenReservaScreen({ navigation, route }) {
       contactoTelefono: telefono,
       cobros: elegidos,
     });
-    setCreando(false);
 
     if (error || !data?.ok) {
+      setCreando(false);
       setToast(error?.message || data?.reason || 'No pudimos crear la reserva.');
       return;
     }
+    if (!divide && conSaldo) {
+      // El monto que se autoriza es el que calculó el servidor al crearla,
+      // no el de la pantalla: si difieren, el rechazo dice cuál esperaba.
+      const pagado = await pagarConSaldo(data.reserva_id, data.total_jugador ?? dinero.total);
+      setCreando(false);
+      if (pagado) navigation.navigate('MisReservas');
+      return;
+    }
+    setCreando(false);
     if (divide) {
       navigation.navigate('ArmarReserva', { reservaId: data.reserva_id });
       return;
@@ -246,7 +291,12 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const cuantos = entreCapitanes ? 2 : (nJugadores ?? tope);
   const reparto = repartoDeCuotas(dinero.total, cuantos) || repartoDeCuotas(dinero.total, MIN_JUGADORES);
   const divide = modalidad !== 'completa';
-  const saldoCorto = divide && cargoListo && !!reparto && alcanzaPara(saldo, reparto.cuota) === false;
+  const alcanzaElTotal = cargoListo ? alcanzaPara(saldo, dinero.total) : null;
+  const medio = medioElegido || (alcanzaElTotal ? 'saldo' : 'tarjeta');
+  const saldoCorto = cargoListo && (divide
+    ? !!reparto && alcanzaPara(saldo, reparto.cuota) === false
+    : medio === 'saldo' && alcanzaElTotal === false);
+  const porTarjeta = !divide && medio === 'tarjeta';
   const calza = desafio ? calzaConElPartido(desafio.horaPartido, fecha, horaInicio) : null;
   const listo = baseLista && !saldoCorto && cargoListo;
 
@@ -394,10 +444,28 @@ export default function ResumenReservaScreen({ navigation, route }) {
           <View style={{ gap: 9, marginTop: 12 }}>
             <ChoiceCard
               titulo="Pago yo todo"
-              descripcion={`${cargoListo ? formatCLP(dinero.total) : '—'} con tarjeta. La hora queda tuya apenas se completa el pago.`}
+              descripcion={`${cargoListo ? formatCLP(dinero.total) : '—'} con tu saldo o con tarjeta. La hora queda tuya apenas se completa el pago.`}
               seleccionado={!divide}
               onPress={() => setModalidad('completa')}
             />
+            {!divide ? (
+              <View style={styles.medios}>
+                <ChoiceCard
+                  titulo="Con mi saldo"
+                  descripcion={saldo == null
+                    ? 'Saldo FutFinder'
+                    : `Tienes ${formatCLP(saldo)}${alcanzaElTotal === false ? ': no alcanza' : ''}`}
+                  seleccionado={medio === 'saldo'}
+                  onPress={() => setMedioElegido('saldo')}
+                />
+                <ChoiceCard
+                  titulo="Con tarjeta"
+                  descripcion="Débito o crédito"
+                  seleccionado={medio === 'tarjeta'}
+                  onPress={() => setMedioElegido('tarjeta')}
+                />
+              </View>
+            ) : null}
             <ChoiceCard
               titulo="Lo dividimos entre todos"
               descripcion="Cada uno paga su parte al unirse, con su saldo FutFinder. Si el grupo no se completa, se le devuelve."
@@ -533,17 +601,19 @@ export default function ResumenReservaScreen({ navigation, route }) {
         <NoticeCard tone="info" icon={Info}>
           {divide
             ? 'Reservar no toma la hora todavía: sigue disponible para otros grupos hasta que TODOS pongan su parte. Si el grupo no se completa, no se le cobra nada a nadie. Y puedes cancelar con devolución hasta 12 horas antes del partido.'
-            : 'Reservar no toma la hora todavía: sigue disponible para otros grupos hasta que el pago quede completo. El primero que paga se la lleva. Y puedes cancelar con devolución hasta 12 horas antes del partido.'}
+            : medio === 'saldo'
+              ? 'Con saldo la hora queda tuya en el momento: se descuenta de tu saldo FutFinder y la reserva queda confirmada. Puedes cancelar con devolución a tu saldo hasta 12 horas antes del partido.'
+              : 'Reservar no toma la hora todavía: sigue disponible para otros grupos hasta que el pago quede completo. El primero que paga se la lleva. Y puedes cancelar con devolución hasta 12 horas antes del partido.'}
         </NoticeCard>
 
-        {!divide && pasarela === false ? (
+        {porTarjeta && pasarela === false ? (
           <NoticeCard tone="warning">
             Todavía no hay medio de pago conectado, así que esta reserva no se puede completar.
             Es lo único que falta.
           </NoticeCard>
         ) : null}
 
-        {!divide && pasarela !== false && enPausa ? (
+        {porTarjeta && pasarela !== false && enPausa ? (
           <NoticeCard tone="warning">
             Por un momento no estamos recibiendo pagos con tarjeta. Inténtalo de nuevo más tarde:
             no se te cobró nada.
@@ -552,8 +622,9 @@ export default function ResumenReservaScreen({ navigation, route }) {
 
         {saldoCorto ? (
           <NoticeCard tone="warning">
-            Tu parte son {formatCLP(reparto.cuota)} y tu saldo es {formatCLP(saldo)}. Cargar saldo
-            todavía no está disponible — es lo único que falta para que dividir funcione de verdad.
+            {divide
+              ? `Tu parte son ${formatCLP(reparto.cuota)} y tu saldo es ${formatCLP(saldo)}. Cargar saldo todavía no está disponible — es lo único que falta para que dividir funcione de verdad.`
+              : `El total son ${formatCLP(dinero.total)} y tu saldo es ${formatCLP(saldo)}. Puedes pagar con tarjeta.`}
           </NoticeCard>
         ) : null}
 
@@ -571,8 +642,10 @@ export default function ResumenReservaScreen({ navigation, route }) {
         <Button
           label={divide
             ? `${entreCapitanes ? 'Armar la reserva' : 'Armar el grupo'}${cargoListo ? ` · ${formatCLP(reparto.cuota)} c/u` : ''}`
-            : (listo ? `Continuar al pago · ${formatCLP(dinero.total)}` : 'Continuar al pago')}
-          disabled={!listo || (!divide && (pasarela === false || enPausa))}
+            : medio === 'saldo'
+              ? (listo ? `Pagar con saldo · ${formatCLP(dinero.total)}` : 'Pagar con saldo')
+              : (listo ? `Continuar al pago · ${formatCLP(dinero.total)}` : 'Continuar al pago')}
+          disabled={!listo || (porTarjeta && (pasarela === false || enPausa))}
           loading={creando}
           onPress={continuar}
         />
@@ -584,6 +657,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   seccion: { fontFamily: F.extraBold, fontSize: 15, color: C.textPrimary },
+  medios: { gap: 8, marginLeft: 18 },
   seccionAyuda: { fontFamily: F.medium, fontSize: 12, color: C.textSecondary, lineHeight: 17, marginTop: 6 },
   cobro: {
     flexDirection: 'row', alignItems: 'center', gap: 11,
