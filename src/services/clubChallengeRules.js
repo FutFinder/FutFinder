@@ -18,7 +18,7 @@
  * argumento, para que las pruebas no tengan que congelar el reloj.
  */
 
-import { NIVELES } from './matchRules.js';
+import { NIVELES_DESAFIO } from './matchRules.js';
 
 // ─────────────────────────────────────────────── plazos del ciclo
 
@@ -486,7 +486,7 @@ export function propuestaOficialPayload(draft = {}) {
     //
     // Un valor que no existe tampoco viaja: la columna tiene una
     // restricción `check` y llegaría como un 23514 sin texto en español.
-    nivel: NIVELES.some((n) => n.value === draft.nivel) ? draft.nivel : null,
+    nivel: NIVELES_DESAFIO.some((n) => n.value === draft.nivel) ? draft.nivel : null,
   };
 }
 

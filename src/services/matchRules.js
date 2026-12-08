@@ -45,15 +45,27 @@ export const CUPOS = { min: 1, max: 30 };
 export const DURACIONES = [60, 90, 120];
 
 /**
- * Niveles del partido: los tres que acepta `matches_nivel_check`. Los cinco
- * de `clubs.nivel` (migración 199) son otro vocabulario; sumar «amateur» y
- * «elite» acá sin migrar el CHECK haría fallar la publicación.
+ * Niveles del partido, de menor a mayor: los cinco que acepta
+ * `matches_nivel_check` desde la migración 217. Son los mismos valores que
+ * `clubs.nivel` (199), para que «nivel» signifique lo mismo en toda la app.
+ * Los desafíos entre clubes siguen con tres (`club_challenge_proposals`, 156).
  */
 export const NIVELES = [
   { value: 'recreativo', label: 'Recreativo', desc: 'Se juega para pasarlo bien' },
+  { value: 'amateur', label: 'Amateur', desc: 'Se juega seguido y con ganas de mejorar' },
   { value: 'intermedio', label: 'Intermedio', desc: 'Experiencia habitual jugando' },
   { value: 'competitivo', label: 'Competitivo', desc: 'Exigencia alta, ritmo sostenido' },
+  { value: 'elite', label: 'Élite', desc: 'Máxima exigencia, jugadores de nivel alto' },
 ];
+
+/**
+ * Niveles de un DESAFÍO entre clubes: `club_challenge_proposals_nivel_check`
+ * (156) sigue en tres. Ofrecer los cinco ahí haría fallar la propuesta con
+ * un 23514 sin texto en español.
+ */
+export const NIVELES_DESAFIO = NIVELES.filter((n) =>
+  ['recreativo', 'intermedio', 'competitivo'].includes(n.value),
+);
 
 /**
  * Modalidades de un partido normal (`matches_modalidad_check`, migración 183).

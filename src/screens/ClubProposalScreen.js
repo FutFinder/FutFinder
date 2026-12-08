@@ -44,7 +44,7 @@ import {
 // error decía «Cannot read properties of undefined (reading 'map')» y no
 // nombraba el archivo equivocado. Es el mismo agujero que `importaciones`
 // ya cuidaba para `src/utils` y que ahora cuida también para `src/services`.
-import { NIVELES, modalidadLabel, nivelLabel } from '../services/matchRules';
+import { NIVELES_DESAFIO, modalidadLabel, nivelLabel } from '../services/matchRules';
 import {
   DURACIONES,
   MODALIDADES,
@@ -796,7 +796,7 @@ export default function ClubProposalScreen({ navigation, route }) {
                 <View style={styles.grupo}>
                   <FieldLabel>Nivel (opcional)</FieldLabel>
                   <View style={styles.chipsRow}>
-                    {NIVELES.map((n) => (
+                    {NIVELES_DESAFIO.map((n) => (
                       <Opcion
                         key={n.value}
                         label={n.label}
