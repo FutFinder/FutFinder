@@ -7,7 +7,9 @@ archivos listos para subir: PNG de 1080×1350 para los carruseles y MP4 de
 ```
 marketing/instagram/
 ├── marca.css        colores (los de src/theme/colors.js), Manrope y componentes
+├── editorial.css    estilo editorial (2026-12-07): títulos gigantes, manchas, píldoras, un acento por pieza
 ├── marca.js         el pin del logo y el control de las animaciones
+├── plantillas/      carruseles modelo del estilo editorial, para copiar
 ├── render.mjs       HTML → PNG / MP4 (Chrome + ffmpeg)
 ├── semanas/<lunes>/ las piezas .html de la semana y su contenido.md (copy, horarios, hashtags)
 └── salida/          lo generado; no se versiona
@@ -23,6 +25,11 @@ Necesita Google Chrome instalado y `ffmpeg` (`brew install ffmpeg`). Para
 generar una sola pieza, agrega su nombre de archivo al final.
 
 ## Hacer una pieza nueva
+
+Toda pieza nueva carga `marca.css` y después `editorial.css`, y pone en el
+`<body>` un acento: `acento-violeta`, `acento-celeste` o `acento-coral`. El
+verde sigue siendo la marca. Parte copiando una pieza de `plantillas/`; las
+reglas completas están en la skill `instagram`.
 
 - **Carrusel:** `<meta name="pieza" content="carrusel">` y una
   `<section class="slide">` por slide.

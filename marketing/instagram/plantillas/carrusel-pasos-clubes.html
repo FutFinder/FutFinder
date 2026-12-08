@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="pieza" content="carrusel">
+<title>Tu equipo, ahora es club (acento celeste)</title>
+<link rel="stylesheet" href="../marca.css">
+<link rel="stylesheet" href="../editorial.css">
+<style>
+  /* Ficha de club (calca simplificada de ClubHeader) */
+  .club {
+    width: 840px; background: var(--surface); border: 2px solid var(--border);
+    border-radius: 40px; padding: 40px; display: flex; flex-direction: column; gap: 30px;
+  }
+  .club .arriba { display: flex; align-items: center; gap: 30px; }
+  .escudo {
+    width: 140px; height: 140px; border-radius: 50%; flex: none;
+    border: 6px solid var(--acento); background: var(--surface-alt);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 50px; font-weight: 800; color: var(--text); letter-spacing: -1px;
+  }
+  .escudo.chico { width: 96px; height: 96px; font-size: 34px; border-width: 5px; }
+  .escudo.verde-e { border-color: var(--green); }
+  .club .nom { font-size: 50px; font-weight: 800; letter-spacing: -1px; }
+  .club .sub { font-size: 30px; font-weight: 500; color: var(--text-secondary); margin-top: 6px; }
+  .club .datos { display: flex; gap: 18px; }
+  .dato {
+    flex: 1; background: var(--surface-alt); border: 2px solid var(--border); border-radius: 26px;
+    padding: 22px 24px; text-align: center;
+  }
+  .dato .n { font-size: 44px; font-weight: 800; }
+  .dato .l { font-size: 24px; font-weight: 700; color: var(--text-faint); margin-top: 2px; letter-spacing: 1px; text-transform: uppercase; }
+  .ved b { font-weight: 800; }
+  .ved .v { color: var(--green); } .ved .e { color: var(--text-dim); } .ved .d { color: var(--red); }
+
+  .inclinada-d { transform: rotate(5deg); }
+
+  /* Integrantes */
+  .lista { width: 840px; display: flex; flex-direction: column; gap: 18px; }
+  .fila-int {
+    display: flex; align-items: center; gap: 24px; padding: 22px 30px;
+    background: var(--surface); border: 2px solid var(--border); border-radius: 28px;
+  }
+  .fila-int .n { font-size: 36px; font-weight: 700; flex: 1; }
+  .rol { font-size: 26px; font-weight: 800; padding: 8px 22px; border-radius: 999px; color: var(--text-dim); background: var(--chip); border: 2px solid var(--border); }
+  .rol.admin { color: var(--acento); background: var(--acento-suave); border-color: var(--acento-borde); }
+  .rol.nuevo { color: var(--green); background: var(--green-soft); border-color: var(--green-border); }
+
+  /* Rival */
+  .rival {
+    display: flex; align-items: center; gap: 26px; padding: 26px 30px;
+    background: var(--surface); border: 2px solid var(--border); border-radius: 32px;
+  }
+  .rival .info { flex: 1; }
+  .rival .n { font-size: 36px; font-weight: 800; letter-spacing: -0.5px; }
+  .rival .s { font-size: 27px; font-weight: 500; color: var(--text-secondary); margin-top: 4px; }
+  .desafiar {
+    height: 76px; padding: 0 32px; border-radius: 22px; background: var(--green); color: var(--on-green);
+    display: flex; align-items: center; font-size: 30px; font-weight: 800;
+  }
+
+  /* Encuentro */
+  .vs {
+    width: 860px; background: var(--surface); border: 2px solid var(--border); border-radius: 40px;
+    padding: 44px 40px; display: flex; flex-direction: column; align-items: center; gap: 30px;
+  }
+  .vs .equipos { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+  .vs .eq { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 280px; text-align: center; }
+  .vs .eq span { font-size: 32px; font-weight: 800; }
+  .vs .marcador { font-size: 110px; font-weight: 800; letter-spacing: -3px; }
+  .vs .marcador i { font-style: normal; color: var(--text-faint); margin: 0 10px; }
+  .vs .meta { font-size: 28px; font-weight: 600; color: var(--text-secondary); }
+  .resultado { padding: 10px 28px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-size: 30px; font-weight: 800; }
+</style>
+</head>
+<body class="acento-celeste">
+
+<!-- 1 · Portada -->
+<section class="slide">
+  <div class="mancha a" style="width:580px;height:580px;right:-230px;top:-210px"></div>
+  <div class="mancha v" style="width:440px;height:440px;left:-200px;bottom:-170px"></div>
+  <div class="puntos" style="left:96px;top:60px"></div>
+  <div class="punto-solido" style="width:34px;height:34px;background:var(--green);right:300px;top:1200px"></div>
+  <div class="punto-solido" style="width:22px;height:22px;background:var(--acento);left:150px;top:640px"></div>
+
+  <h1 class="gigante">Tu equipo<br>de siempre,<br>ahora es <span class="ac">club</span></h1>
+  <p class="bajada">Integrantes, rivales y récord en <b>un solo lugar</b>.</p>
+
+  <div class="escenario">
+    <div class="club inclinada-d">
+      <div class="arriba">
+        <span class="escudo">LR</span>
+        <div><div class="nom">Los Robles FC</div><div class="sub">Ñuñoa · Fútbol 7</div></div>
+      </div>
+      <div class="datos">
+        <div class="dato"><div class="n">14</div><div class="l">Integrantes</div></div>
+        <div class="dato ved"><div class="n"><b class="v">9</b>·<b class="e">3</b>·<b class="d">2</b></div><div class="l">V · E · D</div></div>
+      </div>
+    </div>
+  </div>
+  <span class="contador">01 / 06</span>
+</section>
+
+<!-- 2 · Paso 1 -->
+<section class="slide">
+  <div class="mancha a" style="width:440px;height:440px;right:-200px;bottom:-150px"></div>
+  <div class="puntos" style="right:96px;top:70px"></div>
+  <span class="pildora">Paso 1</span>
+  <h2 class="grande">Toca <span class="verde">Crear<br>club</span></h2>
+  <p class="bajada">Ponle nombre, escudo y <b>comuna</b>.</p>
+  <div class="escenario">
+    <div class="boton-app">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="#06130A" stroke-width="3" stroke-linecap="round"/></svg></span>
+      <div><div class="t">Crear club</div><div class="s">Arma el de tu grupo</div></div>
+    </div>
+    <svg class="flecha" style="left:560px;top:40px;width:300px;height:200px" viewBox="0 0 300 200">
+      <path d="M270 20 C 260 110, 180 150, 70 150"/>
+      <path d="M105 118 L 66 150 L 108 178"/>
+    </svg>
+  </div>
+  <span class="contador">02 / 06</span>
+</section>
+
+<!-- 3 · Paso 2 -->
+<section class="slide">
+  <div class="mancha v" style="width:420px;height:420px;left:-220px;bottom:-160px"></div>
+  <div class="puntos" style="right:96px;top:70px"></div>
+  <span class="pildora">Paso 2</span>
+  <h2 class="grande">Suma a<br>tu <span class="verde">equipo</span></h2>
+  <p class="bajada">Cada club tiene su <b>chat</b> y su <b>calendario</b>.</p>
+  <div class="escenario">
+    <div class="lista">
+      <div class="fila-int"><span class="avatar">MT</span><span class="n">Matías</span><span class="rol admin">Admin</span></div>
+      <div class="fila-int"><span class="avatar">CA</span><span class="n">Camila</span><span class="rol">Integrante</span></div>
+      <div class="fila-int"><span class="avatar">FR</span><span class="n">Felipe</span><span class="rol">Integrante</span></div>
+      <div class="fila-int"><span class="avatar">JP</span><span class="n">Juan Pablo</span><span class="rol nuevo">Recién llegado</span></div>
+    </div>
+  </div>
+  <span class="contador">03 / 06</span>
+</section>
+
+<!-- 4 · Paso 3 -->
+<section class="slide">
+  <div class="mancha a" style="width:520px;height:520px;right:-240px;top:-190px"></div>
+  <div class="puntos" style="left:96px;top:60px;left:auto;right:400px"></div>
+  <span class="pildora">Paso 3</span>
+  <h2 class="grande">Encuentra<br><span class="verde">rivales cerca</span></h2>
+  <div class="escenario">
+    <div class="lista">
+      <div class="rival"><span class="escudo chico">MN</span><div class="info"><div class="n">Maipú Norte</div><div class="s">3,4 km · Fútbol 7</div></div><span class="desafiar">Desafiar</span></div>
+      <div class="rival"><span class="escudo chico">LC</span><div class="info"><div class="n">La Cantera</div><div class="s">5,1 km · Fútbol 7</div></div><span class="desafiar">Desafiar</span></div>
+    </div>
+  </div>
+  <div class="gancho">
+    <div><div class="t">¿Y si aceptan?</div><div class="s">Sigue deslizando.</div></div>
+    <span class="f">→</span>
+  </div>
+  <span class="contador">04 / 06</span>
+</section>
+
+<!-- 5 · Paso 4 -->
+<section class="slide">
+  <div class="mancha v" style="width:460px;height:460px;right:-220px;bottom:-180px"></div>
+  <div class="puntos" style="right:96px;top:70px"></div>
+  <span class="pildora">Paso 4</span>
+  <h2 class="grande">Juega y suma<br>al <span class="verde">récord</span></h2>
+  <p class="bajada">El resultado queda en el <b>historial del club</b>.</p>
+  <div class="escenario">
+    <div class="vs">
+      <div class="equipos">
+        <div class="eq"><span class="escudo">LR</span><span>Los Robles FC</span></div>
+        <div class="marcador">3<i>–</i>1</div>
+        <div class="eq"><span class="escudo verde-e" style="border-color:var(--border)">MN</span><span>Maipú Norte</span></div>
+      </div>
+      <span class="resultado">Victoria</span>
+      <span class="meta">Sábado · Cancha Los Robles</span>
+    </div>
+  </div>
+  <span class="contador">05 / 06</span>
+</section>
+
+<!-- 6 · Cierre -->
+<section class="slide cierre">
+  <div class="mancha a" style="width:520px;height:520px;left:-240px;top:-200px"></div>
+  <div class="mancha v" style="width:460px;height:460px;right:-200px;bottom:-180px"></div>
+  <div class="puntos" style="right:110px;top:90px"></div>
+  <div class="puntos" style="left:110px;bottom:110px"></div>
+  <div class="logo grande" data-logo style="position:relative"></div>
+  <h2 class="gigante" style="margin-top:70px">La pichanga,<br>ahora <span class="ac">en serio.</span></h2>
+  <div class="listo">¿Quién se anima?</div>
+  <p class="bajada">Muy pronto en App Store y Google Play.<br>Síguenos y te avisamos el día que salga 🔔</p>
+  <div class="boton" style="position:relative">@futfinder.cl</div>
+</section>
+
+<script src="../marca.js"></script>
+</body>
+</html>

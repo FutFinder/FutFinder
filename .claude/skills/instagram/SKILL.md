@@ -61,6 +61,56 @@ gráficas, «Fut» va en blanco y «Finder» en verde.
   tipografía grande y gráficos simples. Mientras nadie grabe (ver «Datos de la
   cuenta»), nada de video de cancha.
 
+### Estilo editorial (decidido el 2026-12-07)
+
+Toda pieza nueva sigue este estilo. Se tomó la **estructura** de @walty.cl,
+la cuenta de referencia que eligió Vicente, pero sobre el negro de FutFinder:
+se pidió expresamente **mantener el fondo negro** y **no quedarse solo en negro
+y verde**. Los estilos están en `marketing/instagram/editorial.css`, que se
+carga después de `marca.css`. Los modelos para copiar están en
+`marketing/instagram/plantillas/`: `carrusel-pasos-completar-partido.html`
+(acento violeta) y `carrusel-pasos-clubes.html` (acento celeste).
+
+**Color: el verde más un acento por pieza.**
+- El verde `#55DF69` sigue siendo la marca: «Finder», la palabra clave del
+  título y el llamado a la acción.
+- Cada pieza elige **un solo** acento con la clase del `<body>`:
+  `acento-violeta` (`#9D8CFF`), `acento-celeste` (`#5CC8FF`) o
+  `acento-coral` (`#FF8A5C`). El acento pinta las manchas, las píldoras, las
+  flechas, los puntitos y los recuadros destacados. A veces también puede ir
+  en la palabra clave de la portada o del cierre.
+- Rota el acento entre piezas seguidas para que la grilla no se vea toda
+  igual. Nunca mezcles dos acentos en la misma pieza.
+- El dorado y el rojo no son acentos, porque en la app significan algo.
+
+**Composición.**
+- Títulos gigantes (`.gigante` 124 px, `.grande` 100 px) de 2 o 3 líneas,
+  con una o dos palabras en color. Debajo, una bajada corta de una línea
+  (`.bajada`).
+- Manchas circulares grandes cortadas en las esquinas (`.mancha.a` del
+  acento, `.mancha.v` verde), una grilla de puntitos (`.puntos`) y uno o dos
+  puntos sólidos chicos. Revisa siempre que nada de eso tape texto.
+- Una sola cosa por lámina en el centro (`.escenario`): una tarjeta de la app,
+  un botón, un formulario o una lista. Para remarcar, la tarjeta va inclinada
+  con un check o lleva una flecha dibujada a mano (`.flecha`).
+- Una píldora de paso arriba del título (`.pildora`: «Paso 1»…) y un contador
+  abajo a la derecha (`.contador`: «03 / 06»).
+- En la penúltima o antepenúltima lámina va un gancho para seguir deslizando
+  (`.gancho`), por ejemplo «¿Y si alguien no llega? Sigue deslizando.».
+- El cierre lleva el logo grande, un título-remate, una línea corta en verde
+  (`.listo`: «¡Y listo!», «¿Quién se anima?») y el llamado a la acción.
+
+**Palabras.**
+- Una idea por lámina. Frases cortas, en imperativo y tuteando: «Toca Crear
+  club», «Suma a tu equipo», «Encuentra rivales cerca».
+- El carrusel funciona como un paso a paso (portada → pasos → cierre) cada
+  vez que el tema lo permite.
+- Los botones y avisos usan textos que existen en la app («Publicar partido»,
+  «Crear club», «Desafiar», «X se unió a tu partido»). No inventes dónde está
+  un botón si no lo comprobaste en el código.
+- Copy del post: 3 párrafos breves (gancho, qué hacer, llamado a la acción),
+  pocos emojis y hasta 5 hashtags.
+
 ## 2. Pilares
 
 | Pilar | Peso | Qué es |
@@ -102,9 +152,13 @@ terminadas y el usuario las programa en Meta Business Suite. Para `semana`:
    pieza `.html` por publicación (`1-carrusel-….html`, `2-reel-….html`…) y un
    `contenido.md` con la tabla de horarios, el copy, los hashtags, la historia
    de apoyo, el plan de historias diario y las respuestas base a comentarios.
-   Usa la semana `2026-12-01` como modelo de formato y de piezas.
-2. Reutiliza `marketing/instagram/marca.css` y `marca.js` (tarjeta de partido,
-   burbujas de chat, avisos, logo, animaciones). Copia de la app solo textos
+   Usa la semana `2026-12-01` como modelo para `contenido.md`. Para el diseño
+   usa `marketing/instagram/plantillas/`: esa semana es anterior al estilo
+   editorial.
+2. Reutiliza `marketing/instagram/marca.css`, `editorial.css` y `marca.js`
+   (tarjeta de partido, burbujas de chat, avisos, logo, animaciones, manchas,
+   píldoras, contador). Las piezas de una semana van en `semanas/<lunes>/`,
+   así que enlazan `../../marca.css` y `../../editorial.css`. Copia de la app solo textos
    que existan de verdad (por ejemplo «X se unió a tu partido», «quedan 2
    cupos», las etiquetas de `matchRules.js`).
 3. Genera con `node marketing/instagram/render.mjs <carpeta>` (Chrome + ffmpeg).

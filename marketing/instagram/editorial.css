@@ -1,0 +1,132 @@
+/*
+ * Estilo editorial de FutFinder en Instagram (decidido el 2026-12-07,
+ * tomando como referencia la estructura de @walty.cl sobre nuestro negro).
+ * Se carga DESPUÉS de marca.css y solo en las piezas nuevas: las de la
+ * semana 2026-12-01 no lo usan.
+ *
+ * Reglas:
+ * - El verde #55DF69 sigue siendo la marca: «Finder», la palabra clave y el
+ *   llamado a la acción.
+ * - Cada pieza suma UN acento con la clase del <body>: acento-violeta
+ *   (por defecto), acento-celeste o acento-coral. El acento pinta manchas,
+ *   píldoras, flechas, puntitos y recuadros destacados.
+ * - Dorado y rojo no son acentos: en la app significan algo.
+ */
+:root, .acento-violeta {
+  --acento: #9D8CFF; --sobre-acento: #0E0A24;
+  --acento-suave: rgba(157, 140, 255, 0.16);
+  --acento-borde: rgba(157, 140, 255, 0.45);
+}
+.acento-celeste {
+  --acento: #5CC8FF; --sobre-acento: #04131C;
+  --acento-suave: rgba(92, 200, 255, 0.14);
+  --acento-borde: rgba(92, 200, 255, 0.45);
+}
+.acento-coral {
+  --acento: #FF8A5C; --sobre-acento: #1F0C04;
+  --acento-suave: rgba(255, 138, 92, 0.14);
+  --acento-borde: rgba(255, 138, 92, 0.45);
+}
+.slide { padding: 130px 96px 110px; }
+
+/* Manchas grandes cortadas en las esquinas */
+.mancha { position: absolute; border-radius: 50%; pointer-events: none; }
+.mancha.a { background: var(--acento); opacity: 0.22; }
+.mancha.v { background: var(--green); opacity: 0.16; }
+.punto-solido { position: absolute; border-radius: 50%; }
+
+/* Puntitos en grilla */
+.puntos {
+  position: absolute; width: 96px; height: 96px;
+  background-image: radial-gradient(var(--acento) 3.5px, transparent 4px);
+  background-size: 32px 32px; opacity: 0.55;
+}
+
+/* Píldora de paso */
+.pildora {
+  align-self: flex-start;
+  padding: 14px 30px; border-radius: 999px;
+  background: var(--acento); color: var(--sobre-acento);
+  font-size: 28px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+}
+.pildora.verde-p { background: var(--green); color: var(--on-green); }
+
+.gigante { font-size: 124px; font-weight: 800; line-height: 0.98; letter-spacing: -4.5px; position: relative; }
+.grande { font-size: 100px; font-weight: 800; line-height: 1.0; letter-spacing: -3.5px; position: relative; margin-top: 34px; }
+.bajada { font-size: 40px; font-weight: 600; line-height: 1.35; color: var(--text-dim); margin-top: 30px; position: relative; }
+.bajada b { color: var(--text); font-weight: 800; }
+.ac { color: var(--acento); }
+
+/* Contador 01 / 06 */
+.contador {
+  position: absolute; right: 96px; bottom: 70px;
+  font-size: 30px; font-weight: 700; color: var(--text-faint); letter-spacing: 1px;
+}
+.marca-pie { position: absolute; left: 96px; bottom: 64px; }
+
+.escenario { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; }
+
+/* Portada: tarjeta inclinada con check */
+.inclinada { transform: rotate(-6deg); width: 820px; }
+.check {
+  position: absolute; right: 70px; bottom: 120px;
+  width: 150px; height: 150px; border-radius: 50%;
+  background: var(--green); display: flex; align-items: center; justify-content: center;
+  border: 10px solid var(--bg);
+}
+.check svg { width: 76px; height: 76px; }
+
+/* Botón de la app con flecha a mano */
+.boton-app {
+  display: flex; align-items: center; gap: 26px;
+  background: var(--surface); border: 2px solid var(--border); border-radius: 36px;
+  padding: 34px 40px; width: 760px;
+}
+.boton-app .ic {
+  width: 96px; height: 96px; border-radius: 28px; background: var(--green);
+  display: flex; align-items: center; justify-content: center; flex: none;
+}
+.boton-app .ic svg { width: 52px; height: 52px; }
+.boton-app .t { font-size: 44px; font-weight: 800; }
+.boton-app .s { font-size: 30px; font-weight: 500; color: var(--text-secondary); margin-top: 4px; }
+.flecha { position: absolute; }
+.flecha path { stroke: var(--acento); stroke-width: 9; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Formulario */
+.form { width: 820px; display: flex; flex-direction: column; gap: 22px; }
+.campo {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); border: 2px solid var(--border); border-radius: 28px; padding: 30px 36px;
+}
+.campo .l { font-size: 30px; font-weight: 700; color: var(--text-faint); }
+.campo .v { font-size: 38px; font-weight: 800; }
+.campo.activo { border-color: var(--acento-borde); background: var(--acento-suave); }
+.campo.activo .l { color: var(--acento); }
+
+/* Gancho para seguir deslizando */
+.gancho {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--acento-suave); border: 2px solid var(--acento-borde);
+  border-radius: 30px; padding: 28px 36px; position: relative; margin-bottom: 70px;
+}
+.gancho .t { font-size: 34px; font-weight: 800; }
+.gancho .s { font-size: 30px; font-weight: 500; color: var(--text-dim); margin-top: 2px; }
+.gancho .f { font-size: 56px; font-weight: 800; color: var(--acento); }
+
+.avisos { width: 840px; display: flex; flex-direction: column; gap: 20px; }
+
+.fila-asist {
+  display: flex; align-items: center; gap: 24px; padding: 24px 30px;
+  background: var(--surface); border: 2px solid var(--border); border-radius: 28px;
+}
+.avatar {
+  width: 76px; height: 76px; border-radius: 38px; background: var(--chip); border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; color: var(--text-dim);
+}
+.fila-asist .n { font-size: 36px; font-weight: 700; flex: 1; }
+.estado { font-size: 28px; font-weight: 800; padding: 8px 22px; border-radius: 999px; color: var(--green); background: var(--green-soft); }
+
+.cierre { align-items: center; justify-content: center; text-align: center; }
+.cierre .pildora { align-self: center; }
+.listo { font-size: 64px; font-weight: 800; color: var(--green); margin-top: 40px; letter-spacing: -1.5px; }
+.cierre .boton { margin-top: 56px; }
