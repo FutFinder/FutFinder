@@ -9,6 +9,7 @@ import { TextField } from '../components/reservas/recintoUi';
 import { listMyFriends } from '../services/friends';
 import { searchPlayers } from '../services/profile';
 import { invitarParticipante, detalleReserva } from '../services/reservas';
+import { guardarCapitan } from '../utils/capitanElegido';
 import { motivoLegible, textosDeModalidad } from '../utils/pagoDividido';
 
 /**
@@ -42,15 +43,23 @@ const SIN_NADIE = [];
 export default function InvitarJugadoresScreen({ navigation, route }) {
   const params = route.params || {};
   const { reservaId } = params;
+  // Modo «elegir» (2026-12-07): desde el resumen, ANTES de que exista la
+  // reserva. No invita a nadie: guarda a quién se eligió y vuelve, y el
+  // resumen crea la reserva, la invita y cobra la parte en un solo toque.
+  const soloElegir = params.modo === 'elegir';
   // Desde «El grupo» llegan quiénes ya están y cuántos faltan. Abierta por
   // su dirección no llega la lista (no va en la URL) y los números vuelven
   // como texto: se le pregunta a la reserva.
   const traidos = Array.isArray(params.yaEstan);
-  const [grupo, setGrupo] = useState(() => (traidos
-    ? { faltan: Number(params.faltan ?? 1), yaEstan: params.yaEstan, modalidad: params.modalidad || 'jugadores' }
+  const [grupo, setGrupo] = useState(() => (traidos || soloElegir
+    ? {
+      faltan: Number(params.faltan ?? 1),
+      yaEstan: Array.isArray(params.yaEstan) ? params.yaEstan : [],
+      modalidad: params.modalidad || 'jugadores',
+    }
     : null));
   useEffect(() => {
-    if (traidos) return undefined;
+    if (traidos || soloElegir) return undefined;
     let vivo = true;
     detalleReserva(reservaId).then(({ data }) => {
       if (!vivo) return;
@@ -120,6 +129,11 @@ export default function InvitarJugadoresScreen({ navigation, route }) {
   };
 
   const invitar = async () => {
+    if (soloElegir) {
+      guardarCapitan(elegidos[0], params.para);
+      navigation.goBack();
+      return;
+    }
     setEnviando(true);
     setAviso(null);
     let ok = 0;

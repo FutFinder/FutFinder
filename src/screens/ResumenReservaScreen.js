@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Info, Check, Lock } from 'lucide-react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { ArrowLeft, Info, Check, Lock, UserPlus } from 'lucide-react-native';
 
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import {
@@ -11,7 +12,10 @@ import { FieldLabel, TextField, ChoiceCard } from '../components/reservas/recint
 import {
   getComplejoById, cobrosDelComplejo, crearReserva, getMiBalance,
   reservarCanchaDelPartido, cargoServicioDe, autorizarMiParte, confirmarReserva, cancelarMiReserva,
+  invitarParticipante,
 } from '../services/reservas';
+import { useAuth } from '../contexts/AuthContext';
+import { claveDeReserva, leerCapitan, olvidarCapitan } from '../utils/capitanElegido';
 import { estadoPasarela } from '../services/pagos';
 import { totalDeReserva, reservaLista } from '../utils/reservasJugador';
 import { telefonoAceptable } from '../utils/recintoPantallas';
@@ -50,6 +54,14 @@ import BarraDelPartido from '../components/reservas/BarraDelPartido';
  * `confirmar_reserva` descuenta el saldo y toma la hora. Si algo falla en
  * el camino (otro grupo la tomó, no alcanzó), se cancela para no dejar una
  * reserva colgando en «procesando».
+ *
+ * ENTRE CAPITANES, EL OTRO SE ELIGE ACÁ (2026-12-07). Antes se creaba la
+ * reserva y se elegía al rival en «El grupo»; pagar la parte y volver atrás
+ * dejaba de nuevo en este formulario, y tocar otra vez creaba OTRA reserva y
+ * cobraba otra mitad (tres en producción). Ahora: se elige al capitán, y
+ * recién con él elegido el botón crea la reserva, lo invita y cobra la mitad
+ * en un toque. Después de crear una reserva dividida la pila se rehace como
+ * [Reservas, El grupo]: volver ya no puede caer en este formulario.
  *
  * Dividir es SOLO con Balance, y no por una limitación técnica. Con Balance
  * nadie pone plata hasta que están todos: el cobro ocurre entero, a todos a
@@ -94,6 +106,11 @@ export default function ResumenReservaScreen({ navigation, route }) {
   // Cómo paga «Pago yo todo»: 'saldo' o 'tarjeta'. `null` = no lo eligió y
   // manda el saldo si alcanza (abajo, `medio`).
   const [medioElegido, setMedioElegido] = useState(null);
+  const { user } = useAuth();
+  // El otro capitán, elegido en el selector antes de crear la reserva.
+  const claveCapitan = claveDeReserva(canchaId, fecha, horaInicio);
+  const [capitan, setCapitan] = useState(() => leerCapitan(claveCapitan));
+  useFocusEffect(useCallback(() => { setCapitan(leerCapitan(claveCapitan)); }, [claveCapitan]));
   // El cargo por servicio lo calcula el servidor. `null` = todavía no llega o
   // falló: en ese caso no se muestra un total y el botón queda apagado.
   const [cargo, setCargo] = useState(null);
@@ -171,6 +188,30 @@ export default function ResumenReservaScreen({ navigation, route }) {
   };
 
   /**
+   * Después de crear una reserva dividida (o pagar una completa con saldo)
+   * «volver» lleva a Reservas, no a este formulario: desde acá ya no hay
+   * nada que hacer con esa reserva salvo crear otra igual sin querer.
+   */
+  const dejarAtras = (destino) => {
+    navigation.reset({
+      index: 1,
+      routes: [{ name: 'Main', params: { screen: 'ReservasTab' } }, destino],
+    });
+  };
+
+  const elegirCapitan = () => {
+    navigation.navigate('InvitarJugadores', {
+      // La dirección web pide un id; todavía no hay reserva.
+      reservaId: 'nueva',
+      modo: 'elegir',
+      para: claveCapitan,
+      faltan: 1,
+      modalidad: 'capitanes',
+      yaEstan: user?.id ? [user.id] : [],
+    });
+  };
+
+  /**
    * Crea la reserva y manda a pagarla.
    *
    * El orden importa: primero existe la reserva, después el cobro. Cobrar
@@ -203,7 +244,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
         return;
       }
       olvidarIntencion();
-      navigation.navigate('ArmarReserva', { reservaId: r.data.reserva_id });
+      dejarAtras({ name: 'ArmarReserva', params: { reservaId: r.data.reserva_id } });
       return;
     }
 
@@ -235,12 +276,32 @@ export default function ResumenReservaScreen({ navigation, route }) {
       // no el de la pantalla: si difieren, el rechazo dice cuál esperaba.
       const pagado = await pagarConSaldo(data.reserva_id, data.total_jugador ?? dinero.total);
       setCreando(false);
-      if (pagado) navigation.navigate('MisReservas');
+      if (pagado) dejarAtras({ name: 'MisReservas' });
+      return;
+    }
+    if (modalidad === 'capitanes') {
+      // Invitar y pagar la mitad, en este orden y en el mismo toque. Si algo
+      // falla se cancela: una reserva a medio armar sin capitán o sin pago
+      // es justo lo que dejaba reservas repetidas.
+      const id = data.reserva_id;
+      const inv = await invitarParticipante(id, capitan.userId, 'capitan');
+      const mitad = Math.ceil(Number(data.total_jugador ?? dinero.total) / 2);
+      const pago = inv.error || !inv.data?.ok ? inv : await autorizarMiParte(id, mitad);
+      if (pago.error || !pago.data?.ok) {
+        await cancelarMiReserva(id, 'No se pudo armar entre capitanes');
+        setCreando(false);
+        const razon = pago.data?.reason || pago.error?.message;
+        setToast(`${razon === 'saldo_insuficiente' ? 'Tu saldo no alcanza para tu mitad.' : (razon || 'No pudimos armar la reserva.')} No se te cobró nada.`);
+        return;
+      }
+      setCreando(false);
+      olvidarCapitan();
+      dejarAtras({ name: 'ArmarReserva', params: { reservaId: id } });
       return;
     }
     setCreando(false);
     if (divide) {
-      navigation.navigate('ArmarReserva', { reservaId: data.reserva_id });
+      dejarAtras({ name: 'ArmarReserva', params: { reservaId: data.reserva_id } });
       return;
     }
     navigation.navigate('PagoReserva', {
@@ -298,7 +359,9 @@ export default function ResumenReservaScreen({ navigation, route }) {
     : medio === 'saldo' && alcanzaElTotal === false);
   const porTarjeta = !divide && medio === 'tarjeta';
   const calza = desafio ? calzaConElPartido(desafio.horaPartido, fecha, horaInicio) : null;
-  const listo = baseLista && !saldoCorto && cargoListo;
+  // Entre capitanes (sin desafío) el otro capitán va elegido antes de pagar.
+  const faltaCapitan = entreCapitanes && !desafio && !capitan;
+  const listo = baseLista && !saldoCorto && cargoListo && !faltaCapitan;
 
   // EN NEGOCIACIÓN SÓLO SE ELIGE (migración 202, variante A). La cancha y la
   // hora viajan a la propuesta oficial y nadie paga hasta que el rival
@@ -503,9 +566,23 @@ export default function ResumenReservaScreen({ navigation, route }) {
                     : ''}
                 </Text>
               </View>
+              {entreCapitanes && !desafio ? (
+                capitan ? (
+                  <View style={styles.capitanFila}>
+                    <Foto uri={capitan.fotoUrl} style={styles.capitanFoto} iconSize={14} alt={`Foto de ${capitan.nombre}`} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.capitanNombre} numberOfLines={1}>{capitan.nombre}</Text>
+                      <Text style={styles.capitanSub}>El otro capitán · paga la otra mitad</Text>
+                    </View>
+                    <Text style={styles.capitanCambiar} onPress={elegirCapitan}>Cambiar</Text>
+                  </View>
+                ) : (
+                  <Button variant="secondary" icon={UserPlus} label="Agregar al otro capitán" onPress={elegirCapitan} />
+                )
+              ) : null}
               <Text style={styles.seccionAyuda}>
                 {entreCapitanes
-                  ? 'Creas la reserva y eliges al otro capitán. Cuando los dos pongan su mitad, la cancha queda tomada. Son dos capitanes y no más: para repartir entre más gente está la opción de arriba.'
+                  ? 'Eliges al otro capitán y pagas tu mitad. Cuando él pague la suya, la cancha queda tomada. Mientras no pague, puedes cancelar cuando quieras y tu mitad vuelve a tu saldo.'
                   : 'Creas la reserva, invitas a los demás y cada uno pone su parte. Puedes cambiar entre cuántos se divide después, mientras nadie haya puesto lo suyo.'}
               </Text>
             </View>
@@ -641,7 +718,9 @@ export default function ResumenReservaScreen({ navigation, route }) {
       <StickyFooter>
         <Button
           label={divide
-            ? `${entreCapitanes ? 'Armar la reserva' : 'Armar el grupo'}${cargoListo ? ` · ${formatCLP(reparto.cuota)} c/u` : ''}`
+            ? (entreCapitanes && !desafio
+              ? (faltaCapitan ? 'Agrega al otro capitán' : `Pagar mi mitad${cargoListo ? ` · ${formatCLP(reparto.cuota)}` : ''}`)
+              : `${entreCapitanes ? 'Armar la reserva' : 'Armar el grupo'}${cargoListo ? ` · ${formatCLP(reparto.cuota)} c/u` : ''}`)
             : medio === 'saldo'
               ? (listo ? `Pagar con saldo · ${formatCLP(dinero.total)}` : 'Pagar con saldo')
               : (listo ? `Continuar al pago · ${formatCLP(dinero.total)}` : 'Continuar al pago')}
@@ -658,6 +737,14 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   seccion: { fontFamily: F.extraBold, fontSize: 15, color: C.textPrimary },
   medios: { gap: 8, marginLeft: 18 },
+  capitanFila: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    padding: 12, borderRadius: R.row, borderWidth: 1, borderColor: C.green, backgroundColor: C.selectedBg,
+  },
+  capitanFoto: { width: 34, height: 34, borderRadius: 17 },
+  capitanNombre: { fontFamily: F.bold, fontSize: 14, color: C.textPrimary },
+  capitanSub: { fontFamily: F.medium, fontSize: 11.5, color: C.textSecondary, marginTop: 1 },
+  capitanCambiar: { fontFamily: F.bold, fontSize: 13, color: C.green },
   seccionAyuda: { fontFamily: F.medium, fontSize: 12, color: C.textSecondary, lineHeight: 17, marginTop: 6 },
   cobro: {
     flexDirection: 'row', alignItems: 'center', gap: 11,

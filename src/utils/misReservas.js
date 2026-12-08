@@ -246,3 +246,35 @@ export function enlaceDeMapa(reserva, plataforma) {
     comuna: reserva.comuna,
   }, plataforma);
 }
+
+/**
+ * Las reservas que se están armando y siguen vigentes: las que el inicio de
+ * Reservas muestra arriba (2026-12-07). Antes no había rastro de ellas fuera
+ * de «Mis reservas», y quien volvía atrás desde «El grupo» creaba otra igual.
+ * La más próxima primero; las rechazadas por mí no cuentan.
+ */
+export function pendientesDeArmar(lista = [], ahora = new Date()) {
+  return (lista || [])
+    .filter((r) => r && (r.estado === 'armando' || r.estado === 'procesando'))
+    .filter((r) => r.miEstado !== 'rechazado')
+    .filter((r) => !r.inicio || new Date(r.inicio) > ahora)
+    .sort((a, b) => String(a.inicio || '').localeCompare(String(b.inicio || '')));
+}
+
+/** Qué falta, dicho desde quien mira. */
+export function textoDePendiente(r) {
+  if (!r) return '';
+  const cupos = Number(r.cupos) || 1;
+  const listos = Number(r.listos) || 0;
+  if (r.modalidad === 'capitanes') {
+    if (listos >= 2) return 'Los dos pagaron: confirmando la reserva';
+    if (listos === 1) {
+      return r.soyOrganizador
+        ? 'Pagaste tu mitad · falta que el otro capitán pague la suya'
+        : 'El otro capitán ya pagó · falta tu mitad';
+    }
+    return r.soyOrganizador ? 'Falta pagar tu mitad' : 'Te eligieron de capitán · falta tu mitad';
+  }
+  if (r.modalidad === 'jugadores') return `${listos} de ${cupos} pusieron su parte`;
+  return 'Esperando el pago';
+}

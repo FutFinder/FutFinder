@@ -16,7 +16,6 @@ import {
 import BrandMark from '../components/BrandMark';
 import NotificationBell from '../components/NotificationBell';
 import WalletButton from '../components/WalletButton';
-import ClubHeaderButton from '../components/club/ClubHeaderButton';
 import FiltrosSheet from '../components/reservas/FiltrosSheet';
 import CuandoSheet from '../components/reservas/CuandoSheet';
 import { Card, Button, Chip, Badge, Foto } from '../components/reservas/ui';
@@ -25,8 +24,11 @@ import { listComplejosCerca, listComplejosLibresEn } from '../services/reservas'
 import { etiquetaCuando } from '../utils/cuandoReservar';
 import { formatCLP } from '../services/reservasRules';
 import { misRecintos, agendaDelDia, miAutorizacionRecinto } from '../services/recinto';
-import { misReservas } from '../services/reservas';
-import { separaReservas } from '../utils/misReservas';
+import { misReservas, cancelarMiReserva } from '../services/reservas';
+import { separaReservas, pendientesDeArmar } from '../utils/misReservas';
+import ReservaPendiente from '../components/reservas/ReservaPendiente';
+import useConfirmacion from '../components/useConfirmacion';
+import { useSaldo } from '../contexts/SaldoContext';
 import { horasLibresDeHoy } from '../utils/reservasJugador';
 import { miSolicitudPendiente } from '../services/solicitudRecinto';
 import { resumenDelPanel } from '../utils/recintoAgenda';
@@ -128,6 +130,10 @@ export default function ReservasScreen({ navigation }) {
   // más, a la lista. Es una llamada de más solo para quien administra.
   const [recintos, setRecintos] = useState([]);
   const [misProximas, setMisProximas] = useState(0);
+  // Las reservas que se están armando: van arriba, con qué falta y cancelar.
+  const [pendientes, setPendientes] = useState([]);
+  const { confirmar, dialogo } = useConfirmacion();
+  const { refresh: refrescarSaldo } = useSaldo();
   const [reservasHoy, setReservasHoy] = useState(null);
   // La solicitud sin atender de quien mira, si tiene una: la invitación de
   // abajo cambia de texto en vez de invitar de nuevo a alguien que ya escribió.
@@ -150,6 +156,7 @@ export default function ReservasScreen({ navigation }) {
         ]);
         if (!vivo) return;
         setMisProximas(separaReservas(reservasMias || []).proximas.length);
+        setPendientes(pendientesDeArmar(reservasMias || []));
         setRecintos(data || []);
         setAutorizacion(permiso || null);
 
@@ -171,6 +178,33 @@ export default function ReservasScreen({ navigation }) {
       return () => { vivo = false; };
     }, []),
   );
+
+  const verPendiente = useCallback(
+    (r) => navigation.navigate('ArmarReserva', { reservaId: r.id }),
+    [navigation],
+  );
+
+  // Una pendiente se cancela sin plazo: no está confirmada, así que lo que
+  // se pagó vuelve entero al saldo en el momento.
+  const cancelarPendiente = useCallback((r) => {
+    confirmar(
+      '¿Cancelar esta reserva?',
+      r.listos > 0
+        ? 'Lo que se pagó vuelve al saldo de cada uno en el momento, y le avisamos al resto.'
+        : 'Nadie pagó todavía, así que no hay nada que devolver.',
+      async () => {
+        const { data } = await cancelarMiReserva(r.id, 'Cancelada por el organizador antes de confirmarse');
+        if (!data?.ok) return;
+        // Lo devuelto se ve al tiro en la cabecera, y el conteo de «Mis
+        // reservas» deja de contar la cancelada.
+        refrescarSaldo();
+        const { data: mias } = await misReservas(60);
+        setPendientes(pendientesDeArmar(mias || []));
+        setMisProximas(separaReservas(mias || []).proximas.length);
+      },
+      { confirmar: 'Cancelar reserva', cancelar: 'No' },
+    );
+  }, [confirmar, refrescarSaldo]);
 
   const irAlRecinto = useCallback(() => {
     // CON UNA AUTORIZACIÓN SIN USAR SIEMPRE SE VA A LA LISTA, aunque haya un
@@ -220,11 +254,14 @@ export default function ReservasScreen({ navigation }) {
         <View style={styles.header}>
           <BrandMark />
           <View style={styles.headerAcciones}>
-            <ClubHeaderButton />
             <WalletButton />
             <NotificationBell />
           </View>
         </View>
+
+        {pendientes.map((r) => (
+          <ReservaPendiente key={r.id} reserva={r} onVer={verPendiente} onCancelar={cancelarPendiente} />
+        ))}
 
         {recintos.length > 0 || autorizacion ? (
           <Card onPress={irAlRecinto} style={styles.recintoCard}>
@@ -394,6 +431,7 @@ export default function ReservasScreen({ navigation }) {
         onLimpiar={() => setFiltros(FILTROS_INICIALES)}
         resultCount={complejosFiltrados.length}
       />
+      {dialogo}
     </SafeAreaView>
   );
 }
