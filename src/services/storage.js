@@ -5,6 +5,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 import { recorteParaProporcion, PROPORCION_PORTADA } from '../utils/encuadre';
 import { computeTargetDimensions } from '../utils/profileEdit';
 import { leerUsuarioLocal } from './sesionLocal';
+import { conLimite } from '../utils/pasosDeGuardado';
 
 /**
  * Servicio de fotos:
@@ -231,6 +232,29 @@ export async function comprimirParaSubir(asset) {
   return resizeAndCompress(asset);
 }
 
+/** Lado máximo del logo y del banner del club al subirlos. */
+export const LADO_LOGO_CLUB = 800;
+export const LADO_BANNER_CLUB = 1600;
+
+/** Lo que se espera a la compresión antes de subir la foto tal cual. */
+const LIMITE_COMPRIMIR_MS = 20000;
+
+/**
+ * Comprime con tiempo límite. La compresión en el navegador dibuja la foto
+ * en un `canvas`, y en un iPhone una foto grande puede no terminar nunca
+ * (2026-12-08: «Guardar cambios» de Editar club giró más de un minuto sin
+ * llegar al servidor). Si no termina a tiempo, se sube la original: mejor
+ * pesada que nunca.
+ */
+async function comprimirConLimite(asset, opciones) {
+  try {
+    return await conLimite(() => resizeAndCompress(asset, opciones), LIMITE_COMPRIMIR_MS);
+  } catch (e) {
+    console.warn('[FutFinder] comprimirConLimite: se sube la original:', e?.message);
+    return asset;
+  }
+}
+
 export async function recortarFoto(asset, recorte, { maxDimension = 1600 } = {}) {
   if (!asset) return asset;
   return resizeAndCompress(asset, { maxDimension, compress: 0.85, recorte });
@@ -300,11 +324,14 @@ export async function uploadClubLogo(clubId, asset) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
   if (!asset || !clubId) return { error: { message: 'Faltan datos' } };
 
-  const ext = extFromAsset(asset);
+  // Una foto sin ajustar llegaba tal como salió del teléfono (varios MB):
+  // más lenta de subir y a veces sobre el tope de 5 MB del bucket.
+  const processed = await comprimirConLimite(asset, { maxDimension: LADO_LOGO_CLUB });
+  const ext = extFromAsset(processed);
   const path = `${clubId}/logo.${ext}`;
-  const contentType = asset.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+  const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
 
-  const body = await getUploadBody(asset);
+  const body = await getUploadBody(processed);
   const { error, url } = await uploadToBucket('club-logos', path, body, contentType);
   if (error) {
     console.error('[FutFinder] uploadClubLogo:', error);
@@ -328,11 +355,14 @@ export async function uploadClubBanner(clubId, asset) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
   if (!asset || !clubId) return { error: { message: 'Faltan datos' } };
 
-  const ext = extFromAsset(asset);
+  // Una foto sin ajustar llegaba tal como salió del teléfono (varios MB):
+  // más lenta de subir y a veces sobre el tope de 5 MB del bucket.
+  const processed = await comprimirConLimite(asset, { maxDimension: LADO_BANNER_CLUB });
+  const ext = extFromAsset(processed);
   const path = `${clubId}/banner.${ext}`;
-  const contentType = asset.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+  const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
 
-  const body = await getUploadBody(asset);
+  const body = await getUploadBody(processed);
   const { error, url } = await uploadToBucket('club-logos', path, body, contentType);
   if (error) {
     console.error('[FutFinder] uploadClubBanner:', error);
