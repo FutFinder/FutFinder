@@ -70,8 +70,9 @@ begin
   for d in 1..5 loop
     insert into cancha_tarifas (cancha_id, dia_semana, hora_desde, hora_hasta, precio) values
       (k5,  d, '09:00', '13:00', 20000), (k5,  d, '18:00', '23:00', 30000),
-      (k7a, d, '09:00', '13:00', 28000), (k7a, d, '18:00', '23:00', 42000),
-      (k7b, d, '09:00', '13:00', 28000), (k7b, d, '18:00', '23:00', 42000),
+      -- Fútbol 7: «de 11 a 17 vale $20.000 y después el precio normal» ($35.000).
+      (k7a, d, '11:00', '17:00', 20000),
+      (k7b, d, '11:00', '17:00', 20000),
       (k11, d, '19:00', '22:00', 95000);
   end loop;
   foreach d in array array[0,6] loop

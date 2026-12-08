@@ -139,22 +139,26 @@ export default function ReservasScreen({ navigation }) {
     useCallback(() => {
       let vivo = true;
       (async () => {
-        const { data: reservasMias } = await misReservas(60);
-        if (vivo) setMisProximas(separaReservas(reservasMias || []).proximas.length);
-        const { data } = await misRecintos();
+        // Las tres en paralelo: antes iban una tras otra y la tarjeta del
+        // recinto aparecía recién cuando terminaba «Mis reservas».
+        const [{ data: reservasMias }, { data }, { data: permiso }] = await Promise.all([
+          misReservas(60),
+          misRecintos(),
+          // La autorización manda sobre la invitación: quien ya la tiene no
+          // necesita que le expliquen cómo pedir una.
+          miAutorizacionRecinto(),
+        ]);
         if (!vivo) return;
+        setMisProximas(separaReservas(reservasMias || []).proximas.length);
         setRecintos(data || []);
+        setAutorizacion(permiso || null);
+
         if ((data || []).length === 1) {
           const { data: agenda } = await agendaDelDia(data[0].id, hoyISO());
           if (vivo) setReservasHoy(resumenDelPanel(agenda?.resumen)?.reservasConfirmadas ?? null);
         } else {
           setReservasHoy(null);
         }
-        // La autorización manda sobre la invitación: quien ya la tiene no
-        // necesita que le expliquen cómo pedir una.
-        const { data: permiso } = await miAutorizacionRecinto();
-        if (!vivo) return;
-        setAutorizacion(permiso || null);
 
         // Solo para quien no administra ninguno NI tiene autorización: al
         // resto no se le muestra la invitación, así que preguntarlo sería

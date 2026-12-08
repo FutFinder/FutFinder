@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { ArrowLeft, AlertTriangle, Plus } from 'lucide-react-native';
+import { ArrowLeft, AlertTriangle, Plus, ChevronDown, ChevronUp } from 'lucide-react-native';
 
 import { paleta as C, medidas as S, fuentes as F } from '../theme/colors';
 import { Card, IconButton, Chip, Button, NoticeCard, StickyFooter } from '../components/reservas/ui';
@@ -34,6 +34,9 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
   const [calendario, setCalendario] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  // Las horas de hoy que ya terminaron van plegadas: a las 21:00 la lista
+  // empezaba con doce filas de la mañana y lo vigente quedaba abajo.
+  const [verPasadas, setVerPasadas] = useState(false);
 
   // Las canchas se piden UNA vez por recinto. `canchaId` no va en las
   // dependencias a propósito: si fuera, cambiar de cancha con los chips
@@ -64,6 +67,9 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
   // Lo que todavía se puede ocupar: un bloque que ya terminó no tiene sentido
   // cerrarlo, y antes se ofrecía «Ocupar» en las 09:00 a las 21:00.
   const primeroVigente = slots.find((s) => !bloqueYaPaso(fecha, s.hora_fin));
+  // Solo se pliega hoy: un día ya pasado entero se mira completo.
+  const pasadasDeHoy = fecha === hoy ? slots.filter((s) => bloqueYaPaso(fecha, s.hora_fin)).length : 0;
+  const visibles = verPasadas ? slots : slots.slice(pasadasDeHoy);
 
   const quitar = async (bloqueoId) => {
     const { error: err } = await eliminarBloqueo(bloqueoId);
@@ -153,11 +159,27 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
               {fechaRelativa(fecha)} · {slots[0].hora_inicio} a {slots[slots.length - 1].hora_fin}
               {calendario?.duracion_slot_min ? ` · bloques de ${calendario.duracion_slot_min} min` : ''}
             </Text>
-            {slots.map((s, i) => (
+            {pasadasDeHoy > 0 ? (
+              <Pressable
+                onPress={() => setVerPasadas((v) => !v)}
+                style={({ pressed }) => [styles.pasadas, pressed && { opacity: 0.8 }]}
+                accessibilityRole="button"
+              >
+                {verPasadas
+                  ? <ChevronUp color={C.textSecondary} size={16} strokeWidth={2.2} />
+                  : <ChevronDown color={C.textSecondary} size={16} strokeWidth={2.2} />}
+                <Text style={styles.pasadasTexto}>
+                  {verPasadas
+                    ? 'Ocultar las horas que ya pasaron'
+                    : `Ver ${pasadasDeHoy === 1 ? 'la hora que ya pasó' : `las ${pasadasDeHoy} horas que ya pasaron`}`}
+                </Text>
+              </Pressable>
+            ) : null}
+            {visibles.map((s, i) => (
               <Slot
                 key={s.hora_inicio}
                 slot={s}
-                anterior={slots[i - 1]}
+                anterior={visibles[i - 1]}
                 yaPaso={bloqueYaPaso(fecha, s.hora_fin)}
                 onOcupar={() => ocupar(s.hora_inicio)}
                 onQuitar={quitar}
@@ -267,6 +289,18 @@ const styles = StyleSheet.create({
   canchasTira: { paddingHorizontal: S.screenPadding, gap: 8, paddingBottom: 12, alignItems: 'center' },
   semanaWrap: { paddingHorizontal: S.screenPadding, paddingBottom: 12 },
   scroll: { paddingHorizontal: S.screenPadding, paddingBottom: 110 },
+  pasadas: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderStyle: 'dashed',
+  },
+  pasadasTexto: { fontFamily: F.semiBold, fontSize: 12.5, color: C.textSecondary },
   diaRotulo: { fontFamily: F.semiBold, fontSize: 12, color: C.textSecondary, marginBottom: 3 },
   vacioTitulo: { fontFamily: F.extraBold, fontSize: 16, color: C.textPrimary },
   vacioTexto: { fontFamily: F.medium, fontSize: 13, color: C.textSecondary, lineHeight: 18.5, marginTop: 7 },
