@@ -460,7 +460,7 @@ export async function contarPartidos({ filtros = {}, texto = '', estados = ['abi
  *   - comuna: string → solo de esa comuna (null = cualquiera)
  *   - maxKm: number → solo si userCoords está presente
  *   - timeWindow: 'hoy' | 'manana' | 'finde' | 'todos'
- *   - niveles: ['recreativo','intermedio','competitivo'] o []
+ *   - niveles: valores de NIVELES (matchRules) o []
  *   - precioMin: number, precioMax: number
  * userCoords: { lat, lng } | null
  */

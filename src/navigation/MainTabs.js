@@ -30,6 +30,7 @@ import { SaldoProvider } from '../contexts/SaldoContext';
 import { etiquetaBadge } from '../utils/clubsHomeTasks.js';
 import { opcionesDelBotonCrear } from '../utils/botonCrear';
 import { Sheet } from '../components/reservas/ui';
+import { ALTO_BARRA } from './barraDePestanas';
 
 const Tab = createBottomTabNavigator();
 
@@ -209,7 +210,7 @@ function CustomTabBar({ state, navigation }) {
   return (
     <View
       className="absolute inset-x-0 bottom-0 flex-row items-start border-t border-white/8 bg-fondo px-3.5 pt-3"
-      style={{ height: 88 + insets.bottom, paddingBottom: insets.bottom }}
+      style={{ height: ALTO_BARRA + insets.bottom, paddingBottom: insets.bottom }}
     >
       {leftRoutes.map(renderTab)}
       <View className="flex-1" />

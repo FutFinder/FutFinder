@@ -28,6 +28,7 @@ import {
 
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import MatchMap from './MatchMap';
+import { nivelLabel } from '../services/matchRules';
 import { getMatchById, getMatchAttendees } from '../services/matches';
 import { idsQueBloquee } from '../services/blockedUsers';
 import { bloqueadosDentro, avisoDeBloqueados } from '../utils/bloqueadosEnPartido';
@@ -67,10 +68,8 @@ function formatHora(iso) {
   }
 }
 
-function nivelLabel(n) {
-  return (
-    { recreativo: 'Recreativo', intermedio: 'Intermedio', competitivo: 'Competitivo' }[n] || n || '—'
-  );
+function nivelEtiqueta(n) {
+  return nivelLabel(n) || '—';
 }
 
 function Avatar({ uri, name, size = 38 }) {
@@ -317,7 +316,7 @@ export default function MatchPreviewSheet({
                 <MetaRow
                   icon={<Trophy color={C.green} size={16} />}
                   label="Nivel"
-                  value={nivelLabel(match.nivel)}
+                  value={nivelEtiqueta(match.nivel)}
                 />
                 <MetaRow
                   icon={<Banknote color={C.green} size={16} />}

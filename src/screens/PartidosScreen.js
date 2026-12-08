@@ -10,7 +10,8 @@ import {
   ActivityIndicator,
   Image,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { espacioBajoLaBarra } from '../navigation/barraDePestanas';
 import {
   ArrowDownUp,
   ChevronRight,
@@ -77,7 +78,7 @@ import {
 } from '../services/connectivity';
 import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 import { filtrosConPreferencia } from '../utils/filtrosIniciales';
-import { DIST_OPTS, modalidadLabel } from '../services/matchRules';
+import { DIST_OPTS, modalidadLabel, nivelLabel } from '../services/matchRules';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { nombrePuntajeDe } from '../utils/trueScore';
 import { etiquetaPosiciones } from '../utils/playerMeta';
@@ -119,6 +120,7 @@ const EDAD_JUG_OPTS = [
 const NOMBRES_DE_REGION = REGIONES.map((r) => r.nombre);
 
 export default function PartidosScreen({ navigation, route }) {
+  const insets = useSafeAreaInsets();
   // Cómo se llama el puntaje, según el flag que responde el servidor.
   const nombreTS = nombrePuntajeDe(!!useTrueScoreAjustes().fase1);
 
@@ -445,7 +447,7 @@ export default function PartidosScreen({ navigation, route }) {
       }
 
       const candidatos = [
-        filters.nivel && [{ ...filters, nivel: null }, `Quitar «${filters.nivel}»`],
+        filters.nivel && [{ ...filters, nivel: null }, `Quitar «${nivelLabel(filters.nivel)}»`],
         filters.modalidad && [{ ...filters, modalidad: null }, 'Aceptar todas las modalidades'],
         filters.fecha !== 'todos' && [{ ...filters, fecha: 'todos' }, 'Incluir otros días'],
         filters.comuna && [
@@ -553,7 +555,7 @@ export default function PartidosScreen({ navigation, route }) {
 
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, { paddingBottom: espacioBajoLaBarra(insets.bottom) }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           refreshControl={
@@ -663,7 +665,7 @@ export default function PartidosScreen({ navigation, route }) {
                   onPress={() => setFiltersOpen(true)}
                 />
                 <Pill
-                  label={filters.nivel ? capitalize(filters.nivel) : 'Nivel'}
+                  label={filters.nivel ? nivelLabel(filters.nivel) : 'Nivel'}
                   active={!!filters.nivel}
                   onPress={() => setFiltersOpen(true)}
                 />
@@ -982,7 +984,6 @@ export default function PartidosScreen({ navigation, route }) {
             </>
           )}
 
-          <View style={{ height: 20 }} />
         </ScrollView>
       </SafeAreaView>
 
@@ -1056,13 +1057,9 @@ function ModeTab({ label, icon: Icon, active, onPress }) {
   );
 }
 
-function capitalize(s) {
-  return s ? s[0].toUpperCase() + s.slice(1) : s;
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
-  scroll: { paddingHorizontal: 16, paddingBottom: 26 },
+  scroll: { paddingHorizontal: 16 },
 
   header: {
     flexDirection: 'row',

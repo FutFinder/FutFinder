@@ -44,7 +44,11 @@ export const CUPOS = { min: 1, max: 30 };
 /** Duraciones ofrecidas al publicar (minutos). */
 export const DURACIONES = [60, 90, 120];
 
-/** Niveles del partido. */
+/**
+ * Niveles del partido: los tres que acepta `matches_nivel_check`. Los cinco
+ * de `clubs.nivel` (migración 199) son otro vocabulario; sumar «amateur» y
+ * «elite» acá sin migrar el CHECK haría fallar la publicación.
+ */
 export const NIVELES = [
   { value: 'recreativo', label: 'Recreativo', desc: 'Se juega para pasarlo bien' },
   { value: 'intermedio', label: 'Intermedio', desc: 'Experiencia habitual jugando' },

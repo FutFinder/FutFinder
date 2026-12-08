@@ -3,6 +3,7 @@ import { View, Text, Pressable } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import StatusPill from './StatusPill';
 import { contadorDeJugadores } from '../../utils/asientos.js';
+import { nivelLabel } from '../../services/matchRules';
 import {
   paleta as C,
 } from '../../theme/colors';
@@ -34,9 +35,6 @@ function formatHora(iso) {
   }
 }
 
-function nivelLabel(n) {
-  return { recreativo: 'Recreativo', intermedio: 'Intermedio', competitivo: 'Competitivo' }[n] || n;
-}
 
 function distanceLabel(km) {
   if (km == null) return null;
