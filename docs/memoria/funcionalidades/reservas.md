@@ -248,6 +248,12 @@ La disponibilidad horaria (`getDisponibilidad()`) ya sale de `get_disponibilidad
 - Cancelar una pendiente no tiene plazo y devuelve al saldo en el momento; la ventana de 12 horas es solo para las confirmadas.
 - Se sigue cobrando al poner la parte (migración 214), no al final.
 
+**Recorrido de demo del 2026-12-07**, como si se le mostrara la app a un dueño. Se probó volver en cada paso, del lado del jugador y del recinto. Lo que salió y se arregló:
+- Un corte de red mostraba «Ningún complejo calza con estos filtros». Ahora dice «No pudimos cargar… Reintentar».
+- «Quitar» en el calendario y borrar un horario actuaban al primer toque. Ahora piden confirmación.
+- El contacto de la reserva se escribía cada vez. Ahora se recuerda en el teléfono, por cuenta (`utils/contactoReserva.js`).
+- Los formularios del panel ya volvían atrás al guardar.
+
 **«Pago yo todo» se paga con saldo o con tarjeta** (2026-12-07, decisión de Vicente; dividir sigue siendo solo con saldo). Bajo la opción hay dos más, «Con mi saldo» (marcada si alcanza) y «Con tarjeta». Con saldo, `ResumenReservaScreen` crea la reserva `completa` con `balance`, autoriza por el `total_jugador` que devuelve `crear_reserva` y llama a `confirmar_reserva`, que descuenta el saldo y toma la hora en el mismo toque. Si algo falla, la cancela y dice «No se te cobró nada». El servidor ya lo soportaba entero: no hubo migración. Probado en local, tanto el pago como el error simulado.
 
 **En producción hay un solo recinto y es de muestra** (2026-12-07). Se borraron los tres de prueba (MaiClub, Cancha de Prueba FutFinder, los mojojo; sin reservas) y quedó «Complejo Deportivo Alameda», ficticio, publicado, para mostrarle la app a dueños de recintos. Tiene canchas de 5, 7 y 11 (de 90 min), tarifas por franja, seis cobros adicionales, todos los servicios y bloqueos de ejemplo. No se borra ni se despublica sin preguntarle a Vicente. Se recrea con `supabase/snippets/recinto-de-muestra.sql`.

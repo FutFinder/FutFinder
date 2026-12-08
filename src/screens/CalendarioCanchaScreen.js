@@ -11,6 +11,7 @@ import { canchasDelRecinto, calendarioDeCancha, eliminarBloqueo } from '../servi
 import { estadoDeBloque } from '../utils/recintoAgenda';
 import { hoyISO, semanaDe, rotuloDeSemana, fechaRelativa, bloqueYaPaso } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
+import useConfirmacion from '../components/useConfirmacion';
 
 /**
  * Calendario del día de una cancha (artboards 1p, 3c y 4e).
@@ -28,6 +29,7 @@ import { formatCLP } from '../services/reservasRules';
 export default function CalendarioCanchaScreen({ navigation, route }) {
   const { complejoId, canchaId: canchaInicial } = route.params || {};
   const hoy = hoyISO();
+  const { confirmar, dialogo } = useConfirmacion();
   const [canchas, setCanchas] = useState([]);
   const [canchaId, setCanchaId] = useState(canchaInicial || null);
   const [fecha, setFecha] = useState(hoy);
@@ -71,10 +73,19 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
   const pasadasDeHoy = fecha === hoy ? slots.filter((s) => bloqueYaPaso(fecha, s.hora_fin)).length : 0;
   const visibles = verPasadas ? slots : slots.slice(pasadasDeHoy);
 
-  const quitar = async (bloqueoId) => {
-    const { error: err } = await eliminarBloqueo(bloqueoId);
-    if (err) { setError(err.message); return; }
-    cargar();
+  // Se pregunta antes: un toque de más borraba una reserva tomada por
+  // teléfono sin aviso, y la hora quedaba libre para que otro la tomara.
+  const quitar = (bloqueoId) => {
+    confirmar(
+      '¿Liberar esta hora?',
+      'Vuelve a quedar disponible para reservar en FutFinder.',
+      async () => {
+        const { error: err } = await eliminarBloqueo(bloqueoId);
+        if (err) { setError(err.message); return; }
+        cargar();
+      },
+      { confirmar: 'Liberar', cancelar: 'No' },
+    );
   };
 
   const ocupar = (desde) =>
@@ -195,6 +206,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
           <Button label="Ocupar un horario" icon={Plus} onPress={() => ocupar(primeroVigente.hora_inicio)} />
         </StickyFooter>
       ) : null}
+      {dialogo}
     </SafeAreaView>
   );
 }

@@ -16,6 +16,7 @@ import {
 } from '../services/reservas';
 import { useAuth } from '../contexts/AuthContext';
 import { claveDeReserva, leerCapitan, olvidarCapitan } from '../utils/capitanElegido';
+import { leerContacto, guardarContacto } from '../utils/contactoReserva';
 import { estadoPasarela } from '../services/pagos';
 import { totalDeReserva, reservaLista } from '../utils/reservasJugador';
 import { telefonoAceptable } from '../utils/recintoPantallas';
@@ -111,6 +112,16 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const claveCapitan = claveDeReserva(canchaId, fecha, horaInicio);
   const [capitan, setCapitan] = useState(() => leerCapitan(claveCapitan));
   useFocusEffect(useCallback(() => { setCapitan(leerCapitan(claveCapitan)); }, [claveCapitan]));
+  // El contacto de la reserva anterior, si no se escribió nada todavía.
+  useEffect(() => {
+    let vivo = true;
+    leerContacto(user?.id).then((c) => {
+      if (!vivo || !c) return;
+      setNombre((n) => n || c.nombre);
+      setTelefono((t) => t || c.telefono);
+    });
+    return () => { vivo = false; };
+  }, [user?.id]);
   // El cargo por servicio lo calcula el servidor. `null` = todavía no llega o
   // falló: en ese caso no se muestra un total y el botón queda apagado.
   const [cargo, setCargo] = useState(null);
@@ -271,6 +282,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
       setToast(error?.message || data?.reason || 'No pudimos crear la reserva.');
       return;
     }
+    guardarContacto(user?.id, nombre.trim(), telefono);
     if (!divide && conSaldo) {
       // El monto que se autoriza es el que calculó el servidor al crearla,
       // no el de la pantalla: si difieren, el rechazo dice cuál esperaba.

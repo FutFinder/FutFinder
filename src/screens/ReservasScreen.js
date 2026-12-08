@@ -97,6 +97,10 @@ export default function ReservasScreen({ navigation }) {
 
   const [complejos, setComplejos] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Si la lista no se pudo pedir, se dice eso y se ofrece reintentar: antes
+  // un corte de red se leía «Ningún complejo calza con estos filtros».
+  const [errorLista, setErrorLista] = useState(false);
+  const [intento, setIntento] = useState(0);
 
   // SE VUELVE A PEDIR AL VOLVER A LA PESTAÑA, no solo al montar. En un
   // navegador de pestañas esta pantalla queda montada toda la sesión, así
@@ -114,15 +118,20 @@ export default function ReservasScreen({ navigation }) {
         setLoading(true);
         // Con la posición, el servidor devuelve la distancia de cada uno.
         const coords = posicion ? { lat: posicion.lat, lng: posicion.lng } : {};
-        const { data: cs } = cuando
+        const { data: cs, error: e } = cuando
           ? await listComplejosLibresEn({ fecha: cuando.fecha, hora: cuando.hora, ...coords })
           : await listComplejosCerca(coords);
         if (!vivo) return;
-        setComplejos(cs || []);
+        setErrorLista(!!e);
+        // Con error se conserva lo que ya había: una lista vieja sirve más
+        // que una vacía mientras vuelve la señal.
+        if (!e) setComplejos(cs || []);
         setLoading(false);
       })();
       return () => { vivo = false; };
-    }, [cuando, posicion]),
+    // `intento` va a propósito: «Reintentar» lo sube para volver a pedir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [cuando, posicion, intento]),
   );
 
   // Acceso de administración (artboards 1a y 1b): solo aparece si de verdad
@@ -392,6 +401,11 @@ export default function ReservasScreen({ navigation }) {
 
           {loading ? (
             <Text style={styles.loadingText}>Buscando complejos…</Text>
+          ) : errorLista && complejosFiltrados.length === 0 ? (
+            <Text style={styles.loadingText}>
+              No pudimos cargar los complejos. Revisa tu conexión.{' '}
+              <Text style={styles.reintentar} onPress={() => setIntento((n) => n + 1)}>Reintentar</Text>
+            </Text>
           ) : complejosFiltrados.length === 0 ? (
             <Text style={styles.loadingText}>
               {cuando && complejos.length === 0
@@ -597,6 +611,7 @@ const styles = StyleSheet.create({
   section: { marginTop: 24 },
   sectionHeader: { marginBottom: 12 },
   sectionLabel: { fontFamily: F.bold, fontSize: 10.5, letterSpacing: 1.5, color: C.textSecondary },
+  reintentar: { fontFamily: F.bold, color: C.green },
   loadingText: { fontFamily: F.medium, fontSize: 13, color: C.textMuted },
 
   horasScroll: { gap: 10, paddingRight: 4 },

@@ -10,6 +10,7 @@ import {
   Skeleton, FieldLabel, TimeField, DayToggleGroup,
 } from '../components/reservas/recintoUi';
 import { horariosDeCancha, guardarHorario, eliminarHorario } from '../services/recinto';
+import useConfirmacion from '../components/useConfirmacion';
 import {
   DIAS_SEMANA, horasDelReloj, horariosDelDia, rangoLegible, choqueDeHorario, horaAMinutos,
 } from '../utils/recintoPantallas';
@@ -38,6 +39,7 @@ const HORAS_CIERRE = horasDelReloj({ incluirMedianoche: true });
  * 14:00–16:00 después de 10:00–14:00 está bien.
  */
 export default function HorariosScreen({ navigation, route }) {
+  const { confirmar, dialogo } = useConfirmacion();
   const { canchaId, canchaNombre } = route.params || {};
   const [reglas, setReglas] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -78,10 +80,18 @@ export default function HorariosScreen({ navigation, route }) {
     setHoja(true);
   };
 
-  const borrar = async (reglaId) => {
-    const { error: err } = await eliminarHorario(reglaId);
-    if (err) { setError(err.message); return; }
-    cargar();
+  // Borrar un horario cierra la cancha ese día: se pregunta antes.
+  const borrar = (reglaId) => {
+    confirmar(
+      '¿Borrar este horario?',
+      'Esas horas dejan de ofrecerse para reservar. Las reservas ya hechas se mantienen.',
+      async () => {
+        const { error: err } = await eliminarHorario(reglaId);
+        if (err) { setError(err.message); return; }
+        cargar();
+      },
+      { confirmar: 'Borrar', cancelar: 'No' },
+    );
   };
 
   // El choque se busca en TODOS los días marcados: con cinco días marcados,
@@ -295,6 +305,7 @@ export default function HorariosScreen({ navigation, route }) {
           </View>
         </ScrollView>
       </Sheet>
+      {dialogo}
     </SafeAreaView>
   );
 }
