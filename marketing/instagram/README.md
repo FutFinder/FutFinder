@@ -11,6 +11,7 @@ marketing/instagram/
 ├── marca.js         el pin del logo y el control de las animaciones
 ├── plantillas/      carruseles modelo del estilo editorial, para copiar
 ├── render.mjs       HTML → PNG / MP4 (Chrome + ffmpeg)
+├── preparar-subida.mjs  PNG → JPEG y URL pública temporal, para publicar por Composio
 ├── semanas/<lunes>/ las piezas .html de la semana y su contenido.md (copy, horarios, hashtags)
 └── salida/          lo generado; no se versiona
 ```

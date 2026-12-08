@@ -138,6 +138,7 @@ bien un resumen.
 | `reciclar: <pieza>` | La misma idea adaptada a otro formato |
 | `mes` | Calendario de 4 semanas: fecha, formato, pilar y tema en una línea por pieza, sin desarrollar |
 | `bio` | 3 biografías de menos de 150 caracteres con llamado a la acción |
+| `publicar: <pieza>` | Sube una pieza ya generada a @futfinder.cl por Composio, **solo con el sí de Vicente** (ver «Publicar por Composio») |
 
 Al empezar una `semana` o un `mes`, abre con una tabla resumen (día, formato,
 pilar, tema) y después las fichas. No repitas un tema de las semanas
@@ -145,8 +146,10 @@ anteriores: revisa los `contenido.md` de `marketing/instagram/semanas/`.
 
 ### `semana` entrega archivos, no solo texto
 
-Se publica por la **ruta A** (decidida el 2026-11-30): Claude genera las piezas
-terminadas y el usuario las programa en Meta Business Suite. Para `semana`:
+Claude genera las piezas terminadas. Desde el 2026-12-07 también las puede
+publicar por Composio (ver «Publicar por Composio»), siempre con el sí de
+Vicente. La ruta A, en la que el usuario programa en Meta Business Suite,
+sigue sirviendo si Composio falla. Para `semana`:
 
 1. Crea `marketing/instagram/semanas/<fecha del lunes, AAAA-MM-DD>/` con una
    pieza `.html` por publicación (`1-carrusel-….html`, `2-reel-….html`…) y un
@@ -168,13 +171,45 @@ terminadas y el usuario las programa en Meta Business Suite. Para `semana`:
 5. Sigue las reglas del proyecto en `CLAUDE.md`: `npm run verify`, commit de
    las piezas `.html` y el `contenido.md` (la carpeta `salida/` no se versiona)
    y push.
-6. Termina diciendo dónde están los archivos y que falta programarlos.
-   Recuerda siempre que, al subir, se elige el recorte **«Original»** (4:5):
+6. Termina diciendo dónde están los archivos y ofreciendo publicarlas. Si se
+   suben a mano, recuerda que hay que elegir el recorte **«Original»** (4:5):
    instagram.com propone 1:1 por defecto y eso corta las piezas (pasó con
-   la grilla del perfil el 2026-12-07).
+   la grilla del perfil el 2026-12-07). Por la API el recorte se respeta.
 
-**No publiques ni programes nada en Instagram por tu cuenta.** El usuario
-revisa y programa cada semana.
+### Publicar por Composio
+
+Conectado el 2026-12-07. En Composio, la cuenta de Instagram tiene el alias
+**`futfinder`**, y el **IG user id es `29908358742133834`** (username
+`futfinder.cl`, tipo BUSINESS). Pasa siempre `account: "futfinder"` y ese
+`ig_user_id`. Antes de publicar, confirma con `INSTAGRAM_GET_USER_INFO` que
+el username es `futfinder.cl`: otra cuenta de Vicente (@explicautos) usó
+Composio antes, y una publicación en la cuenta equivocada no se deshace
+limpio. Límite: 50 publicaciones por día.
+
+**Nunca publiques sin un sí explícito de Vicente en el chat para esa pieza.**
+Un sí no vale para la siguiente. Programar a una hora también necesita su sí,
+con la hora dicha.
+
+1. Genera y revisa la pieza (`render.mjs`) y muéstrale a Vicente las
+   láminas o los cuadros, el copy completo y la cuenta de destino.
+2. Con su sí, sube los archivos:
+   `node marketing/instagram/preparar-subida.mjs marketing/instagram/salida/<carpeta> <pieza>`.
+   Convierte a JPEG, sube a Litterbox (URL pública por 24 h) e imprime las URL
+   en orden.
+3. **Carrusel:** crea un contenedor por lámina con `INSTAGRAM_POST_IG_USER_MEDIA`
+   (`image_url`, `is_carousel_item: true`). Son independientes, así que van
+   en paralelo. Después crea el carrusel con
+   `INSTAGRAM_CREATE_CAROUSEL_CONTAINER` (`children` en orden y `caption`).
+   **Reel:** `INSTAGRAM_POST_IG_USER_MEDIA` con `video_url`,
+   `media_type: "REELS"`, `share_to_feed: true` y, si quieres portada,
+   `cover_url` con el PNG de portada subido.
+4. Publica el contenedor padre con `INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH`
+   (`max_wait_seconds`: 60 para imágenes, 300 para Reels).
+5. Saca el link con `INSTAGRAM_GET_IG_MEDIA` (campo `permalink`) y entrégaselo.
+   Anota la fecha y el link en el `contenido.md` de la semana.
+
+Si un contenedor queda en ERROR, recrea las láminas que fallaron y luego el
+carrusel. Los contenedores sin publicar vencen solos en 24 h.
 
 ## 4. Ficha de cada pieza
 
