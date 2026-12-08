@@ -22,7 +22,6 @@ import {
   ChevronRight,
   Trophy,
   Search,
-  ChartColumn,
   Wallet,
   Crown,
 } from 'lucide-react-native';
@@ -464,13 +463,15 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
           ) : null}
 
           {/* ── Acceso rápido a las estadísticas (Premium, 218) ── */}
-          {soyMiembro && esClubPremium(club) ? (
+          {/* Sin Premium es una vista previa vacía con «Ver Premium». */}
+          {soyMiembro ? (
             <View style={styles.seccion}>
               <AccesoEstadisticas
                 clubId={club.id}
                 navigation={navigation}
                 tema={tema}
                 puedeRegistrar={soyAdminOCapitan}
+                esPremium={esClubPremium(club)}
               />
             </View>
           ) : null}
@@ -479,6 +480,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
           {soyMiembro ? (
             <View style={[styles.seccion, styles.lista]}>
               <FilaAcceso
+                tema={tema}
                 Icono={Crown}
                 titulo="Premium"
                 subtitulo={subtituloPremium(club, members.length)}
@@ -486,6 +488,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
               />
               <View style={styles.divisor} />
               <FilaAcceso
+                tema={tema}
                 Icono={Zap}
                 titulo="Desafíos abiertos"
                 subtitulo="Publica uno o busca rival"
@@ -494,25 +497,17 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
               />
               <View style={styles.divisor} />
               <FilaAcceso
+                tema={tema}
                 Icono={Rows3}
                 titulo="Alineación"
                 subtitulo="La formación del club"
                 onPress={() => navigation.navigate('ClubLineup', { clubId: club.id })}
               />
-              {/* Con Premium, la tarjeta de arriba ya lleva a Estadísticas. */}
-              {esClubPremium(club) ? null : (
-                <>
-                  <View style={styles.divisor} />
-                  <FilaAcceso
-                    Icono={ChartColumn}
-                    titulo="Estadísticas"
-                    subtitulo="Disponible con Premium"
-                    onPress={() => navigation.navigate('ClubEstadisticas', { clubId: club.id })}
-                  />
-                </>
-              )}
+              {/* Estadísticas ya no es una fila: la tarjeta de arriba lleva a
+                  ellas, con Premium o como vista previa. */}
               <View style={styles.divisor} />
               <FilaAcceso
+                tema={tema}
                 Icono={Wallet}
                 titulo="Cobros"
                 subtitulo={
@@ -529,6 +524,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
           {esClubPremium(club) || soyMiembro ? (
             <View style={[styles.seccion, styles.lista]}>
               <FilaAcceso
+                tema={tema}
                 Icono={Trophy}
                 titulo="Galería de Trofeos"
                 subtitulo={esClubPremium(club) ? 'Los trofeos que ganó el club' : 'Disponible con Premium'}
@@ -628,6 +624,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
             </View>
             <View style={styles.lista}>
               <FilaAcceso
+                tema={tema}
                 Icono={Users}
                 titulo="Gestionar miembros"
                 subtitulo={`${integrantesActivos(members).length} de ${limitesDelClub(club).miembros} integrantes · ${admins} de ${limitesDelClub(club).admins} administradores`}
@@ -636,6 +633,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
               />
               <View style={styles.divisor} />
               <FilaAcceso
+                tema={tema}
                 Icono={ShieldCheck}
                 titulo="Permisos de club"
                 subtitulo="Por rol y excepciones por integrante"
@@ -714,7 +712,7 @@ function BotonPrincipal({ label, Icono, onPress, disabled, secundario }) {
   );
 }
 
-function FilaAcceso({ Icono, titulo, subtitulo, cuenta = 0, onPress }) {
+function FilaAcceso({ Icono, titulo, subtitulo, cuenta = 0, onPress, tema }) {
   return (
     <Pressable
       onPress={onPress}
@@ -722,8 +720,10 @@ function FilaAcceso({ Icono, titulo, subtitulo, cuenta = 0, onPress }) {
       accessibilityLabel={cuenta > 0 ? `${titulo}, ${cuenta} pendientes` : titulo}
       style={({ pressed }) => [styles.fila, pressed && { backgroundColor: C.surfaceHover }]}
     >
-      <View style={styles.filaIcono}>
-        <Icono color={C.textSoft} size={18} strokeWidth={2.2} />
+      {/* Verde (el color del club), como la tarjeta de Estadísticas: con el
+          ícono gris los accesos se veían apagados al lado de ella. */}
+      <View style={[styles.filaIcono, tema && { backgroundColor: tema.soft, borderColor: tema.border }]}>
+        <Icono color={tema ? tema.main : C.textSoft} size={18} strokeWidth={2.2} />
       </View>
       <View style={styles.filaTextos}>
         <Text style={styles.filaTitulo}>{titulo}</Text>

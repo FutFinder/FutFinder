@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { ChartColumn, ChevronRight, Goal, Handshake, Plus, Star } from 'lucide-react-native';
+import { ChartColumn, ChevronRight, Crown, Goal, Handshake, Plus, Star } from 'lucide-react-native';
 
 import { paleta as C, radios as R, fuentes as F } from '../../theme/colors';
 import { getEstadisticasPremium } from '../../services/nominaFinal';
@@ -17,12 +17,20 @@ import { jugadoresSegunVista } from '../../utils/partidosExternos';
  * Cuenta todo junto (app + fuera de la app), igual que la vista «Todo» de
  * `ClubEstadisticasScreen`. Si no carga, no ocupa lugar con un error: el
  * enlace a la pantalla completa sigue ahí.
+ *
+ * SIN PREMIUM ES UNA VISTA PREVIA (pedido de Vicente, 2026-12-08): la misma
+ * tarjeta, vacía, con «Ver Premium» en lugar de «Registrar». Así el club ve
+ * qué obtendría antes de pagar; no se consulta nada al servidor.
  */
-export default function AccesoEstadisticas({ clubId, navigation, tema, puedeRegistrar }) {
+export default function AccesoEstadisticas({ clubId, navigation, tema, puedeRegistrar, esPremium = true }) {
   const [lideres, setLideres] = useState(null);
 
   useFocusEffect(
     useCallback(() => {
+      if (!esPremium) {
+        setLideres(null);
+        return undefined;
+      }
       let vivo = true;
       getEstadisticasPremium(clubId).then(({ data }) => {
         if (!vivo) return;
@@ -31,7 +39,7 @@ export default function AccesoEstadisticas({ clubId, navigation, tema, puedeRegi
       return () => {
         vivo = false;
       };
-    }, [clubId])
+    }, [clubId, esPremium])
   );
 
   const abrir = () => navigation.navigate('ClubEstadisticas', { clubId });
@@ -48,7 +56,13 @@ export default function AccesoEstadisticas({ clubId, navigation, tema, puedeRegi
           <ChartColumn color={tema.main} size={16} strokeWidth={2.2} />
         </View>
         <Text style={styles.titulo}>Estadísticas</Text>
-        <Text style={[styles.verTodo, { color: tema.main }]}>Ver todo</Text>
+        {esPremium ? null : (
+          <View style={[styles.premium, { backgroundColor: tema.soft }]}>
+            <Crown color={tema.main} size={11} strokeWidth={2.4} />
+            <Text style={[styles.premiumTexto, { color: tema.main }]}>Premium</Text>
+          </View>
+        )}
+        <Text style={[styles.verTodo, { color: tema.main }]}>{esPremium ? 'Ver todo' : 'Ver'}</Text>
         <ChevronRight color={tema.main} size={16} strokeWidth={2.4} />
       </Pressable>
 
@@ -58,7 +72,23 @@ export default function AccesoEstadisticas({ clubId, navigation, tema, puedeRegi
         <Mini Icono={Star} titulo="MVP" lider={lideres?.mvp} tema={tema} />
       </View>
 
-      {puedeRegistrar ? (
+      {!esPremium ? (
+        <>
+          <Text style={styles.previa}>
+            Con Premium se llena sola con cada partido: goleadores, asistencias, MVP y también los
+            partidos que jueguen fuera de la app.
+          </Text>
+          <Pressable
+            onPress={() => navigation.navigate('ClubPremium', { clubId })}
+            accessibilityRole="button"
+            accessibilityLabel="Ver Premium"
+            style={({ pressed }) => [styles.registrar, { borderColor: tema.border }, pressed && { opacity: 0.7 }]}
+          >
+            <Crown color={tema.main} size={16} strokeWidth={2.4} />
+            <Text style={[styles.registrarTexto, { color: tema.main }]}>Ver Premium</Text>
+          </Pressable>
+        </>
+      ) : puedeRegistrar ? (
         <Pressable
           onPress={() => navigation.navigate('ClubPartidoExterno', { clubId })}
           accessibilityRole="button"
@@ -105,6 +135,16 @@ const styles = StyleSheet.create({
   icono: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   titulo: { flex: 1, color: C.textPrimary, fontSize: 15, fontFamily: F.bold },
   verTodo: { fontSize: 13, fontFamily: F.semiBold },
+  premium: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: R.pill,
+  },
+  premiumTexto: { fontSize: 10.5, fontFamily: F.bold },
+  previa: { color: C.textSecondary, fontSize: 12.5, lineHeight: 17 },
   lideres: { flexDirection: 'row', gap: 8 },
   mini: {
     flex: 1,

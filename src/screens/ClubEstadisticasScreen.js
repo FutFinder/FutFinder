@@ -75,8 +75,13 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
   };
 
   const tema = temaDeClub(club);
-  const jugadores = datos?.premium ? jugadoresSegunVista(datos.jugadores, vista) : [];
-  const lideres = datos?.premium ? lideresDelClub(jugadores) : null;
+  // SIN PREMIUM ES UNA VISTA PREVIA (pedido de Vicente, 2026-12-08): la
+  // misma pantalla, vacía, con el aviso de Premium arriba. Así el club ve
+  // qué obtendría antes de pagar.
+  const vistaPrevia = !datos?.premium;
+  const est = vistaPrevia ? VISTA_PREVIA : datos;
+  const jugadores = jugadoresSegunVista(est.jugadores, vista);
+  const lideres = lideresDelClub(jugadores);
   const hoy = hoyEnChile();
   const registrarPartido = () => navigation.navigate('ClubPartidoExterno', { clubId });
 
@@ -117,25 +122,6 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
             onAction={load}
           />
         </View>
-      ) : !datos?.premium ? (
-        <View style={styles.cuerpo}>
-          <View style={[styles.premiumCard, { borderColor: tema.border }]}>
-            <Crown color={tema.main} size={22} strokeWidth={2.2} />
-            <Text style={styles.premiumTitulo}>Las estadísticas son parte de Premium</Text>
-            <Text style={styles.premiumTexto}>
-              Con Premium, después de cada partido marcan quién fue, los goles, las asistencias, las
-              tarjetas y el MVP, y acá se arma el ranking del club. Si el club ya tuvo Premium, lo que
-              registraron sigue guardado y vuelve al activarlo.
-            </Text>
-            <Pressable
-              onPress={() => navigation.navigate('ClubPremium', { clubId })}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.verPremium, { borderColor: tema.border }, pressed && { opacity: 0.7 }]}
-            >
-              <Text style={[styles.verPremiumTexto, { color: tema.main }]}>Ver Premium</Text>
-            </Pressable>
-          </View>
-        </View>
       ) : (
         <ScrollView
           contentContainerStyle={styles.scroll}
@@ -143,10 +129,30 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={tema.main} colors={[tema.main]} />
           }
         >
+          {vistaPrevia ? (
+            <View style={[styles.premiumCard, styles.premiumPrevia, { borderColor: tema.border }]}>
+              <Crown color={tema.main} size={22} strokeWidth={2.2} />
+              <Text style={styles.premiumTitulo}>Vista previa: así se ven con Premium</Text>
+              <Text style={styles.premiumTexto}>
+                Después de cada partido marcan quién fue, los goles, las asistencias, las tarjetas y el
+                MVP, y acá se arma el ranking del club. También pueden sumar los partidos que jueguen
+                fuera de la app. Si el club ya tuvo Premium, lo que registraron sigue guardado y vuelve
+                al activarlo.
+              </Text>
+              <Pressable
+                onPress={() => navigation.navigate('ClubPremium', { clubId })}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.verPremium, { borderColor: tema.border }, pressed && { opacity: 0.7 }]}
+              >
+                <Text style={[styles.verPremiumTexto, { color: tema.main }]}>Ver Premium</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
           {/* ── Racha (211): el fueguito desde 3 victorias seguidas ── */}
-          {textoRacha(datos.racha) ? (
+          {textoRacha(est.racha) ? (
             <View style={styles.racha}>
-              <Text style={styles.rachaTexto}>{textoRacha(datos.racha)}</Text>
+              <Text style={styles.rachaTexto}>{textoRacha(est.racha)}</Text>
             </View>
           ) : null}
 
@@ -190,6 +196,9 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
                 </Text>
               ))}
             </View>
+            {jugadores.length === 0 ? (
+              <Text style={styles.tablaVacia}>Sin datos todavía</Text>
+            ) : null}
             {jugadores.map((j) => (
               <View key={j.userId} style={styles.filaTabla}>
                 <Text style={styles.celdaNombre} numberOfLines={1}>
@@ -214,10 +223,10 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
 
           {/* ── Logros (211) ── */}
           <Text style={styles.tituloSeccion}>
-            Logros · {datos.logros.length} de {grillaDeLogros().length}
+            Logros · {est.logros.length} de {grillaDeLogros().length}
           </Text>
           <View style={styles.logros}>
-            {grillaDeLogros(datos.logros.map((l) => ({ codigo: l.codigo, obtenido_at: l.obtenidoAt }))).map((l) => (
+            {grillaDeLogros(est.logros.map((l) => ({ codigo: l.codigo, obtenido_at: l.obtenidoAt }))).map((l) => (
               <View
                 key={l.codigo}
                 style={[styles.logro, l.obtenido ? { borderColor: tema.border } : styles.logroBloqueado]}
@@ -236,7 +245,7 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
 
           {/* ── Partidos ── */}
           <Text style={styles.tituloSeccion}>Partidos</Text>
-          {datos.partidos.length === 0 ? (
+          {est.partidos.length === 0 ? (
             <EmptyStateCard
               title="Todavía no hay partidos jugados"
               subtitle="Cuando el club juegue, la nómina de cada partido aparece acá"
@@ -244,11 +253,11 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
             />
           ) : (
             <View style={styles.lista}>
-              {datos.partidos.map((p, i) => {
+              {est.partidos.map((p, i) => {
                 const estado = estadoNomina(p.nomina);
                 const marcador = textoMarcador(p.golesAFavor, p.golesEnContra);
                 const accion =
-                  datos.puedeEditar && p.nomina !== 'cerrada' ? 'Completar nómina' : 'Ver nómina';
+                  est.puedeEditar && p.nomina !== 'cerrada' ? 'Completar nómina' : 'Ver nómina';
                 return (
                   <Pressable
                     key={p.matchId}
@@ -291,7 +300,7 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
           {/* ── Fuera de la app (218) ── */}
           <View style={styles.cabeceraExternos}>
             <Text style={[styles.tituloSeccion, styles.sinMargenAbajo]}>Fuera de la app</Text>
-            {datos.puedeEditar ? (
+            {est.puedeEditar ? (
               <Pressable
                 onPress={registrarPartido}
                 accessibilityRole="button"
@@ -306,11 +315,11 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
           <Text style={styles.notaExternos}>
             Suman a estas estadísticas, pero no a ganados, empatados y perdidos ni al TrueScore.
           </Text>
-          {datos.externos.length === 0 ? (
+          {est.externos.length === 0 ? (
             <EmptyStateCard
               title="Sin partidos fuera de la app"
               subtitle={
-                datos.puedeEditar
+                est.puedeEditar
                   ? 'Si jugaron por fuera de FutFinder, regístrenlo para que sume a las estadísticas'
                   : 'Un administrador o capitán puede registrar los que jueguen por fuera'
               }
@@ -318,12 +327,12 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
             />
           ) : (
             <View style={styles.lista}>
-              {datos.externos.map((p, i) => (
+              {est.externos.map((p, i) => (
                 <Pressable
                   key={p.id}
                   onPress={() => navigation.navigate('ClubPartidoExterno', { clubId, partidoId: p.id })}
                   accessibilityRole="button"
-                  accessibilityLabel={`${datos.puedeEditar ? 'Editar' : 'Ver'} el partido contra ${p.rivalNombre}`}
+                  accessibilityLabel={`${est.puedeEditar ? 'Editar' : 'Ver'} el partido contra ${p.rivalNombre}`}
                   style={({ pressed }) => [
                     styles.partido,
                     i > 0 && styles.partidoDivisor,
@@ -345,7 +354,7 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
                     </Text>
                   </View>
                   <Text style={[styles.partidoAccion, { color: tema.main }]}>
-                    {datos.puedeEditar ? 'Editar' : 'Ver'}
+                    {est.puedeEditar ? 'Editar' : 'Ver'}
                   </Text>
                   <ChevronRight color={C.textFaint} size={18} />
                 </Pressable>
@@ -380,6 +389,17 @@ function Lider({ Icono, titulo, lider, unidad, tema }) {
     </View>
   );
 }
+
+/** Lo que se dibuja sin Premium: la pantalla entera, sin un solo dato. */
+const VISTA_PREVIA = Object.freeze({
+  premium: false,
+  puedeEditar: false,
+  jugadores: [],
+  partidos: [],
+  externos: [],
+  logros: [],
+  racha: 0,
+});
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
@@ -424,6 +444,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   verPremiumTexto: { fontSize: 13.5, fontFamily: F.bold },
+  premiumPrevia: { marginTop: 8 },
+  tablaVacia: { color: C.textFaint, fontSize: 13, textAlign: 'center', paddingVertical: 14 },
   tituloSeccion: {
     color: C.textPrimary,
     fontSize: 15,

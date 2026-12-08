@@ -103,20 +103,8 @@ function Contador({ etiqueta, valor, campo, editable, onAjustar, color }) {
     <View style={styles.contador}>
       <Text style={[styles.contadorEtiqueta, color && valor > 0 && { color }]}>{etiqueta}</Text>
       <View style={styles.contadorFila}>
-        {/* El + a la izquierda y el − a la derecha (pedido de Vicente). */}
-        {editable ? (
-          <Pressable
-            onPress={() => onAjustar(campo, 1)}
-            disabled={valor >= tope}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={`Sumar ${etiqueta.toLowerCase()}`}
-            style={[styles.paso, valor >= tope && styles.pasoApagado]}
-          >
-            <Plus color={C.textPrimary} size={14} strokeWidth={2.4} />
-          </Pressable>
-        ) : null}
-        <Text style={[styles.contadorValor, valor === 0 && { color: C.textGhost }]}>{valor}</Text>
+        {/* El − a la izquierda y el + a la derecha (Vicente, 2026-12-08: al
+            revés lo confundía). Igual que el marcador del partido externo. */}
         {editable ? (
           <Pressable
             onPress={() => onAjustar(campo, -1)}
@@ -127,6 +115,19 @@ function Contador({ etiqueta, valor, campo, editable, onAjustar, color }) {
             style={[styles.paso, valor === 0 && styles.pasoApagado]}
           >
             <Minus color={C.textPrimary} size={14} strokeWidth={2.4} />
+          </Pressable>
+        ) : null}
+        <Text style={[styles.contadorValor, valor === 0 && { color: C.textGhost }]}>{valor}</Text>
+        {editable ? (
+          <Pressable
+            onPress={() => onAjustar(campo, 1)}
+            disabled={valor >= tope}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`Sumar ${etiqueta.toLowerCase()}`}
+            style={[styles.paso, valor >= tope && styles.pasoApagado]}
+          >
+            <Plus color={C.textPrimary} size={14} strokeWidth={2.4} />
           </Pressable>
         ) : null}
       </View>
