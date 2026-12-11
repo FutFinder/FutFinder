@@ -6,6 +6,7 @@ import { recorteParaProporcion, PROPORCION_PORTADA } from '../utils/encuadre';
 import { computeTargetDimensions } from '../utils/profileEdit';
 import { leerUsuarioLocal } from './sesionLocal';
 import { conLimite } from '../utils/pasosDeGuardado';
+import { base64ABytes, fotoEnMemoria } from '../utils/fotoEnMemoria';
 
 /**
  * Servicio de fotos:
@@ -25,6 +26,22 @@ import { conLimite } from '../utils/pasosDeGuardado';
  *   { ok, asset?, reason? }
  *  asset: { uri, base64?, mimeType?, fileSize?, width, height, fileName? }
  */
+/**
+ * En la web, la foto elegida pasa a vivir en memoria (ver
+ * `utils/fotoEnMemoria.js`): el archivo de Fotos de un iPhone puede dejar de
+ * poder leerse y Safari rechaza la subida con «Load failed» sin mandar
+ * nada. Por eso en la web el selector siempre lee el base64, aunque quien
+ * llama haya pedido `base64: false` (eso es para ahorrar memoria en nativo);
+ * si no lo pidió, se descarta después de copiar.
+ */
+function aMemoriaEnWeb(asset, pidioBase64) {
+  if (Platform.OS !== 'web' || !asset) return asset;
+  const copia = fotoEnMemoria(asset, { crearUrl: (b) => URL.createObjectURL(b) });
+  if (pidioBase64 || copia === asset) return copia;
+  const { base64: _sinBase64, ...resto } = copia;
+  return resto;
+}
+
 export async function pickImage({ aspect = [1, 1], quality = 0.7, base64 = true } = {}) {
   try {
     if (Platform.OS !== 'web') {
@@ -43,13 +60,14 @@ export async function pickImage({ aspect = [1, 1], quality = 0.7, base64 = true 
       // blob de file://). Los llamadores que redimensionan antes de subir
       // (ver `resizeAndCompress`) pueden pedir base64:false acá y obtener el
       // base64 recién del resultado ya redimensionado, mucho más liviano.
-      base64,
+      // En la web se lee siempre: ver `aMemoriaEnWeb`.
+      base64: base64 || Platform.OS === 'web',
     });
 
     if (result.canceled) return { ok: false, reason: 'Cancelado' };
     const asset = result.assets?.[0];
     if (!asset) return { ok: false, reason: 'No se pudo leer la imagen' };
-    return { ok: true, asset };
+    return { ok: true, asset: aMemoriaEnWeb(asset, base64) };
   } catch (e) {
     return { ok: false, reason: e?.message || 'Error abriendo el picker' };
   }
@@ -75,13 +93,15 @@ export async function pickImages({ quality = 0.7, selectionLimit = 0, base64 = t
       allowsMultipleSelection: true,
       selectionLimit, // iOS respeta el límite; en otras plataformas lo validamos aparte
       quality,
-      base64, // necesario para subir bien en nativo si no se redimensiona antes
+      // necesario para subir bien en nativo si no se redimensiona antes; en la
+      // web se lee siempre (ver `aMemoriaEnWeb`).
+      base64: base64 || Platform.OS === 'web',
     });
 
     if (result.canceled) return { ok: false, reason: 'Cancelado' };
     const assets = result.assets || [];
     if (assets.length === 0) return { ok: false, reason: 'No se pudo leer la imagen' };
-    return { ok: true, assets };
+    return { ok: true, assets: assets.map((a) => aMemoriaEnWeb(a, base64)) };
   } catch (e) {
     return { ok: false, reason: e?.message || 'Error abriendo el picker' };
   }
@@ -98,27 +118,6 @@ function extFromAsset(asset) {
   return 'jpg';
 }
 
-// Decodifica base64 → Uint8Array (sin dependencias externas).
-function base64ToBytes(base64) {
-  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  const clean = (base64 || '').replace(/[^A-Za-z0-9+/]/g, '');
-  const len = clean.length;
-  const bytes = new Uint8Array((len * 3) >> 2);
-  let p = 0;
-  let buffer = 0;
-  let bits = 0;
-  for (let i = 0; i < len; i++) {
-    const c = B64.indexOf(clean[i]);
-    if (c === -1) continue;
-    buffer = (buffer << 6) | c;
-    bits += 6;
-    if (bits >= 8) {
-      bits -= 8;
-      bytes[p++] = (buffer >> bits) & 0xff;
-    }
-  }
-  return bytes.subarray(0, p);
-}
 
 // Devuelve el cuerpo correcto para subir según la plataforma.
 //  - Web con File → el File directo
@@ -126,7 +125,7 @@ function base64ToBytes(base64) {
 //  - Fallback → blob vía fetch
 async function getUploadBody(asset) {
   if (Platform.OS === 'web' && asset.file) return asset.file;
-  if (asset.base64) return base64ToBytes(asset.base64);
+  if (asset.base64) return base64ABytes(asset.base64);
   const response = await fetch(asset.uri);
   return await response.blob();
 }
