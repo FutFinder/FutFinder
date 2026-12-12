@@ -7,7 +7,6 @@ import { computeTargetDimensions } from '../utils/profileEdit';
 import { leerUsuarioLocal } from './sesionLocal';
 import { conLimite } from '../utils/pasosDeGuardado';
 import { base64ABytes, fotoEnMemoria } from '../utils/fotoEnMemoria';
-import { describirFalla } from '../utils/diagnosticoSubida';
 
 /**
  * Servicio de fotos:
@@ -324,30 +323,18 @@ export async function uploadClubLogo(clubId, asset) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
   if (!asset || !clubId) return { error: { message: 'Faltan datos' } };
 
-  // TEMPORAL (2026-12-12): cada etapa queda anotada para que el error diga
-  // dónde se cortó (ver `utils/diagnosticoSubida.js`).
-  let etapa = 'comprimir';
-  let processed = asset;
-  let body = null;
-  let url;
-  try {
-    // Una foto sin ajustar llegaba tal como salió del teléfono (varios MB):
-    // más lenta de subir y a veces sobre el tope de 5 MB del bucket.
-    processed = await comprimirConLimite(asset, { maxDimension: LADO_LOGO_CLUB });
-    const ext = extFromAsset(processed);
-    const path = `${clubId}/logo.${ext}`;
-    const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+  // Una foto sin ajustar llegaba tal como salió del teléfono (varios MB):
+  // más lenta de subir y a veces sobre el tope de 5 MB del bucket.
+  const processed = await comprimirConLimite(asset, { maxDimension: LADO_LOGO_CLUB });
+  const ext = extFromAsset(processed);
+  const path = `${clubId}/logo.${ext}`;
+  const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
 
-    etapa = 'leer la foto';
-    body = await getUploadBody(processed);
-    etapa = 'enviar';
-    const subida = await uploadToBucket('club-logos', path, body, contentType);
-    if (subida.error) throw subida.error;
-    url = subida.url;
-  } catch (e) {
-    const diagnostico = describirFalla({ etapa, comprimida: processed !== asset, cuerpo: body, uri: processed?.uri, error: e });
-    console.error('[FutFinder] uploadClubLogo:', diagnostico, e);
-    return { error: { message: e?.message || 'Error desconocido', name: e?.name, diagnostico } };
+  const body = await getUploadBody(processed);
+  const { error, url } = await uploadToBucket('club-logos', path, body, contentType);
+  if (error) {
+    console.error('[FutFinder] uploadClubLogo:', error);
+    return { error };
   }
 
   await supabase
@@ -367,30 +354,18 @@ export async function uploadClubBanner(clubId, asset) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
   if (!asset || !clubId) return { error: { message: 'Faltan datos' } };
 
-  // TEMPORAL (2026-12-12): cada etapa queda anotada para que el error diga
-  // dónde se cortó (ver `utils/diagnosticoSubida.js`).
-  let etapa = 'comprimir';
-  let processed = asset;
-  let body = null;
-  let url;
-  try {
-    // Una foto sin ajustar llegaba tal como salió del teléfono (varios MB):
-    // más lenta de subir y a veces sobre el tope de 5 MB del bucket.
-    processed = await comprimirConLimite(asset, { maxDimension: LADO_BANNER_CLUB });
-    const ext = extFromAsset(processed);
-    const path = `${clubId}/banner.${ext}`;
-    const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+  // Una foto sin ajustar llegaba tal como salió del teléfono (varios MB):
+  // más lenta de subir y a veces sobre el tope de 5 MB del bucket.
+  const processed = await comprimirConLimite(asset, { maxDimension: LADO_BANNER_CLUB });
+  const ext = extFromAsset(processed);
+  const path = `${clubId}/banner.${ext}`;
+  const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
 
-    etapa = 'leer la foto';
-    body = await getUploadBody(processed);
-    etapa = 'enviar';
-    const subida = await uploadToBucket('club-logos', path, body, contentType);
-    if (subida.error) throw subida.error;
-    url = subida.url;
-  } catch (e) {
-    const diagnostico = describirFalla({ etapa, comprimida: processed !== asset, cuerpo: body, uri: processed?.uri, error: e });
-    console.error('[FutFinder] uploadClubBanner:', diagnostico, e);
-    return { error: { message: e?.message || 'Error desconocido', name: e?.name, diagnostico } };
+  const body = await getUploadBody(processed);
+  const { error, url } = await uploadToBucket('club-logos', path, body, contentType);
+  if (error) {
+    console.error('[FutFinder] uploadClubBanner:', error);
+    return { error };
   }
 
   await supabase
