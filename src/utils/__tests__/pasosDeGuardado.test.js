@@ -65,3 +65,10 @@ test('Editar club guarda con correrPasos y no espera las subidas sueltas', () =>
   assert.match(fuente, /await correrPasos\(pasos\)/);
   assert.doesNotMatch(fuente, /await uploadClub(Logo|Banner)\(/, 'una subida suelta vuelve a poder colgar el guardado');
 });
+
+test('TEMPORAL: si el error trae diagnóstico, el mensaje lo muestra', () => {
+  assert.equal(
+    P.mensajeDePaso('subir el logo', { message: 'Load failed', diagnostico: 'etapa enviar' }),
+    'No se pudo subir el logo: Load failed (diagnóstico: etapa enviar)'
+  );
+});

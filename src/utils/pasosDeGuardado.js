@@ -58,5 +58,7 @@ export function mensajeDePaso(paso, error) {
   const detalle = error?.tiempoAgotado
     ? 'no respondió a tiempo. Revisa tu conexión e inténtalo de nuevo.'
     : error?.message || 'algo salió mal. Inténtalo de nuevo.';
-  return `No se pudo ${paso}: ${detalle}`;
+  // TEMPORAL (2026-12-12): el diagnóstico de la subida, si lo trae.
+  const diagnostico = error?.diagnostico ? ` (diagnóstico: ${error.diagnostico})` : '';
+  return `No se pudo ${paso}: ${detalle}${diagnostico}`;
 }
