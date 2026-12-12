@@ -148,7 +148,7 @@ Las dos sin verificación no quedan desprotegidas: `flow-confirmacion` no le cre
 **Secretos de la pasarela** (Supabase → Edge Functions → Secrets; ninguno va en el repo ni en esta memoria):
 
 - `FLOW_API_KEY` y `FLOW_SECRET_KEY` — de la cuenta de comercio de Flow.
-- `FLOW_AMBIENTE` — `sandbox` por omisión; `produccion` hay que escribirlo a propósito, para que nadie cobre plata de verdad por olvidarse de una variable.
+- `FLOW_AMBIENTE` — hay que escribirlo siempre: `sandbox` o `produccion`. Sin él, o con otro valor, la pasarela queda «no conectada» (`leerConfig` devuelve `null`); no hay valor por omisión, para que unas llaves de sandbox cargadas por error en producción no confirmen reservas reales.
 - `FUNCTIONS_BASE_URL` — opcional, solo si hay un dominio propio delante. Sin ella las URL de retorno se deducen de `SUPABASE_URL`, que Supabase inyecta sola.
 - `APP_RETORNO_URL` — opcional; adónde rebota `flow-retorno`. Por omisión `futfinder://`.
 
