@@ -28,9 +28,9 @@ import { base64ABytes, fotoEnMemoria } from '../utils/fotoEnMemoria';
  */
 /**
  * En la web, la foto elegida pasa a vivir en memoria (ver
- * `utils/fotoEnMemoria.js`): el archivo de Fotos de un iPhone puede dejar de
- * poder leerse y Safari rechaza la subida con «Load failed» sin mandar
- * nada. Por eso en la web el selector siempre lee el base64, aunque quien
+ * `utils/fotoEnMemoria.js`), para no depender de que el archivo elegido en
+ * el teléfono siga pudiendo leerse. Por eso en la web el selector siempre
+ * lee el base64, aunque quien
  * llama haya pedido `base64: false` (eso es para ahorrar memoria en nativo);
  * si no lo pidió, se descarta después de copiar.
  */

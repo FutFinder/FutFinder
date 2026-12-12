@@ -1,18 +1,17 @@
 /**
  * La foto elegida en la web pasa a vivir en memoria.
  *
- * EL FALLO (2026-12-10): en un iPhone, «Guardar cambios» de Editar club
- * respondía «No se pudo subir el logo: Load failed», y antes se quedaba
- * cargando. Ninguna de esas subidas llegó nunca al servidor (registros de
- * Storage vacíos esos días). En la web, `expo-image-picker` entrega la foto
- * como un `File` y una URL `blob:` que apuntan al archivo de Fotos del
- * teléfono; iOS puede dejar de dejar leerlo un rato después (al pasar a otra
- * app, por ejemplo), y Safari entonces rechaza el envío con «Load failed»
- * sin mandar nada.
+ * En la web, `expo-image-picker` entrega la foto como un `File` y una URL
+ * `blob:` que apuntan al archivo elegido en el teléfono. El selector ya lee
+ * una copia en base64 al elegir: con ella se arma un `Blob` en memoria y una
+ * URL nueva, y el ajuste, la compresión y la subida dejan de depender de que
+ * ese archivo siga pudiendo leerse.
  *
- * El selector ya lee una copia en base64 en el momento de elegir. Con ella
- * se arma un `Blob` en memoria y una URL nueva: el ajuste, la compresión y
- * la subida ya no tocan el archivo del sistema.
+ * OJO CON LA HISTORIA (2026-12-10/12): esto se hizo creyendo que el archivo
+ * de Fotos del iPhone era la causa del «Load failed» al subir el logo. No
+ * lo era: la causa fue el CSP de vercel.json, cuyo `connect-src` no permitía
+ * `blob:` (arreglado en be0f358; lo cuida `cspDeLaWeb.test.js`). Se deja como
+ * defensa, porque no cuesta nada y evita depender del archivo del sistema.
  *
  * Puro —sin React Native— para probarlo con `node --test`.
  */
