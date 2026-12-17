@@ -32,9 +32,11 @@
 --     Y UN FRENO A LAS PRUEBAS DE TARJETAS: quien acumula 5 cobros rechazados
 --     en 24 horas no puede iniciar más cargas ese día. Es el patrón de quien
 --     prueba tarjetas robadas con montos chicos.
---  6. UNA CARGA SE PUEDE DESHACER: `revertir_carga` (contracargo). Si el
---     dueño de una tarjeta reclama, se resta lo acreditado; el saldo puede
---     quedar negativo y entonces no se puede gastar más.
+--  6. UNA CARGA SE PUEDE DESHACER SÓLO SI SU SALDO SIGUE AHÍ: `revertir_carga`
+--     (contracargo) resta lo acreditado únicamente cuando el saldo de la
+--     persona todavía cubre esa carga completa. Si ya se gastó, no se toca
+--     nada: el saldo nunca queda negativo y las reservas ya pagadas no se
+--     tocan.
 --  7. NO HAY RETIRO. Ninguna función devuelve saldo en dinero: el saldo
 --     sólo se gasta en reservas. Lo que se carga y no se usa no vuelve a la
 --     tarjeta por la app.
@@ -567,9 +569,10 @@ $$;
 revoke all on function public.pago_cobrado_sin_reserva(text, text, jsonb, text) from public, anon, authenticated;
 
 -- ── 8. Deshacer una carga (contracargo) ──────────────────────────
--- Sólo `service_role`. Resta del saldo lo que ese pago había acreditado. Si
--- el saldo ya se gastó, queda negativo y la persona no puede gastar más
--- hasta recargar; el equipo decide qué hacer con las reservas ya pagadas.
+-- Sólo `service_role`. Resta del saldo lo que ese pago había acreditado, pero
+-- SÓLO SI ESE DINERO SIGUE EN EL SALDO (decisión de Vicente, 2026-12-17): si
+-- ya se gastó, no se revierte nada y el saldo nunca queda negativo. Lo que se
+-- gastó en reservas ya es del recinto y no se persigue por esta vía.
 create or replace function public.revertir_carga(p_pago_id uuid, p_motivo text default null)
 returns json
 language plpgsql
@@ -596,6 +599,15 @@ begin
   if exists (select 1 from public.balance_movimientos
               where pago_id = p_pago_id and tipo = 'contracargo') then
     return json_build_object('ok', true, 'ya_estaba', true);
+  end if;
+
+  -- Sólo si ese saldo sigue ahí. Con el candado tomado, nadie lo gasta entre
+  -- esta lectura y el movimiento de abajo.
+  select coalesce(sum(monto), 0)::integer into v_saldo
+    from public.balance_movimientos where user_id = v_carga.user_id;
+  if v_saldo < v_carga.monto then
+    return json_build_object('ok', false, 'reason', 'saldo_gastado',
+                             'saldo', v_saldo, 'monto', v_carga.monto);
   end if;
 
   insert into public.balance_movimientos (user_id, tipo, monto, pago_id)

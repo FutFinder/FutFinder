@@ -279,7 +279,7 @@ carga de saldo.
 - **185 aplicada** (2026-11-18; ver [Pendientes](pendientes.md)). *Falta:* en la web, rechazar y cancelar un desafío entre clubes y publicar el partido de un desafío aceptado (enlazarlo pasa ahora por el chequeo nuevo).
 - **186 aplicada** (2026-11-18). *Probado el 2026-11-18 en www.futfinder.cl:* 13 años se rechaza y 14 pasa. *Falta:* registrarse de verdad con 14, y una cuenta vieja de 12 o 13 guardando su perfil.
 
-- **Cargar saldo (migración 219, 2026-12-17):** *Comprobado:* arnés de la 219 (70 casos de ataque) y el flujo completo en local con un Flow simulado (`node scripts/cargar-saldo-local/probar.mjs`). *Falta:* aplicar la 219 en producción, desplegar `cargar-saldo`, y pagar una carga de verdad con el sandbox de Flow (hoy caído) y después con una tarjeta real de $1.000; mirar que `SaldoScreen` encienda el botón sólo con pasarela, y que `auditar_saldos` quede en `ok`.
+- **Cargar saldo (migración 219, 2026-12-17):** *Comprobado:* arnés de la 219 (73 casos de ataque) y el flujo completo en local con un Flow simulado (`node scripts/cargar-saldo-local/probar.mjs`). *Falta:* aplicar la 219 en producción, desplegar `cargar-saldo`, y pagar una carga de verdad con el sandbox de Flow (hoy caído) y después con una tarjeta real de $1.000; mirar que `SaldoScreen` encienda el botón sólo con pasarela, y que `auditar_saldos` quede en `ok`.
 
 ## Notas relacionadas
 

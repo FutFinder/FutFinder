@@ -65,7 +65,7 @@ select created_at, ok, hallazgos from public.auditorias_de_saldo order by create
 select public.auditar_saldos();
 ```
 
-Qué significa cada hallazgo: `cargas_sin_su_pago` (saldo sin un pago pagado detrás: lo más grave), `pagos_sin_acreditar` (alguien pagó y no tiene su saldo: hay que acreditarlo o devolverlo), `reversados_sin_anular`, `saldos_negativos` (un contracargo sobre saldo gastado), `saldos_sobre_el_tope`, `cargas_pendientes_viejas` (la conciliación no las resolvió). Para deshacer una carga por un contracargo del banco: `select public.revertir_carga('<pago_id>', 'motivo');` (sólo `service_role`).
+Qué significa cada hallazgo: `cargas_sin_su_pago` (saldo sin un pago pagado detrás: lo más grave), `pagos_sin_acreditar` (alguien pagó y no tiene su saldo: hay que acreditarlo o devolverlo), `reversados_sin_anular`, `saldos_negativos` (un contracargo sobre saldo gastado), `saldos_sobre_el_tope`, `cargas_pendientes_viejas` (la conciliación no las resolvió). Para deshacer una carga por un contracargo del banco: `select public.revertir_carga('<pago_id>', 'motivo');` (sólo `service_role`). **Sólo funciona si esa plata sigue en el saldo**: si la persona ya la gastó, contesta `saldo_gastado` y no toca nada (el saldo nunca queda negativo). Esa pérdida no se recupera por esta vía; por eso existen los topes de carga.
 
 ## 2. Moderación: lo que espera a que alguien decida
 

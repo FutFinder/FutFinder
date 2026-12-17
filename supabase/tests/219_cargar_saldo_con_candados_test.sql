@@ -14,7 +14,7 @@
 --      la regla de cuenta nueva), un solo pendiente por persona.
 --   D  Flow confirma: acredita una vez, notifica, es idempotente; un cobro
 --      que no se puede acreditar queda para devolver y NO suma saldo.
---   E  Contracargo: resta lo acreditado, una sola vez.
+--   E  Contracargo: resta lo acreditado, una sola vez, y SÓLO si el saldo sigue ahí.
 --   F  La alarma ve cada anomalía.
 --
 -- Lo que este arnés NO ve: dos transacciones a la vez (corre en una sola).
@@ -321,21 +321,35 @@ begin
   v_j := public.revertir_carga(v_pago3, 'no se acreditó');
   insert into r219 values ('E3 una carga que nunca se acreditó no se revierte', (v_j->>'ok')::boolean is false, v_j::text);
 
-  -- Si el saldo ya se gastó, queda negativo y no se puede gastar más.
+  -- Si el saldo ya se gastó, NO se revierte: no hay nada que restar y el
+  -- saldo nunca queda negativo.
   delete from public.balance_movimientos where user_id = u2;
   r := pg_temp.como(u2, $q$select public.iniciar_carga_saldo(5000)::text$q$);
   select id, orden_comercio into v_pago, v_orden from public.pagos where user_id = u2 and estado = 'pendiente';
   perform public.confirmar_pago(v_orden, 'TOKENR219CCCCCCCCCC', '{}'::jsonb);
   insert into public.balance_movimientos (user_id, tipo, monto) values (u2, 'cobro_reserva', -5000);
-  perform public.revertir_carga(v_pago, 'Contracargo tras gastar');
+  v_j := public.revertir_carga(v_pago, 'Contracargo tras gastar');
   select coalesce(sum(monto), 0)::int into v_saldo from public.balance_movimientos where user_id = u2;
-  insert into r219 values ('E4 un saldo gastado queda en negativo', v_saldo = -5000, 'saldo=' || v_saldo);
+  insert into r219 values ('E4 si el saldo ya se gastó, no se revierte', (v_j->>'ok')::boolean is false and v_j->>'reason' = 'saldo_gastado' and v_saldo = 0, v_j::text || ' saldo=' || v_saldo);
+  select count(*) into v_n from public.balance_movimientos where pago_id = v_pago and tipo = 'contracargo';
+  insert into r219 values ('E5 y no deja ningún contracargo ni cambia el pago', v_n = 0 and (select estado from public.pagos where id = v_pago) = 'pagado', 'n=' || v_n);
+  -- Con la mitad gastada tampoco: es todo o nada.
+  insert into public.balance_movimientos (user_id, tipo, monto) values (u2, 'devolucion_reserva', 2000);
+  v_j := public.revertir_carga(v_pago, 'Contracargo con saldo parcial');
+  insert into r219 values ('E6 con saldo parcial tampoco', (v_j->>'ok')::boolean is false and (v_j->>'saldo')::int = 2000, v_j::text);
+  -- Si el saldo vuelve a cubrir la carga (devoluciones), sí se revierte.
+  insert into public.balance_movimientos (user_id, tipo, monto) values (u2, 'devolucion_reserva', 3000);
+  v_j := public.revertir_carga(v_pago, 'Contracargo con el saldo completo');
+  select coalesce(sum(monto), 0)::int into v_saldo from public.balance_movimientos where user_id = u2;
+  insert into r219 values ('E7 con el saldo completo, sí', (v_j->>'ok')::boolean and v_saldo = 0, v_j::text || ' saldo=' || v_saldo);
 
   -- ════════════════ F. La alarma ════════════════
+  -- Ya no puede pasar por `revertir_carga`; se fuerza a mano para comprobar que,
+  -- si algún día pasara por otro camino, la alarma lo ve.
+  insert into public.balance_movimientos (user_id, tipo, monto) values (u2, 'cobro_reserva', -5000);
   v_aud := public.auditar_saldos();
   insert into r219 values ('F1 con un saldo negativo la alarma suena', (v_aud->>'ok')::boolean is false and ((v_aud->'hallazgos')::jsonb) ? 'saldos_negativos', v_aud::text);
   delete from public.balance_movimientos where user_id = u2 and tipo = 'cobro_reserva';
-  insert into public.balance_movimientos (user_id, tipo, monto) values (u2, 'devolucion_reserva', 5000);
 
   insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u3, 4000, 'flow', 'R219-F-SINACRED', 'pagado', now());
   v_aud := public.auditar_saldos();
