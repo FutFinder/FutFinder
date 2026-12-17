@@ -57,6 +57,7 @@ export const DIRECCIONES = {
   Friends: 'amigos',
   Notifications: 'avisos',
   Saldo: 'saldo',
+  CargarSaldo: 'saldo/cargar',
 
   // ─── Clubes ───────────────────────────────────────────────────────────
   // No chocan con `ClubsTab: 'clubes'` porque ese camino es exacto, y

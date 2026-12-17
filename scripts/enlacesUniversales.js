@@ -41,6 +41,7 @@ const RUTAS = [
   '/amigos',
   '/avisos',
   '/saldo',
+  '/saldo/cargar',
   '/moderacion',
   // Reservar una cancha, y el grupo de una reserva.
   '/recintos/*',

@@ -3,11 +3,10 @@
 -- (migración 56).
 --
 -- QUÉ SE PRUEBA:
---   1. Carga mínima $1.000: menos que eso se rechaza.
+--   0. `cargar_balance` ya no existe (219).
+--   1. Una carga con tarjeta sin su pago no entra (219).
 --   2. Un método de carga inválido se rechaza.
---   3. Cargar con un método válido acumula saldo.
---   4. Dos cargas seguidas SUMAN, el saldo no se sobrescribe.
---   5. Cargar genera la notificación 'balance_cargado'.
+--   3-4. Las cargas manuales del equipo se acumulan, el saldo no se sobrescribe.
 --   6. get_mi_balance() devuelve el saldo y los movimientos correctos,
 --      y ninguno de otro usuario.
 --   7. RLS: un usuario no puede leer los movimientos de otro
@@ -44,61 +43,52 @@ begin
     ('00000000-0000-0000-0000-000000000000', v_user1, 'authenticated', 'authenticated', 'balance-u1-' || v_user1 || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', ''),
     ('00000000-0000-0000-0000-000000000000', v_user2, 'authenticated', 'authenticated', 'balance-u2-' || v_user2 || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', '');
 
-  -- OJO (2026-10-15): este arnés llevaba rojo desde la migración **73**,
-  -- que revocó `cargar_balance` de `authenticated` A PROPÓSITO — cargar
-  -- saldo todavía no existe como función del producto, y el código de la
-  -- app lo dice: «lo único honesto mientras `cargar_balance` siga revocada
-  -- (migración 73)» en `SaldoScreen`. No es un fallo, es una decisión.
-  --
-  -- Primero se comprueba ESA decisión, y después las reglas de negocio de
-  -- la función se siguen probando con las credenciales puestas pero sin
-  -- cambiar de rol: `auth.uid()` lee los claims igual, así que la función
-  -- actúa en nombre del usuario, y el arnés recupera todo lo que medía.
-  execute format('set local role authenticated');
-  execute format('set local request.jwt.claims to %L', json_build_object('sub', v_user1, 'role', 'authenticated')::text);
-  begin
-    perform public.cargar_balance(5000, 'transferencia');
-    raise exception 'FALLÓ (caso 0): `authenticated` ejecutó cargar_balance; la 73 la revocó';
-  exception when insufficient_privilege then
-    raise notice 'OK (caso 0): cargar_balance sigue revocada de authenticated (migración 73)';
-  end;
-  execute 'reset role';
-  execute format('set local request.jwt.claims to %L', json_build_object('sub', v_user1, 'role', 'authenticated')::text);
+  -- Desde la 219 `cargar_balance` NO EXISTE: era un tapón que acreditaba sin
+  -- cobrar y se borró. Cargar saldo de verdad vive en `iniciar_carga_saldo`
+  -- y `confirmar_pago` y se prueba en el arnés de la 219. Acá se comprueba
+  -- que el tapón no volvió y que la tabla se sigue comportando.
 
-  -- ── Caso 1: menos de $1.000 se rechaza ────────────────────────────
-  v_j := public.cargar_balance(999, 'transferencia');
-  if (v_j->>'ok')::boolean is not false then
-    raise exception 'FALLÓ (caso 1): cargar menos de $1.000 debería rechazarse, respondió %', v_j;
+  -- ── Caso 0: la función vieja no existe ────────────────────────────
+  if to_regprocedure('public.cargar_balance(integer,text)') is not null then
+    raise exception 'FALLÓ (caso 0): cargar_balance volvió a existir; la 219 la borró';
   end if;
-  raise notice 'OK (caso 1): la carga mínima de $1.000 se exige';
+  raise notice 'OK (caso 0): cargar_balance ya no existe (migración 219)';
 
-  -- ── Caso 2: método inválido se rechaza ────────────────────────────
-  v_j := public.cargar_balance(5000, 'bitcoin');
-  if (v_j->>'ok')::boolean is not false then
-    raise exception 'FALLÓ (caso 2): un método de carga inválido debería rechazarse, respondió %', v_j;
+  execute format('set local request.jwt.claims to %L', json_build_object('sub', v_user1, 'role', 'authenticated')::text);
+
+  -- ── Caso 1: una carga con tarjeta sin su pago no entra ────────────
+  begin
+    insert into public.balance_movimientos (user_id, tipo, monto, metodo_carga) values (v_user1, 'carga', 5000, 'tarjeta');
+    v_rechazado := false;
+  exception when check_violation then
+    v_rechazado := true;
+  end;
+  if not v_rechazado then
+    raise exception 'FALLÓ (caso 1): una carga con tarjeta sin pago debería violar el CHECK';
+  end if;
+  raise notice 'OK (caso 1): una carga con tarjeta exige su pago';
+
+  -- ── Caso 2: un método de carga inválido se rechaza ────────────────
+  begin
+    insert into public.balance_movimientos (user_id, tipo, monto, metodo_carga) values (v_user1, 'carga', 5000, 'bitcoin');
+    v_rechazado := false;
+  exception when check_violation then
+    v_rechazado := true;
+  end;
+  if not v_rechazado then
+    raise exception 'FALLÓ (caso 2): un método de carga inválido debería rechazarse';
   end if;
   raise notice 'OK (caso 2): un método de carga inválido se rechaza';
 
-  -- ── Caso 3: carga válida acumula saldo ────────────────────────────
-  v_j := public.cargar_balance(1000, 'transferencia');
-  if (v_j->>'ok')::boolean is not true or (v_j->>'saldo')::int <> 1000 then
-    raise exception 'FALLÓ (caso 3): cargar $1.000 debería dejar el saldo en 1000, respondió %', v_j;
+  -- ── Casos 3 y 4: las cargas manuales del equipo se acumulan ───────
+  -- (Así se siembra saldo de prueba: con `service_role`, nunca desde la app.)
+  insert into public.balance_movimientos (user_id, tipo, monto, metodo_carga) values (v_user1, 'carga', 1000, 'transferencia');
+  insert into public.balance_movimientos (user_id, tipo, monto, metodo_carga) values (v_user1, 'carga', 5000, 'transferencia');
+  v_j := public.get_mi_balance();
+  if (v_j->>'saldo')::int <> 6000 then
+    raise exception 'FALLÓ (casos 3-4): dos cargas 1000+5000 deberían dejar saldo 6000, respondió %', v_j;
   end if;
-  raise notice 'OK (caso 3): una carga válida se refleja en el saldo';
-
-  -- ── Caso 4: una segunda carga SUMA, no reemplaza ──────────────────
-  v_j := public.cargar_balance(5000, 'tarjeta');
-  if (v_j->>'ok')::boolean is not true or (v_j->>'saldo')::int <> 6000 then
-    raise exception 'FALLÓ (caso 4): dos cargas seguidas deberían sumar 1000+5000=6000, respondió %', v_j;
-  end if;
-  raise notice 'OK (caso 4): las cargas se acumulan, el saldo nunca se sobrescribe';
-
-  -- ── Caso 5: notifica 'balance_cargado' ────────────────────────────
-  select count(*) into v_count from public.notifications where user_id = v_user1 and type = 'balance_cargado';
-  if v_count <> 2 then
-    raise exception 'FALLÓ (caso 5): cada carga debería notificar balance_cargado, hay %', v_count;
-  end if;
-  raise notice 'OK (caso 5): cada carga notifica balance_cargado';
+  raise notice 'OK (casos 3-4): las cargas se acumulan, el saldo nunca se sobrescribe';
 
   -- ── Caso 6: get_mi_balance() devuelve lo propio, completo ─────────
   v_j := public.get_mi_balance();
@@ -113,7 +103,7 @@ begin
   -- ── Caso 7: RLS — un usuario no lee los movimientos de otro ───────
   -- Vuelve el rol `authenticated`: de acá en adelante lo que se mide es la
   -- RLS, y `postgres` se la salta. Los casos anteriores corrían sin él
-  -- sólo porque la 73 revocó `cargar_balance` de `authenticated`.
+  -- sin cambiar de rol.
   execute format('set local role authenticated');
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_user2, 'role', 'authenticated')::text);
   select count(*) into v_count from public.balance_movimientos where user_id = v_user1;

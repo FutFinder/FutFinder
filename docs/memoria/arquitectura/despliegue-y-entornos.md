@@ -128,7 +128,7 @@ Decisión de Vicente (2026-11-18): borrar todo el contenido de prueba de producc
 
 ## Edge Functions y sus secretos
 
-Hay seis Edge Functions (`send-push`, `pagar-reserva`, `flow-confirmacion`, `flow-retorno`, `solicitud-recinto` y `reportar-problema`); `supabase/functions/despliegues.json` registra la versión desplegada y el hash de cada una.
+Hay siete Edge Functions (`send-push`, `pagar-reserva`, `cargar-saldo`, `flow-confirmacion`, `flow-retorno`, `solicitud-recinto` y `reportar-problema`; `cargar-saldo` es nueva, de la migración 219, y todavía no está desplegada); `supabase/functions/despliegues.json` registra la versión desplegada y el hash de cada una.
 
 `supabase/config.toml` (desde 2026-09-10) declara el `verify_jwt` de cinco de ellas y por qué. Es la parte que no se ve en el código y la que se rompe en silencio: una función que recibe avisos de afuera con la verificación puesta devuelve 401 al proveedor y el aviso se pierde sin dejar rastro en nuestros logs. `reportar-problema` **no figura en `config.toml`**: queda con el valor por omisión, `true`, que es el que le corresponde.
 
@@ -136,6 +136,7 @@ Hay seis Edge Functions (`send-push`, `pagar-reserva`, `flow-confirmacion`, `flo
 |---|---|---|
 | `send-push` | sí | el disparador `public.notificar_push()` de la base (ver abajo) |
 | `pagar-reserva` | sí | la app, con la sesión del jugador |
+| `cargar-saldo` | sí | la app, con la sesión de quien carga saldo; no acredita nada |
 | `flow-confirmacion` | **no** | Flow, de servidor a servidor |
 | `flow-retorno` | **no** | el navegador del jugador volviendo de Flow |
 | `solicitud-recinto` | sí | la app, con la sesión de quien manda el formulario |

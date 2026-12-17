@@ -1,0 +1,195 @@
+/**
+ * La carga de saldo vista por quien la hace: qué montos se ofrecen, qué se
+ * le dice si se pasa de un límite y en qué quedó el cobro.
+ *
+ * LOS LÍMITES NO SE DECIDEN ACÁ. Los fija la base (`limites_de_carga`,
+ * migración 219) y los vuelve a aplicar `iniciar_carga_saldo`; esta pantalla
+ * sólo los lee con `mis_limites_de_carga` para no ofrecer lo que el servidor
+ * va a rechazar. Si la app y la base discreparan, manda la base: lo que se
+ * valida acá es comodidad, no seguridad.
+ *
+ * LA APP NUNCA DECIDE SI UNA CARGA SALIÓ. Igual que con el pago de una
+ * reserva, lo único que hace después de mandar a alguien a Flow es preguntar
+ * cómo quedó la fila del pago, que la escribe el aviso firmado del proveedor.
+ * El saldo mismo se lee del libro: nada de «sumarle» a lo que se ve.
+ */
+import { formatCLP } from '../services/reservasRules.js';
+
+/** Los accesos rápidos; sólo se ofrecen los que caben hoy. */
+export const MONTOS_RAPIDOS_CLP = [5000, 10000, 20000, 50000];
+
+/** La respuesta de `mis_limites_de_carga`, o `null` si no se pudo leer. */
+export function comoCupo(json) {
+  if (!json || json.ok !== true) return null;
+  const n = (x) => (Number.isFinite(Number(x)) ? Number(x) : null);
+  const cupo = {
+    saldo: n(json.saldo),
+    minimo: n(json.minimo),
+    maximo: n(json.maximo),
+    saldoMaximo: n(json.saldo_maximo),
+    topeDiario: n(json.tope_diario),
+    cargadoHoy: n(json.cargado_hoy),
+    cuentaNueva: json.cuenta_nueva === true,
+    puedeCargarHasta: n(json.puede_cargar_hasta),
+    limita: typeof json.limita === 'string' ? json.limita : 'carga',
+  };
+  // Sin el mínimo o el tope no se sabe qué ofrecer: es «no pude leer», no cero.
+  if (cupo.minimo === null || cupo.puedeCargarHasta === null) return null;
+  return cupo;
+}
+
+/** Los montos rápidos que caben dentro del cupo de hoy. */
+export function montosRapidos(cupo) {
+  if (!cupo) return [];
+  return MONTOS_RAPIDOS_CLP.filter(
+    (m) => m >= cupo.minimo && m <= cupo.puedeCargarHasta,
+  );
+}
+
+/** El texto que escribió la persona, como número entero (o `null`). */
+export function montoDeTexto(texto) {
+  const digitos = String(texto ?? '').replace(/\D/g, '');
+  if (!digitos || digitos.length > 9) return null;
+  const n = Number(digitos);
+  return n > 0 ? n : null;
+}
+
+/**
+ * Por qué un monto no se puede cargar, o `null` si se puede.
+ *
+ * Es el mismo orden de razones que la base, y dice lo que SÍ se puede en vez
+ * de sólo negar: «puedes cargar hasta $5.000» sirve; «monto inválido» no.
+ */
+export function motivoDeMonto(monto, cupo) {
+  if (!cupo) return null; // sin límites a mano no se bloquea: la base decide
+  if (!Number.isInteger(monto) || monto < 1) return 'Escribe cuánto quieres cargar.';
+  if (monto < cupo.minimo) return `La carga mínima es ${formatCLP(cupo.minimo)}.`;
+  if (cupo.puedeCargarHasta <= 0) return motivoSinCupo(cupo);
+  if (monto > cupo.puedeCargarHasta) {
+    return `Hoy puedes cargar hasta ${formatCLP(cupo.puedeCargarHasta)}.`;
+  }
+  return null;
+}
+
+/** Cuando ya no cabe ni el mínimo. */
+export function motivoSinCupo(cupo) {
+  if (!cupo) return null;
+  if (cupo.limita === 'saldo') {
+    return `Tu saldo ya llegó al máximo de ${formatCLP(cupo.saldoMaximo)}. Podrás cargar más cuando uses una parte.`;
+  }
+  if (cupo.limita === 'intentos') {
+    return 'Hubo varios pagos rechazados hoy. Por seguridad, no se pueden hacer más cargas hasta mañana.';
+  }
+  if (cupo.limita === 'dia') {
+    return `Llegaste al límite de carga de hoy (${formatCLP(cupo.topeDiario)}). Mañana puedes cargar de nuevo.`;
+  }
+  return null;
+}
+
+/** La línea de abajo de la pantalla: lo que se puede hacer hoy. */
+export function resumenDeLimites(cupo) {
+  if (!cupo) return null;
+  const partes = [
+    `Cada carga, entre ${formatCLP(cupo.minimo)} y ${formatCLP(cupo.maximo)}.`,
+    `Tu saldo puede llegar hasta ${formatCLP(cupo.saldoMaximo)}.`,
+  ];
+  if (cupo.cuentaNueva) {
+    partes.push(`Mientras tu cuenta es nueva, hasta ${formatCLP(cupo.topeDiario)} por día.`);
+  }
+  partes.push('El saldo se usa para pagar reservas y no se retira en dinero.');
+  return partes.join(' ');
+}
+
+/**
+ * En qué quedó la carga, mirando la fila de `pagos`.
+ *
+ * Misma regla que `faseDePago`: ningún estado intermedio es un fracaso. Lo
+ * que falló tiene que venir escrito en la base, no deducido de que todavía
+ * no llegó el aviso.
+ */
+export function faseDeCarga(pago) {
+  if (!pago) return 'esperando';
+  switch (pago.estado) {
+    case 'pagado':
+      return 'cargada';
+    case 'reversar':
+    case 'reversado':
+      return 'devolver';
+    case 'fallido':
+      return 'rechazada';
+    case 'expirado':
+      return 'expirada';
+    case 'pendiente':
+    default:
+      return 'pagando';
+  }
+}
+
+const TEXTOS = {
+  preparando: {
+    titulo: 'Preparando el cobro',
+    cuerpo: 'Un segundo, estamos armando tu carga.',
+  },
+  pagando: {
+    titulo: 'Te llevamos a pagar',
+    cuerpo: 'Termina el pago en la ventana que se abrió y vuelve acá. No cierres esta pantalla.',
+  },
+  esperando: {
+    titulo: 'Confirmando con el banco',
+    cuerpo: 'Ya recibimos tu vuelta y estamos esperando la confirmación. Suele tardar unos segundos.',
+  },
+  cargada: {
+    titulo: 'Saldo cargado',
+    cuerpo: 'Ya puedes usarlo para pagar tus reservas.',
+  },
+  devolver: {
+    titulo: 'Te devolvemos el pago',
+    cuerpo: 'Recibimos tu pago pero no pudimos acreditar el saldo. Te devolvemos el dinero completo '
+      + 'a tu tarjeta; puede tardar unos días hábiles.',
+  },
+  rechazada: {
+    titulo: 'El pago no se completó',
+    cuerpo: 'El banco rechazó el cobro y no se te descontó nada. Puedes intentar de nuevo.',
+  },
+  expirada: {
+    titulo: 'Se venció el enlace de pago',
+    cuerpo: 'Pasó mucho rato y el cobro se anuló. No se te descontó nada y puedes volver a intentarlo.',
+  },
+  nodisponible: {
+    titulo: 'Todavía no se puede cargar',
+    cuerpo: 'El medio de pago aún no está conectado. Es lo único que falta.',
+  },
+  pausada: {
+    titulo: 'Las cargas están en pausa',
+    cuerpo: 'Por un momento no estamos recibiendo pagos con tarjeta. No se te cobró nada: '
+      + 'inténtalo de nuevo más tarde.',
+  },
+  error: {
+    titulo: 'No pudimos iniciar la carga',
+    cuerpo: 'Algo falló antes de cobrarte. No se te descontó nada.',
+  },
+};
+
+/** El título y el texto de una fase. Nunca devuelve vacío. */
+export function textoDeFaseDeCarga(fase) {
+  return TEXTOS[fase] || TEXTOS.error;
+}
+
+/** Qué ofrece el botón principal según cómo quedó. */
+export function accionDeFaseDeCarga(fase) {
+  if (fase === 'cargada') return { label: 'Listo', accion: 'saldo' };
+  if (fase === 'rechazada' || fase === 'expirada' || fase === 'error') {
+    return { label: 'Intentar de nuevo', accion: 'reintentar' };
+  }
+  if (fase === 'devolver' || fase === 'nodisponible' || fase === 'pausada') {
+    return { label: 'Volver', accion: 'saldo' };
+  }
+  return null;
+}
+
+/** En qué fase queda la pantalla cuando `iniciarCargaSaldo` devuelve error. */
+export function faseAlFallarLaCarga(data) {
+  if (data?.configurada === false) return 'nodisponible';
+  if (data?.pausada === true) return 'pausada';
+  return 'error';
+}

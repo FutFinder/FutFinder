@@ -6,7 +6,8 @@ import { ArrowLeft, Wallet, Info } from 'lucide-react-native';
 import { paleta as C, fuentes as F } from '../theme/colors';
 import { IconButton, Card, NoticeCard, Button, SectionLabel } from '../components/reservas/ui';
 import { getMiBalance } from '../services/reservas';
-import { MOTIVO_SIN_CARGA } from '../utils/saldo';
+import { estadoPasarela } from '../services/pagos';
+import { MOTIVO_SIN_CARGA, MOTIVO_CARGA_EN_PAUSA, MOTIVO_CARGA_SIN_COMPROBAR } from '../utils/saldo';
 import { formatCLP } from '../services/reservasRules';
 
 /**
@@ -22,11 +23,12 @@ import { formatCLP } from '../services/reservasRules';
  * partido, «$91.000» no le dice nada; «−$9.000 · Cancha 1 · Baby» sí. Por
  * eso la pantalla es el saldo Y su historial, no un dato suelto.
  *
- * «CARGAR SALDO» SE VE APAGADO, CON EL MOTIVO. Esconderlo dejaría a la
- * persona sin saber cómo se carga ni si algún día se podrá; mostrarlo
- * encendido la llevaría a un botón que no hace nada. Apagado y explicado es
- * lo único honesto mientras `cargar_balance` siga revocada (migración 73).
- * El día que existan las credenciales se enciende y ya.
+ * «CARGAR SALDO» SE ENCIENDE SÓLO SI HAY CON QUÉ COBRAR. Se pregunta por la
+ * pasarela al abrir la pantalla: sin credenciales, o con los cobros en
+ * pausa, el botón se ve apagado y dice por qué, en vez de llevar a una
+ * pantalla que no puede cobrar. La carga misma (migración 219) la hace la
+ * Edge Function `cargar-saldo`; el saldo lo suma el servidor, nunca esta
+ * pantalla.
  *
  * UN SALDO QUE NO SE PUDO LEER NO ES CERO. Decir «$0» cuando en realidad no
  * pudimos preguntar es afirmar algo falso sobre la plata de alguien — y ya
@@ -38,9 +40,15 @@ export default function SaldoScreen({ navigation }) {
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
   const [error, setError] = useState(null);
+  // null = todavía no se sabe. Se pregunta por la pasarela ANTES de ofrecer
+  // el botón encendido, igual que en el resumen de una reserva.
+  const [pasarela, setPasarela] = useState(null);
+  const [pasarelaSinComprobar, setPasarelaSinComprobar] = useState(false);
 
   const cargar = useCallback(async () => {
-    const { data, error: err } = await getMiBalance();
+    const [{ data, error: err }, estado] = await Promise.all([getMiBalance(), estadoPasarela()]);
+    setPasarela(estado.data);
+    setPasarelaSinComprobar(!estado.data);
     setBalance(data);
     setError(data ? null : (err?.message || 'No pudimos leer tu saldo.'));
     setCargando(false);
@@ -50,6 +58,14 @@ export default function SaldoScreen({ navigation }) {
   useEffect(() => { cargar(); }, [cargar]);
 
   const refrescar = () => { setRefrescando(true); cargar(); };
+
+  // Encendido sólo con pasarela conectada y sin pausa. Sin saberlo (la red
+  // falló) se deja quieto diciéndolo, en vez de afirmar que no hay medio de pago.
+  const puedeCargar = pasarela?.configurada === true && pasarela?.pausada !== true;
+  const motivoSinCarga = puedeCargar ? null
+    : pasarelaSinComprobar ? MOTIVO_CARGA_SIN_COMPROBAR
+      : pasarela?.pausada ? MOTIVO_CARGA_EN_PAUSA
+        : MOTIVO_SIN_CARGA;
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -84,8 +100,13 @@ export default function SaldoScreen({ navigation }) {
           {error ? <NoticeCard tone="warning">{error}</NoticeCard> : null}
 
           <View>
-            <Button label="Cargar saldo" variant="secondary" disabled />
-            <Text style={styles.motivo}>{MOTIVO_SIN_CARGA}</Text>
+            <Button
+              label="Cargar saldo"
+              variant={puedeCargar ? 'primary' : 'secondary'}
+              disabled={!puedeCargar}
+              onPress={() => navigation.navigate('CargarSaldo')}
+            />
+            {motivoSinCarga ? <Text style={styles.motivo}>{motivoSinCarga}</Text> : null}
           </View>
 
           {balance ? (

@@ -55,6 +55,18 @@ select p.id, p.monto, p.orden_comercio, p.created_at, p.referencia_externa is no
 select * from public.conciliaciones where created_at > now() - interval '24 hours' order by created_at desc;
 ```
 
+**Saldos (desde la migración 219; sin aplicar en producción hasta que se aplique).** Cada mañana (12:00 UTC) `registrar_auditoria_de_saldo` revisa que cada peso cargado con tarjeta tenga su pago, que ningún pago cobrado quede sin acreditar y que no haya saldos negativos ni sobre el tope. **La última auditoría tiene que decir `ok = true`**; si no, hay que mirarla ese mismo día: es dinero. Las cargas manuales del equipo salen aparte y no son una falla, pero nunca pasan sin verse.
+
+```sql
+-- Las últimas auditorías (una por día). Cualquier fila con ok = false es una alarma.
+select created_at, ok, hallazgos from public.auditorias_de_saldo order by created_at desc limit 7;
+
+-- Revisarlo ahora mismo, sin esperar al cron.
+select public.auditar_saldos();
+```
+
+Qué significa cada hallazgo: `cargas_sin_su_pago` (saldo sin un pago pagado detrás: lo más grave), `pagos_sin_acreditar` (alguien pagó y no tiene su saldo: hay que acreditarlo o devolverlo), `reversados_sin_anular`, `saldos_negativos` (un contracargo sobre saldo gastado), `saldos_sobre_el_tope`, `cargas_pendientes_viejas` (la conciliación no las resolvió). Para deshacer una carga por un contracargo del banco: `select public.revertir_carga('<pago_id>', 'motivo');` (sólo `service_role`).
+
 ## 2. Moderación: lo que espera a que alguien decida
 
 **La cola vive en la app**: Ajustes → Moderación (migraciones 151 y 164), y sólo la ve quien está en `public.moderadores`. Trae cuatro listas, en este orden:

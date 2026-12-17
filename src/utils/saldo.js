@@ -20,6 +20,8 @@ const TIPOS = {
   devolucion_cancelacion: { titulo: 'Te devolvimos', tono: 'entra' },
   // Migración 214: la parte de una reserva entre varios que no se concretó.
   devolucion_reserva: { titulo: 'Te devolvimos tu parte', tono: 'entra' },
+  // Migración 219: una carga que el banco desconoció después de acreditarla.
+  contracargo: { titulo: 'Anulamos una carga', tono: 'sale' },
 };
 
 const METODOS = { tarjeta: 'con tarjeta', transferencia: 'por transferencia' };
@@ -123,7 +125,15 @@ export function fechaDeMovimiento(iso) {
   });
 }
 
-/** Por qué no se puede cargar saldo todavía. */
+/** Por qué no se puede cargar saldo todavía (la pasarela no está conectada). */
 export const MOTIVO_SIN_CARGA =
   'Cargar saldo estará disponible cuando conectemos el medio de pago. '
   + 'Mientras tanto, tu saldo solo se mueve con las reservas que pagas.';
+
+/** Por qué no se puede cargar ahora mismo (los cobros están cortados). */
+export const MOTIVO_CARGA_EN_PAUSA =
+  'Por un momento no estamos recibiendo pagos con tarjeta. Inténtalo de nuevo más tarde.';
+
+/** Cuando no se pudo comprobar si hay medio de pago (la red, no la pasarela). */
+export const MOTIVO_CARGA_SIN_COMPROBAR =
+  'No pudimos comprobar el medio de pago. Desliza hacia abajo para volver a intentarlo.';

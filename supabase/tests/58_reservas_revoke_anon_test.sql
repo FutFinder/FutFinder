@@ -135,16 +135,10 @@ begin
   end if;
   raise notice 'OK (caso 8): responder_cancelacion_desafio bloqueada para anon';
 
-  begin
-    perform public.cargar_balance(2000, 'tarjeta');
-    v_rechazado := false;
-  exception when insufficient_privilege then
-    v_rechazado := true;
-  end;
-  if not v_rechazado then
-    raise exception 'FALLÓ (caso 9): anon no debería poder ejecutar cargar_balance';
+  if to_regprocedure('public.cargar_balance(integer,text)') is not null then
+    raise exception 'FALLÓ (caso 9): cargar_balance volvió a existir; la 219 la borró';
   end if;
-  raise notice 'OK (caso 9): cargar_balance bloqueada para anon';
+  raise notice 'OK (caso 9): cargar_balance ya no existe (migración 219)';
 
   begin
     perform public.get_mi_balance();

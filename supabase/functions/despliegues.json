@@ -16,6 +16,22 @@
   ],
   "proyecto": "jvfoendzblkoxvwvommz",
   "funciones": {
+    "cargar-saldo": {
+      "version": null,
+      "desplegada": null,
+      "comparada": null,
+      "archivos": {},
+      "pendiente": {
+        "motivo": "Nueva (migración 219): cargar saldo con Flow. Nunca desplegada. Se despliega con verify_jwt=true junto con aplicar la 219, con el sí de Vicente.",
+        "archivos": {
+          "cargar-saldo/index.ts": "ed0a35be417701f2f1327a6bae20f81b82f32551c6f00687c42a786945a046bc",
+          "_shared/cargarSaldo.ts": "a451d281a4c69ebc311bd543f55ce9bb5cab934927f41694b48d996d6a1fa0b7",
+          "_shared/flowLogic.ts": "c28767ba2695aabb544caea3ff52496aaf387704e1235fddb0f23a2ea4f3797a",
+          "_shared/flowPagos.ts": "24bc537ee7a06914de96d37ee5681706cf9ea677397eb8c0cf5ee936872c8571",
+          "_shared/pagarReserva.ts": "51ce470c6dbf453aaf4cc15d2cc12ac2a400a63dc4e6623c730bbc7be8d9f92d"
+        }
+      }
+    },
     "conciliar-pagos": {
       "version": null,
       "desplegada": null,

@@ -11,6 +11,13 @@
 # para iniciar el pago, así que sin sesión no tiene nada que hacer.
 verify_jwt = true
 
+[functions.cargar-saldo]
+# La llama la app con la sesión de quien carga saldo. Usa ese mismo token para
+# que la base sepa quién es y aplique sus límites (migración 219); sin sesión
+# no tiene nada que hacer. NO acredita nada: el saldo lo suma `confirmar_pago`
+# cuando Flow avisa.
+verify_jwt = true
+
 [functions.flow-confirmacion]
 # El aviso de servidor a servidor de Flow. Flow no tiene ni puede tener una
 # sesión de Supabase. Lo que protege esta URL no es un token de entrada: es

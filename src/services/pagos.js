@@ -118,3 +118,75 @@ export async function estadoDePago(reservaId) {
   }
   return { data: { pago: pagos?.[0] || null, reserva: reserva || null }, error: null };
 }
+
+/**
+ * Cuánto puede cargar esta persona hoy y por qué tope (migración 219).
+ *
+ * Lo decide la base (`mis_limites_de_carga`): la pantalla sólo lo lee para no
+ * ofrecer lo que el servidor va a rechazar. Un error NO es «no puede cargar»:
+ * se devuelve y la pantalla deja que la base decida al apretar.
+ */
+export async function limitesDeCarga() {
+  if (!isSupabaseConfigured) return SIN_CONFIG;
+  const { data, error } = await supabase.rpc('mis_limites_de_carga');
+  if (error || !data?.ok) {
+    console.error('[FutFinder] limitesDeCarga:', error?.code ?? data?.reason);
+    return { data: null, error: { message: 'No pudimos leer tus límites de carga.' } };
+  }
+  return { data, error: null };
+}
+
+/**
+ * Arma el cobro de una carga de saldo y devuelve la URL del proveedor.
+ *
+ * NO ACREDITA NADA y la app no puede hacerlo: el saldo lo suma el servidor
+ * cuando Flow confirma (`confirmar_pago`). Igual que `iniciarPagoReserva`, no
+ * abre la ventana; eso lo hace la pantalla.
+ */
+export async function iniciarCargaSaldo(monto) {
+  if (!isSupabaseConfigured) return SIN_CONFIG;
+  if (!Number.isInteger(monto) || monto < 1) return { data: null, error: { message: 'El monto no es válido.' } };
+  try {
+    const { data, error } = await supabase.functions.invoke('cargar-saldo', {
+      body: { monto },
+    });
+    if (error) throw error;
+    if (!data?.ok) {
+      return {
+        data: { configurada: data?.configurada !== false, pausada: data?.pausada === true },
+        error: { message: data?.reason || 'No se pudo iniciar la carga.' },
+      };
+    }
+    return { data, error: null };
+  } catch (e) {
+    console.error('[FutFinder] iniciarCargaSaldo:', e?.context?.status ?? e?.name);
+    let motivo = null;
+    try {
+      motivo = (await e?.context?.json?.())?.reason || null;
+    } catch {
+      // sin cuerpo legible
+    }
+    return { data: null, error: { message: motivo || 'No se pudo iniciar la carga. No se te cobró nada.' } };
+  }
+}
+
+/**
+ * Cómo quedó el cobro de una carga: la fila de `pagos`.
+ *
+ * Lectura directa: `pagos_select` deja ver los propios, así que la RLS ya
+ * hace el filtro exacto.
+ */
+export async function estadoDeCarga(pagoId) {
+  if (!isSupabaseConfigured) return SIN_CONFIG;
+  if (!pagoId) return { data: null, error: { message: 'Falta el pago' } };
+  const { data, error } = await supabase
+    .from('pagos')
+    .select('id, estado, monto, pagado_at')
+    .eq('id', pagoId)
+    .maybeSingle();
+  if (error) {
+    console.error('[FutFinder] estadoDeCarga:', error);
+    return { data: null, error: { message: error.message || 'No se pudo consultar la carga.' } };
+  }
+  return { data: data || null, error: null };
+}

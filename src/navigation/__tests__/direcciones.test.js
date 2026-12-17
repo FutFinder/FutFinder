@@ -52,6 +52,7 @@ const LLEGADAS = {
   Friends: {},
   Notifications: {},
   Saldo: {},
+  CargarSaldo: {},
   CreateClub: {},
   ExploreClubs: { modoRival: true, retadorClubId: ID },
   ClubDetail: { clubId: ID },
