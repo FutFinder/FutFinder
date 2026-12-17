@@ -69,8 +69,8 @@ test('el resumen de límites avisa que el saldo no se retira, y lo de la cuenta 
   assert.match(normal, /entre \$1\.000 y \$50\.000/);
   assert.match(normal, /no se retira en dinero/);
   assert.ok(!/cuenta es nueva/.test(normal));
-  const nueva = resumenDeLimites(comoCupo(json({ cuenta_nueva: true, tope_diario: 20000 })));
-  assert.match(nueva, /cuenta es nueva, hasta \$20\.000 por día/);
+  const nueva = resumenDeLimites(comoCupo(json({ cuenta_nueva: true, tope_diario: 50000 })));
+  assert.match(nueva, /cuenta es nueva, hasta \$50\.000 por día/);
 });
 
 test('el fracaso viene escrito en la base, no se deduce de que todavía no llegó', () => {

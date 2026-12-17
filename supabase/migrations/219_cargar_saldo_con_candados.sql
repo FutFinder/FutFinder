@@ -26,7 +26,7 @@
 --     frenaba la falta de políticas; ahora hay dos capas.
 --  5. LÍMITES, decididos en la base (`limites_de_carga`): carga mínima
 --     $1.000, máxima $50.000; saldo máximo $100.000; $100.000 por día
---     ($20.000 los tres primeros días de una cuenta). Ni el cliente ni la
+--     ($50.000 los tres primeros días de una cuenta). Ni el cliente ni la
 --     Edge Function los deciden. Cuánto se puede perder con una tarjeta
 --     robada queda acotado por usuario.
 --     Y UN FRENO A LAS PRUEBAS DE TARJETAS: quien acumula 5 cobros rechazados
@@ -166,7 +166,7 @@ as $$
     'maximo', 50000,
     'saldo_maximo', 100000,
     'por_dia', 100000,
-    'por_dia_cuenta_nueva', 20000,
+    'por_dia_cuenta_nueva', 50000,
     'dias_cuenta_nueva', 3,
     'fallidos_por_dia', 5
   );
