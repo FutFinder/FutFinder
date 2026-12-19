@@ -13,7 +13,8 @@
     "send-push se redesplegó el 2026-11-28 (la plataforma reporta version 14) con la migración 204: suma club_open_challenge_response a las preferencias. `comparada: null` porque no se trajo la copia; se comprobó por comportamiento: un aviso de ese tipo a una cuenta con notif_clubs=false quedó en skipped_preference.",
     "send-push se redesplegó el 2026-12-01 (la plataforma reporta version 15) con la migración 210: suma club_cobro_recordatorio a las preferencias (notif_clubs). Se trajo con get_edge_function y los dos archivos traen el mapa nuevo; `comparada: null` porque no se calculó el sha256 de la copia traída.",
     "send-push se redesplegó el 2026-12-01 (la plataforma reporta version 16) con la migración 213: suma club_premium_vencido y club_pausa a las preferencias (notif_clubs). Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia.",
-    "2026-12-19: con la migración 222 aplicada en producción se desplegaron cargar-saldo (nueva, verify_jwt=true, la plataforma reporta version 1) y pagar-reserva (reducida a sólo contestar el estado de la pasarela; la plataforma reporta version 8, una más que acá, y un primer envío llevó por error archivos de relleno y se corrigió en seguida). Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: ambas contestan «pasarela no conectada» mientras no estén las claves de Flow."
+    "2026-12-19: con la migración 222 aplicada en producción se desplegaron cargar-saldo (nueva, verify_jwt=true, la plataforma reporta version 1) y pagar-reserva (reducida a sólo contestar el estado de la pasarela; la plataforma reporta version 8, una más que acá, y un primer envío llevó por error archivos de relleno y se corrigió en seguida). Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: ambas contestan «pasarela no conectada» mientras no estén las claves de Flow.",
+    "2026-12-19: flow-retorno se redesplegó (la plataforma reporta version 4) con el rebote por omisión a https://www.futfinder.cl/saldo. Se mandó el contenido exacto del repositorio; `comparada: null`. Comprobado por comportamiento: la página devuelve ese destino."
   ],
   "proyecto": "jvfoendzblkoxvwvommz",
   "funciones": {
@@ -80,17 +81,11 @@
       }
     },
     "flow-retorno": {
-      "version": 2,
-      "desplegada": "2026-09-11T01:28:33Z",
-      "comparada": "2026-10-16",
+      "version": 3,
+      "desplegada": "2026-12-19T05:50:00Z",
+      "comparada": null,
       "archivos": {
-        "flow-retorno/index.ts": "f2e7ec30569db0fc7e37e71458c630f6c1541e1491b6b27408650d00e626e968"
-      },
-      "pendiente": {
-        "motivo": "Rebota por omisión al enlace universal https://www.futfinder.cl/saldo en vez de futfinder:// (que en la web no hace nada). Se despliega con verify_jwt=false y con el sí de Vicente.",
-        "archivos": {
-          "flow-retorno/index.ts": "b9ca7ec308767e1c5200a88f827e014187e3f600e0f0a8422cb264ac3ba34d99"
-        }
+        "flow-retorno/index.ts": "b9ca7ec308767e1c5200a88f827e014187e3f600e0f0a8422cb264ac3ba34d99"
       }
     },
     "pagar-reserva": {
