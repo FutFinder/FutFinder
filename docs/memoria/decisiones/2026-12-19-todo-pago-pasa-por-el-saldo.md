@@ -1,6 +1,6 @@
 # 2026-12-19 — Todo pago pasa por el saldo
 
-Estado: **construido y probado en local; sin aplicar en producción** (migración 222, funciones `cargar-saldo` y `pagar-reserva`).
+Estado: **construido, probado en local y ensayado en seco contra producción (35/35); sin aplicar en producción** (migración 222, funciones `cargar-saldo` y `pagar-reserva`).
 
 ## Contexto
 

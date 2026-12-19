@@ -49,7 +49,7 @@ begin
   select '00000000-0000-0000-0000-000000000000', u, 'authenticated', 'authenticated', 'r222-' || u || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', ''
     from unnest(array[u1, u2, u3, u4, u5, u_admin]) u;
   insert into public.profiles (id, username) select u, 'r222' || substr(replace(u::text, '-', ''), 1, 10) from unnest(array[u1, u2, u3, u4, u5, u_admin]) u on conflict (id) do nothing;
-  update auth.users set created_at = now() - interval '30 days';
+  update auth.users set created_at = now() - interval '30 days' where id in (u1, u2, u3, u4, u5, u_admin);
 
   insert into public.complejos (nombre, comuna, latitud, longitud) values ('r222 recinto', 'Ñuñoa', -33.45, -70.6) returning id into v_comp;
   insert into public.complejo_admins (complejo_id, user_id, rol) values (v_comp, u_admin, 'dueño');
