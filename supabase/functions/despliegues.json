@@ -47,6 +47,22 @@
         }
       }
     },
+    "devolver-pagos": {
+      "version": null,
+      "desplegada": null,
+      "comparada": null,
+      "archivos": {},
+      "pendiente": {
+        "motivo": "Nueva (migración 221): devolver a la tarjeta los pagos en reversar. Nunca desplegada. Se despliega con verify_jwt=false junto con aplicar la 221, con el sí de Vicente.",
+        "archivos": {
+          "devolver-pagos/index.ts": "37c232ae5829aa7dd2c37b943196f89b32e4fea3f304af864c09e3e746f4e81c",
+          "_shared/devolverPagos.ts": "7f00aac0e9b6096c8d1823942b4b94c51e9db6f1d583d9ea5d834c3eee7e87bd",
+          "_shared/flowLogic.ts": "c28767ba2695aabb544caea3ff52496aaf387704e1235fddb0f23a2ea4f3797a",
+          "_shared/conciliarPagos.ts": "8c43ca925011cbc8e4e7db51a97fa666213274ca9c268257479242302754ce2f",
+          "_shared/flowPagos.ts": "24bc537ee7a06914de96d37ee5681706cf9ea677397eb8c0cf5ee936872c8571"
+        }
+      }
+    },
     "eliminar-cuenta": {
       "version": 1,
       "desplegada": "2026-11-13T22:31:28Z",

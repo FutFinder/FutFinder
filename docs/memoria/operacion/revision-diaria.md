@@ -55,6 +55,30 @@ select p.id, p.monto, p.orden_comercio, p.created_at, p.referencia_externa is no
 select * from public.conciliaciones where created_at > now() - interval '24 hours' order by created_at desc;
 ```
 
+**Devoluciones a la tarjeta (migración 221; sin aplicar en producción, y la bandera `devoluciones_automaticas` nace apagada).** Con la bandera apagada todo sigue como arriba, a mano. Encendida, el sistema pide solo el reembolso a Flow y la persona recibe un correo de Flow que tiene que aceptar (10 días corridos). **Un pago pasa a `reversado` sólo cuando Flow dice que se aceptó**; mientras tanto sigue en `reversar` y lo de arriba lo muestra. Lo que hay que mirar:
+
+```sql
+-- Reembolsos pedidos y cómo van.
+select r.estado, count(*), min(r.created_at) as el_mas_viejo from public.reembolsos r group by r.estado order by 1;
+
+-- Pedidos que la persona no aceptó en los 10 días de Flow (hay que devolver a mano) o que quedaron a medias.
+select r.estado, r.orden_reembolso, r.created_at, p.id as pago_id, p.monto, p.orden_comercio
+  from public.reembolsos r join public.pagos p on p.id = r.pago_id
+ where (r.estado = 'solicitado' and r.created_at < now() - interval '10 days')
+    or (r.estado = 'creado' and r.created_at < now() - interval '30 minutes')   -- no se sabe si Flow lo creó: mirarlo en el panel de Flow
+    or r.estado = 'rechazado'
+ order by r.created_at;
+
+-- Pagos por devolver que el sistema NO pide solo (correo faltante, monto distinto, tope de 3 por persona, 3 intentos): a mano.
+select p.id, p.monto, p.orden_comercio, p.pagado_at, p.reversa_nota
+  from public.pagos p
+ where p.estado = 'reversar' and p.pagado_at < now() - interval '2 days'
+   and not exists (select 1 from public.reembolsos r where r.pago_id = p.id and r.estado in ('creado', 'solicitado', 'aceptado'))
+ order by p.pagado_at;
+```
+
+Cada reembolso cuesta $240 y la comisión del cobro original no se devuelve: un mismo usuario con muchos reembolsos es una señal de abuso (el sistema corta en 3 por semana). Lo que sale como `creado` por más de 30 minutos es lo más delicado: la red se cortó al pedirlo y no se sabe si Flow lo creó; **no se reintenta solo** para no devolver dos veces, así que hay que mirarlo en el panel de Flow.
+
 **Saldos (desde la migración 219; sin aplicar en producción hasta que se aplique).** Cada mañana (12:00 UTC) `registrar_auditoria_de_saldo` revisa que cada peso cargado con tarjeta tenga su pago, que ningún pago cobrado quede sin acreditar y que no haya saldos negativos ni sobre el tope. **La última auditoría tiene que decir `ok = true`**; si no, hay que mirarla ese mismo día: es dinero. Las cargas manuales del equipo salen aparte y no son una falla, pero nunca pasan sin verse.
 
 ```sql

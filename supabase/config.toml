@@ -18,6 +18,16 @@ verify_jwt = true
 # cuando Flow avisa.
 verify_jwt = true
 
+[functions.devolver-pagos]
+# Tiene dos entradas, las dos de servidor a servidor y sin sesión de usuario:
+# la pasada del cron (`llamar_devolver_pagos()`, migración 221), que la
+# protege el secreto `x-devolver-secreto`, y el aviso de Flow cuando la
+# persona acepta o rechaza un reembolso. Al aviso no se le cree: la función
+# le pregunta a Flow con `refund/getStatus`, firmado con la Secret Key, y sólo
+# eso decide (el mismo patrón de `flow-confirmacion`). Con la verificación
+# puesta Flow recibiría 401 y el aviso se perdería.
+verify_jwt = false
+
 [functions.flow-confirmacion]
 # El aviso de servidor a servidor de Flow. Flow no tiene ni puede tener una
 # sesión de Supabase. Lo que protege esta URL no es un token de entrada: es

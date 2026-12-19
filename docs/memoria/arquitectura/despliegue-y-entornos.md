@@ -128,7 +128,7 @@ Decisión de Vicente (2026-11-18): borrar todo el contenido de prueba de producc
 
 ## Edge Functions y sus secretos
 
-Hay siete Edge Functions (`send-push`, `pagar-reserva`, `cargar-saldo`, `flow-confirmacion`, `flow-retorno`, `solicitud-recinto` y `reportar-problema`; `cargar-saldo` es nueva, de la migración 219, y todavía no está desplegada); `supabase/functions/despliegues.json` registra la versión desplegada y el hash de cada una.
+Hay ocho Edge Functions (`send-push`, `pagar-reserva`, `cargar-saldo`, `devolver-pagos`, `flow-confirmacion`, `flow-retorno`, `solicitud-recinto` y `reportar-problema`; `cargar-saldo` es nueva, de la migración 219, y todavía no está desplegada); `supabase/functions/despliegues.json` registra la versión desplegada y el hash de cada una.
 
 `supabase/config.toml` (desde 2026-09-10) declara el `verify_jwt` de cinco de ellas y por qué. Es la parte que no se ve en el código y la que se rompe en silencio: una función que recibe avisos de afuera con la verificación puesta devuelve 401 al proveedor y el aviso se pierde sin dejar rastro en nuestros logs. `reportar-problema` **no figura en `config.toml`**: queda con el valor por omisión, `true`, que es el que le corresponde.
 
@@ -137,6 +137,7 @@ Hay siete Edge Functions (`send-push`, `pagar-reserva`, `cargar-saldo`, `flow-co
 | `send-push` | sí | el disparador `public.notificar_push()` de la base (ver abajo) |
 | `pagar-reserva` | sí | la app, con la sesión del jugador |
 | `cargar-saldo` | sí | la app, con la sesión de quien carga saldo; no acredita nada |
+| `devolver-pagos` | **no** | el cron (con el secreto `x-devolver-secreto`) y el aviso de Flow cuando la persona acepta un reembolso |
 | `flow-confirmacion` | **no** | Flow, de servidor a servidor |
 | `flow-retorno` | **no** | el navegador del jugador volviendo de Flow |
 | `solicitud-recinto` | sí | la app, con la sesión de quien manda el formulario |
@@ -152,6 +153,8 @@ Las dos sin verificación no quedan desprotegidas: `flow-confirmacion` no le cre
 - `FLOW_AMBIENTE` — hay que escribirlo siempre: `sandbox` o `produccion`. Sin él, o con otro valor, la pasarela queda «no conectada» (`leerConfig` devuelve `null`); no hay valor por omisión, para que unas llaves de sandbox cargadas por error en producción no confirmen reservas reales.
 - `FUNCTIONS_BASE_URL` — opcional, solo si hay un dominio propio delante. Sin ella las URL de retorno se deducen de `SUPABASE_URL`, que Supabase inyecta sola.
 - `APP_RETORNO_URL` — opcional; adónde rebota `flow-retorno`. Por omisión `futfinder://`.
+
+**Secretos de las devoluciones automáticas** (migración 221; sin desplegar): `DEVOLVER_PAGOS_SECRETO` en las Edge Functions (32 caracteres o más) y el mismo valor en Vault como `devolver_pagos_secreto`; opcional `devolver_pagos_url` en Vault si la función corre en otro lado (la base local). Sin el secreto el cron avisa y no hace nada. La bandera `devoluciones_automaticas` nace apagada.
 
 **Secretos del aviso de solicitudes de recinto** (los lee `_shared/correoSolicitud.ts`; tampoco van en el repo):
 
