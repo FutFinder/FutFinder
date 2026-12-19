@@ -6,7 +6,7 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 ## Lo que sigue abierto (2026-12-02)
 
-- **El CI «Arneses SQL» (medido el 2026-12-19, base desde cero, 180 arneses): el 217 impedía que corriera ninguno y se arregló; los otros 6 que fallaban (130, 44, 47, 90, 152 y 170) se arreglaron el mismo día.** Cuatro eran de los límites de clubes de antes de Premium (sus clubes ahora son Premium dentro del arnés), el 152 se retiró (lo reemplazó el de la 208) y el 170 señalaba algo real, que corrige la migración 220 (nueve índices de llaves foráneas y una política con `auth.uid()` a secas). **La 220 no está aplicada en producción.**
+- **El CI «Arneses SQL» (medido el 2026-12-19, base desde cero, 180 arneses): el 217 impedía que corriera ninguno y se arregló; los otros 6 que fallaban (130, 44, 47, 90, 152 y 170) se arreglaron el mismo día.** Cuatro eran de los límites de clubes de antes de Premium (sus clubes ahora son Premium dentro del arnés), el 152 se retiró (lo reemplazó el de la 208) y el 170 señalaba algo real, que corrige la migración 220 (dos índices de llaves foráneas de `club_partidos_externos`, de la 218). **La 220 no está aplicada en producción** (ensayo en seco hecho el 2026-12-19: pasa).
 
 Resumen de todo lo vivo de esta nota; el detalle y la evidencia están en la sección que se cita. Medido el 2026-12-02 contra producción con consultas de sólo lectura: tiene todas las migraciones hasta la **216** salvo la **149** y la **190** (la **217**, cinco niveles de partido, y la **218**, partidos fuera de la app, se aplicaron el 2026-12-08); `mfa_obligatoria_staff` y `pagos_en_pausa` apagadas; ningún cron llama a `conciliar-pagos`; 0 pagos `pendiente` de más de 24 horas.
 
