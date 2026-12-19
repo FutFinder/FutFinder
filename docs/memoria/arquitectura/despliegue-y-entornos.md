@@ -152,7 +152,7 @@ Las dos sin verificación no quedan desprotegidas: `flow-confirmacion` no le cre
 - `FLOW_API_KEY` y `FLOW_SECRET_KEY` — de la cuenta de comercio de Flow.
 - `FLOW_AMBIENTE` — hay que escribirlo siempre: `sandbox` o `produccion`. Sin él, o con otro valor, la pasarela queda «no conectada» (`leerConfig` devuelve `null`); no hay valor por omisión, para que unas llaves de sandbox cargadas por error en producción no confirmen reservas reales.
 - `FUNCTIONS_BASE_URL` — opcional, solo si hay un dominio propio delante. Sin ella las URL de retorno se deducen de `SUPABASE_URL`, que Supabase inyecta sola.
-- `APP_RETORNO_URL` — opcional; adónde rebota `flow-retorno`. Por omisión `futfinder://`.
+- `APP_RETORNO_URL` — opcional; adónde rebota `flow-retorno`. Por omisión `https://www.futfinder.cl/saldo` (enlace universal: app en el teléfono, web en el computador); antes era `futfinder://`, que en la web no hace nada. El cambio está en el repositorio y **sin desplegar**.
 
 **Secretos de las devoluciones automáticas** (migración 221; sin desplegar): `DEVOLVER_PAGOS_SECRETO` en las Edge Functions (32 caracteres o más) y el mismo valor en Vault como `devolver_pagos_secreto`; opcional `devolver_pagos_url` en Vault si la función corre en otro lado (la base local). Sin el secreto el cron avisa y no hace nada. La bandera `devoluciones_automaticas` nace apagada.
 

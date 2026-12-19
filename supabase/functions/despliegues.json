@@ -85,6 +85,12 @@
       "comparada": "2026-10-16",
       "archivos": {
         "flow-retorno/index.ts": "f2e7ec30569db0fc7e37e71458c630f6c1541e1491b6b27408650d00e626e968"
+      },
+      "pendiente": {
+        "motivo": "Rebota por omisión al enlace universal https://www.futfinder.cl/saldo en vez de futfinder:// (que en la web no hace nada). Se despliega con verify_jwt=false y con el sí de Vicente.",
+        "archivos": {
+          "flow-retorno/index.ts": "b9ca7ec308767e1c5200a88f827e014187e3f600e0f0a8422cb264ac3ba34d99"
+        }
       }
     },
     "pagar-reserva": {

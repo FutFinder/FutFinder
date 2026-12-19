@@ -13,6 +13,11 @@
 // navegador a `futfinder://` no existe. Tiene que ser una URL https que
 // reciba el POST y después rebote.
 //
+// ADÓNDE REBOTA (2026-12-19). Por omisión a `https://www.futfinder.cl/saldo`,
+// un enlace universal: en el teléfono con la app lo abre la app, y en el
+// computador o sin la app abre la web. Antes era `futfinder://`, que en la web
+// no hace nada y dejaba la pestaña de Flow muerta. `APP_RETORNO_URL` lo cambia.
+//
 // Se despliega SIN verificación de JWT: el navegador de un jugador no manda
 // el token de Supabase. Como no lee ni escribe nada, no hay qué proteger.
 
@@ -56,7 +61,7 @@ Deno.serve(async (req) => {
   } catch {
     // Da lo mismo: esta página se muestra igual.
   }
-  const destino = (Deno.env.get("APP_RETORNO_URL") || "futfinder://").trim();
+  const destino = (Deno.env.get("APP_RETORNO_URL") || "https://www.futfinder.cl/saldo").trim();
   return new Response(PAGINA(destino), {
     status: 200,
     headers: { "Content-Type": "text/html; charset=utf-8" },
