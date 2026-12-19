@@ -32,7 +32,7 @@ import {
 } from "../_shared/flowLogic.ts";
 import { registrarCobro } from "../_shared/flowPagos.ts";
 import { estaEnPausa, referenciaAnotada } from "../_shared/pagarReserva.ts";
-import { ASUNTO_DE_CARGA, MOTIVO_PAUSA_DE_CARGA, montoDeLaPeticion } from "../_shared/cargarSaldo.ts";
+import { ASUNTO_DE_CARGA, ASUNTO_DE_PAGO_DE_RESERVA, MOTIVO_PAUSA_DE_CARGA, peticionDeCarga } from "../_shared/cargarSaldo.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -94,8 +94,8 @@ Deno.serve(async (req) => {
   } catch {
     return json({ ok: false, reason: "Cuerpo inválido" }, 400);
   }
-  const montoPedido = montoDeLaPeticion(cuerpo);
-  if (montoPedido === null) return json({ ok: false, reason: "El monto no es válido." }, 400);
+  const peticion = peticionDeCarga(cuerpo);
+  if (peticion === null) return json({ ok: false, reason: "El monto no es válido." }, 400);
 
   // Con la sesión de la persona: la base sabe quién es y aplica sus límites.
   const comoJugador = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -105,7 +105,8 @@ Deno.serve(async (req) => {
   const email = usuario?.user?.email;
   if (!email) return json({ ok: false, reason: "No autenticado" }, 401);
 
-  const iniciar = () => comoJugador.rpc("iniciar_carga_saldo", { p_monto: montoPedido });
+  // Con reserva, el monto lo calcula la base (lo que falta): el cliente no lo decide.
+  const iniciar = () => comoJugador.rpc("iniciar_carga_saldo", { p_monto: peticion.monto, p_para_reserva: peticion.reservaId });
 
   // ── 1. La base valida los límites y crea (o reusa) el pago pendiente ──
   let { data: inicio, error: errInicio } = await iniciar();
@@ -120,6 +121,7 @@ Deno.serve(async (req) => {
     return json({
       ok: false,
       reason: inicio?.reason || "No se pudo iniciar la carga.",
+      codigo: inicio?.codigo ?? null,
       puedeCargarHasta: inicio?.puede_cargar_hasta ?? null,
     });
   }
@@ -193,7 +195,7 @@ Deno.serve(async (req) => {
   // ── 2. Crear la transacción en Flow, con el monto de la BASE ───
   const cuerpoFlow = await firmados({
     commerceOrder: orden,
-    subject: ASUNTO_DE_CARGA,
+    subject: peticion.reservaId ? ASUNTO_DE_PAGO_DE_RESERVA : ASUNTO_DE_CARGA,
     currency: "CLP",
     amount: monto,
     email,

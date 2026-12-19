@@ -59,6 +59,8 @@ function limpiar() {
       delete from public.notifications where user_id = '${userId}';
       delete from public.balance_movimientos where user_id = '${userId}';
       delete from public.pagos where user_id = '${userId}';
+      delete from public.autorizaciones_cobro where user_id = '${userId}';
+      delete from public.reservas where organizador_id = '${userId}';
       delete from auth.users where id = '${userId}';
     `);
   } catch (e) { console.error('limpieza:', e.message); }
@@ -118,8 +120,8 @@ try {
   }
   let j = await (await cargar({ monto: 999 })).json();
   check('bajo el mínimo: lo rechaza la base y lo dice', j.ok === false && /mínima es \$1\.000/.test(j.reason), j.reason);
-  j = await (await cargar({ monto: 60000 })).json();
-  check('sobre el máximo: lo rechaza la base y lo dice', j.ok === false && /máxima es \$50\.000/.test(j.reason), j.reason);
+  j = await (await cargar({ monto: 160000 })).json();
+  check('sobre el máximo: lo rechaza la base y lo dice', j.ok === false && /máxima es \$150\.000/.test(j.reason), j.reason);
   check('ningún rechazo dejó un pago', Number(sql(`select count(*) from public.pagos where user_id = '${userId}';`)) === 0);
   check('ni mandó nada a Flow', Object.keys(estadoFlow()).length === 0);
 
@@ -174,10 +176,33 @@ try {
   marcarPagado(token4, 3);
   check('el banco rechaza: el pago queda fallido y sin saldo', (await avisar(token4)).status === 200 && pagoDe(orden4).startsWith('fallido|') && saldo() === 8000);
 
+  // ── Cargar PARA PAGAR UNA RESERVA (migración 222) ─────────────
+  // El saldo es $8.000. La reserva cuesta $31.500: la base dice que faltan $23.500.
+  const cancha = sql(`select ca.id from canchas_reservables ca join complejos c on c.id = ca.complejo_id where c.nombre = 'Complejo Deportivo Alameda' order by ca.nombre limit 1;`);
+  const fecha = new Date(Date.now() + 25 * 864e5).toISOString().slice(0, 10);
+  r = await fetch(`${URL_L}/rest/v1/rpc/crear_reserva`, { method: 'POST', headers: hu, body: JSON.stringify({ p_cancha_id: cancha, p_fecha: fecha, p_hora_inicio: '20:00', p_modalidad: 'completa', p_medio_pago: 'balance', p_n_jugadores: null, p_contacto_nombre: 'Prueba', p_contacto_telefono: '+56911112222', p_cobros: null }) });
+  const reserva = await r.json();
+  check('se crea una reserva completa por saldo', reserva.ok === true && reserva.total_jugador === 31500, JSON.stringify(reserva).slice(0, 100));
+  j = await (await cargar({ reservaId: 'no-es-un-uuid' })).json();
+  check('una reserva que no es un uuid se rechaza', j.ok === false);
+  j = await (await cargar({ reservaId: reserva.reserva_id, monto: 99999 })).json();
+  check('con reserva el monto lo pone la base (lo que falta), no el que manda el cliente', j.ok === true && j.monto === 23500, JSON.stringify(j).slice(0, 110));
+  const ordenR = j.ordenComercio;
+  const tokenR = new URL(j.url).searchParams.get('token');
+  check('Flow recibió $23.500 con el asunto de pago de reserva', estadoFlow()[tokenR]?.amount === 23500);
+  check('mientras no se paga, la reserva NO está confirmada', sql(`select estado from public.reservas where id = '${reserva.reserva_id}';`) !== 'confirmada');
+  marcarPagado(tokenR, 2);
+  check('Flow dice pagado: el aviso acredita Y paga la reserva', (await avisar(tokenR)).status === 200 && sql(`select estado from public.reservas where id = '${reserva.reserva_id}';`) === 'confirmada' && saldo() === 0, `saldo=${saldo()}`);
+  check('el libro tiene la carga y el cobro de la reserva', Number(sql(`select count(*) from public.balance_movimientos where user_id = '${userId}' and ((tipo = 'carga' and monto = 23500) or (tipo = 'cobro_reserva' and monto = -31500));`)) === 2);
+  check('el aviso repetido no cobra la reserva otra vez', (await avisar(tokenR)).status === 200 && saldo() === 0 && Number(sql(`select count(*) from public.balance_movimientos where user_id = '${userId}' and tipo = 'cobro_reserva';`)) === 1);
+  j = await (await cargar({ reservaId: reserva.reserva_id })).json();
+  check('una reserva ya pagada no se vuelve a cobrar', j.ok === false && /ya está pagada/.test(j.reason), j.reason);
+  void ordenR;
+
   // ── Los límites, por la API ───────────────────────────────────
-  sql(`insert into public.balance_movimientos (user_id, tipo, monto, metodo_carga) values ('${userId}', 'carga', 90000, 'transferencia');`);
+  sql(`insert into public.balance_movimientos (user_id, tipo, monto, metodo_carga) values ('${userId}', 'carga', 198000, 'transferencia');`);
   j = await (await cargar({ monto: 10000 })).json();
-  check('con saldo $98.000 no deja cargar $10.000 (tope $100.000)', j.ok === false && /no puede pasar de \$100\.000/.test(j.reason), j.reason);
+  check('con saldo $198.000 no deja cargar $10.000 (tope $200.000)', j.ok === false && /no puede pasar de \$200\.000/.test(j.reason), j.reason);
   check('y dice cuánto sí', j.puedeCargarHasta === 2000, String(j.puedeCargarHasta));
 
   // Sin ningún dato de las claves en los logs.

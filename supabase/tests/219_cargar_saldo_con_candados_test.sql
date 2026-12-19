@@ -207,8 +207,8 @@ begin
 
   r := pg_temp.como(u1, $q$select public.iniciar_carga_saldo(999)::text$q$);
   insert into r219 values ('C2 bajo el mínimo se rechaza', r like 'ok:%mínima es $1.000%', r);
-  r := pg_temp.como(u1, $q$select public.iniciar_carga_saldo(50001)::text$q$);
-  insert into r219 values ('C3 sobre el máximo se rechaza', r like 'ok:%máxima es $50.000%', r);
+  r := pg_temp.como(u1, $q$select public.iniciar_carga_saldo(150001)::text$q$);
+  insert into r219 values ('C3 sobre el máximo se rechaza', r like 'ok:%máxima es $150.000%', r);
   r := pg_temp.como(u1, $q$select public.iniciar_carga_saldo(-5000)::text$q$);
   insert into r219 values ('C4 un monto negativo se rechaza', r like 'ok:%"ok" : false%', r);
   r := pg_temp.como(u1, $q$select public.iniciar_carga_saldo(null)::text$q$);
@@ -229,37 +229,37 @@ begin
   insert into r219 values ('C10 cambiar el monto reusa el pendiente y lo ajusta', r like 'ok:%"reusado" : true%' and v_n = 8000, r || ' monto=' || v_n);
 
   r := pg_temp.como(u1, $q$select public.mis_limites_de_carga()::text$q$);
-  insert into r219 values ('C11 la pantalla lee sus límites', r like 'ok:%"minimo": 1000%' and r like '%"maximo": 50000%' and r like '%"saldo_maximo": 100000%', r);
+  insert into r219 values ('C11 la pantalla lee sus límites', r like 'ok:%"minimo": 1000%' and r like '%"maximo": 150000%' and r like '%"saldo_maximo": 200000%', r);
 
-  -- Tope de saldo: con $95.000 ya cargados sólo caben $5.000 más.
+  -- Tope de saldo: con $195.000 ya cargados sólo caben $5.000 más.
   delete from public.pagos where user_id = u1;
-  insert into public.balance_movimientos (user_id, tipo, monto, metodo_carga) values (u1, 'carga', 95000, 'transferencia');
+  insert into public.balance_movimientos (user_id, tipo, monto, metodo_carga) values (u1, 'carga', 195000, 'transferencia');
   r := pg_temp.como(u1, $q$select public.iniciar_carga_saldo(10000)::text$q$);
-  insert into r219 values ('C12 el saldo no pasa del tope', r like 'ok:%no puede pasar de $100.000%"puede_cargar_hasta" : 5000%', r);
+  insert into r219 values ('C12 el saldo no pasa del tope', r like 'ok:%no puede pasar de $200.000%"puede_cargar_hasta" : 5000%', r);
   r := pg_temp.como(u1, $q$select public.iniciar_carga_saldo(5000)::text$q$);
   insert into r219 values ('C13 lo que cabe, sí', r like 'ok:%"ok" : true%', r);
   delete from public.pagos where user_id = u1;
   delete from public.balance_movimientos where user_id = u1;
 
-  -- Tope diario (cuenta vieja: $100.000).
-  insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u1, 50000, 'flow', 'R219-C-D1', 'pagado', now());
-  insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u1, 45000, 'flow', 'R219-C-D2', 'pagado', now());
+  -- Tope diario (cuenta vieja: $200.000).
+  insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u1, 100000, 'flow', 'R219-C-D1', 'pagado', now());
+  insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u1, 95000, 'flow', 'R219-C-D2', 'pagado', now());
   r := pg_temp.como(u1, $q$select public.iniciar_carga_saldo(10000)::text$q$);
   insert into r219 values ('C14 el tope del día corta', r like 'ok:%límite de carga de hoy%', r);
   r := pg_temp.como(u1, $q$select public.iniciar_carga_saldo(5000)::text$q$);
   insert into r219 values ('C15 lo que cabe en el día, sí', r like 'ok:%"ok" : true%', r);
   delete from public.pagos where user_id = u1;
 
-  -- Cuenta nueva: $50.000 por día.
-  insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u2, 45000, 'flow', 'R219-C-N1', 'pagado', now());
+  -- Cuenta nueva: $100.000 por día.
+  insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u2, 95000, 'flow', 'R219-C-N1', 'pagado', now());
   r := pg_temp.como(u2, $q$select public.iniciar_carga_saldo(10000)::text$q$);
-  insert into r219 values ('C16 una cuenta nueva tiene el tope más bajo', r like 'ok:%límite de carga de hoy ($50.000)%', r);
+  insert into r219 values ('C16 una cuenta nueva tiene el tope más bajo', r like 'ok:%límite de carga de hoy ($100.000)%', r);
   r := pg_temp.como(u2, $q$select public.iniciar_carga_saldo(5000)::text$q$);
   insert into r219 values ('C17 lo que cabe, sí', r like 'ok:%"ok" : true%', r);
   delete from public.pagos where user_id = u2;
 
   -- Un pago que hay que devolver también cuenta contra el tope del día.
-  insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u2, 50000, 'flow', 'R219-C-N2', 'reversar', now());
+  insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u2, 100000, 'flow', 'R219-C-N2', 'reversar', now());
   r := pg_temp.como(u2, $q$select public.iniciar_carga_saldo(1000)::text$q$);
   insert into r219 values ('C18 un cobro por devolver no libera cupo', r like 'ok:%límite de carga de hoy%', r);
   delete from public.pagos where user_id = u2;
@@ -373,7 +373,7 @@ begin
   -- El saldo sobre el tope se ve (sin contar lo manual).
   delete from public.balance_movimientos where user_id = u3;
   delete from public.pagos where user_id = u3;
-  insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u3, 50000, 'flow', 'R219-F-T1', 'pagado', now());
+  insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u3, 150000, 'flow', 'R219-F-T1', 'pagado', now());
   insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u3, 50000, 'flow', 'R219-F-T2', 'pagado', now());
   insert into public.pagos (user_id, monto, proveedor, orden_comercio, estado, pagado_at) values (u3, 1000, 'flow', 'R219-F-T3', 'pagado', now());
   insert into public.balance_movimientos (user_id, tipo, monto, metodo_carga, pago_id)

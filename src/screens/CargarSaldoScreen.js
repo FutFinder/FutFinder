@@ -7,11 +7,11 @@ import { ArrowLeft, CheckCircle2, Clock, AlertTriangle, ShieldCheck } from 'luci
 
 import { paleta as C, fuentes as F } from '../theme/colors';
 import { IconButton, Card, Button, StickyFooter, NoticeCard } from '../components/reservas/ui';
-import { limitesDeCarga, iniciarCargaSaldo, estadoDeCarga } from '../services/pagos';
+import { limitesDeCarga, iniciarCargaSaldo, estadoDeCarga, estadoDePago } from '../services/pagos';
 import { sigueEsperando, esperaSiguiente, seAcaboLaEspera } from '../utils/pagosCliente';
 import {
   comoCupo, montosRapidos, montoDeTexto, motivoDeMonto, motivoSinCupo, resumenDeLimites,
-  faseDeCarga, textoDeFaseDeCarga, accionDeFaseDeCarga, faseAlFallarLaCarga,
+  faseDeCarga, faseDeCargaParaReserva, textoDeFaseDeCarga, accionDeFaseDeCarga, faseAlFallarLaCarga,
 } from '../utils/cargaSaldo';
 import { formatCLP } from '../services/reservasRules';
 
@@ -24,11 +24,19 @@ import { formatCLP } from '../services/reservasRules';
  * aviso firmado del proveedor. El saldo lo suma el servidor y se lee del
  * libro en la pantalla anterior.
  *
+ * TAMBIÉN ES EL «PAGAR CON TARJETA» DE UNA RESERVA (migración 222). Con
+ * `route.params.reservaId` no se elige monto: el servidor calcula lo que falta
+ * para pagar esa reserva, la tarjeta lo carga al saldo y la reserva se paga
+ * desde el saldo en el mismo paso. Si la hora ya no está, el dinero queda en el
+ * saldo y se dice así; no hay nada que devolver.
+ *
  * LOS LÍMITES SE LEEN, NO SE DECIDEN. Mínimo, máximo, tope de saldo y tope
  * del día salen de la base (migración 219). Lo que acá se valida sólo evita
  * mandar a alguien a pagar algo que el servidor va a rechazar.
  */
-export default function CargarSaldoScreen({ navigation }) {
+export default function CargarSaldoScreen({ navigation, route }) {
+  const paraReserva = route?.params?.reservaId || null;
+  const resumen = route?.params?.resumen || null;
   const [cupo, setCupo] = useState(null);
   const [leyendo, setLeyendo] = useState(true);
   const [texto, setTexto] = useState('');
@@ -36,7 +44,8 @@ export default function CargarSaldoScreen({ navigation }) {
   const [iniciando, setIniciando] = useState(false);
 
   // null = todavía eligiendo el monto; 'preparando'... = ya hay un cobro.
-  const [fase, setFase] = useState(null);
+  const [fase, setFase] = useState(paraReserva ? 'preparando' : null);
+  const [mensaje, setMensaje] = useState(null);
   const [dePrueba, setDePrueba] = useState(false);
   const [enlace, setEnlace] = useState(null);
   const [abandonada, setAbandonada] = useState(false);
@@ -45,7 +54,7 @@ export default function CargarSaldoScreen({ navigation }) {
   const intento = useRef(0);
   const desde = useRef(0);
   const vivo = useRef(true);
-  const faseRef = useRef(null);
+  const faseRef = useRef(paraReserva ? 'preparando' : null);
   const pagoId = useRef(null);
 
   const fijarFase = useCallback((f) => { faseRef.current = f; setFase(f); }, []);
@@ -59,16 +68,24 @@ export default function CargarSaldoScreen({ navigation }) {
 
   useEffect(() => {
     vivo.current = true;
-    leerCupo();
+    if (!paraReserva) leerCupo();
     return () => { vivo.current = false; clearTimeout(timer.current); };
-  }, [leerCupo]);
+  }, [leerCupo, paraReserva]);
 
   const consultar = useCallback(async () => {
     if (!pagoId.current) return;
+    if (paraReserva) {
+      // La carga y la reserva se leen juntas: al acreditar, el servidor paga la
+      // reserva en la misma transacción, así que no hay estado intermedio.
+      const [{ data: pago }, { data: rs }] = await Promise.all([estadoDeCarga(pagoId.current), estadoDePago(paraReserva)]);
+      if (!vivo.current || !pago) return;
+      fijarFase(faseDeCargaParaReserva(pago, rs?.reserva));
+      return;
+    }
     const { data } = await estadoDeCarga(pagoId.current);
     if (!vivo.current || !data) return;
     fijarFase(faseDeCarga(data));
-  }, [fijarFase]);
+  }, [fijarFase, paraReserva]);
 
   /** Vuelve a preguntar hasta que la respuesta deje de poder cambiar. */
   const programar = useCallback(() => {
@@ -102,11 +119,14 @@ export default function CargarSaldoScreen({ navigation }) {
   const elegir = (m) => { setTexto(String(m)); setErrorDeMonto(null); };
 
   const cobrar = async () => {
-    const motivo = motivoDeMonto(monto, cupo);
-    if (motivo) { setErrorDeMonto(motivo); return; }
+    if (!paraReserva) {
+      const motivo = motivoDeMonto(monto, cupo);
+      if (motivo) { setErrorDeMonto(motivo); return; }
+    }
     setIniciando(true);
     setErrorDeMonto(null);
-    const { data, error } = await iniciarCargaSaldo(monto);
+    setMensaje(null);
+    const { data, error } = await iniciarCargaSaldo(monto, paraReserva);
     if (!vivo.current) return;
     setIniciando(false);
     if (error) {
@@ -114,6 +134,10 @@ export default function CargarSaldoScreen({ navigation }) {
       // (un tope, un monto) se dice junto al monto, donde se puede corregir.
       if (data?.configurada === false || data?.pausada === true) {
         fijarFase(faseAlFallarLaCarga(data));
+      } else if (paraReserva) {
+        // Sin pantalla de monto donde corregir: se dice el motivo y se vuelve.
+        setMensaje(error.message);
+        fijarFase('error');
       } else {
         setErrorDeMonto(error.message);
         leerCupo();
@@ -143,15 +167,27 @@ export default function CargarSaldoScreen({ navigation }) {
     programar();
   };
 
+  // Para pagar una reserva no hay monto que elegir: se arma el cobro al abrir.
+  useEffect(() => {
+    if (paraReserva) cobrar();
+    // Una sola vez, al abrir la pantalla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ── El cobro en curso ─────────────────────────────────────────
   if (fase) {
     const t = textoDeFaseDeCarga(fase);
     const accion = accionDeFaseDeCarga(fase);
     const esperando = sigueEsperando(fase);
-    const Icono = fase === 'cargada' ? CheckCircle2 : esperando ? Clock : AlertTriangle;
-    const color = fase === 'cargada' ? C.green : esperando ? C.textSecondary : C.textAmber;
+    const exito = fase === 'cargada' || fase === 'confirmada';
+    const Icono = exito ? CheckCircle2 : esperando ? Clock : AlertTriangle;
+    const color = exito ? C.green : esperando ? C.textSecondary : C.textAmber;
     const ejecutar = () => {
-      if (accion?.accion === 'reintentar') {
+      if (accion?.accion === 'reserva') {
+        navigation.navigate('MisReservas');
+      } else if (accion?.accion === 'buscar') {
+        navigation.navigate('Main', { screen: 'ReservasTab' });
+      } else if (accion?.accion === 'reintentar' && !paraReserva) {
         clearTimeout(timer.current);
         pagoId.current = null;
         setEnlace(null);
@@ -167,7 +203,7 @@ export default function CargarSaldoScreen({ navigation }) {
           {!esperando ? (
             <IconButton icon={ArrowLeft} onPress={() => navigation.goBack()} accessibilityLabel="Volver" />
           ) : <View style={{ width: 40 }} />}
-          <Text style={styles.headerTitle}>Cargar saldo</Text>
+          <Text style={styles.headerTitle}>{paraReserva ? 'Pago de la reserva' : 'Cargar saldo'}</Text>
         </View>
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <Card>
@@ -178,8 +214,21 @@ export default function CargarSaldoScreen({ navigation }) {
               <Text style={[styles.estadoTitulo, { color }]}>{t.titulo}</Text>
             </View>
             <Text style={styles.estadoCuerpo}>{t.cuerpo}</Text>
+            {mensaje ? <Text style={styles.estadoDetalle}>{mensaje}</Text> : null}
             {monto ? <Text style={styles.estadoDetalle}>Monto: {formatCLP(monto)}</Text> : null}
           </Card>
+
+          {paraReserva && resumen ? (
+            <Card style={{ paddingVertical: 6, paddingHorizontal: 16 }}>
+              {[['Recinto', resumen.recinto], ['Cancha', resumen.cancha], ['Cuándo', resumen.cuando]]
+                .filter(([, v]) => !!v).map(([k, v]) => (
+                  <View key={k} style={styles.resumenFila}>
+                    <Text style={styles.resumenK}>{k}</Text>
+                    <Text style={styles.resumenV} numberOfLines={1}>{v}</Text>
+                  </View>
+                ))}
+            </Card>
+          ) : null}
 
           {enlace ? (
             <NoticeCard tone="warning">
@@ -302,5 +351,8 @@ const styles = StyleSheet.create({
   estadoFila: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   estadoTitulo: { flex: 1, fontFamily: F.extraBold, fontSize: 17, letterSpacing: -0.2 },
   estadoCuerpo: { fontFamily: F.medium, fontSize: 13, lineHeight: 19.5, color: C.textSecondary, marginTop: 11 },
+  resumenFila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14, paddingVertical: 11 },
+  resumenK: { fontFamily: F.medium, color: C.textSecondary, fontSize: 13 },
+  resumenV: { flexShrink: 1, fontFamily: F.bold, color: C.textPrimary, fontSize: 14, textAlign: 'right' },
   estadoDetalle: { fontFamily: F.semiBold, fontSize: 12, lineHeight: 17, color: C.textMuted, marginTop: 9 },
 });

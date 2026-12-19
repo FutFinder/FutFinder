@@ -55,6 +55,8 @@ select p.id, p.monto, p.orden_comercio, p.created_at, p.referencia_externa is no
 select * from public.conciliaciones where created_at > now() - interval '24 hours' order by created_at desc;
 ```
 
+**Desde la migración 222 casi nada queda en `reversar`** (ver [Todo pago pasa por el saldo](../decisiones/2026-12-19-todo-pago-pasa-por-el-saldo.md)): una reserva pagada con tarjeta es una carga que paga la reserva en la misma transacción, y si la hora se perdió el dinero queda en el saldo. Lo que todavía puede aparecer es una carga que Flow cobró por otro monto o en un enlace vencido. La consulta de arriba sigue sirviendo.
+
 **Devoluciones a la tarjeta (migración 221; sin aplicar en producción, y la bandera `devoluciones_automaticas` nace apagada).** Con la bandera apagada todo sigue como arriba, a mano. Encendida, el sistema pide solo el reembolso a Flow y la persona recibe un correo de Flow que tiene que aceptar (10 días corridos). **Un pago pasa a `reversado` sólo cuando Flow dice que se aceptó**; mientras tanto sigue en `reversar` y lo de arriba lo muestra. Lo que hay que mirar:
 
 ```sql

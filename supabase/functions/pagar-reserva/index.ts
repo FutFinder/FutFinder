@@ -115,6 +115,19 @@ Deno.serve(async (req) => {
     });
   }
 
+  // DESDE LA MIGRACIÓN 222 NO SE COBRA UNA RESERVA DIRECTO CON TARJETA. Todo pago
+  // pasa por el saldo: la tarjeta carga lo que falta y la reserva se paga desde
+  // el saldo (`cargar-saldo`, con `reservaId`). Esta función sólo sigue
+  // contestando el estado de la pasarela (arriba), que la app consulta. El
+  // resto del código queda para una limpieza aparte.
+  if (true) {
+    return json({
+      ok: false,
+      configurada: !!config,
+      reason: "El pago directo con tarjeta ya no está disponible: las reservas se pagan con tu saldo FutFinder.",
+    });
+  }
+
   if (!config) {
     return json({
       ok: false,

@@ -16,7 +16,7 @@
 import { formatCLP } from '../services/reservasRules.js';
 
 /** Los accesos rápidos; sólo se ofrecen los que caben hoy. */
-export const MONTOS_RAPIDOS_CLP = [5000, 10000, 20000, 50000];
+export const MONTOS_RAPIDOS_CLP = [5000, 10000, 20000, 50000, 100000];
 
 /** La respuesta de `mis_limites_de_carga`, o `null` si no se pudo leer. */
 export function comoCupo(json) {
@@ -125,7 +125,33 @@ export function faseDeCarga(pago) {
   }
 }
 
+/**
+ * En qué quedó una carga hecha PARA pagar una reserva (migración 222).
+ *
+ * Al acreditar la carga el servidor intenta pagar la reserva en la misma
+ * transacción, así que no hay un estado intermedio: o quedó `confirmada`, o el
+ * dinero quedó en el saldo y la reserva no se pudo confirmar (otro grupo se
+ * llevó la hora, venció, se canceló). Esa segunda no es un fracaso ni hay nada
+ * que devolver: el dinero ya es de la persona, en su saldo.
+ */
+export function faseDeCargaParaReserva(pago, reserva) {
+  if (reserva?.estado === 'confirmada') return 'confirmada';
+  const fase = faseDeCarga(pago);
+  return fase === 'cargada' ? 'saldo_quedo' : fase;
+}
+
 const TEXTOS = {
+  confirmada: {
+    titulo: 'La cancha es tuya',
+    cuerpo: 'Pago confirmado y horario tomado. Si cancelas con más de 12 horas de anticipación, '
+      + 'el dinero vuelve a tu saldo FutFinder.',
+  },
+  saldo_quedo: {
+    titulo: 'Tu dinero quedó en tu saldo',
+    cuerpo: 'El pago salió bien, pero la reserva ya no se pudo confirmar: otro grupo se llevó la hora '
+      + 'o la reserva venció. No perdiste nada: el dinero está en tu saldo FutFinder y lo puedes usar '
+      + 'en otra reserva.',
+  },
   preparando: {
     titulo: 'Preparando el cobro',
     cuerpo: 'Un segundo, estamos armando tu carga.',
@@ -177,6 +203,8 @@ export function textoDeFaseDeCarga(fase) {
 
 /** Qué ofrece el botón principal según cómo quedó. */
 export function accionDeFaseDeCarga(fase) {
+  if (fase === 'confirmada') return { label: 'Ver mi reserva', accion: 'reserva' };
+  if (fase === 'saldo_quedo') return { label: 'Buscar otra cancha', accion: 'buscar' };
   if (fase === 'cargada') return { label: 'Listo', accion: 'saldo' };
   if (fase === 'rechazada' || fase === 'expirada' || fase === 'error') {
     return { label: 'Intentar de nuevo', accion: 'reintentar' };

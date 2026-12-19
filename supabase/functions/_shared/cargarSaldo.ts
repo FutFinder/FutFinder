@@ -24,8 +24,33 @@ export function montoDeLaPeticion(cuerpo: unknown): number | null {
   return monto;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Lo que pide la app: un monto, o una reserva a pagar (migración 222).
+ *
+ * CON RESERVA, EL MONTO NO LO DICE EL CLIENTE: la base calcula lo que falta
+ * (`iniciar_carga_saldo`) y cualquier `monto` que llegue se ignora. Por eso con
+ * reserva el monto puede faltar. Sin reserva sigue siendo obligatorio.
+ * Devuelve `null` si el cuerpo no es una petición válida.
+ */
+export function peticionDeCarga(cuerpo: unknown): { monto: number | null; reservaId: string | null } | null {
+  const c = cuerpo as { monto?: unknown; reservaId?: unknown } | null;
+  if (c === null || typeof c !== "object") return null;
+  const reservaId = c.reservaId;
+  if (reservaId !== undefined && reservaId !== null) {
+    if (typeof reservaId !== "string" || !UUID.test(reservaId)) return null;
+    return { monto: null, reservaId };
+  }
+  const monto = montoDeLaPeticion(cuerpo);
+  return monto === null ? null : { monto, reservaId: null };
+}
+
 /** Lo que ve la persona en el comprobante de su tarjeta. */
 export const ASUNTO_DE_CARGA = "Carga de saldo · FutFinder";
+
+/** Lo mismo cuando la carga es para pagar una reserva. */
+export const ASUNTO_DE_PAGO_DE_RESERVA = "Pago de reserva · FutFinder";
 
 /** Lo que se dice cuando los cobros están cortados. */
 export const MOTIVO_PAUSA_DE_CARGA =

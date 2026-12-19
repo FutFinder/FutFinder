@@ -140,15 +140,20 @@ export async function limitesDeCarga() {
  * Arma el cobro de una carga de saldo y devuelve la URL del proveedor.
  *
  * NO ACREDITA NADA y la app no puede hacerlo: el saldo lo suma el servidor
- * cuando Flow confirma (`confirmar_pago`). Igual que `iniciarPagoReserva`, no
+ * cuando Flow confirma (`confirmar_pago`). Con `reservaId` la carga es para
+ * pagar esa reserva: al acreditar, el servidor la paga en el mismo paso. Igual que `iniciarPagoReserva`, no
  * abre la ventana; eso lo hace la pantalla.
  */
-export async function iniciarCargaSaldo(monto) {
+export async function iniciarCargaSaldo(monto, reservaId = null) {
   if (!isSupabaseConfigured) return SIN_CONFIG;
-  if (!Number.isInteger(monto) || monto < 1) return { data: null, error: { message: 'El monto no es válido.' } };
+  // Con reserva (migración 222) el monto lo calcula el servidor: lo que falta
+  // para pagarla. Sin reserva, el monto es obligatorio.
+  if (!reservaId && (!Number.isInteger(monto) || monto < 1)) {
+    return { data: null, error: { message: 'El monto no es válido.' } };
+  }
   try {
     const { data, error } = await supabase.functions.invoke('cargar-saldo', {
-      body: { monto },
+      body: reservaId ? { reservaId } : { monto },
     });
     if (error) throw error;
     if (!data?.ok) {

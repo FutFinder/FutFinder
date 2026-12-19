@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 const {
   comoCupo, montosRapidos, montoDeTexto, motivoDeMonto, motivoSinCupo, resumenDeLimites,
-  faseDeCarga, textoDeFaseDeCarga, accionDeFaseDeCarga, faseAlFallarLaCarga,
+  faseDeCarga, faseDeCargaParaReserva, textoDeFaseDeCarga, accionDeFaseDeCarga, faseAlFallarLaCarga,
 } = require('../cargaSaldo.js');
 const { sigueEsperando } = require('../pagosCliente.js');
 const { comoMovimiento } = require('../saldo.js');
@@ -122,4 +122,35 @@ test('el texto que ve la persona no usa «plata»', () => {
     .map((f) => JSON.stringify(textoDeFaseDeCarga(f))).join(' ')
     + resumenDeLimites(comoCupo(json({ cuenta_nueva: true })));
   assert.ok(!/plata/i.test(todo));
+});
+
+test('cargar para pagar una reserva: o quedó confirmada, o el dinero quedó en el saldo', () => {
+  assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, { estado: 'confirmada' }), 'confirmada');
+  // Pagó y la reserva no se pudo confirmar: no es un fracaso ni hay nada que devolver.
+  assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, { estado: 'armando' }), 'saldo_quedo');
+  assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, null), 'saldo_quedo');
+  // Mientras Flow no confirma, se sigue esperando y no se dice nada de la reserva.
+  assert.equal(faseDeCargaParaReserva({ estado: 'pendiente' }, { estado: 'armando' }), 'pagando');
+  assert.equal(faseDeCargaParaReserva(null, { estado: 'armando' }), 'esperando');
+  assert.equal(faseDeCargaParaReserva({ estado: 'fallido' }, { estado: 'armando' }), 'rechazada');
+  assert.equal(faseDeCargaParaReserva({ estado: 'reversar' }, { estado: 'armando' }), 'devolver');
+  // Una reserva confirmada gana aunque el pago todavía no se lea.
+  assert.equal(faseDeCargaParaReserva({ estado: 'pendiente' }, { estado: 'confirmada' }), 'confirmada');
+});
+
+test('las dos fases nuevas tienen texto y botón, y la del saldo no habla de devolver', () => {
+  assert.match(textoDeFaseDeCarga('confirmada').titulo, /La cancha es tuya/);
+  const q = textoDeFaseDeCarga('saldo_quedo');
+  assert.match(q.titulo, /quedó en tu saldo/);
+  assert.match(q.cuerpo, /No perdiste nada/);
+  assert.ok(!/devolv/i.test(q.cuerpo), 'el dinero ya está en el saldo: no hay nada que devolver');
+  assert.equal(accionDeFaseDeCarga('confirmada').accion, 'reserva');
+  assert.equal(accionDeFaseDeCarga('saldo_quedo').accion, 'buscar');
+  assert.ok(!/plata/i.test(JSON.stringify([textoDeFaseDeCarga('confirmada'), q])));
+});
+
+test('con los límites nuevos se ofrecen montos hasta $100.000 si caben', () => {
+  const c = comoCupo(json({ puede_cargar_hasta: 150000, maximo: 150000, saldo_maximo: 200000 }));
+  assert.deepEqual(montosRapidos(c), [5000, 10000, 20000, 50000, 100000]);
+  assert.deepEqual(montosRapidos(comoCupo(json({ puede_cargar_hasta: 60000 }))), [5000, 10000, 20000, 50000]);
 });

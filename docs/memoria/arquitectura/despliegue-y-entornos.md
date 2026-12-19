@@ -136,7 +136,7 @@ Hay ocho Edge Functions (`send-push`, `pagar-reserva`, `cargar-saldo`, `devolver
 |---|---|---|
 | `send-push` | sí | el disparador `public.notificar_push()` de la base (ver abajo) |
 | `pagar-reserva` | sí | la app, con la sesión del jugador |
-| `cargar-saldo` | sí | la app, con la sesión de quien carga saldo; no acredita nada |
+| `cargar-saldo` | sí | la app, con la sesión de quien carga saldo o paga una reserva con tarjeta (`reservaId`, migración 222); no acredita nada |
 | `devolver-pagos` | **no** | el cron (con el secreto `x-devolver-secreto`) y el aviso de Flow cuando la persona acepta un reembolso |
 | `flow-confirmacion` | **no** | Flow, de servidor a servidor |
 | `flow-retorno` | **no** | el navegador del jugador volviendo de Flow |

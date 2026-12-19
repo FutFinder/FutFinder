@@ -93,7 +93,7 @@ export default function SaldoScreen({ navigation }) {
               {balance ? formatCLP(balance.saldo) : '—'}
             </Text>
             <Text style={styles.montoNota}>
-              Se usa para pagar tu parte cuando dividen la cuenta de una cancha.
+              Se usa para pagar tus reservas. Si cancelas, la devolución vuelve acá.
             </Text>
           </Card>
 
