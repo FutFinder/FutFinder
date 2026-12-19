@@ -42,6 +42,9 @@ begin
   insert into public.clubs (nombre, slug, created_by)
   values ('r130 club', 'r130-' || substr(v_admin::text,1,8), v_admin)
   returning id into v_club;
+  -- Desde la 208 un club «gratis» admite 15 integrantes y 2 administradores; este arnés
+  -- necesita más, y lo que mide no es el tope del plan, así que sus clubes son Premium.
+  update public.clubs set plan = 'premium' where id = v_club;
 
   insert into public.club_members (club_id, user_id, rol) values (v_club, v_admin, 'admin');
 
@@ -71,11 +74,12 @@ begin
       false, 'las dos bajas pasaron');
   end if;
 
-  -- M3. El integrante 27 de un club. Antes de la 152 era el 16 de un club
-  -- `estandar`; ahora todos los clubes tienen el mismo tope de 26.
+  -- M3. El integrante 27 de un club Premium (el tope de un club gratis es 15
+  -- desde la 208; el de Premium es 26).
   insert into public.clubs (nombre, slug, created_by)
   values ('r130 lleno', 'r130-e-' || substr(v_admin::text,1,8), v_admin)
   returning id into v_otro;
+  update public.clubs set plan = 'premium' where id = v_otro;
   select array_agg(gen_random_uuid()) into v_users from generate_series(1,27);
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
     email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data,

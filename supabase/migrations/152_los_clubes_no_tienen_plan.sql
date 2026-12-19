@@ -33,7 +33,7 @@
 -- existe. Hay que repartirles una versión nueva.
 --
 -- Idempotente: seguro de re-ejecutar.
--- Pruebas: supabase/tests/152_los_clubes_no_tienen_plan_test.sql
+-- Pruebas: el arnés de la 152 se retiró (lo reemplazó el de la 208); queda en el historial de git.
 -- =============================================================
 
 create or replace function public.check_club_limits()

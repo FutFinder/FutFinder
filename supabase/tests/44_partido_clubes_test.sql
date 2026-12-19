@@ -134,6 +134,10 @@ begin
   values ('Club Publica U', 'club-publica-u', v_u1) returning id into v_club_u;
   insert into public.clubs (nombre, slug, created_by)
   values ('Club Publica V', 'club-publica-v', v_v1) returning id into v_club_v;
+  -- Desde la 208 un club «gratis» admite 15 integrantes y 2 administradores; este arnés
+  -- necesita más, y lo que mide no es el tope del plan, así que sus clubes son Premium.
+  update public.clubs set plan = 'premium'
+   where id in (v_club_p, v_club_r, v_club_s, v_club_t, v_club_u, v_club_v);
 
   insert into public.club_members (club_id, user_id, rol) values
     (v_club_p, v_p1, 'admin'), (v_club_p, v_p2, 'admin'), (v_club_p, v_pj, 'jugador'),

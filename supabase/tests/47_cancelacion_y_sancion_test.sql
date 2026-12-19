@@ -191,6 +191,9 @@ begin
 
   -- El club A suma dos administradores (v_adminA2 y v_ambos) a los que
   -- ya tiene: caben dentro del tope de 3 por club que rige desde la 152.
+  -- Desde la 208 un club «gratis» admite 15 integrantes y 2 administradores; este arnés
+  -- necesita más, y lo que mide no es el tope del plan, así que sus clubes son Premium.
+  update public.clubs set plan = 'premium' where id in (v_cA, v_cB);
   insert into public.club_members (club_id, user_id, rol) values (v_cA, v_adminA2, 'admin');
   insert into public.club_members (club_id, user_id, rol) values (v_cA, v_ambos, 'admin');
   insert into public.club_members (club_id, user_id, rol) values (v_cB, v_ambos, 'admin');

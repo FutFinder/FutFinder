@@ -64,12 +64,15 @@ begin
     ('00000000-0000-0000-0000-000000000000', v_admin_b,    'authenticated', 'authenticated', 'cap-admin-b-'    || v_admin_b    || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', ''),
     ('00000000-0000-0000-0000-000000000000', v_ajeno,      'authenticated', 'authenticated', 'cap-ajeno-'      || v_ajeno      || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', '');
 
-  -- ── Setup: dos clubes (tope 3 admins / 26 integrantes) ────────
+  -- ── Setup: dos clubes Premium (tope 5 admins / 26 integrantes) ─
   -- El club A llena el tope de administradores, para que el caso 5
   -- pruebe de verdad que el capitán no cuenta contra él.
   insert into public.clubs (id, nombre, slug, created_by) values
     (v_club_a, 'Capitán Club A ' || left(v_club_a::text, 8), 'capitan-club-a-' || left(v_club_a::text, 8), v_admin_a),
     (v_club_b, 'Capitán Club B ' || left(v_club_b::text, 8), 'capitan-club-b-' || left(v_club_b::text, 8), v_admin_b);
+  -- Desde la 208 un club «gratis» admite 15 integrantes y 2 administradores; este arnés
+  -- necesita más, y lo que mide no es el tope del plan, así que sus clubes son Premium.
+  update public.clubs set plan = 'premium' where id in (v_club_a, v_club_b);
 
   insert into public.club_members (club_id, user_id, rol) values
     (v_club_a, v_admin_a,    'admin'),
