@@ -1,6 +1,6 @@
 # 2026-12-19 — Todo pago pasa por el saldo
 
-Estado: **construido, probado en local y ensayado en seco contra producción (35/35); sin aplicar en producción** (migración 222, funciones `cargar-saldo` y `pagar-reserva`).
+Estado: **aplicada en producción el 2026-12-19, y desplegadas `cargar-saldo` y `pagar-reserva` (ésta reducida a contestar el estado de la pasarela). Falta cargar las llaves de Flow (las pone Vicente) y probar con el sandbox cuando vuelva.** (migración 222, funciones `cargar-saldo` y `pagar-reserva`).
 
 ## Contexto
 

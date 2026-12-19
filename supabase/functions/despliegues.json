@@ -12,24 +12,21 @@
     "pagar-reserva se redesplegó el 2026-11-14 (la plataforma reporta version 6): mira el resultado de anotar_referencia_pago y consulta la pausa de la migración 179; trae _shared/pagarReserva.ts. Ese mismo día se trajo con get_edge_function y sus cuatro archivos dan el mismo sha256 que el repositorio. El primer intento falló al empaquetar por un 521 de esm.sh y no cambió nada.",
     "send-push se redesplegó el 2026-11-28 (la plataforma reporta version 14) con la migración 204: suma club_open_challenge_response a las preferencias. `comparada: null` porque no se trajo la copia; se comprobó por comportamiento: un aviso de ese tipo a una cuenta con notif_clubs=false quedó en skipped_preference.",
     "send-push se redesplegó el 2026-12-01 (la plataforma reporta version 15) con la migración 210: suma club_cobro_recordatorio a las preferencias (notif_clubs). Se trajo con get_edge_function y los dos archivos traen el mapa nuevo; `comparada: null` porque no se calculó el sha256 de la copia traída.",
-    "send-push se redesplegó el 2026-12-01 (la plataforma reporta version 16) con la migración 213: suma club_premium_vencido y club_pausa a las preferencias (notif_clubs). Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia."
+    "send-push se redesplegó el 2026-12-01 (la plataforma reporta version 16) con la migración 213: suma club_premium_vencido y club_pausa a las preferencias (notif_clubs). Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia.",
+    "2026-12-19: con la migración 222 aplicada en producción se desplegaron cargar-saldo (nueva, verify_jwt=true, la plataforma reporta version 1) y pagar-reserva (reducida a sólo contestar el estado de la pasarela; la plataforma reporta version 8, una más que acá, y un primer envío llevó por error archivos de relleno y se corrigió en seguida). Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: ambas contestan «pasarela no conectada» mientras no estén las claves de Flow."
   ],
   "proyecto": "jvfoendzblkoxvwvommz",
   "funciones": {
     "cargar-saldo": {
-      "version": null,
-      "desplegada": null,
+      "version": 1,
+      "desplegada": "2026-12-19T05:30:00Z",
       "comparada": null,
-      "archivos": {},
-      "pendiente": {
-        "motivo": "Nueva (migraciones 219 y 222): cargar saldo con Flow, y cargar para pagar una reserva. Nunca desplegada. La 219 ya está en producción; la 222 no. Se despliega con verify_jwt=true, con el sí de Vicente.",
-        "archivos": {
-          "cargar-saldo/index.ts": "9a249e33fe37bea59c9bab4eb69173f23fbbee1165309d4d4e19fda22922110b",
-          "_shared/cargarSaldo.ts": "10cc96bef1586d3c82fc36de1e3ee5006a0a944d36c30f233220dbccf56e863a",
-          "_shared/flowLogic.ts": "c28767ba2695aabb544caea3ff52496aaf387704e1235fddb0f23a2ea4f3797a",
-          "_shared/flowPagos.ts": "24bc537ee7a06914de96d37ee5681706cf9ea677397eb8c0cf5ee936872c8571",
-          "_shared/pagarReserva.ts": "51ce470c6dbf453aaf4cc15d2cc12ac2a400a63dc4e6623c730bbc7be8d9f92d"
-        }
+      "archivos": {
+        "cargar-saldo/index.ts": "9a249e33fe37bea59c9bab4eb69173f23fbbee1165309d4d4e19fda22922110b",
+        "_shared/cargarSaldo.ts": "10cc96bef1586d3c82fc36de1e3ee5006a0a944d36c30f233220dbccf56e863a",
+        "_shared/flowLogic.ts": "c28767ba2695aabb544caea3ff52496aaf387704e1235fddb0f23a2ea4f3797a",
+        "_shared/flowPagos.ts": "24bc537ee7a06914de96d37ee5681706cf9ea677397eb8c0cf5ee936872c8571",
+        "_shared/pagarReserva.ts": "51ce470c6dbf453aaf4cc15d2cc12ac2a400a63dc4e6623c730bbc7be8d9f92d"
       }
     },
     "conciliar-pagos": {
@@ -91,20 +88,13 @@
       }
     },
     "pagar-reserva": {
-      "version": 5,
-      "desplegada": "2026-11-14T10:46:26Z",
-      "comparada": "2026-11-14",
+      "version": 7,
+      "desplegada": "2026-12-19T05:31:00Z",
+      "comparada": null,
       "archivos": {
-        "pagar-reserva/index.ts": "8f721f2d23afb27a50c21fe164f44c978b6afaec94ad82ef1eda218a23ed2738",
+        "pagar-reserva/index.ts": "ee80f317be73a1009e93f539fa4a1a7c5db14eddee89a0c1761904932638fe6a",
         "_shared/flowLogic.ts": "c28767ba2695aabb544caea3ff52496aaf387704e1235fddb0f23a2ea4f3797a",
-        "_shared/flowPagos.ts": "24bc537ee7a06914de96d37ee5681706cf9ea677397eb8c0cf5ee936872c8571",
         "_shared/pagarReserva.ts": "51ce470c6dbf453aaf4cc15d2cc12ac2a400a63dc4e6623c730bbc7be8d9f92d"
-      },
-      "pendiente": {
-        "motivo": "Migración 222: ya no ofrece el cobro directo con tarjeta de una reserva (todo pago pasa por el saldo); sólo contesta el estado de la pasarela. Se redespliega con la 222, con el sí de Vicente.",
-        "archivos": {
-          "pagar-reserva/index.ts": "bfc952c90ad431f6bb2f17a632060a10e034a553a4f4269e680821166c4b1f55"
-        }
       }
     },
     "reportar-problema": {
