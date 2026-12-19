@@ -6,6 +6,8 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 ## Lo que sigue abierto (2026-12-02)
 
+- **El CI «Arneses SQL» está en rojo por 6 arneses viejos (medido el 2026-12-19, base desde cero, 180 arneses).** El 217 era el que impedía que corriera ninguno (no terminaba en `rollback` y suponía que ya había un partido); se arregló el 2026-12-19 y desde entonces el corredor sí llega a todos. Los 6 que fallan **no son de dinero** y quedaron desfasados con cambios posteriores: `152_los_clubes_no_tienen_plan` (la 208 devolvió `clubs.plan`), `130`, `44`, `47` y `90` (esperan los límites de clubes de antes de Premium: 15 integrantes y 2 administradores) y `170` (dos casos: la política `reserva_cargos_servicio_select` de la 205 llama `auth.uid()` a secas, y hay llaves foráneas de las tablas nuevas de clubes sin índice). Hay que decidir caso por caso si se actualiza el arnés o se corrige la migración; no se tocaron por no saber qué quiere el producto.
+
 Resumen de todo lo vivo de esta nota; el detalle y la evidencia están en la sección que se cita. Medido el 2026-12-02 contra producción con consultas de sólo lectura: tiene todas las migraciones hasta la **216** salvo la **149** y la **190** (la **217**, cinco niveles de partido, y la **218**, partidos fuera de la app, se aplicaron el 2026-12-08); `mfa_obligatoria_staff` y `pagos_en_pausa` apagadas; ningún cron llama a `conciliar-pagos`; 0 pagos `pendiente` de más de 24 horas.
 
 **Espera un build nuevo.** Las apps instaladas no traen `expo-updates` (está en el repositorio desde la auditoría de lanzamiento, pero nunca se probó en un build), así que todo lo que cambia lo que el servidor exige tiene que esperar a que la gente actualice:
