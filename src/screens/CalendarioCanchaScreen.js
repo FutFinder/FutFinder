@@ -36,6 +36,9 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
   const [calendario, setCalendario] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  // Un «liberar» fallido iba al `error` de la carga y escondía el calendario
+  // entero: va aparte, como aviso sobre la lista.
+  const [errorAccion, setErrorAccion] = useState(null);
   // Las horas de hoy que ya terminaron van plegadas: a las 21:00 la lista
   // empezaba con doce filas de la mañana y lo vigente quedaba abajo.
   const [verPasadas, setVerPasadas] = useState(false);
@@ -66,7 +69,9 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
   const cargar = useCallback(async () => {
     if (!canchaId) return;
     const n = ++peticionRef.current;
-    setCargando(true);
+    // Sin `setCargando(true)`: al volver a enfocar el mismo día el esqueleto
+    // tapaba lo que ya se veía. Un día o cancha nuevos ya muestran espera
+    // porque `vigente` no coincide (ver `enEspera`).
     const { data, error: err } = await calendarioDeCancha(canchaId, fecha);
     if (n !== peticionRef.current) return;
     setCalendario(data ? { ...data, deFecha: fecha, deCancha: canchaId } : null);
@@ -97,8 +102,9 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
       '¿Liberar esta hora?',
       'Vuelve a quedar disponible para reservar en FutFinder.',
       async () => {
+        setErrorAccion(null);
         const { error: err } = await eliminarBloqueo(bloqueoId);
-        if (err) { setError(err.message); return; }
+        if (err) { setErrorAccion(`No pudimos liberar la hora: ${err.message}`); return; }
         cargar();
       },
       { confirmar: 'Liberar', cancelar: 'No' },
@@ -160,8 +166,16 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={false} onRefresh={cargar} tintColor={C.green} />}
       >
+        {errorAccion && !error ? (
+          <View style={{ marginBottom: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>{errorAccion}</NoticeCard>
+          </View>
+        ) : null}
         {error ? (
-          <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
+          <View style={{ gap: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
+            <Button label="Reintentar" variant="secondary" onPress={cargar} />
+          </View>
         ) : enEspera ? (
           <View style={{ gap: 9 }}>
             {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} height={58} radius={18} />)}
@@ -214,7 +228,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
                 yaPaso={bloqueYaPaso(fecha, s.hora_fin)}
                 onOcupar={() => ocupar(s.hora_inicio)}
                 onQuitar={quitar}
-                onAbrirReserva={(id) => navigation.navigate('ReservaRecinto', { reservaId: id })}
+                onAbrirReserva={(id) => navigation.navigate('ReservaRecinto', { reservaId: id, complejoId })}
               />
             ))}
           </View>

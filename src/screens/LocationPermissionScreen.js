@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -19,6 +19,7 @@ import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 import { rutasTrasEntrar } from '../utils/routing';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_VERSION } from '../utils/appVersion';
+import { signOut } from '../services/auth';
 
 /**
  * «¿Dónde juegas?»: el último paso del registro (la ruta conserva su nombre,
@@ -54,8 +55,23 @@ export default function LocationPermissionScreen({ navigation }) {
 
   const comunas = region ? getComunasOfRegion(region) : [];
 
+  // Doble toque: el permiso y el guardado tardan, y un segundo toque pedía
+  // el permiso y guardaba la ubicación dos veces.
+  const activandoRef = useRef(false);
+  const [cerrando, setCerrando] = useState(false);
+
   // Opcional y sólo mientras se usa la app: sirve para ordenar por distancia.
   const activarUbicacion = async () => {
+    if (activandoRef.current) return;
+    activandoRef.current = true;
+    try {
+      await leerYGuardarUbicacion();
+    } finally {
+      activandoRef.current = false;
+    }
+  };
+
+  const leerYGuardarUbicacion = async () => {
     try {
       const r = await getCurrentLocation();
       if (r?.ok) {
@@ -97,6 +113,21 @@ export default function LocationPermissionScreen({ navigation }) {
     }
     // Quien llegó por un link (la invitación a un partido) vuelve a ese link.
     navigation.reset(rutasTrasEntrar(consumePendingDestination()));
+  };
+
+  // Esta pantalla no tenía salida: quien entró con la cuenta equivocada (o en
+  // un equipo ajeno) quedaba atrapado hasta terminar el alta de otra persona.
+  const cerrarSesion = async () => {
+    if (cerrando || guardando) return;
+    setCerrando(true);
+    setError(null);
+    const { error: err } = (await signOut()) || {};
+    setCerrando(false);
+    if (err) {
+      setError('No pudimos cerrar tu sesión. Revisa tu conexión e inténtalo de nuevo.');
+      return;
+    }
+    navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
   };
 
   return (
@@ -227,6 +258,14 @@ export default function LocationPermissionScreen({ navigation }) {
               <Text style={styles.legalLink} onPress={() => navigation.navigate('Privacidad')}>Política de privacidad</Text>
               {' '}que aceptaste al crear tu cuenta.
             </Text>
+
+            <Text
+              style={styles.salir}
+              onPress={cerrando || guardando ? undefined : cerrarSesion}
+              accessibilityRole="button"
+            >
+              {cerrando ? 'Cerrando sesión…' : 'No soy yo · Cerrar sesión'}
+            </Text>
           </View>
 
           <Text style={styles.footer}>FutFinder{APP_VERSION ? ` v${APP_VERSION}` : ''} · © 2026</Text>
@@ -274,5 +313,6 @@ const styles = StyleSheet.create({
   error: { color: C.red, fontFamily: F.medium, fontSize: 13, marginTop: 10 },
   legal: { color: C.textMuted, fontSize: 11.5, lineHeight: 17, marginTop: 14, textAlign: 'center' },
   legalLink: { color: C.green, fontFamily: F.semiBold },
+  salir: { color: C.textSecondary, fontFamily: F.semiBold, fontSize: 12.5, marginTop: 16, textAlign: 'center' },
   footer: { textAlign: 'center', color: C.textMuted, fontSize: 11, marginTop: 24, letterSpacing: 0.5 },
 });

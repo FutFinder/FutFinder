@@ -151,6 +151,9 @@ export default function ClubChallengesScreen({ navigation, route }) {
   const [refreshing, setRefreshing] = useState(false);
   const [banner, setBanner] = useState(null);
   const [working, setWorking] = useState(false);
+  // `working` deshabilita en el render siguiente; el ref corta el doble
+  // toque en el mismo instante (dos aceptar/rechazar seguidos).
+  const workingRef = useRef(false);
 
   const [clubesPub, setClubesPub] = useState(null);
   const [clubesResp, setClubesResp] = useState(null);
@@ -366,9 +369,12 @@ export default function ClubChallengesScreen({ navigation, route }) {
       setBanner({ type: 'error', title: 'Fecha pasada', message: 'La fecha propuesta debe ser futura.' });
       return;
     }
+    if (workingRef.current) return;
+    workingRef.current = true;
     setWorking(true);
     const payload = { modalidad: draft.modalidad, fechaPropuesta: fecha, zona: draft.zona, mensaje: draft.mensaje };
     const { error } = editId ? await updateOpenChallenge(editId, payload) : await publishOpenChallenge({ clubId, ...payload });
+    workingRef.current = false;
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo guardar', message: error.message });
@@ -397,8 +403,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
   };
 
   const retirarPublicacion = async (pub) => {
+    if (workingRef.current) return;
+    workingRef.current = true;
     setWorking(true);
     const { error } = await cancelOpenChallenge(pub.id);
+    workingRef.current = false;
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo retirar', message: error.message });
@@ -444,8 +453,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
   };
 
   const aceptarRespuesta = async (resp) => {
+    if (workingRef.current) return;
+    workingRef.current = true;
     setWorking(true);
     const { data, error } = await acceptResponse(resp.id);
+    workingRef.current = false;
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo aceptar', message: error.message });
@@ -475,8 +487,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
   };
 
   const handleRechazarRespuesta = async (resp) => {
+    if (workingRef.current) return;
+    workingRef.current = true;
     setWorking(true);
     const { error } = await rejectResponse(resp.id);
+    workingRef.current = false;
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo rechazar', message: error.message });
@@ -486,8 +501,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
   };
 
   const handleReconsiderarRespuesta = async (resp) => {
+    if (workingRef.current) return;
+    workingRef.current = true;
     setWorking(true);
     const { error } = await reconsiderResponse(resp.id);
+    workingRef.current = false;
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo reconsiderar', message: error.message });
@@ -507,8 +525,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
 
   const handleEnviarRespuesta = async () => {
     if (!detalle) return;
+    if (workingRef.current) return;
+    workingRef.current = true;
     setWorking(true);
     const { error } = await respondToOpenChallenge(detalle.id, { clubId, mensaje: mensajeRespuesta });
+    workingRef.current = false;
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo responder', message: error.message });
@@ -530,8 +551,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
   };
 
   const retirarMiRespuesta = async (resp) => {
+    if (workingRef.current) return;
+    workingRef.current = true;
     setWorking(true);
     const { error } = await withdrawResponse(resp.id);
+    workingRef.current = false;
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo retirar la respuesta', message: error.message });
@@ -541,8 +565,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
   };
 
   const handleReconsiderarMiRespuesta = async (resp) => {
+    if (workingRef.current) return;
+    workingRef.current = true;
     setWorking(true);
     const { error } = await reconsiderMyResponse(resp.id);
+    workingRef.current = false;
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo reconsiderar', message: error.message });
@@ -991,6 +1018,15 @@ function DetailSheet({ visible, pub, tema, puedoResponder, miRespuesta, mensaje,
 
               {pub.mensaje ? <Text style={styles.sheetMensaje}>&quot;{pub.mensaje}&quot;</Text> : null}
 
+              {/* Sin permiso la hoja quedaba muda: se dice por qué no hay botón. */}
+              {!puedoResponder ? (
+                <View style={styles.sheetRespondedBox}>
+                  <Text style={styles.sheetRespondedTextMuted}>
+                    Solo administradores o capitanes con permiso pueden responder.
+                  </Text>
+                </View>
+              ) : null}
+
               {puedoResponder && (
                 miRespuesta ? (
                   miRespuesta.estado === 'pendiente' ? (
@@ -1326,15 +1362,15 @@ function TableroSubScreen({
               {r.mensaje ? <Text style={styles.responseMensaje}>&quot;{r.mensaje}&quot;</Text> : null}
               {puedoResponder && r.estado === 'pendiente' ? (
                 <View style={styles.mineActionsRow}>
-                  <Pressable onPress={() => onRechazar(r)} style={({ pressed }) => [styles.rejectBtn, pressed && { opacity: 0.7 }]}>
+                  <Pressable onPress={() => onRechazar(r)} disabled={working} style={({ pressed }) => [styles.rejectBtn, (pressed || working) && { opacity: 0.7 }]}>
                     <Text style={styles.rejectBtnText}>Rechazar</Text>
                   </Pressable>
-                  <Pressable onPress={() => onAceptar(r)} style={({ pressed }) => [styles.mineCta, { backgroundColor: C.green, flex: 1 }, pressed && { opacity: 0.85 }]}>
+                  <Pressable onPress={() => onAceptar(r)} disabled={working} style={({ pressed }) => [styles.mineCta, { backgroundColor: C.green, flex: 1 }, (pressed || working) && { opacity: 0.85 }]}>
                     <Text style={[styles.mineCtaText, { color: C.textOnGreen }]}>Aceptar</Text>
                   </Pressable>
                 </View>
               ) : puedoResponder && r.estado === 'rechazada' ? (
-                <Pressable onPress={() => onReconsiderar(r)} style={({ pressed }) => [styles.mineEditBtn, styles.reconsiderBtn, pressed && { opacity: 0.7 }]}>
+                <Pressable onPress={() => onReconsiderar(r)} disabled={working} style={({ pressed }) => [styles.mineEditBtn, styles.reconsiderBtn, (pressed || working) && { opacity: 0.7 }]}>
                   <Text style={styles.reconsiderBtnText}>Reconsiderar</Text>
                 </Pressable>
               ) : null}

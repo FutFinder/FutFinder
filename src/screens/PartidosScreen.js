@@ -81,12 +81,15 @@ import { filtrosConPreferencia } from '../utils/filtrosIniciales';
 import { DIST_OPTS, modalidadLabel, nivelLabel } from '../services/matchRules';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { nombrePuntajeDe } from '../utils/trueScore';
+import { notify } from '../utils/notify';
 import { etiquetaPosiciones } from '../utils/playerMeta';
 
 const CACHE_KEY = 'partidos/open';
 
 /** Partidos por página. La siguiente se pide con «Ver más partidos». */
 const PAGINA = 50;
+// Volver a Partidos antes de esto no repite la consulta (ver el `focus`).
+const REFRESCO_AL_VOLVER_MS = 60 * 1000;
 
 const POS_OPTS = [
   { label: 'Cualquier posición', value: null },
@@ -369,7 +372,13 @@ export default function PartidosScreen({ navigation, route }) {
     return () => clearTimeout(t);
   }, [filters, text]);
 
+  // Cuándo se pidió el listado por última vez. El `focus` también se dispara
+  // al montar (doble carga) y en cada vuelta desde un detalle, donde rehacer
+  // la consulta movía la lista bajo el dedo sin ganar nada: sólo se refresca
+  // al volver si pasó un rato (auditoría de flujos, 2026-12-20).
+  const ultimoRefrescoRef = useRef(0);
   useEffect(() => {
+    ultimoRefrescoRef.current = Date.now();
     load();
   }, [load]);
 
@@ -386,7 +395,12 @@ export default function PartidosScreen({ navigation, route }) {
       limit: 200,
       estados: ['abierto', 'lleno'],
     }).catch((e) => ({ data: null, error: e }));
-    if (error || !secuencia.vigente(turno)) return false;
+    if (!secuencia.vigente(turno)) return false;
+    if (error) {
+      // Antes el fallo se tragaba: el botón no hacía nada y no se sabía por qué.
+      notify('No pudimos buscar en esta zona', 'Revisa tu conexión e inténtalo de nuevo.', 'error');
+      return false;
+    }
     zonaRef.current = r;
     setMatches(data || []);
     // Este resultado es por zona del mapa, no por la búsqueda general
@@ -402,6 +416,8 @@ export default function PartidosScreen({ navigation, route }) {
   useEffect(
     () =>
       navigation.addListener('focus', () => {
+        if (Date.now() - ultimoRefrescoRef.current < REFRESCO_AL_VOLVER_MS) return;
+        ultimoRefrescoRef.current = Date.now();
         if (zonaRef.current) {
           buscarEnZona(zonaRef.current);
           return;

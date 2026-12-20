@@ -18,11 +18,8 @@ import {
   fuentes as F,
   alfa,
 } from '../theme/colors';
-import { notify } from '../utils/notify';
 import {
   listOpenMatches,
-  joinMatch,
-  requestJoinMatch,
   applyFilters,
   listPartidosDeMisClubes,
   getMisInscripcionesYProximo,
@@ -84,7 +81,8 @@ export default function HomeScreen({ navigation }) {
   const [profile, setProfile] = useState(null);
   const [myUserId, setMyUserId] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [busyMatchId, setBusyMatchId] = useState(null);
+  // Inicio ya no inscribe por su cuenta (lo hace el detalle): nada queda «procesando».
+  const busyMatchId = null;
   const [previewMatchId, setPreviewMatchId] = useState(null);
   // El fallo de la última carga de partidos (I02), o null.
   const [errorPartidos, setErrorPartidos] = useState(null);
@@ -101,12 +99,6 @@ export default function HomeScreen({ navigation }) {
   // Id del club para el que se está por crear un partido — abre la hoja
   // «Buscar rival» / «Desafío abierto»; `null` la mantiene cerrada.
   const [crearPartidoClubId, setCrearPartidoClubId] = useState(null);
-
-  const showBanner = useCallback((type, title, message = '') => {
-    setBanner({ type, title, message });
-    notify(title, message);
-    if (type === 'success') setTimeout(() => setBanner(null), 6000);
-  }, []);
 
   // Una carga por turno (I04): load corre al enfocar, al refrescar y tras
   // inscribirse, y una respuesta vieja que llega tarde no pisa a la nueva.
@@ -183,32 +175,15 @@ export default function HomeScreen({ navigation }) {
 
   const onRefresh = () => { setRefreshing(true); load(); };
 
-  const handleJoin = async (matchId) => {
-    if (busyMatchId === matchId) return;
-    setBanner(null);
-    setBusyMatchId(matchId);
-    const match = matches.find((m) => m.id === matchId);
-    const manual = match?.aprobacion === 'manual';
-    try {
-      const result = manual ? await requestJoinMatch(matchId) : await joinMatch(matchId);
-      if (!result?.ok) {
-        showBanner('error', manual ? 'No pudimos enviar tu solicitud' : 'No pudimos inscribirte', result?.reason || result?.error?.message || 'Inténtalo de nuevo');
-        return;
-      }
-      if (manual) {
-        showBanner('success', 'Solicitud enviada', 'El anfitrión decidirá si te acepta.');
-      } else if (result.already) {
-        showBanner('info', 'Ya estabas inscrito', 'Tu cupo sigue activo.');
-      } else {
-        showBanner('success', '¡Te inscribiste!', 'Confirma GPS cuando estés en la cancha.');
-      }
-      await load();
-    } catch (e) {
-      showBanner('error', 'Error inesperado', e?.message || String(e));
-    } finally {
-      setBusyMatchId(null);
-    }
-  };
+  // «Unirme» desde Inicio (tarjeta u hoja de vista previa) lleva al detalle
+  // del partido y se confirma ahí. Antes inscribía directo y se saltaba lo
+  // que el detalle sí hace: las condiciones a aceptar (llegar, cuota, aviso),
+  // el choque de horario con otro partido y el aviso de que cambiarse cancela
+  // el propio (auditoría de flujos, 2026-12-20).
+  const handleJoin = useCallback(
+    (matchId) => navigation.navigate('MatchDetail', { matchId }),
+    [navigation],
+  );
 
   /*
    * ACÁ VIVÍAN `handleDelete` y `handleConfirmGPS`, Y NO LOS LLAMABA NADIE.

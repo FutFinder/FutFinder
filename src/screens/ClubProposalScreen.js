@@ -345,7 +345,23 @@ export default function ClubProposalScreen({ navigation, route }) {
   const conflictoDePertenencia =
     !!propuesta && propuesta.estado === 'pendiente' && soyAdminDelRival && soyProponente;
 
-  const revisando = modo === 'revisar' || (!!propuesta && propuesta.estado === 'pendiente');
+  // `enviada`: tras crear, aprobar o pedir cambios se sigue viendo el resumen
+  // (no el formulario vacío) mientras corre la salida.
+  const revisando = modo === 'revisar' || enviada || (!!propuesta && propuesta.estado === 'pendiente');
+
+  // Una sola salida programada, y se cancela si la pantalla se cierra antes:
+  // sin esto, el timer hacía un goBack/replace sobre la pantalla siguiente.
+  const salidaRef = useRef(null);
+  useEffect(() => () => clearTimeout(salidaRef.current), []);
+  // Bloqueo de respuesta: el estado tarda un render en deshabilitar botones.
+  const respondiendoRef = useRef(false);
+  const programarSalida = useCallback((fn, ms) => {
+    if (salidaRef.current) return;
+    salidaRef.current = setTimeout(() => {
+      salidaRef.current = null;
+      fn();
+    }, ms);
+  }, []);
 
   const handleCrear = useCallback(async () => {
     const fecha = parseDateTime(fechaStr, horaStr);
@@ -396,7 +412,7 @@ export default function ClubProposalScreen({ navigation, route }) {
       title: 'Propuesta enviada',
       message: 'El club rival tiene que aprobarla para que el partido se publique.',
     });
-    setTimeout(volverAlHilo, 1400);
+    programarSalida(volverAlHilo, 1400);
   }, [
     canchaFF,
     fechaStr,
@@ -412,6 +428,7 @@ export default function ClubProposalScreen({ navigation, route }) {
     proponenteJuega,
     challengeId,
     volverAlHilo,
+    programarSalida,
   ]);
 
   /**
@@ -421,12 +438,14 @@ export default function ClubProposalScreen({ navigation, route }) {
    * bloquea con `enviando` por comodidad, no por seguridad.
    */
   const handleAprobar = useCallback(async () => {
-    if (!propuesta?.id) return;
+    if (!propuesta?.id || respondiendoRef.current) return;
+    respondiendoRef.current = true;
     setEnviando(true);
     const { data, error } = await aprobarPropuesta(propuesta.id, meInscribo);
     setEnviando(false);
 
     if (error) {
+      respondiendoRef.current = false;
       setBanner({ type: 'error', title: 'No se pudo aprobar', message: error.message });
       return;
     }
@@ -441,29 +460,34 @@ export default function ClubProposalScreen({ navigation, route }) {
     });
 
     // Al partido recién creado, no de vuelta al formulario.
-    setTimeout(() => {
+    programarSalida(() => {
       if (data?.id) navigation.replace('MatchDetail', { matchId: data.id });
       else volverAlHilo();
     }, 1200);
-  }, [propuesta?.id, propuesta?.cupos_por_club, meInscribo, navigation, volverAlHilo]);
+  }, [propuesta?.id, propuesta?.cupos_por_club, meInscribo, navigation, volverAlHilo, programarSalida]);
 
   const handleRechazar = useCallback(async () => {
-    if (!propuesta?.id) return;
+    if (!propuesta?.id || respondiendoRef.current) return;
+    respondiendoRef.current = true;
     setEnviando(true);
     const { error } = await rechazarPropuesta(propuesta.id, motivo);
     setEnviando(false);
     if (error) {
+      respondiendoRef.current = false;
       setBanner({ type: 'error', title: 'No se pudo responder', message: error.message });
       return;
     }
     setEnviada(true);
+    // La propuesta deja de estar pendiente: así desaparecen «Aprobar» y
+    // «Pedir cambios» y no se puede responder dos veces mientras sale.
+    setPropuesta((p) => (p ? { ...p, estado: 'rechazada' } : p));
     setBanner({
       type: 'success',
       title: 'Pediste cambios',
       message: 'El desafío vuelve a la negociación y el club rival ya lo sabe.',
     });
-    setTimeout(volverAlHilo, 1400);
-  }, [propuesta?.id, motivo, volverAlHilo]);
+    programarSalida(volverAlHilo, 1400);
+  }, [propuesta?.id, motivo, volverAlHilo, programarSalida]);
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
@@ -517,7 +541,19 @@ export default function ClubProposalScreen({ navigation, route }) {
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             {banner && <Banner {...banner} onClose={() => setBanner(null)} />}
 
-            {revisando && propuesta ? (
+            {revisando && !propuesta ? (
+              // Se abrió para revisar (desde el chat o un aviso) pero ya no hay
+              // propuesta vigente: antes caía en el formulario de creación con
+              // el título «Propuesta oficial».
+              <>
+                <Banner
+                  type="info"
+                  title="Esta propuesta ya no está vigente"
+                  message="Puede que el otro club la haya retirado o que ya se haya respondido. Revisa el chat del desafío."
+                />
+                <Button label="Volver" variant="secondary" onPress={volverAlHilo} style={styles.submitBtn} />
+              </>
+            ) : revisando && propuesta ? (
               <>
                 <Card style={styles.resumen}>
                   <Row icon={<Clock color={C.green} size={16} strokeWidth={2} />} label="Cuándo">

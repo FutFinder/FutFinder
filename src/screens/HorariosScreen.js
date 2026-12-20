@@ -44,6 +44,9 @@ export default function HorariosScreen({ navigation, route }) {
   const [reglas, setReglas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  // Un borrado fallido iba al mismo `error` de la carga y escondía toda la
+  // lista de horarios: va aparte, como aviso sobre la lista.
+  const [errorAccion, setErrorAccion] = useState(null);
 
   const [hoja, setHoja] = useState(false);
   const [editando, setEditando] = useState(null); // la regla que se está editando, o null
@@ -86,8 +89,9 @@ export default function HorariosScreen({ navigation, route }) {
       '¿Borrar este horario?',
       'Esas horas dejan de ofrecerse para reservar. Las reservas ya hechas se mantienen.',
       async () => {
+        setErrorAccion(null);
         const { error: err } = await eliminarHorario(reglaId);
-        if (err) { setError(err.message); return; }
+        if (err) { setErrorAccion(`No pudimos borrar el horario: ${err.message}`); return; }
         cargar();
       },
       { confirmar: 'Borrar', cancelar: 'No' },
@@ -151,9 +155,13 @@ export default function HorariosScreen({ navigation, route }) {
             {[0, 1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} height={52} radius={18} />)}
           </View>
         ) : error ? (
-          <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
+          <View style={{ gap: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
+            <Button label="Reintentar" variant="secondary" onPress={cargar} />
+          </View>
         ) : (
           <View style={{ gap: 14 }}>
+            {errorAccion ? <NoticeCard tone="warning" icon={AlertTriangle}>{errorAccion}</NoticeCard> : null}
             <NoticeCard tone="info">
               Esto se repite todas las semanas. Para cerrar un día puntual, ocupa esa hora desde el
               calendario en vez de cambiar el horario.

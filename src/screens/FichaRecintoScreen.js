@@ -67,6 +67,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
+  const [errorGuardar, setErrorGuardar] = useState(null);
 
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -134,9 +135,15 @@ export default function FichaRecintoScreen({ navigation, route }) {
   const alternarServicio = (clave) =>
     setServicios((prev) => (prev.includes(clave) ? prev.filter((x) => x !== clave) : [...prev, clave]));
 
+  // El temporizador se guarda y se limpia: dos avisos seguidos se borraban
+  // uno al otro antes de tiempo, y al salir quedaba vivo sobre una pantalla
+  // desmontada.
+  const avisoTimerRef = useRef(null);
+  useEffect(() => () => clearTimeout(avisoTimerRef.current), []);
   const avisar = (texto) => {
     setAviso(texto);
-    setTimeout(() => setAviso(null), 3500);
+    clearTimeout(avisoTimerRef.current);
+    avisoTimerRef.current = setTimeout(() => setAviso(null), 3500);
   };
 
   /**
@@ -187,13 +194,16 @@ export default function FichaRecintoScreen({ navigation, route }) {
 
   // Quitar una foto es inmediato y no se deshace (el archivo se borra del
   // bucket): un toque sin querer en la papelera o en la X no puede bastar.
-  const pedirBorrarFoto = () => confirmar(
+  // Mientras una foto sube o se quita, no se puede pedir otra operación sobre
+  // las fotos: quitar la portada a medio subir dejaba el estado cruzado.
+  const fotosOcupadas = subiendo || subiendoGaleria;
+  const pedirBorrarFoto = () => !fotosOcupadas && confirmar(
     '¿Quitar la portada?',
     'Tu recinto se queda sin foto en el buscador hasta que subas otra.',
     borrarFoto,
     { confirmar: 'Quitar portada', cancelar: 'Cancelar', destructivo: true },
   );
-  const pedirQuitarDeGaleria = (foto) => confirmar(
+  const pedirQuitarDeGaleria = (foto) => !fotosOcupadas && confirmar(
     '¿Quitar esta foto?',
     'Se borra de la galería de tu recinto.',
     () => quitarDeGaleria(foto),
@@ -240,6 +250,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
   const guardarCambiosSinGuarda = async () => {
     setEnviando(true);
     setError(null);
+    setErrorGuardar(null);
     // Solo lo que cambió, y nunca una cadena vacía: vaciar un campo hoy no se
     // puede, y mandar '' haría que el `coalesce` del servidor lo dejara igual
     // sin decir nada. Mejor no mandarlo.
@@ -250,11 +261,24 @@ export default function FichaRecintoScreen({ navigation, route }) {
       direccion: direccion.trim() && direccion.trim() !== (recinto.direccion || '')
         ? direccion.trim() : null,
     });
-    if (err) { setEnviando(false); setError(err.message); return false; }
+    if (err) { setEnviando(false); setErrorGuardar(err.message); return false; }
+    // La ficha ya quedó guardada: se toma como base, así un reintento por un
+    // fallo de servicios no vuelve a mandarla y «hay cambios» queda en lo que
+    // de verdad falta.
+    setRecinto((prev) => (prev ? {
+      ...prev,
+      nombre: nombre.trim() || prev.nombre,
+      descripcion: descripcion.trim() || prev.descripcion,
+      direccion: direccion.trim() || prev.direccion,
+    } : prev));
 
     if (!mismosServicios) {
       const { error: errServ } = await guardarServicios(complejoId, servicios);
-      if (errServ) { setEnviando(false); setError(errServ.message); return false; }
+      if (errServ) {
+        setEnviando(false);
+        setErrorGuardar(`Guardamos la ficha, pero no los servicios: ${errServ.message}`);
+        return false;
+      }
     }
     setEnviando(false);
     return true;
@@ -402,11 +426,17 @@ export default function FichaRecintoScreen({ navigation, route }) {
                   variant="secondary"
                   icon={ImagePlus}
                   loading={subiendo}
+                  disabled={subiendoGaleria}
                   onPress={() => elegirFoto('portada')}
                   style={{ flex: 1 }}
                 />
                 {recinto.foto_url ? (
-                  <IconButton icon={Trash2} onPress={pedirBorrarFoto} accessibilityLabel="Quitar la foto" />
+                  <IconButton
+                    icon={Trash2}
+                    onPress={pedirBorrarFoto}
+                    accessibilityLabel="Quitar la foto"
+                    style={fotosOcupadas ? { opacity: 0.4 } : null}
+                  />
                 ) : null}
               </View>
             </Card>
@@ -430,6 +460,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
                       />
                       <Pressable
                         onPress={() => pedirQuitarDeGaleria(f)}
+                        disabled={fotosOcupadas}
                         accessibilityRole="button"
                         accessibilityLabel={`Quitar la foto ${i + 1}`}
                         hitSlop={8}
@@ -451,7 +482,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
                 variant="secondary"
                 icon={ImagePlus}
                 loading={subiendoGaleria}
-                disabled={galeria.length >= 8}
+                disabled={galeria.length >= 8 || subiendo}
                 onPress={() => elegirFoto('galeria')}
                 style={{ marginTop: 12 }}
               />
@@ -466,6 +497,13 @@ export default function FichaRecintoScreen({ navigation, route }) {
       </KeyboardAvoidingView>
 
       <StickyFooter>
+        {/* El error del guardado va junto al botón: abajo del todo de la
+            ficha no se veía, y la pantalla parecía no hacer nada. */}
+        {errorGuardar ? (
+          <View style={{ marginBottom: 10 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>{errorGuardar}</NoticeCard>
+          </View>
+        ) : null}
         <Button
           label="Guardar cambios"
           disabled={!puedeGuardar}

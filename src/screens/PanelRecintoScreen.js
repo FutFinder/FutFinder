@@ -359,7 +359,7 @@ export default function PanelRecintoScreen({ navigation, route }) {
                       subtitle={`${fechaRelativa(r.fecha)} · @${r.organizador_username} · ${formatCLP(r.precio_total)}`}
                       right={<ChevronRight color={C.textSecondary} size={17} strokeWidth={2.2} />}
                       last={i === arr.length - 1}
-                      onPress={() => navigation.navigate('ReservaRecinto', { reservaId: r.id })}
+                      onPress={() => navigation.navigate('ReservaRecinto', { reservaId: r.id, complejoId })}
                     />
                   ))
                 )}

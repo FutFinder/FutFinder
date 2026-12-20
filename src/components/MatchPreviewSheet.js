@@ -210,9 +210,12 @@ export default function MatchPreviewSheet({
   const isBusy = busyMatchId === matchId;
   const organizer = attendees.find((a) => a.is_organizer);
 
+  // Unirse se hace en el detalle (con sus confirmaciones y el chequeo de
+  // choque de horario): la hoja se cierra y, como en «Ver detalle», se espera
+  // la animación antes de navegar.
   const handleJoinPress = () => {
     doClose();
-    onJoin(matchId);
+    setTimeout(() => onJoin(matchId), 280);
   };
 
   const handleDetailPress = () => {

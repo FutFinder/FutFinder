@@ -54,7 +54,9 @@ export default function AgendaRecintoScreen({ navigation, route }) {
   const peticionRef = useRef(0);
   const cargar = useCallback(async () => {
     const n = ++peticionRef.current;
-    setCargando(true);
+    // Sin `setCargando(true)`: al volver a enfocar el mismo día el esqueleto
+    // tapaba la agenda que ya se veía. Un día nuevo ya muestra espera porque
+    // `vigente` no coincide (ver `enEspera`).
     const { data, error: err } = await agendaDelDia(complejoId, fecha);
     if (n !== peticionRef.current) return;
     setAgenda(data ? { ...data, deFecha: fecha } : null);
@@ -127,7 +129,7 @@ export default function AgendaRecintoScreen({ navigation, route }) {
                 <FilaReserva
                   key={`r-${it.dato.id}`}
                   reserva={it.dato}
-                  onPress={() => navigation.navigate('ReservaRecinto', { reservaId: it.dato.id })}
+                  onPress={() => navigation.navigate('ReservaRecinto', { reservaId: it.dato.id, complejoId })}
                 />
               ) : (
                 <FilaBloqueo key={`b-${it.dato.id}`} bloqueo={it.dato} />

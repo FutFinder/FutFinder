@@ -335,6 +335,9 @@ export default function NotificationsScreen({ navigation, route }) {
     }
     // Desde una tab, los screens del root stack se alcanzan subiendo al padre.
     const root = navigation.getParent() || navigation;
+    // Resolver el destino puede pedir el partido o el club a la red: con red
+    // lenta el toque parecía muerto. La tarjeta se atenúa mientras tanto.
+    setBusy(n.id, true);
     try {
       await navigateToNotification(n, {
         // A una pestaña (`Main`) se vuelve a la que ya está abajo con
@@ -351,6 +354,7 @@ export default function NotificationsScreen({ navigation, route }) {
       });
     } finally {
       navigatingIds.current.delete(n.id);
+      setBusy(n.id, false);
     }
   };
 

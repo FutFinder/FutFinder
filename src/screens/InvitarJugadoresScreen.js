@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Check, Search, Users } from 'lucide-react-native';
@@ -82,6 +82,8 @@ export default function InvitarJugadoresScreen({ navigation, route }) {
   const [elegidos, setElegidos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [enviando, setEnviando] = useState(false);
+  // Guarda contra el doble toque: el estado tarda un render en llegar.
+  const enviandoRef = useRef(false);
   const [aviso, setAviso] = useState(null);
 
   const cargarAmigos = useCallback(async () => {
@@ -134,25 +136,45 @@ export default function InvitarJugadoresScreen({ navigation, route }) {
       navigation.goBack();
       return;
     }
+    if (enviandoRef.current || !elegidos.length) return;
+    enviandoRef.current = true;
     setEnviando(true);
     setAviso(null);
-    let ok = 0;
+    const invitados = [];
+    const fallidos = [];
     let fallo = null;
-    for (const p of elegidos) {
-      const { data, error } = await invitarParticipante(reservaId, p.userId, textos.rol);
-      if (data?.ok) ok += 1;
-      else fallo = motivoLegible(data?.reason) || error?.message;
+    try {
+      for (const p of elegidos) {
+        const { data, error } = await invitarParticipante(reservaId, p.userId, textos.rol);
+        if (data?.ok) invitados.push(p);
+        else {
+          fallidos.push(p);
+          fallo = motivoLegible(data?.reason) || error?.message;
+        }
+      }
+    } finally {
+      enviandoRef.current = false;
+      setEnviando(false);
     }
-    setEnviando(false);
+    const ok = invitados.length;
 
-    if (ok > 0 && !fallo) { navigation.goBack(); return; }
-    // Si alguna pasó y otra no, se dice: volver atrás en silencio haría
-    // pensar que se invitó a todos.
+    if (ok > 0 && !fallidos.length) { navigation.goBack(); return; }
+    // Si alguna pasó y otra no, se dice cuáles: volver atrás en silencio
+    // haría pensar que se invitó a todos. Los que fallaron SIGUEN elegidos
+    // para reintentar; antes se vaciaba la selección entera (auditoría de
+    // flujos, 2026-12-20).
+    const nombres = fallidos.map((p) => `@${p.nombre}`).join(', ');
     setAviso(ok > 0
-      ? `Invitamos a ${ok}, pero una no se pudo: ${fallo}`
-      : fallo || 'No pudimos invitar.');
-    setElegidos([]);
-    cargarAmigos();
+      ? `Invitamos a ${ok}, pero no pudimos invitar a ${nombres}${fallo ? `: ${fallo}` : '.'}`
+      : `No pudimos invitar a ${nombres}${fallo ? `: ${fallo}` : '.'}`);
+    setElegidos(fallidos);
+    if (ok > 0) {
+      // Los ya invitados quedan en el grupo y descuentan cupos.
+      const ids = invitados.map((p) => p.userId);
+      setGrupo((g) => (g ? { ...g, faltan: Math.max(0, g.faltan - ok), yaEstan: [...g.yaEstan, ...ids] } : g));
+    } else {
+      cargarAmigos();
+    }
   };
 
   // Función que devuelve JSX y NO un componente declarado acá adentro: un

@@ -67,7 +67,7 @@ export default function OcuparHorarioScreen({ navigation, route }) {
 }
 
 function OcuparConBloques({ navigation, route, slots, errorCarga }) {
-  const { canchaId, canchaNombre, fecha, desde: desdeInicial } = route.params || {};
+  const { canchaId, canchaNombre, fecha, desde: desdeInicial, complejoId } = route.params || {};
 
   const { inicios, terminos } = useMemo(() => horasElegibles(slots), [slots]);
   const [desde, setDesde] = useState(desdeInicial || inicios[0] || null);
@@ -203,7 +203,7 @@ function OcuparConBloques({ navigation, route, slots, errorCarga }) {
                       <Text
                         style={styles.choqueEnlace}
                         accessibilityRole="button"
-                        onPress={() => navigation.navigate('ReservaRecinto', { reservaId: c.reserva.id })}
+                        onPress={() => navigation.navigate('ReservaRecinto', { reservaId: c.reserva.id, complejoId })}
                       >
                         Ver reserva
                       </Text>
