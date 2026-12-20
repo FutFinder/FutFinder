@@ -14,28 +14,21 @@
     "send-push se redesplegó el 2026-12-01 (la plataforma reporta version 15) con la migración 210: suma club_cobro_recordatorio a las preferencias (notif_clubs). Se trajo con get_edge_function y los dos archivos traen el mapa nuevo; `comparada: null` porque no se calculó el sha256 de la copia traída.",
     "send-push se redesplegó el 2026-12-01 (la plataforma reporta version 16) con la migración 213: suma club_premium_vencido y club_pausa a las preferencias (notif_clubs). Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia.",
     "2026-12-19: con la migración 222 aplicada en producción se desplegaron cargar-saldo (nueva, verify_jwt=true, la plataforma reporta version 1) y pagar-reserva (reducida a sólo contestar el estado de la pasarela; la plataforma reporta version 8, una más que acá, y un primer envío llevó por error archivos de relleno y se corrigió en seguida). Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: ambas contestan «pasarela no conectada» mientras no estén las claves de Flow.",
-    "2026-12-19: flow-retorno se redesplegó (la plataforma reporta version 4) con el rebote por omisión a https://www.futfinder.cl/saldo. Se mandó el contenido exacto del repositorio; `comparada: null`. Comprobado por comportamiento: la página devuelve ese destino."
+    "2026-12-19: flow-retorno se redesplegó (la plataforma reporta version 4) con el rebote por omisión a https://www.futfinder.cl/saldo. Se mandó el contenido exacto del repositorio; `comparada: null`. Comprobado por comportamiento: la página devuelve ese destino.",
+    "2026-12-20: con el sí de Vicente se desplegaron juntas flow-retorno (la plataforma reporta version 5) y cargar-saldo (version 2), después de aplicar la 227. Se mandó el contenido exacto del repositorio; `comparada: null`. Comprobado por comportamiento: flow-retorno con ?pago=&reserva= rebota a /saldo/cargar?pagoId=…&reservaId=… y sin ellos a /saldo; cargar-saldo sin sesión contesta 401."
   ],
   "proyecto": "jvfoendzblkoxvwvommz",
   "funciones": {
     "cargar-saldo": {
-      "version": 1,
-      "desplegada": "2026-12-19T05:30:00Z",
+      "version": 2,
+      "desplegada": "2026-12-20T23:00:00Z",
       "comparada": null,
       "archivos": {
-        "cargar-saldo/index.ts": "9a249e33fe37bea59c9bab4eb69173f23fbbee1165309d4d4e19fda22922110b",
-        "_shared/cargarSaldo.ts": "10cc96bef1586d3c82fc36de1e3ee5006a0a944d36c30f233220dbccf56e863a",
-        "_shared/flowLogic.ts": "c28767ba2695aabb544caea3ff52496aaf387704e1235fddb0f23a2ea4f3797a",
+        "cargar-saldo/index.ts": "b954ae49b0cbdec944a80844172f07acf8acc11d9f1dbaa2270154755abc52d3",
+        "_shared/flowLogic.ts": "d32f7b85e4946e2d15f6495c0c6c5ff9d17c84d9dfab809c4e6c3a50742d4e94",
         "_shared/flowPagos.ts": "24bc537ee7a06914de96d37ee5681706cf9ea677397eb8c0cf5ee936872c8571",
-        "_shared/pagarReserva.ts": "51ce470c6dbf453aaf4cc15d2cc12ac2a400a63dc4e6623c730bbc7be8d9f92d"
-      },
-      "pendiente": {
-        "motivo": "Auditoría de flujos 2026-12-20 (D8): la urlReturn lleva ?pago=&reserva= para que flow-retorno devuelva al cobro. Desplegar JUNTO con flow-retorno, con el sí de Vicente. Además (R1): no reutiliza el enlace si cambió el monto o la reserva; va JUNTO con la migración 227.",
-        "archivos": {
-          "cargar-saldo/index.ts": "b954ae49b0cbdec944a80844172f07acf8acc11d9f1dbaa2270154755abc52d3",
-          "_shared/cargarSaldo.ts": "8f673991642b426158037322f5f1e98b84659542e4a8c50cc084523d3d7860ad",
-          "_shared/flowLogic.ts": "d32f7b85e4946e2d15f6495c0c6c5ff9d17c84d9dfab809c4e6c3a50742d4e94"
-        }
+        "_shared/pagarReserva.ts": "51ce470c6dbf453aaf4cc15d2cc12ac2a400a63dc4e6623c730bbc7be8d9f92d",
+        "_shared/cargarSaldo.ts": "8f673991642b426158037322f5f1e98b84659542e4a8c50cc084523d3d7860ad"
       }
     },
     "conciliar-pagos": {
@@ -95,18 +88,12 @@
       }
     },
     "flow-retorno": {
-      "version": 3,
-      "desplegada": "2026-12-19T05:50:00Z",
+      "version": 4,
+      "desplegada": "2026-12-20T23:00:00Z",
       "comparada": null,
       "archivos": {
-        "flow-retorno/index.ts": "b9ca7ec308767e1c5200a88f827e014187e3f600e0f0a8422cb264ac3ba34d99"
-      },
-      "pendiente": {
-        "motivo": "Auditoría de flujos 2026-12-20 (D8): con ?pago= rebota a /saldo/cargar?pagoId= (seguimiento del cobro, sin cobrar de nuevo). Ahora importa _shared/cargarSaldo.ts. Desplegar JUNTO con cargar-saldo (verify_jwt=false), con el sí de Vicente.",
-        "archivos": {
-          "flow-retorno/index.ts": "3456fed961042df9d98b3b510d16e9d8575a654b6b30e7be1b8135a72d15b254",
-          "_shared/cargarSaldo.ts": "8f673991642b426158037322f5f1e98b84659542e4a8c50cc084523d3d7860ad"
-        }
+        "flow-retorno/index.ts": "3456fed961042df9d98b3b510d16e9d8575a654b6b30e7be1b8135a72d15b254",
+        "_shared/cargarSaldo.ts": "8f673991642b426158037322f5f1e98b84659542e4a8c50cc084523d3d7860ad"
       }
     },
     "pagar-reserva": {
