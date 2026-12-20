@@ -5,7 +5,7 @@
 - **Auditoría original (~130 hallazgos):** corregida, y releída contra el código. Lo que estaba a medias se cerró.
 - **Segunda inspección: 44 errores nuevos, todos corregidos** (13 de reservas y saldo, 11 de cuenta y social, 20 de partidos y clubes).
 - **Verificación:** lint sin errores, 2500/2500 pruebas de Node, 130/130 de Deno, la web empaqueta. Con la base local abrí once pantallas con una cuenta de prueba sin errores de render (el único error fue la pasarela, sin Edge Functions en local).
-- **Commit local, sin push.**
+- **Subido a `main` (2026-12-20, mañana):** los tres commits de la noche más uno con lo que quedaba de la primera vuelta (Inicio, Partidos, recintos, avisos, invitar, ubicación, desafíos). Vercel publica la web solo. Antes de subir: lint 0 errores, 2500/2500 Node, 130/130 Deno y `build:web` sin errores.
 
 Los más graves que aparecieron en la segunda vuelta:
 
@@ -27,13 +27,9 @@ Los más graves que aparecieron en la segunda vuelta:
 
 ## Lo que necesita tu intervención
 
-### 1. Revisar y subir
+### 1. Revisar lo subido
 
-La app no depende de ninguna migración ni Edge Function sin desplegar, así que se puede subir antes.
-
-```bash
-cd /Users/vicentebastias/Proyectos/FutFinder && git push
-```
+Ya está en `main` y publicado. La app no depende de ninguna migración ni Edge Function sin desplegar. Lo que conviene recorrer a mano está al final de `docs/memoria/operacion/por-probar.md`.
 
 ### 2. Autorizar en producción (en este orden)
 
