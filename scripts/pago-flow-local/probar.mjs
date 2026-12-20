@@ -2,22 +2,29 @@
 /**
  * Un pago REAL contra el sandbox de Flow, de punta a punta, con la base LOCAL.
  *
- * Qué hace: crea un usuario y una reserva de prueba en la base local (primera
- * cancha del recinto de muestra), levanta las Edge Functions `pagar-reserva` y
- * `flow-confirmacion` con Deno, pide el enlace de pago a Flow sandbox y te lo
- * imprime. Pagas con la tarjeta de prueba de Flow. El script no puede recibir
- * el aviso de Flow (tu Mac no es una dirección pública), así que él mismo
- * llama a `flow-confirmacion` cada pocos segundos con el token. Esa función
- * le pregunta a Flow si el pago quedó pagado, igual que en producción. Cuando
- * lo está, comprueba en la base que el pago y la reserva quedaron confirmados.
- * Al final borra todo lo que creó, también si algo falla.
+ * DESDE LA 222 TODO PAGO PASA POR EL SALDO: pagar una reserva con tarjeta es
+ * cargar lo que falta al saldo (`cargar-saldo` con `reservaId`) y el servidor
+ * la paga al acreditar. `pagar-reserva` ya no cobra. Este script prueba ESE
+ * camino (antes llamaba a `pagar-reserva` y, con la 222, ya no habría dado
+ * enlace).
+ *
+ * Qué hace: crea un usuario y una reserva completa «por saldo» (sin saldo, así
+ * que queda esperando el pago) en la primera cancha del recinto de muestra,
+ * levanta `cargar-saldo` y `flow-confirmacion` con Deno, pide el enlace a Flow
+ * sandbox y te lo imprime. Pagas con la tarjeta de prueba de Flow. Tu Mac no
+ * recibe el aviso de Flow, así que el script llama a `flow-confirmacion` cada
+ * pocos segundos con el token; esa función le pregunta a Flow si quedó pagado,
+ * igual que en producción. Al final comprueba: pago `pagado`, reserva
+ * `confirmada`, y el saldo de vuelta en cero (lo cargado se usó en la cancha).
+ * Con `--carga` prueba en cambio una carga simple de $1.000 (saldo = 1.000).
+ * Borra todo lo que creó, también si algo falla.
  *
  * Requisitos: la base local arriba (Docker/Colima), Deno, y
  * `supabase/functions/.env` con FLOW_API_KEY, FLOW_SECRET_KEY y
  * FLOW_AMBIENTE=sandbox (llaves de SANDBOX; ese archivo no se sube a git).
  *
  * El enlace dura 15 minutos: abre el navegador antes de correrlo.
- * Uso: node scripts/pago-flow-local/probar.mjs
+ * Uso: node scripts/pago-flow-local/probar.mjs [--carga]
  */
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -34,6 +41,8 @@ const ANON =
   '.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9' +
   '.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
 const MARCA = `flowe2e${Date.now()}`;
+const SOLO_CARGA = process.argv.includes('--carga');
+const MONTO_CARGA = 1000;
 const EMAIL = `${MARCA}@gmail.com`; // Flow rechaza dominios como .test
 
 const sql = (t) => execFileSync('docker',
@@ -48,7 +57,9 @@ function limpiar() {
   try {
     sql(`
       delete from public.notifications where user_id = '${userId}';
+      delete from public.balance_movimientos where user_id = '${userId}';
       delete from public.pagos where user_id = '${userId}';
+      delete from public.autorizaciones_cobro where user_id = '${userId}';
       delete from public.reservas where organizador_id = '${userId}';
       delete from auth.users where id = '${userId}';
     `);
@@ -84,21 +95,26 @@ try {
   if (!jwt) throw new Error('sin sesión');
   const hu = { 'Content-Type': 'application/json', apikey: ANON, Authorization: `Bearer ${jwt}` };
 
-  const cancha = sql(`select ca.id from canchas_reservables ca join complejos c on c.id = ca.complejo_id where c.nombre = 'Complejo Deportivo Alameda' order by ca.nombre limit 1;`);
-  if (!cancha) throw new Error('falta el recinto de muestra en la base local');
-  const fecha = new Date(Date.now() + 25 * 864e5).toISOString().slice(0, 10);
-  r = await fetch(`${URL_L}/rest/v1/rpc/crear_reserva`, {
-    method: 'POST', headers: hu,
-    body: JSON.stringify({ p_cancha_id: cancha, p_fecha: fecha, p_hora_inicio: '20:00', p_modalidad: 'completa', p_medio_pago: 'tarjeta', p_n_jugadores: null, p_contacto_nombre: 'Prueba Flow', p_contacto_telefono: '+56911112222', p_cobros: null }),
-  });
-  const reserva = await r.json();
-  if (!reserva.reserva_id) throw new Error('crear_reserva: ' + JSON.stringify(reserva));
-  console.log(`Reserva creada: total ${reserva.total_jugador} (cancha más cargo por servicio de ${reserva.cargo_servicio}).`);
+  let reserva = null;
+  if (!SOLO_CARGA) {
+    const cancha = sql(`select ca.id from canchas_reservables ca join complejos c on c.id = ca.complejo_id where c.nombre = 'Complejo Deportivo Alameda' order by ca.nombre limit 1;`);
+    if (!cancha) throw new Error('falta el recinto de muestra en la base local');
+    const fecha = new Date(Date.now() + 25 * 864e5).toISOString().slice(0, 10);
+    r = await fetch(`${URL_L}/rest/v1/rpc/crear_reserva`, {
+      method: 'POST', headers: hu,
+      // Igual que la app desde la 222: siempre `balance`; sin saldo queda esperando el pago.
+      body: JSON.stringify({ p_cancha_id: cancha, p_fecha: fecha, p_hora_inicio: '20:00', p_modalidad: 'completa', p_medio_pago: 'balance', p_n_jugadores: null, p_contacto_nombre: 'Prueba Flow', p_contacto_telefono: '+56911112222', p_cobros: null }),
+    });
+    reserva = await r.json();
+    if (!reserva.reserva_id) throw new Error('crear_reserva: ' + JSON.stringify(reserva));
+    console.log(`Reserva creada: total ${reserva.total_jugador} (cancha más cargo por servicio de ${reserva.cargo_servicio}).`);
+  }
 
   const base = {
     SUPABASE_URL: URL_L, SUPABASE_ANON_KEY: ANON, SUPABASE_SERVICE_ROLE_KEY: SERVICE,
     FLOW_API_KEY: envFlow.FLOW_API_KEY, FLOW_SECRET_KEY: envFlow.FLOW_SECRET_KEY,
     FLOW_AMBIENTE: 'sandbox', FUNCTIONS_BASE_URL: 'https://ejemplo.futfinder.cl/functions/v1',
+    APP_RETORNO_URL: 'https://www.futfinder.cl',
   };
   const lanzar = (f, p) => {
     const h = spawn('deno', ['run', '--allow-all', path.join(AQUI, 'servir.ts'), path.join(RAIZ, 'supabase/functions', f, 'index.ts'), String(p)],
@@ -106,13 +122,13 @@ try {
     hijos.push(h);
     return h;
   };
-  lanzar('pagar-reserva', 8801);
+  lanzar('cargar-saldo', 8801);
   lanzar('flow-confirmacion', 8802);
   await new Promise((res) => setTimeout(res, 6000));
 
-  r = await fetch('http://127.0.0.1:8801/', { method: 'POST', headers: hu, body: JSON.stringify({ reservaId: reserva.reserva_id }) });
+  r = await fetch('http://127.0.0.1:8801/', { method: 'POST', headers: hu, body: JSON.stringify(SOLO_CARGA ? { monto: MONTO_CARGA } : { reservaId: reserva.reserva_id }) });
   const pago = await r.json();
-  if (!pago.url) throw new Error('pagar-reserva no dio enlace: ' + JSON.stringify(pago));
+  if (!pago.url) throw new Error('cargar-saldo no dio enlace: ' + JSON.stringify(pago));
   const token = new URL(pago.url).searchParams.get('token');
   console.log(`\nPaga aquí (tienes 15 minutos):\n${pago.url}\nOrden ${pago.ordenComercio} · $${pago.monto} · ${pago.ambiente}\nEsperando el pago...`);
 
@@ -124,10 +140,20 @@ try {
     estado = sql(`select estado from public.pagos where id = '${pago.pagoId}';`);
     if (estado !== 'pendiente') break;
   }
-  const estadoReserva = sql(`select estado from public.reservas where id = '${reserva.reserva_id}';`);
-  console.log(`\nPago: ${estado} · Reserva: ${estadoReserva}`);
-  const bien = estado === 'pagado' && estadoReserva === 'confirmada';
-  console.log(bien ? '✔ El pago se confirmó y la reserva quedó confirmada.' : '✖ No quedó confirmado (¿no se pagó a tiempo?).');
+  const saldo = Number(sql(`select coalesce(sum(monto), 0) from public.balance_movimientos where user_id = '${userId}';`) || 0);
+  let bien;
+  if (SOLO_CARGA) {
+    console.log(`\nPago: ${estado} · Saldo: ${saldo}`);
+    bien = estado === 'pagado' && saldo === MONTO_CARGA;
+    console.log(bien ? '✔ La carga se acreditó en el saldo.' : '✖ La carga no quedó acreditada (¿no se pagó a tiempo?).');
+  } else {
+    const estadoReserva = sql(`select estado from public.reservas where id = '${reserva.reserva_id}';`);
+    console.log(`\nPago: ${estado} · Reserva: ${estadoReserva} · Saldo después: ${saldo}`);
+    bien = estado === 'pagado' && estadoReserva === 'confirmada' && saldo === 0;
+    console.log(bien
+      ? '✔ La carga se acreditó, pagó la reserva y la reserva quedó confirmada.'
+      : '✖ No quedó como debía (¿no se pagó a tiempo? Si el pago está pagado y la reserva no, mira la 222).');
+  }
   salir(bien ? 0 : 1);
 } catch (e) {
   console.error(e.message || e);
