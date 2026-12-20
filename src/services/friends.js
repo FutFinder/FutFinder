@@ -148,12 +148,22 @@ export async function rejectFriendRequest(friendshipId) {
  */
 export async function cancelFriendRequest(friendshipId) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
-  const { error } = await supabase
+  // Sólo si sigue pendiente: si la otra persona ya aceptó, borrar la fila
+  // deshacía la amistad sin aviso.
+  const { data, error } = await supabase
     .from('friendships')
     .delete()
-    .eq('id', friendshipId);
-  if (error) console.error('[FutFinder] cancelFriendRequest:', error);
-  return { error };
+    .eq('id', friendshipId)
+    .eq('status', 'pending')
+    .select('id');
+  if (error) {
+    console.error('[FutFinder] cancelFriendRequest:', error);
+    return { error };
+  }
+  if (!data?.length) {
+    return { error: { code: 'ya_respondida', message: 'La solicitud ya fue respondida.' } };
+  }
+  return { error: null };
 }
 
 /**

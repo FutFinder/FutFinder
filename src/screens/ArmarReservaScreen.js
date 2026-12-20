@@ -83,6 +83,16 @@ export default function ArmarReservaScreen({ navigation, route }) {
   // Al volver de invitar, la nómina cambió.
   useEffect(() => navigation.addListener('focus', load), [navigation, load]);
 
+  // «Pago yo todo» no tiene grupo: poner «mi parte» ahí sólo autorizaba, sin
+  // cobrar ni confirmar, y decía «Pagaste tu parte». El aviso de saldo
+  // insuficiente llegaba acá (segunda inspección, R13): se retoma desde
+  // «Mis reservas».
+  useEffect(() => {
+    if (detalle?.modalidad === 'completa' && detalle?.estado === 'armando') {
+      navigation.replace('MisReservas');
+    }
+  }, [detalle?.modalidad, detalle?.estado, navigation]);
+
   // Desde la migración 214 poner la parte COBRA en el momento: se pide
   // confirmación con el monto antes de tocar el saldo.
   const poneMiParte = () => {
@@ -98,6 +108,9 @@ export default function ArmarReservaScreen({ navigation, route }) {
 
         if (e || !data?.ok) {
           setAviso({ tono: 'warning', texto: motivoLegible(data?.reason) || e?.message || 'No se pudo.' });
+          // La cuota pudo cambiar u otro grupo tomar la hora: sin recargar, el
+          // botón seguía con el monto viejo y fallaba cada vez (R6).
+          load();
           return;
         }
         if (data.confirmada) {

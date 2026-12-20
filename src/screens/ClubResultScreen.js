@@ -31,6 +31,9 @@ import { proponerResultado, confirmarResultado, getResultadoActivo } from '../se
 import { accionesDeResultado } from '../utils/resultadoRpc';
 import { leerUsuarioLocal } from '../services/sesionLocal';
 import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
+import { formularioCambiado } from '../utils/salidaDePantalla';
+import { noSePudoCargar } from '../utils/errorDeCarga';
 
 /**
  * Proponer o confirmar el resultado de un partido entre clubes (migración 48).
@@ -58,6 +61,7 @@ export default function ClubResultScreen({ navigation, route }) {
   const { challengeId, matchId } = route.params || {};
 
   const [loading, setLoading] = useState(true);
+  const [falloCarga, setFalloCarga] = useState(false);
   const [match, setMatch] = useState(null);
   const [challenge, setChallenge] = useState(null);
   const [resultado, setResultado] = useState(null);
@@ -80,10 +84,11 @@ export default function ClubResultScreen({ navigation, route }) {
   const cargar = useCallback(async () => {
     // Desde el chat llega el partido. Abierta con sólo el desafío (un enlace
     // escrito a mano, `desafio/<id>/resultado`), el partido sale de él.
-    const idPartido = matchId || (await refreshChallenge(challengeId)).data?.match_id;
-    const [{ data: m }, { data: ch }, { data: res }, { data: filas }, { data: clubesConResults }, { data: sesion }] =
+    const previo = matchId ? null : await refreshChallenge(challengeId);
+    const idPartido = matchId || previo.data?.match_id;
+    const [{ data: m, error: errPartido }, { data: ch, error: errDesafio }, { data: res }, { data: filas }, { data: clubesConResults }, { data: sesion }] =
       await Promise.all([
-        getMatchById(idPartido),
+        idPartido ? getMatchById(idPartido) : { data: null, error: null },
         refreshChallenge(challengeId),
         getResultadoActivo(challengeId),
         getNominaPartido(idPartido),
@@ -96,6 +101,7 @@ export default function ClubResultScreen({ navigation, route }) {
       ]);
     const [mConClubes] = await withClubs(m ? [m] : []);
     if (!vivo.current) return;
+    setFalloCarga(noSePudoCargar(previo?.error, errPartido, errDesafio));
     setMatch(mConClubes || m || null);
     setChallenge(ch || null);
     setResultado(res || null);
@@ -141,6 +147,7 @@ export default function ClubResultScreen({ navigation, route }) {
     if (asistenciaInicializada.current || inscritos.length === 0) return;
     const inicial = {};
     for (const a of inscritos) inicial[a.id_jugador] = a.estado !== 'no_asistio';
+    asistenciaDeFabrica.current = inicial;
     setAsistieron(inicial);
     asistenciaInicializada.current = true;
   }, [inscritos]);
@@ -149,7 +156,19 @@ export default function ClubResultScreen({ navigation, route }) {
     setAsistieron((prev) => ({ ...prev, [idJugador]: !prev[idJugador] }));
   }, []);
 
+  // Marcador o asistencia sin enviar: se pregunta antes de salir.
+  const asistenciaDeFabrica = useRef({});
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio: formularioCambiado(
+      { golLocal, golVisitante, asistieron },
+      { golLocal: '', golVisitante: '', asistieron: asistenciaDeFabrica.current }
+    ),
+    confirmar,
+  });
+
   const volverConAviso = useCallback(() => {
+    salirSinPreguntar();
     if (!challengeId) {
       navigation.goBack();
       return;
@@ -161,8 +180,10 @@ export default function ClubResultScreen({ navigation, route }) {
         resultadoRegistrado: Date.now(),
       },
       merge: true,
+      // Sin `pop`, React Navigation 7 apila otro chat en vez de volver.
+      pop: true,
     });
-  }, [navigation, challengeId]);
+  }, [navigation, challengeId, salirSinPreguntar]);
 
   const clubes = useMemo(() => clubesDelPartido(match), [match]);
 
@@ -262,6 +283,22 @@ export default function ClubResultScreen({ navigation, route }) {
         {loading ? (
           <View style={styles.loadingBox}>
             <ActivityIndicator color={C.green} />
+          </View>
+        ) : (!match || !challenge) && falloCarga ? (
+          <View style={styles.content}>
+            <Banner
+              type="error"
+              title="No pudimos cargar el encuentro"
+              message="Revisa tu conexión y vuelve a intentarlo."
+            />
+            <Button
+              label="Reintentar"
+              variant="secondary"
+              onPress={() => {
+                setLoading(true);
+                cargar();
+              }}
+            />
           </View>
         ) : !match || !challenge ? (
           <View style={styles.content}>

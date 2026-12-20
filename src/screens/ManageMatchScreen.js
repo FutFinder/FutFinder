@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -79,6 +79,9 @@ import { suscribirseANomina } from '../services/clubRoster';
 import { useOnline } from '../services/connectivity';
 import { useFocusEffect } from '@react-navigation/native';
 import { goBackOrPartidos, irAPestana } from '../utils/navigation';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
+import { hayMarcasSinGuardar } from '../utils/salidaDePantalla';
 import {
   ATTENDANCE_WINDOW_HOURS,
   attendanceOpen,
@@ -152,6 +155,16 @@ export default function ManageMatchScreen({ route, navigation }) {
   // cierre claro en vez del error genérico de «no encontramos».
   const [canceledGone, setCanceledGone] = useState(false);
 
+  // Lo que ya está guardado, para saber si hay marcas que se perderían al salir.
+  const guardadasRef = useRef({});
+  const { confirmar, dialogo } = useConfirmacion();
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio: hayMarcasSinGuardar(marks, guardadasRef.current) || !!reason.trim(),
+    confirmar,
+    mensaje: 'Si sales ahora, se pierde lo que marcaste o escribiste.',
+  });
+
   const load = useCallback(async () => {
     const [attRes, reqRes, wlRes, user] = await Promise.all([
       getMatchAttendees(matchId).catch((e) => ({ data: [], match: null, error: e })),
@@ -173,6 +186,7 @@ export default function ManageMatchScreen({ route, navigation }) {
       else if (a.estado === 'confirmado_gps') pre[a.user_id] = 'presente';
       else if (a.estado === 'no_asistio') pre[a.user_id] = 'ausente';
     });
+    guardadasRef.current = pre;
     setMarks((prev) => ({ ...pre, ...prev }));
 
     setVersion((v) => v + 1);
@@ -311,6 +325,8 @@ export default function ManageMatchScreen({ route, navigation }) {
       say('error', 'No pudimos guardar la asistencia', res?.reason || res?.error?.message || '');
       return;
     }
+    // Guardado: las marcas vuelven a leerse del servidor y dejan de estar pendientes.
+    setMarks({});
     say(
       'success',
       'Asistencia guardada',
@@ -331,6 +347,8 @@ export default function ManageMatchScreen({ route, navigation }) {
       say('error', 'No pudimos confirmar la asistencia', res?.reason || res?.error?.message || '');
       return;
     }
+    // Guardado: las marcas vuelven a leerse del servidor y dejan de estar pendientes.
+    setMarks({});
     say(
       'success',
       res.already ? 'La asistencia ya estaba confirmada' : 'Asistencia confirmada',
@@ -389,10 +407,14 @@ export default function ManageMatchScreen({ route, navigation }) {
     const res = await cancelMatchWithReason(matchId, reason.trim() || null, ts ? tipoCancelacion : null);
     setCanceling(false);
     if (!res?.ok) {
+      // La hoja es un Modal: sin cerrarla, el aviso queda detrás.
+      setSheet(null);
       say('error', 'No pudimos cancelar el partido', res?.reason || res?.error?.message || '');
       return;
     }
     setSheet(null);
+    // Cancelado: ya no queda nada escrito que cuidar antes de salir.
+    salirSinPreguntar();
     const avisoTexto =
       confirmed.length === 1
         ? 'Avisamos al jugador confirmado y a quienes tenían solicitud.'
@@ -1318,6 +1340,7 @@ export default function ManageMatchScreen({ route, navigation }) {
           <Bullet tone="gold" text="Después no se puede cambiar. Si te equivocas, el jugador puede reclamar." />
         </Card>
       </Sheet>
+      {dialogo}
     </View>
   );
 }

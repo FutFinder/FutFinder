@@ -256,6 +256,7 @@ export default function ClubMembersScreen({ navigation, route }) {
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo responder', message: error.message });
+      await load();
       return;
     }
     if (approve) {
@@ -283,10 +284,16 @@ export default function ClubMembersScreen({ navigation, route }) {
     );
   };
 
-  const handleLeave = () => {
+  const handleLeave = async () => {
+    // Al último integrante, salir le BORRA el club: se le dice antes. Cuenta
+    // fresca, porque la de la pantalla puede estar vieja.
+    const { data: frescos, error: errFrescos } = await listMembers(clubId);
+    const esElUltimo = (errFrescos ? members : frescos || []).length === 1;
     confirmar(
-      '¿Salir del club?',
-      'Dejarás de ver el chat y los datos internos del club.',
+      esElUltimo ? '¿Eliminar el club?' : '¿Salir del club?',
+      esElUltimo
+        ? 'Eres la última persona del club: si sales, el club se elimina con su historial, sus fotos y sus desafíos. Esto no se puede deshacer.'
+        : 'Dejarás de ver el chat y los datos internos del club.',
       async () => {
         setWorking(true);
         const { error, clubDeleted } = await leaveClub(clubId);
@@ -305,7 +312,8 @@ export default function ClubMembersScreen({ navigation, route }) {
             ? 'El club fue eliminado correctamente.'
             : 'Ya no eres parte de ese club.',
         });
-      }
+      },
+      esElUltimo ? { confirmar: 'Eliminar el club', cancelar: 'Volver' } : undefined
     );
   };
 

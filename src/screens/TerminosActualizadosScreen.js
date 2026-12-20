@@ -38,7 +38,15 @@ export default function TerminosActualizadosScreen({ navigation, onAceptado }) {
   const salir = async () => {
     if (saliendo) return;
     setSaliendo(true);
-    await signOut();
+    setError(null);
+    const resultado = await signOut();
+    // Sin red la sesión sigue viva: ir a la bienvenida devolvía a esta misma
+    // pantalla sin explicar nada.
+    if (resultado?.error) {
+      setSaliendo(false);
+      setError('No pudimos cerrar la sesión. Revisa tu conexión e intenta de nuevo.');
+      return;
+    }
     const nav = navigation?.getParent?.() || navigation;
     nav?.reset?.({ index: 0, routes: [{ name: 'Welcome' }] });
   };

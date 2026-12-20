@@ -183,6 +183,8 @@ export default function PartidosScreen({ navigation, route }) {
   // Jugadores
   const [players, setPlayers] = useState([]);
   const [loadingPlayers, setLoadingPlayers] = useState(false);
+  const [playersError, setPlayersError] = useState(null);
+  const [intentoJugadores, setIntentoJugadores] = useState(0);
   const [posIdx, setPosIdx] = useState(0);
   const [edadIdx, setEdadIdx] = useState(0);
 
@@ -513,7 +515,7 @@ export default function PartidosScreen({ navigation, route }) {
     setLoadingPlayers(true);
     const edad = EDAD_JUG_OPTS[edadIdx].value;
     const t = setTimeout(async () => {
-      const { data } = await searchPlayers(text, {
+      const { data, error } = await searchPlayers(text, {
         limit: 30,
         filters: {
           posicion: POS_OPTS[posIdx].value,
@@ -525,6 +527,7 @@ export default function PartidosScreen({ navigation, route }) {
       });
       if (!cancelled) {
         setPlayers(data || []);
+        setPlayersError(error || null);
         setLoadingPlayers(false);
       }
     }, 350);
@@ -532,7 +535,7 @@ export default function PartidosScreen({ navigation, route }) {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [mode, text, posIdx, edadIdx, filters.region, filters.comuna]);
+  }, [mode, text, posIdx, edadIdx, filters.region, filters.comuna, intentoJugadores]);
 
   // ----------------------------------------------------------- navegación
 
@@ -966,6 +969,11 @@ export default function PartidosScreen({ navigation, route }) {
                 <View style={{ paddingVertical: 34 }}>
                   <ActivityIndicator color={C.green} />
                 </View>
+              ) : playersError ? (
+                <ErrorState
+                  onRetry={() => setIntentoJugadores((n) => n + 1)}
+                  detail={playersError.message}
+                />
               ) : players.length === 0 ? (
                 <View style={{ paddingVertical: 30, paddingHorizontal: 20, alignItems: 'center' }}>
                   <Text style={styles.emptyTitle}>Sin resultados</Text>

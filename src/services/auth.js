@@ -1,9 +1,14 @@
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase, isSupabaseConfigured, crearClienteEfimero } from './supabase';
 import { marcarSalidaVoluntaria, olvidarSalidaVoluntaria } from '../utils/salidaVoluntaria.js';
 import { COLUMNAS_PUBLICAS } from './perfilColumnas';
 import { misAjustes } from './profile';
 import { performLogin, performSignUp, describeAuthError, MENSAJES } from './authPolicy';
-import { pedirCodigo, verificarCodigo, fijarNuevaPassword } from './recuperacionPolicy';
+import {
+  pedirCodigo,
+  verificarCodigo,
+  fijarNuevaPassword,
+  recuperacionAparte,
+} from './recuperacionPolicy';
 import {
   guardarPasswordPendiente,
   verPasswordPendiente,
@@ -178,6 +183,12 @@ export async function pedirCodigoDeRecuperacion(email) {
 export async function verificarCodigoDeRecuperacion({ email, codigo }) {
   if (!isSupabaseConfigured) return { ...faltaConfiguracion(), session: null, necesitaMfa: false };
   return verificarCodigo({ email, codigo }, supabase.auth);
+}
+
+/** Los pasos del código cuando se recupera desde Ajustes (ver `recuperacionAparte`). */
+export function crearRecuperacionDesdeAjustes() {
+  if (!isSupabaseConfigured) return null;
+  return recuperacionAparte({ crearCliente: crearClienteEfimero, principal: supabase.auth });
 }
 
 export async function fijarPasswordRecuperada({ password, confirmacion }) {

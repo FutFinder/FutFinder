@@ -96,6 +96,7 @@ export default function CargarSaldoScreen({ navigation, route }) {
   // El monto del cobro según el servidor (con reserva no hay monto escrito).
   const [montoCobro, setMontoCobro] = useState(null);
   // El pago salió pero la reserva no se pudo leer: no se afirma nada de ella.
+  const [sinReintento, setSinReintento] = useState(false);
   const [sinReserva, setSinReserva] = useState(false);
 
   const timer = useRef(null);
@@ -234,6 +235,9 @@ export default function CargarSaldoScreen({ navigation, route }) {
       } else if (paraReserva) {
         // Sin pantalla de monto donde corregir: se dice el motivo y se vuelve.
         setMensaje(error.message);
+        // El saldo ya alcanza o ya está pagada: reintentar contestaría lo
+        // mismo para siempre. Se ofrece ir a la reserva (segunda inspección, R4).
+        setSinReintento(data?.codigo === 'saldo_alcanza' || /ya est[aá] pagada/i.test(error.message));
         fijarFase('error');
       } else {
         setErrorDeMonto(error.message);
@@ -299,7 +303,9 @@ export default function CargarSaldoScreen({ navigation, route }) {
   // ── El cobro en curso ─────────────────────────────────────────
   if (fase) {
     const t = textoDeFaseDeCarga(fase);
-    const accion = accionDeFaseDeCarga(fase);
+    const accion = sinReintento && fase === 'error'
+      ? { accion: 'reserva', label: 'Ir a Mis reservas' }
+      : accionDeFaseDeCarga(fase);
     const esperando = sigueEsperando(fase);
     const exito = fase === 'cargada' || fase === 'confirmada';
     const Icono = exito ? CheckCircle2 : esperando ? Clock : AlertTriangle;
@@ -407,7 +413,12 @@ export default function CargarSaldoScreen({ navigation, route }) {
           </StickyFooter>
         ) : fase === 'esperando' ? (
           <StickyFooter>
-            <Button label="Volver a consultar" variant="secondary" onPress={volverAConsultar} />
+            {/* Volver de Flow sin pagar dejaba la pantalla sin cómo reabrir el
+                cobro (segunda inspección, R3). */}
+            {urlPago ? <Button label="Abrir la ventana de pago" onPress={abrirDeNuevo} /> : null}
+            <View style={urlPago ? { marginTop: 10 } : null}>
+              <Button label="Volver a consultar" variant="secondary" onPress={volverAConsultar} />
+            </View>
           </StickyFooter>
         ) : null}
       </SafeAreaView>

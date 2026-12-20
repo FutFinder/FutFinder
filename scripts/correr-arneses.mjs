@@ -27,6 +27,8 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { elegirContenedor } from './contenedorDeLaBase.mjs';
+
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TESTS = path.join(RAIZ, 'supabase', 'tests');
 const FILTRO = process.argv[2] || '';
@@ -41,14 +43,14 @@ function contenedor() {
   try {
     const n = execFileSync('docker',
       ['ps', '--filter', 'name=supabase_db_', '--format', '{{.Names}}'],
-      { encoding: 'utf8' }).trim().split('\n').filter(Boolean)[0];
-    return n || null;
+      { encoding: 'utf8' });
+    return elegirContenedor(n.split('\n'), process.env.CONTENEDOR_DB);
   } catch (_) { return null; }
 }
 
 const CT = contenedor();
 if (!CT) {
-  console.error('No hay contenedor `supabase_db_*` corriendo. Levanta la base local primero.');
+  console.error('No encuentro la base local de FutFinder. Levántala primero, o di cuál es con CONTENEDOR_DB=….');
   process.exit(1);
 }
 

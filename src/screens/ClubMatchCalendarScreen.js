@@ -23,6 +23,7 @@ import { temaDeClub } from '../theme/clubThemes';
 import EmptyStateCard from '../components/ds/EmptyStateCard';
 import { getClubMatchCalendar } from '../services/clubMatches';
 import { getClubById } from '../services/clubs';
+import { getMisClubesConPermiso } from '../services/clubPermissions';
 import {
   agruparPorFecha,
   diasDelMes,
@@ -61,15 +62,19 @@ export default function ClubMatchCalendarScreen({ navigation, route }) {
   const [error, setError] = useState(null);
   const [entradas, setEntradas] = useState([]);
   const [club, setClub] = useState(null);
+  const [puedeDesafiar, setPuedeDesafiar] = useState(false);
   const [anio, setAnio] = useState(hoy.getFullYear());
   const [mes, setMes] = useState(hoy.getMonth() + 1);
   const [fechaSeleccionada, setFechaSeleccionada] = useState(null);
 
   const load = useCallback(async () => {
-    const [{ data: c }, { data: calendario, error: err }] = await Promise.all([
+    const [{ data: c }, { data: calendario, error: err }, permiso] = await Promise.all([
       getClubById(clubId),
       getClubMatchCalendar(clubId),
+      getMisClubesConPermiso(['pubChallenge']),
     ]);
+    // Sin `pubChallenge` no se ofrece buscar rival ni publicar desafío.
+    setPuedeDesafiar((permiso.data || []).includes(clubId));
     setClub(c);
     setEntradas(calendario || []);
     setError(err || null);
@@ -264,6 +269,7 @@ export default function ClubMatchCalendarScreen({ navigation, route }) {
           ) : diaSinPartidos ? (
             <View style={styles.sinPartidos}>
               <Text style={styles.sinPartidosTitulo}>No tienes partidos para esta fecha</Text>
+              {puedeDesafiar ? (
               <View style={{ gap: 9, marginTop: 14 }}>
                 <Pressable
                   // El día elegido viaja hasta el formulario del desafío
@@ -300,6 +306,7 @@ export default function ClubMatchCalendarScreen({ navigation, route }) {
                   <Text style={[styles.accionTexto, { color: C.textPrimary }]}>Publicar un desafío</Text>
                 </Pressable>
               </View>
+              ) : null}
             </View>
           ) : entradas.length === 0 ? (
             <EmptyStateCard

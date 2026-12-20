@@ -410,6 +410,10 @@ export function ClubsHomeProvider({ children }) {
         if (permisosDelegados?.pubChallenge || permisosDelegados?.answerChallenge) {
           can = { ...can, responderDesafios: true };
         }
+        // Desafiar pide `pubChallenge`: con `answerChallenge` sólo se responde.
+        if (role === 'admin' || permisosDelegados?.pubChallenge) {
+          can = { ...can, publicarDesafios: true };
+        }
 
         // Un solo reloj: elige el partido, redacta su plazo y mide la ventana
         // de los desenlaces. Con dos, un desafío cerrado justo en el borde

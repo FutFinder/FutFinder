@@ -190,7 +190,7 @@ export function resumenCobro(filas, cobro) {
 
 /** La respuesta de `cobros_club()` lista para dibujar. */
 export function normalizarCobros(respuesta) {
-  if (!respuesta || respuesta.premium !== true) return { premium: false, teDeben: [], debes: [] };
+  if (!respuesta) return { premium: false, teDeben: [], debes: [] };
   const persona = (p) => ({
     userId: p.user_id,
     username: p.username || 'Jugador',
@@ -204,6 +204,10 @@ export function normalizarCobros(respuesta) {
       monto: entero(d.monto),
     })),
   });
+  // Sin Premium no hay «Te deben», pero lo que uno debe sí llega (225).
+  if (respuesta.premium !== true) {
+    return { premium: false, teDeben: [], debes: (respuesta.debes || []).map(persona) };
+  }
   return {
     premium: true,
     teDeben: (respuesta.te_deben || []).map(persona),

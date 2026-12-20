@@ -19,6 +19,7 @@ import { Button, IconButton, Chip } from '../components/reservas/ui';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { temaDeClub } from '../theme/clubThemes';
 import { getMyClubs, getClubById } from '../services/clubs';
+import { getMisClubesConPermiso } from '../services/clubPermissions';
 import { modalidadInline } from '../utils/clubModalidad';
 import NivelChip from '../components/club/NivelChip';
 import { createChallenge } from '../services/clubChallenges';
@@ -106,9 +107,14 @@ export default function ClubChallengeScreen({ navigation, route }) {
 
   useEffect(() => {
     (async () => {
-      const { data } = await getMyClubs();
+      // Admin o con el permiso delegado `pubChallenge` (migración 119).
+      const [{ data }, permiso] = await Promise.all([
+        getMyClubs(),
+        getMisClubesConPermiso(['pubChallenge']),
+      ]);
+      const conPermiso = new Set(permiso.data || []);
       const admin = (data || [])
-        .filter((m) => m.miRol === 'admin' && m.club?.id !== rivalClubId)
+        .filter((m) => conPermiso.has(m.club?.id) && m.club?.id !== rivalClubId)
         .map((m) => m.club);
       setMisClubs(admin);
       const pedido = retadorClubId && admin.find((c) => c.id === retadorClubId);
@@ -184,8 +190,8 @@ export default function ClubChallengeScreen({ navigation, route }) {
         <View style={styles.content}>
           <Banner
             type="info"
-            title="Necesitas ser admin de un club"
-            message="Solo un administrador de un club puede enviar desafíos a otros equipos."
+            title="No puedes desafiar desde tus clubes"
+            message="Para desafiar tienes que ser admin de un club o tener el permiso para publicar desafíos."
           />
         </View>
       ) : (

@@ -24,6 +24,9 @@ import { FieldLabel, TextField } from '../components/reservas/recintoUi';
 import LocationAutocomplete from '../components/LocationAutocomplete';
 import { supabase } from '../services/supabase';
 import { getMatchById, getClubMatchLocation } from '../services/matches';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
+import { formularioCambiado } from '../utils/salidaDePantalla';
 import { cuotaPorEquipoLabel } from '../services/matchRules';
 import { nuevoClientToken } from '../services/clubProposals';
 import { getMisMembresiasEn } from '../services/clubs';
@@ -183,6 +186,7 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
     }
 
     // Los campos nacen con el valor vigente: lo que no se toque no viaja.
+    inicialRef.current = null;
     const d = m.hora ? new Date(m.hora) : null;
     if (d && !Number.isNaN(d.getTime())) {
       setFechaStr(formatDate(d));
@@ -200,8 +204,25 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
       });
     }
 
+    setNacidos((n) => n + 1);
     setLoading(false);
   }, [matchId]);
+
+  // La foto de cómo nació el formulario, una vez que los campos están puestos.
+  const [nacidos, setNacidos] = useState(0);
+  const inicialRef = useRef(null);
+  const actual = { fechaStr, horaStr, cuotaStr, canchaNombre, ubicacion };
+  const actualRef = useRef(actual);
+  actualRef.current = actual;
+  useEffect(() => {
+    if (nacidos) inicialRef.current = actualRef.current;
+  }, [nacidos]);
+  const { confirmar, dialogo } = useConfirmacion();
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio: formularioCambiado(actual, inicialRef.current),
+    confirmar,
+  });
 
   useEffect(() => {
     cargar();
@@ -315,6 +336,7 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
     // solicitud aparezca sin tener que reabrir la conversación. Sin desafío
     // conocido no se inventa una clave de hilo: se vuelve y ya.
     const idDesafio = challengeId || partido?.challenge_id;
+    salirSinPreguntar();
     if (!idDesafio) {
       navigation.goBack();
       return;
@@ -326,8 +348,10 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
         cambioPedido: data?.changeId || Date.now(),
       },
       merge: true,
+      // Sin `pop`, React Navigation 7 apila otro chat en vez de volver.
+      pop: true,
     });
-  }, [enviando, propuesta, matchId, navigation, challengeId, partido?.challenge_id]);
+  }, [enviando, propuesta, matchId, navigation, challengeId, partido?.challenge_id, salirSinPreguntar]);
 
   if (loading) {
     return (
@@ -548,6 +572,7 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+      {dialogo}
     </SafeAreaView>
   );
 }

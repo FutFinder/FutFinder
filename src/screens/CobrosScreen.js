@@ -60,6 +60,7 @@ export default function CobrosScreen({ navigation, route }) {
   const [avisoBorrado, setAvisoBorrado] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [errorHoja, setErrorHoja] = useState(null);
+  const [errorEliminar, setErrorEliminar] = useState(null);
 
   const cargar = useCallback(async () => {
     const [lista, canchas] = await Promise.all([
@@ -127,9 +128,12 @@ export default function CobrosScreen({ navigation, route }) {
    */
   const confirmarEliminar = async () => {
     setEliminando(true);
+    setErrorEliminar(null);
     const { data, error: err } = await eliminarCobro(porEliminar.id);
     setEliminando(false);
-    if (err) { setError(err.message); return; }
+    // El error va DENTRO de la hoja: puesto en la pantalla quedaba detrás y
+    // además reemplazaba la lista (R12).
+    if (err) { setErrorEliminar(err.message); return; }
 
     setAvisoBorrado(
       data?.resultado === 'apagado'
@@ -138,7 +142,7 @@ export default function CobrosScreen({ navigation, route }) {
           + 'incluyen lo siguen mostrando.'
         : `Listo, «${porEliminar.nombre}» ya no está en tu lista.`,
     );
-    setPorEliminar(null);
+    { setErrorEliminar(null); setPorEliminar(null); };
     cargar();
   };
 
@@ -197,7 +201,7 @@ export default function CobrosScreen({ navigation, route }) {
                     {c.activo ? null : <Badge label="Apagado" tone="neutral" />}
                     <IconButton
                       icon={Trash2}
-                      onPress={() => setPorEliminar(c)}
+                      onPress={() => { setErrorEliminar(null); setPorEliminar(c); }}
                       accessibilityLabel={`Eliminar ${c.nombre}`}
                     />
                   </View>
@@ -236,9 +240,10 @@ export default function CobrosScreen({ navigation, route }) {
 
       <Sheet
         visible={!!porEliminar}
-        onClose={() => setPorEliminar(null)}
+        onClose={() => { setErrorEliminar(null); setPorEliminar(null); }}
         title={porEliminar ? `¿Eliminar ${porEliminar.nombre}?` : 'Eliminar'}
       >
+        {errorEliminar ? <NoticeCard tone="warning" icon={AlertTriangle}>{errorEliminar}</NoticeCard> : null}
         <Text style={styles.eliminarTexto}>
           Deja de ofrecerse a los jugadores de inmediato. Si nunca se cobró, desaparece de tu lista;
           si ya se cobró alguna vez, queda apagado — no se puede borrar de una reserva que alguien
@@ -256,7 +261,7 @@ export default function CobrosScreen({ navigation, route }) {
           variant="secondary"
           style={{ marginTop: 9 }}
           disabled={eliminando}
-          onPress={() => setPorEliminar(null)}
+          onPress={() => { setErrorEliminar(null); setPorEliminar(null); }}
         />
       </Sheet>
 

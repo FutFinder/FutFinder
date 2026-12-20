@@ -26,6 +26,7 @@ import {
   MapPin,
   Flag,
   FileText,
+  ChevronDown,
   ChevronRight,
   SlidersHorizontal,
   FileLock,
@@ -66,6 +67,7 @@ import useConfirmacion from '../components/useConfirmacion';
 import { forgetRememberedAccount } from '../utils/rememberedAccount';
 import { descargarArchivo, nombreArchivoExport } from '../utils/descargaWeb';
 import { confirmaBorrado, PALABRA_PARA_BORRAR } from '../utils/seguridadDeLaCuenta';
+import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 
 
 // ── Custom slider (no deps externos) ─────────────────────────────
@@ -283,6 +285,46 @@ function HojaAjustes({ visible, title, onClose, error, onCerrarError, descartand
         </View>
       ) : children}
     </Sheet>
+  );
+}
+
+/** Lo guardado, sólo si está en la lista: el texto libre de antes no se arrastra. */
+function ubicacionElegible(profile) {
+  const region = [profile?.pref_region, profile?.region]
+    .find((r) => r && REGIONES.some((x) => x.nombre === r)) || '';
+  const comuna = profile?.pref_comuna || profile?.comuna || '';
+  return { region, comuna: region && getComunasOfRegion(region).includes(comuna) ? comuna : '' };
+}
+
+/** Lista desplegable de valores fijos, como la de Editar perfil. */
+function SelectorDeLista({ etiqueta, valor, vacio, opciones, onElegir }) {
+  const [abierta, setAbierta] = useState(false);
+  return (
+    <View style={{ marginTop: 10 }}>
+      <Pressable
+        onPress={() => { if (opciones.length) setAbierta(!abierta); }}
+        style={[styles.selector, !opciones.length && { opacity: 0.5 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`${etiqueta}: ${valor || vacio}`}
+      >
+        <Text style={styles.selectorTexto} numberOfLines={1}>{valor || vacio}</Text>
+        <ChevronDown color={C.textMuted} size={17} />
+      </Pressable>
+      {abierta ? (
+        <ScrollView style={styles.selectorLista} nestedScrollEnabled>
+          {opciones.map((o) => (
+            <Pressable
+              key={o || 'ninguna'}
+              onPress={() => { onElegir(o); setAbierta(false); }}
+              style={styles.selectorOpcion}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.selectorTexto, o === valor && { color: C.green }]}>{o || vacio}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+    </View>
   );
 }
 
@@ -635,7 +677,7 @@ export default function SettingsScreen({ navigation }) {
   const handleSaveLocation = () => unaVez(async () => {
     setErrorHoja(null);
     const ok = await save(
-      { pref_region: regionInput.trim() || null, pref_comuna: comunaInput.trim() || null },
+      { pref_region: regionInput || null, pref_comuna: comunaInput || null },
       'Preferencia guardada',
     );
     if (ok) cerrarHoja();
@@ -646,8 +688,8 @@ export default function SettingsScreen({ navigation }) {
     if (modal === 'email') return Boolean(emailInput.trim() || currentPwdForEmail || emailStep === 'code');
     if (modal === 'password') return Boolean(currentPwdInput || passwordInput || password2Input);
     if (modal === 'location') {
-      return regionInput.trim() !== (profile?.pref_region || profile?.region || '').trim()
-        || comunaInput.trim() !== (profile?.pref_comuna || profile?.comuna || '').trim();
+      const guardada = ubicacionElegible(profile);
+      return regionInput !== guardada.region || comunaInput !== guardada.comuna;
     }
     return false;
   };
@@ -901,8 +943,9 @@ export default function SettingsScreen({ navigation }) {
             subtitleColor={regionDefinida ? C.green : undefined}
             showChevron
             onPress={() => {
-              setRegionInput(profile?.pref_region || profile?.region || '');
-              setComunaInput(profile?.pref_comuna || profile?.comuna || '');
+              const guardada = ubicacionElegible(profile);
+              setRegionInput(guardada.region);
+              setComunaInput(guardada.comuna);
               abrirHoja('location');
             }}
           />
@@ -1145,17 +1188,22 @@ export default function SettingsScreen({ navigation }) {
         <Text style={styles.modalHint}>
           Se usará como filtro por defecto al buscar partidos.
         </Text>
-        <Input
-          placeholder="Región (ej: Metropolitana)"
-          value={regionInput}
-          onChangeText={setRegionInput}
-          autoFocus
+        <SelectorDeLista
+          etiqueta="Región"
+          valor={regionInput}
+          vacio="Selecciona una región"
+          opciones={REGIONES.map((r) => r.nombre)}
+          onElegir={(r) => {
+            setRegionInput(r);
+            if (!getComunasOfRegion(r).includes(comunaInput)) setComunaInput('');
+          }}
         />
-        <Input
-          style={[styles.input, { marginTop: 10 }]}
-          placeholder="Comuna (ej: Santiago)"
-          value={comunaInput}
-          onChangeText={setComunaInput}
+        <SelectorDeLista
+          etiqueta="Comuna"
+          valor={comunaInput}
+          vacio={regionInput ? 'Toda la región' : 'Primero elige una región'}
+          opciones={regionInput ? ['', ...getComunasOfRegion(regionInput)] : []}
+          onElegir={setComunaInput}
         />
         <Button
           label="Guardar preferencia"
@@ -1326,6 +1374,20 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
 
+  selector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: R.chip,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  selectorLista: { maxHeight: 180, marginTop: 6 },
+  selectorOpcion: { paddingHorizontal: 14, paddingVertical: 10 },
+  selectorTexto: { flexShrink: 1, color: C.textPrimary, fontSize: 14 },
   modalHint: {
     fontFamily: F.medium, color: C.textSecondary, fontSize: 13, lineHeight: 18, marginBottom: 12,
   },

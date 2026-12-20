@@ -81,6 +81,8 @@ export default function MatchRequestStatusScreen({ route, navigation }) {
       return;
     }
     matchRef.current = res.match || null;
+    // Ya se pudo leer: el aviso de la carga fallida no se queda pegado.
+    setFeedback((f) => (f?.title === 'No pudimos actualizar' ? null : f));
     setMatch(res.match || null);
     setAttendees(res.data || []);
     if (user?.id) setMyId(user.id);

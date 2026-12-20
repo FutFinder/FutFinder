@@ -5,6 +5,8 @@ import {
   getMiBalance, autorizarMiParte, confirmarReserva, cancelarMiReserva,
 } from '../../services/reservas';
 import { comoRetomarPago } from '../../utils/misReservas';
+import { cerrarPagoConSaldo, TEXTO_PAGO_INCIERTO } from '../../utils/pagoConSaldo';
+import { estadoDePago } from '../../services/pagos';
 import { formatCLP } from '../../services/reservasRules';
 import { fechaLarga } from '../../utils/recintoPantallas';
 
@@ -28,8 +30,7 @@ export default function useRetomarPago(navigation, { alTerminar } = {}) {
   const [pagando, setPagando] = useState(false);
   const [aviso, setAviso] = useState(null);
 
-  const motivoDe = (r) => {
-    const razon = r?.data?.reason || r?.error?.message;
+  const motivoDe = (razon) => {
     if (razon === 'saldo_insuficiente') return 'Tu saldo no alcanza para esta reserva.';
     if (razon === 'ocupado') return 'Otro grupo tomó esa hora.';
     return razon || 'No pudimos pagar con tu saldo.';
@@ -40,25 +41,26 @@ export default function useRetomarPago(navigation, { alTerminar } = {}) {
     enCurso.current = true;
     setPagando(true);
     setAviso(null);
-    const autorizado = await autorizarMiParte(reserva.id, monto);
-    const yaCobro = !autorizado.error && autorizado.data?.ok;
-    const confirmado = yaCobro ? await confirmarReserva(reserva.id) : autorizado;
-    if (confirmado.error || !confirmado.data?.ok) {
-      // Si alcanzó a descontarse, la reserva sin confirmar ya no sirve: se
-      // cancela para que el dinero vuelva al saldo en el momento (lo mismo que
-      // hace el Resumen). Si no se cobró nada, la reserva queda para reintentar.
-      const razon = confirmado.data?.reason || confirmado.error?.message;
-      if (yaCobro || razon === 'ocupado') {
-        await cancelarMiReserva(reserva.id, 'No se pudo pagar con saldo');
-        setAviso({ tono: 'warning', texto: `${motivoDe(confirmado)} Cancelamos la reserva y no se te cobró nada.` });
-      } else {
-        setAviso({ tono: 'warning', texto: `${motivoDe(confirmado)} No se te cobró nada.` });
-      }
-    } else {
+    const { tipo, razon } = await cerrarPagoConSaldo({
+      autorizar: () => autorizarMiParte(reserva.id, monto),
+      confirmar: () => confirmarReserva(reserva.id),
+      leerEstado: () => estadoDePago(reserva.id),
+      cancelar: () => cancelarMiReserva(reserva.id, 'No se pudo pagar con saldo'),
+    });
+    if (tipo === 'pagada') {
       setAviso({
         tono: 'success',
         texto: `¡Listo! Pagaste ${formatCLP(monto)} con tu saldo y la cancha quedó reservada: `
           + `${reserva.complejoNombre || 'tu reserva'}, ${fechaLarga(reserva.fecha)} a las ${reserva.horaInicio}.`,
+      });
+    } else if (tipo === 'incierta') {
+      setAviso({ tono: 'warning', texto: TEXTO_PAGO_INCIERTO });
+    } else {
+      setAviso({
+        tono: 'warning',
+        texto: tipo === 'cancelada'
+          ? `${motivoDe(razon)} Cancelamos la reserva y no se te cobró nada.`
+          : `${motivoDe(razon)} No se te cobró nada.`,
       });
     }
     enCurso.current = false;

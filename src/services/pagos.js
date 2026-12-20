@@ -66,7 +66,11 @@ export async function iniciarPagoReserva(reservaId) {
     if (error) throw error;
     if (!data?.ok) {
       return {
-        data: { configurada: data?.configurada !== false, pausada: data?.pausada === true },
+        data: {
+          configurada: data?.configurada !== false,
+          pausada: data?.pausada === true,
+          codigo: data?.codigo || null,
+        },
         error: { message: data?.reason || 'No se pudo iniciar el pago.' },
       };
     }
@@ -158,7 +162,11 @@ export async function iniciarCargaSaldo(monto, reservaId = null) {
     if (error) throw error;
     if (!data?.ok) {
       return {
-        data: { configurada: data?.configurada !== false, pausada: data?.pausada === true },
+        data: {
+          configurada: data?.configurada !== false,
+          pausada: data?.pausada === true,
+          codigo: data?.codigo || null,
+        },
         error: { message: data?.reason || 'No se pudo iniciar la carga.' },
       };
     }
@@ -208,13 +216,21 @@ export async function estadoDeCarga(pagoId) {
  */
 export async function cargaEnCurso() {
   if (!isSupabaseConfigured) return { data: null, error: null };
-  const { data, error } = await supabase
-    .from('pagos')
-    .select('id, estado, monto, reserva_id, created_at')
+  // `para_reserva_id` recién se puede leer con la migración 225; sin ella
+  // Postgres contesta 42501 y se pide lo de antes.
+  const ultima = (consulta) => consulta
     .eq('estado', 'pendiente')
     .is('reserva_id', null)
     .order('created_at', { ascending: false })
     .limit(1);
+  let { data, error } = await ultima(supabase
+    .from('pagos')
+    .select('id, estado, monto, reserva_id, created_at, para_reserva_id'));
+  if (error?.code === '42501') {
+    ({ data, error } = await ultima(supabase
+      .from('pagos')
+      .select('id, estado, monto, reserva_id, created_at')));
+  }
   if (error) {
     console.error('[FutFinder] cargaEnCurso:', error.code ?? error.message);
     return { data: null, error: { message: 'No pudimos revisar tus cargas en curso.' } };

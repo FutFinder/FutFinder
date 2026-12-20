@@ -152,6 +152,7 @@ Deno.serve(async (req) => {
       montoEnFlow: (previo?.datos as any)?.montoFlow,
       montoAhora: inicio.monto,
       url: (previo?.datos as any)?.url,
+      cambio: inicio.cambio === true,
     });
 
     if (decision === "confirmar") {

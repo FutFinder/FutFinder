@@ -81,7 +81,9 @@ test('entrar directo no le quita a la guarda el destino que pidió la persona', 
 test('el resultado del encuentro se arma con sólo el desafío', () => {
   // `desafio/<id>/resultado` sin `?matchId=` (un enlace escrito a mano)
   // decía «Este encuentro ya no está disponible»: el partido sale del desafío.
-  assert.match(leer('ClubResultScreen.js'), /matchId \|\| \(await refreshChallenge\(challengeId\)\)\.data\?\.match_id/);
+  const res = leer('ClubResultScreen.js');
+  assert.match(res, /matchId \? null : await refreshChallenge\(challengeId\)/);
+  assert.match(res, /matchId \|\| previo\.data\?\.match_id/);
 });
 
 test('«Administradores» abierta por un admin que no es dueño no ofrece cambiar nada', () => {

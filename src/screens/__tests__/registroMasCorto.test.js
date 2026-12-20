@@ -72,5 +72,5 @@ test('Inicio: a quien no tiene club no se le ofrece desafiar, sino unirse', () =
   // Sin club: unirse. Con club, desafiar sólo quien puede (admin o permiso
   // delegado); el resto ve su club en vez del catálogo entero.
   assert.match(src, /!club\s*\?\s*\{ label: 'Únete a un club'/);
-  assert.match(src, /club\.role === 'admin' \|\| club\.puedeCrearPartido\s*\?\s*\{ label: 'Desafiar a un club'/);
+  assert.match(src, /club\.role === 'admin' \|\| club\.puedeDesafiar\s*\?\s*\{ label: 'Desafiar a un club'/);
 });

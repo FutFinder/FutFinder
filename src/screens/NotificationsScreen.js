@@ -371,15 +371,25 @@ export default function NotificationsScreen({ navigation, route }) {
     }
   };
 
+  // «Leer todo» y «Borrar todas» actúan sobre lo que se está mostrando: el
+  // chip elegido y, si se entró desde un club, sólo ese club.
+  const alcance = () => ({
+    tipos: tiposDeCategoria(filtroEfectivo, CATEGORY),
+    clubId: clubIdActivo || null,
+  });
+  const enLaVista = (n) =>
+    (filtroEfectivo === 'todos' || CATEGORY[n.type] === filtroEfectivo)
+    && (!clubIdActivo || avisoDelClub(n, clubIdActivo));
+
   const handleMarkAll = async () => {
     if (items.length === 0) return;
     if (!actionGuard.begin(MARK_ALL_ID)) return;
     setBusy(MARK_ALL_ID, true);
-    const sinLeer = items.filter((p) => !p.read).map((p) => p.id);
+    const sinLeer = items.filter((p) => !p.read && enLaVista(p)).map((p) => p.id);
     const { error } = await runOptimistic({
-      apply: withAllRead,
+      apply: (list) => list.map((n) => (enLaVista(n) ? withAllRead([n])[0] : n)),
       revert: (list) => deshacerLeidos(list, sinLeer),
-      action: () => markAllAsRead(),
+      action: () => markAllAsRead(alcance()),
       setItems,
     });
     actionGuard.end(MARK_ALL_ID);
@@ -393,9 +403,12 @@ export default function NotificationsScreen({ navigation, route }) {
     if (items.length === 0) return;
     // `window.confirm` no abre nada en web —devuelve false al instante— así
     // que borrar todo no hacía absolutamente nada, sin decir por qué.
+    const filtrada = filtroEfectivo !== 'todos';
     confirmar(
-      'Borrar todas las notificaciones',
-      'Esta acción no se puede deshacer.',
+      filtrada ? 'Borrar las notificaciones de esta vista' : 'Borrar todas las notificaciones',
+      filtrada
+        ? 'Se borran sólo las de este filtro. Esta acción no se puede deshacer.'
+        : 'Esta acción no se puede deshacer.',
       borrarTodas,
       { confirmar: 'Borrar todo' },
     );
@@ -404,11 +417,11 @@ export default function NotificationsScreen({ navigation, route }) {
   const borrarTodas = async () => {
     if (!actionGuard.begin(CLEAR_ALL_ID)) return;
     setBusy(CLEAR_ALL_ID, true);
-    const borrados = items;
+    const borrados = items.filter(enLaVista);
     const { error } = await runOptimistic({
-      apply: () => [],
+      apply: (list) => list.filter((n) => !enLaVista(n)),
       revert: (list) => deshacerBorrado(list, borrados),
-      action: () => deleteAllNotifications(),
+      action: () => deleteAllNotifications(alcance()),
       setItems,
     });
     actionGuard.end(CLEAR_ALL_ID);

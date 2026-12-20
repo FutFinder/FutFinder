@@ -42,6 +42,16 @@ export function elegirDestinoPendiente(actual, nuevo) {
   return nuevo;
 }
 
+/**
+ * ¿Terminó el onboarding esta cuenta? Un error al leer el perfil (sin red, un
+ * 5xx) NO es un «no»: mandaba a una cuenta completa a «¿Dónde juegas?», sin
+ * salida. Sólo es «no» si lo dice la fila, o si la fila no existe (PGRST116).
+ */
+export function estadoDeOnboarding({ data, error } = {}) {
+  if (error) return error.code !== 'PGRST116';
+  return Boolean(data?.onboarding_completed);
+}
+
 export function rutasTrasEntrar(pending) {
   if (pending && pending.name && pending.name !== 'Main') {
     return { index: 1, routes: [{ name: 'Main' }, { name: pending.name, params: pending.params }] };

@@ -261,6 +261,7 @@ export default function HomeScreen({ navigation }) {
         // `can.responderDesafios` ya contempla el permiso `pubChallenge` /
         // `answerChallenge` delegado (migración 119), no sólo el rol.
         puedeCrearPartido: !!can?.responderDesafios,
+        puedeDesafiar: !!can?.publicarDesafios,
       }
     : null;
 
@@ -282,7 +283,7 @@ export default function HomeScreen({ navigation }) {
     // 2026-12-20). A él se le ofrece su club, donde ve lo que viene.
     !club
       ? { label: 'Únete a un club', hint: 'Juega con un equipo', onPress: () => navigation.navigate('ExploreClubs', {}) }
-      : club.role === 'admin' || club.puedeCrearPartido
+      : club.role === 'admin' || club.puedeDesafiar
         ? { label: 'Desafiar a un club', hint: `Con ${club.nombre}`, onPress: () => navigation.navigate('ExploreClubs', { modoRival: true, retadorClubId: club.id }) }
         : { label: 'Ver mi club', hint: 'Los desafíos los arma el admin', onPress: () => navigation.navigate('ClubDetail', { clubId: club.id }) },
     { label: 'Mis reservas', hint: 'Las que reservaste o te invitaron', onPress: () => navigation.navigate('MisReservas') },

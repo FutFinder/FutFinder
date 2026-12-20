@@ -329,6 +329,7 @@ export default function ProfileScreen({ navigation, route }) {
     setFriendBusy(false);
     if (error) {
       showBanner('error', errTitle, error.message || '');
+      if (error.code === 'ya_respondida') load();
       return;
     }
     if (okTitle) showBanner('success', okTitle, okMsg || '');

@@ -61,6 +61,8 @@ export default function LoginScreen({ navigation }) {
   const codigoRef = useRef(null);
   const pasoRef = useRef(paso);
   pasoRef.current = paso;
+  const verificandoRef = useRef(verificando);
+  verificandoRef.current = verificando;
   const { confirmar, dialogo } = useConfirmacion();
   // Sólo a la vista: si otra pantalla de más arriba (la verificación, la
   // recuperación) termina con un `reset`, este Login tapado no pregunta.
@@ -80,6 +82,9 @@ export default function LoginScreen({ navigation }) {
     textoSalir: 'Salir',
     textoSeguir: 'Seguir aquí',
     alIntentarSalir: (e) => {
+      // Tapado, quien me saca es otra pantalla (la recuperación termina con
+      // un `reset`): esa salida no es un abandono y no cierra la sesión.
+      if (!navigation.isFocused?.()) return false;
       if (pasoRef.current !== 'codigo') return false;
       salida.salirSinPreguntar();
       signOut().finally(() => navigation.dispatch(e.data.action));
@@ -94,9 +99,13 @@ export default function LoginScreen({ navigation }) {
 
   // Una sesión que entró sólo con la contraseña y todavía debe el código (se
   // cerró la app a mitad de camino, o el guard nos mandó acá): se sigue desde
-  // el código, no se vuelve a pedir la contraseña.
+  // el código, no se vuelve a pedir la contraseña. Y si esa sesión a medias
+  // desaparece (se cerró desde la recuperación), se vuelve al principio. Salvo
+  // mientras se verifica: ahí `mfaPendiente` se apaga porque ya se entra.
   useEffect(() => {
-    if (mfaPendiente) setPaso('codigo');
+    if (verificandoRef.current) return;
+    setPaso(mfaPendiente ? 'codigo' : 'credenciales');
+    if (!mfaPendiente) setCodigo('');
   }, [mfaPendiente]);
 
   useEffect(() => {

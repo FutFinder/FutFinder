@@ -127,6 +127,8 @@ export default function MatchSpotScreen({ route, navigation }) {
       return;
     }
     matchRef.current = res.match || null;
+    // Ya se pudo leer: el aviso de la carga fallida no se queda pegado.
+    setFeedback((f) => (f?.title === 'No pudimos actualizar' ? null : f));
     setMatch(res.match || null);
     setAttendees(res.data || []);
     if (user?.id) setMyId(user.id);
@@ -194,6 +196,8 @@ export default function MatchSpotScreen({ route, navigation }) {
       setBusy(false);
     }
     if (!res?.ok) {
+      // La hoja es un Modal: sin cerrarla, el aviso queda detrás.
+      setSheet(null);
       setFeedback({ tone: 'error', title: 'No pudimos sacarte del partido', text: res?.reason || res?.error?.message || '' });
       return;
     }

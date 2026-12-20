@@ -287,3 +287,13 @@ carga de saldo.
 - [Pruebas](pruebas.md)
 - [Seguridad y privacidad](../arquitectura/seguridad-y-privacidad.md)
 - [Base de datos](../arquitectura/base-de-datos.md)
+
+## Segunda inspección (2026-12-20), sin probar en un dispositivo
+
+- Recuperar la contraseña con verificación en dos pasos, desde Login y desde Ajustes.
+- Ajustes → Región y comuna (ahora son listas).
+- «¿Salir sin guardar?» en Gestionar partido, propuesta de desafío, pedir cambio y resultado.
+- Enviar resultado, cambio o propuesta: «atrás» no debe volver al formulario enviado.
+- Publicar (pasos 2 y 3): tocar un push debe abrirlo; el atrás del navegador puede preguntar en vez de retroceder un paso.
+- Cambiarse de partido: el aviso dice los puntos que se descuentan.
+

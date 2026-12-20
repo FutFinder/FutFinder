@@ -39,6 +39,7 @@ import {
 } from '../services/clubMatchRules';
 import { leerUsuarioLocal } from '../services/sesionLocal';
 import useConfirmacion from '../components/useConfirmacion';
+import { noSePudoCargar } from '../utils/errorDeCarga';
 
 /**
  * Nómina de un partido entre clubes: quién va por cada club, quién postuló y
@@ -68,6 +69,7 @@ export default function ClubMatchRosterScreen({ navigation, route }) {
   const dosColumnas = width >= 720;
 
   const [loading, setLoading] = useState(true);
+  const [falloCarga, setFalloCarga] = useState(false);
   const [match, setMatch] = useState(null);
   const [nomina, setNomina] = useState([]);
   // Una nómina vacía y una nómina que no se pudo cargar NO se dibujan igual.
@@ -88,7 +90,7 @@ export default function ClubMatchRosterScreen({ navigation, route }) {
   const vivo = useRef(true);
 
   const cargar = useCallback(async () => {
-    const [{ data: m }, { data: filas, error: errNomina }, { data: clubes }, { data: sesion }] =
+    const [{ data: m, error: errPartido }, { data: filas, error: errNomina }, { data: clubes }, { data: sesion }] =
       await Promise.all([
         getMatchById(matchId),
         getNominaPartido(matchId),
@@ -99,6 +101,7 @@ export default function ClubMatchRosterScreen({ navigation, route }) {
     // escudos para no pintar «Club local vs Club visitante» cuando sí existen.
     const [mConClubes] = await withClubs(m ? [m] : []);
     if (!vivo.current) return;
+    setFalloCarga(noSePudoCargar(errPartido));
     setMatch(mConClubes || m || null);
     // `filas === null` es «no se pudo cargar»; `[]` es «no hay nadie».
     setNomina(filas || []);
@@ -250,6 +253,21 @@ export default function ClubMatchRosterScreen({ navigation, route }) {
       {loading ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator color={C.green} />
+        </View>
+      ) : !match && falloCarga ? (
+        <View style={styles.content}>
+          <Banner
+            type="error"
+            title="No pudimos cargar el partido"
+            message="Revisa tu conexión y vuelve a intentarlo."
+          />
+          <GhostButton
+            label="Reintentar"
+            onPress={() => {
+              setLoading(true);
+              cargar();
+            }}
+          />
         </View>
       ) : !match ? (
         <View style={styles.content}>

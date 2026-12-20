@@ -272,9 +272,15 @@ test('LA SOLICITUD SOLO LE APARECE AL CLUB QUE NO LA PIDIÓ', () => {
 test('el texto cambia si todavía no se cobró nada', () => {
   // Hablar de devoluciones cuando nadie puso plata asusta sin motivo.
   const armando = solicitudDeCancelacion(desafio({
-    estado: 'armando', cancelacionEstado: 'solicitada', puedoResponderCancelacion: true,
+    estado: 'armando', listos: 0, cancelacionEstado: 'solicitada', puedoResponderCancelacion: true,
   }));
   assert.match(armando.texto, /Todavía no se le cobró nada/);
+
+  // Con el cobro al unirse (214) puede estar «armando» y ya haber dinero puesto.
+  const conUnaParte = solicitudDeCancelacion(desafio({
+    estado: 'armando', listos: 1, cancelacionEstado: 'solicitada', puedoResponderCancelacion: true,
+  }));
+  assert.match(conUnaParte.texto, /vuelve a su saldo/);
 });
 
 test('a quien pidió se le dice que espere, no la regla de las 12 horas', () => {

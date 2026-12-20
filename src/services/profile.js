@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
+import { estadoDeOnboarding } from '../utils/routing.js';
 import { buildBuscarJugadoresParams } from '../utils/buscarJugadoresParams';
 import { COLUMNAS_PUBLICAS } from './perfilColumnas';
 import { esFaltaDeEsquema } from '../utils/cambioRpc.js';
@@ -262,9 +263,8 @@ export async function getOnboardingState() {
     .single();
   if (error) {
     console.warn('[FutFinder] getOnboardingState:', error.message);
-    return false;
   }
-  return Boolean(data?.onboarding_completed);
+  return estadoDeOnboarding({ data, error });
 }
 
 /**

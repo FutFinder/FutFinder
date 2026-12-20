@@ -28,6 +28,7 @@ import Banner from '../components/Banner';
 import PickerSheet from '../components/partidos/PickerSheet';
 import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
+import { esIntentoDeVolver } from '../utils/salidaDePantalla';
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
 import { temaDeClub } from '../theme/clubThemes';
 import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
@@ -246,7 +247,9 @@ export default function ClubChallengesScreen({ navigation, route }) {
     titulo: '¿Descartar el borrador?',
     mensaje: 'Si sales ahora, se pierde lo que llenaste del desafío.',
     textoSalir: 'Descartar',
-    alIntentarSalir: () => {
+    alIntentarSalir: (e) => {
+      // Un push que lleva a otra pestaña no es «atrás»: no se intercepta.
+      if (!esIntentoDeVolver(e?.data?.action)) return false;
       if (subScreen === 'lista' || entradaDirectaRef.current) return false;
       volverALista();
       return true;
@@ -494,6 +497,8 @@ export default function ClubChallengesScreen({ navigation, route }) {
   };
 
   const abrirDetalle = (pub) => {
+    // Lo que falle dentro de la hoja se muestra en ella: no arrastra un aviso viejo.
+    setBanner(null);
     setDetalle(pub);
     setMensajeRespuesta('');
   };
@@ -681,6 +686,8 @@ export default function ClubChallengesScreen({ navigation, route }) {
         onEnviar={handleEnviarRespuesta}
         onRetirar={handleRetirarMiRespuesta}
         onReconsiderar={handleReconsiderarMiRespuesta}
+        banner={banner}
+        onCloseBanner={() => setBanner(null)}
       />
 
       <FilterSheet
@@ -936,7 +943,7 @@ function CandidateCard({ pub, tema, miRespuesta, onOpen }) {
 
 /* ── Tablero abierto: hoja de detalle + responder ───────────────── */
 
-function DetailSheet({ visible, pub, tema, puedoResponder, miRespuesta, mensaje, setMensaje, working, onClose, onEnviar, onRetirar, onReconsiderar }) {
+function DetailSheet({ visible, pub, tema, puedoResponder, miRespuesta, mensaje, setMensaje, working, onClose, onEnviar, onRetirar, onReconsiderar, banner, onCloseBanner }) {
   const facts = pub
     ? [
         { k: 'Formato', v: modalidadInline(pub.modalidad) },
@@ -954,6 +961,8 @@ function DetailSheet({ visible, pub, tema, puedoResponder, miRespuesta, mensaje,
       <Pressable style={styles.sheetBackdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
           <View style={styles.sheetHandle} />
+          {/* La hoja es un Modal: el aviso de la pantalla quedaría detrás. */}
+          {pub && banner ? <Banner {...banner} onClose={onCloseBanner} /> : null}
           {pub && (
             <>
               <View style={styles.sheetHeaderRow}>

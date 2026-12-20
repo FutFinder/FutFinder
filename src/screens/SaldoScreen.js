@@ -130,7 +130,10 @@ export default function SaldoScreen({ navigation }) {
                 <Button
                   label="Ver cómo va"
                   variant="secondary"
-                  onPress={() => navigation.navigate('CargarSaldo', { pagoId: enCurso.id })}
+                  onPress={() => navigation.navigate('CargarSaldo', {
+                    pagoId: enCurso.id,
+                    ...(enCurso.reservaId ? { reservaId: enCurso.reservaId } : {}),
+                  })}
                 />
               </View>
             </Card>

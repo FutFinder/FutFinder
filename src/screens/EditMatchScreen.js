@@ -157,7 +157,8 @@ export default function EditMatchScreen({ route, navigation }) {
     const confirmados = (attRes.data || []).filter(
       (a) => a.estado !== 'pendiente' && a.estado !== 'cancelado'
     );
-    setConfirmedCount(confirmados.length);
+    // Sin el organizador: el aviso habla de a quién más le afecta el cambio.
+    setConfirmedCount(confirmados.filter((a) => a.user_id !== m.id_organizador).length);
     // Los asientos reservados y por nombre también ocupan plaza (migración 182).
     setOcupadas(
       confirmados.filter((a) => a.user_id !== m.id_organizador).length + (asientosRes.data || []).length
@@ -442,7 +443,13 @@ export default function EditMatchScreen({ route, navigation }) {
 
   const useMyLocation = async () => {
     const loc = await getCurrentLocation();
-    if (!loc?.ok) return;
+    if (!loc?.ok) {
+      setErrors((e) => ({
+        ...e,
+        direccion: 'No pudimos leer tu ubicación. Revisa el permiso o escribe la dirección.',
+      }));
+      return;
+    }
     const rev = await reverseGeocode({ lat: loc.latitude, lng: loc.longitude });
     const direccion = rev?.address || form.direccion;
     const patch = {

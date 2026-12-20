@@ -211,10 +211,12 @@ export function queHacerConPendiente(p: {
   montoEnFlow: unknown;
   montoAhora: number;
   url: unknown;
+  /** La persona pidió otra cosa (monto o reserva) que la del pendiente. */
+  cambio?: boolean;
 }): "confirmar" | "mismo_enlace" | "cerrar_y_crear" {
   if (p.status === FLOW_PAGADA) return "confirmar";
   if (
-    p.status === FLOW_PENDIENTE && typeof p.url === "string" && p.url &&
+    !p.cambio && p.status === FLOW_PENDIENTE && typeof p.url === "string" && p.url &&
     montoCoincide(p.montoAhora, p.montoEnFlow)
   ) {
     return "mismo_enlace";

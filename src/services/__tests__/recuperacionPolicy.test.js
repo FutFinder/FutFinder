@@ -17,6 +17,7 @@ const {
   verificarCodigo,
   fijarNuevaPassword,
   MENSAJES_RECUPERACION,
+  recuperacionAparte,
 } = require('../recuperacionPolicy.js');
 const { MENSAJES } = require('../authPolicy.js');
 
@@ -216,4 +217,64 @@ test('ninguna parte de la app pide el enlace de recuperación', () => {
   };
   recorrer(raiz);
   assert.deepEqual(encontrados, []);
+});
+
+/** Cliente aparte falso: sesión propia en memoria y, si se pide, un factor TOTP. */
+function clienteAparteFalso({ mfa = false } = {}) {
+  const llamadas = [];
+  let session = null;
+  const nueva = (aal) => ({
+    access_token: `x.${Buffer.from(JSON.stringify({ aal })).toString('base64url')}.x`,
+    refresh_token: aal,
+    user: {
+      id: 'u1',
+      email: 'a@b.cl',
+      email_confirmed_at: '2026-01-01',
+      factors: mfa ? [{ id: 'f1', factor_type: 'totp', status: 'verified' }] : [],
+    },
+  });
+  const auth = {
+    verifyOtp: async () => { session = nueva('aal1'); return { data: { session }, error: null }; },
+    getSession: async () => ({ data: { session } }),
+    signOut: async (o) => { llamadas.push(['soltar', o.scope]); return { error: null }; },
+    mfa: {
+      listFactors: async () => ({ data: { all: session.user.factors }, error: null }),
+      challenge: async () => ({ data: { id: 'd1' }, error: null }),
+      verify: async () => { session = nueva('aal2'); return { data: {}, error: null }; },
+    },
+  };
+  return { auth, llamadas };
+}
+
+const principalFalso = () => {
+  const adoptadas = [];
+  return {
+    adoptadas,
+    setSession: async (s) => { adoptadas.push(s.refresh_token); return { error: null }; },
+  };
+};
+
+test('desde Ajustes la app no adopta una sesión aal1 de quien tiene dos pasos', async () => {
+  const aparte = clienteAparteFalso({ mfa: true });
+  const principal = principalFalso();
+  const r = recuperacionAparte({ crearCliente: () => aparte, principal });
+
+  const uno = await r.verificarCodigo({ email: 'a@b.cl', codigo: '123456' });
+  assert.equal(uno.necesitaMfa, true);
+  assert.deepEqual(principal.adoptadas, []);
+
+  const dos = await r.verificarSegundoPaso({ codigo: '654321' });
+  assert.equal(dos.error, null);
+  assert.deepEqual(principal.adoptadas, ['aal2']);
+  // La sesión adoptada es la de la app: no se cierra.
+  await r.soltar();
+  assert.deepEqual(aparte.llamadas, []);
+});
+
+test('abandonar a medias cierra sólo la sesión de prueba', async () => {
+  const aparte = clienteAparteFalso({ mfa: true });
+  const r = recuperacionAparte({ crearCliente: () => aparte, principal: principalFalso() });
+  await r.verificarCodigo({ email: 'a@b.cl', codigo: '123456' });
+  await r.soltar();
+  assert.deepEqual(aparte.llamadas, [['soltar', 'local']]);
 });

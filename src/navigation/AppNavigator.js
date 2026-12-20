@@ -145,7 +145,12 @@ const GuardedManageMatchScreen = withAuthGuard(ManageMatchScreen, 'ManageMatch')
 const GuardedMatchRequestStatusScreen = withAuthGuard(MatchRequestStatusScreen, 'MatchRequestStatus');
 const GuardedMatchSpotScreen = withAuthGuard(MatchSpotScreen, 'MatchSpot');
 const GuardedEditProfileScreen = withAuthGuard(EditProfileScreen, 'EditProfile');
-const GuardedChatThreadScreen = withAuthGuard(ChatThreadScreen, 'ChatThread');
+// Un push de otra conversación reutiliza la ruta: sin `key`, los mensajes, el
+// borrador y la foto del hilo anterior pasaban al nuevo.
+function ChatThreadPorHilo(props) {
+  return <ChatThreadScreen key={props.route?.params?.threadKey} {...props} />;
+}
+const GuardedChatThreadScreen = withAuthGuard(ChatThreadPorHilo, 'ChatThread');
 const GuardedChatDetailsScreen = withAuthGuard(ChatDetailsScreen, 'ChatDetails');
 const GuardedFriendsScreen = withAuthGuard(FriendsScreen, 'Friends');
 const GuardedProfileScreen = withAuthGuard(ProfileScreen, 'UserProfile');

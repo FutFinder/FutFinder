@@ -48,6 +48,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { elegirContenedor } from './contenedorDeLaBase.mjs';
 import { ordenarMigraciones } from './ordenMigraciones.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -76,7 +77,7 @@ function comoLlamar() {
     const salida = execFileSync('docker',
       ['ps', '--filter', 'name=supabase_db_', '--format', '{{.Names}}'],
       { encoding: 'utf8' }).trim();
-    const nombre = salida.split('\n').filter(Boolean)[0];
+    const nombre = elegirContenedor(salida.split('\n'), process.env.CONTENEDOR_DB);
     if (nombre) return { modo: 'docker', contenedor: nombre };
   } catch (_) { /* tampoco hay docker */ }
 

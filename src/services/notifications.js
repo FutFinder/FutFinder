@@ -8,7 +8,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 // El multiplexado de un canal Realtime es lógica pura y ya estaba resuelta
 // para el chat: se reutiliza en vez de escribir una segunda versión.
 import { createSharedChannel } from '../utils/chatMeta';
-import { aplicarFiltrosDeAvisos, filtroDeClub, paginaDeAvisos } from '../utils/consultaDeAvisos.js';
+import { aplicarFiltrosDeAvisos, filtroDeClub, paginaDeAvisos, aplicarAlcanceDeAvisos } from '../utils/consultaDeAvisos.js';
 import { leerUsuarioLocal } from './sesionLocal';
 
 /**
@@ -288,12 +288,12 @@ export async function markAsRead(notificationId) {
 }
 
 /** Marca todas como leídas. */
-export async function markAllAsRead() {
+export async function markAllAsRead({ tipos = null, clubId = null } = {}) {
   if (!isSupabaseConfigured) return { error: null };
-  const { error } = await supabase
-    .from('notifications')
-    .update({ read: true })
-    .eq('read', false);
+  const { error } = await aplicarAlcanceDeAvisos(
+    supabase.from('notifications').update({ read: true }).eq('read', false),
+    { tipos, clubId }
+  );
   return { error };
 }
 
@@ -308,16 +308,22 @@ export async function deleteNotification(notificationId) {
   return { error };
 }
 
-/** Borra TODAS las notificaciones del usuario actual. */
-export async function deleteAllNotifications() {
+/** Borra las notificaciones del usuario actual: todas, o las del filtro dado. */
+export async function deleteAllNotifications({ tipos = null, clubId = null } = {}) {
   if (!isSupabaseConfigured) return { error: null };
   const { data: { user } } = await leerUsuarioLocal();
   if (!user) return { error: { message: 'No autenticado' } };
-  const { error } = await supabase
-    .from('notifications')
-    .delete()
-    .eq('user_id', user.id);
-  if (!error) difundirBorrado({ id: null, todos: true });
+  const consulta = aplicarAlcanceDeAvisos(
+    supabase.from('notifications').delete().eq('user_id', user.id),
+    { tipos, clubId }
+  );
+  if (!Array.isArray(tipos) && !clubId) {
+    const { error } = await consulta;
+    if (!error) difundirBorrado({ id: null, todos: true });
+    return { error };
+  }
+  const { data, error } = await consulta.select('id');
+  if (!error) (data || []).forEach((n) => difundirBorrado({ id: n.id }));
   return { error };
 }
 

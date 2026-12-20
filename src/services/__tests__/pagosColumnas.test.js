@@ -21,7 +21,11 @@ function columnasConcedidas() {
   const sql = leer('supabase/migrations/180_pagos_el_cliente_lee_lo_justo.sql');
   const m = sql.match(/grant select \(([^)]*)\)\s*on public\.pagos to authenticated/);
   assert.ok(m, 'la 180 ya no trae el grant por columna');
-  return m[1].split(',').map((c) => c.trim()).filter(Boolean);
+  const base = m[1].split(',').map((c) => c.trim()).filter(Boolean);
+  const extra = leer('supabase/migrations/225_lo_que_dejo_abierto_la_auditoria.sql')
+    .match(/grant select \(([^)]*)\)\s*on public\.pagos to authenticated/);
+  assert.ok(extra, 'la 225 ya no concede para_reserva_id');
+  return [...base, ...extra[1].split(',').map((c) => c.trim())];
 }
 
 /** Cada `.from('pagos')` del cliente, con las columnas de su `.select(...)`. */
@@ -75,4 +79,10 @@ test('los filtros y el orden de esa consulta también usan columnas concedidas',
   for (const m of tramo.matchAll(/\.(?:eq|order|neq|in|is|gt|lt|gte|lte)\(\s*'([a-z_]+)'/g)) {
     assert.ok(concedidas.includes(m[1]), `filtra u ordena por «${m[1]}», que la 180 no concede`);
   }
+});
+
+test('pedir para_reserva_id no rompe nada mientras la 225 no esté aplicada', () => {
+  const src = leer('src/services/pagos.js');
+  const i = src.indexOf('export async function cargaEnCurso');
+  assert.match(src.slice(i), /42501/, 'cargaEnCurso tiene que reintentar sin la columna');
 });

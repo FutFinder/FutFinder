@@ -341,9 +341,13 @@ export async function listMatchesInBounds({
  *     rangos —un partido «sin restricción» siempre entra— y se lee mejor en
  *     `filterMatches`, donde está probado.
  */
-function consultaDePartidos({ filtros = {}, texto = '', estados = ['abierto', 'lleno'] } = {}) {
+function consultaDePartidos(
+  { filtros = {}, texto = '', estados = ['abierto', 'lleno'] } = {},
+  columnas = '*',
+  opciones = undefined
+) {
   const ahora = new Date().toISOString();
-  let q = supabase.from('matches').select('*').in('estado', estados).gt('hora', ahora);
+  let q = supabase.from('matches').select(columnas, opciones).in('estado', estados).gt('hora', ahora);
 
   const ventana = rangoDeFecha(filtros.fecha);
   if (ventana?.desde) q = q.gte('hora', ventana.desde.toISOString());
@@ -439,7 +443,9 @@ export async function buscarPartidos({
  */
 export async function contarPartidos({ filtros = {}, texto = '', estados = ['abierto', 'lleno'] } = {}) {
   if (!isSupabaseConfigured) return 0;
-  const { count, error } = await consultaDePartidos({ filtros, texto, estados }).select('id', {
+  // El conteo va en el PRIMER `select`: un segundo `select` sobre la consulta
+  // ya armada ignora `count` y esto devolvía siempre 0.
+  const { count, error } = await consultaDePartidos({ filtros, texto, estados }, 'id', {
     count: 'exact',
     head: true,
   });
@@ -983,11 +989,16 @@ export async function getMatchAttendees(matchId) {
     //    aprobación, recordatorios, motivo de cancelación…). Con una lista fija
     //    la pantalla caía en valores por defecto y mostraba datos que no eran
     //    los del partido.
-    const { data: match } = await supabase
+    const { data: match, error: mErr } = await supabase
       .from('matches')
       .select('*')
       .eq('id', matchId)
-      .single();
+      .maybeSingle();
+    // Un fallo de red no es «este partido no existe»: se devuelve el error.
+    if (mErr) {
+      console.error('[FutFinder] getMatchAttendees (partido):', mErr);
+      return { data: [], error: mErr };
+    }
 
     // Los dos clubes, si el partido enfrenta clubes: el detalle los necesita
     // para el encabezado con escudos y nombres.

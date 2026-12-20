@@ -69,7 +69,9 @@ import { contadorDeJugadores, mensajeDelLink, tokenDeInvitacion } from '../utils
 import Sheet from '../components/partidos/Sheet';
 import TrueScoreChip from '../components/TrueScoreChip';
 import ReclamosDelPartido from '../components/partidos/ReclamosDelPartido';
-import { useCostoSalida, useTrueScoreAjustes } from '../services/trueScore';
+import { getCostoSalida, useCostoSalida, useTrueScoreAjustes } from '../services/trueScore';
+import { estadoCostoSalida } from '../utils/trueScore';
+import { COSTO_CAMBIO_SIN_TRUESCORE, fraseCostoCambio } from '../utils/costoDeCambio';
 import {
   TEXTO_REGLA_SALIDA_TS,
   nombrePuntajeDe,
@@ -556,6 +558,8 @@ export default function MatchDetailScreen({ route, navigation }) {
     guard(async () => {
       const res = await joinMatch(matchId);
       if (!res?.ok) {
+        // La hoja es un Modal: sin cerrarla, el aviso queda detrás.
+        setSheet(null);
         say('error', 'No pudimos confirmar tu cupo', res?.reason || 'Intenta de nuevo.');
         return;
       }
@@ -607,6 +611,8 @@ export default function MatchDetailScreen({ route, navigation }) {
     guard(async () => {
       const res = await joinWaitlist(matchId);
       if (!res?.ok) {
+        // La hoja es un Modal: sin cerrarla, el aviso queda detrás.
+        setSheet(null);
         say('error', 'No pudimos anotarte en la lista', res?.reason || 'Intenta de nuevo.');
         return;
       }
@@ -634,6 +640,8 @@ export default function MatchDetailScreen({ route, navigation }) {
     guard(async () => {
       const res = await leaveMatchPenalized(matchId);
       if (!res?.ok) {
+        // La hoja es un Modal: sin cerrarla, el aviso queda detrás.
+        setSheet(null);
         say('error', 'No pudimos sacarte del partido', res?.reason || res?.error?.message || '');
         return;
       }
@@ -662,9 +670,11 @@ export default function MatchDetailScreen({ route, navigation }) {
       say(
         'success',
         res.pending ? 'Solicitud enviada' : 'Te cambiaste de partido',
-        res.pending
-          ? 'Saliste del anterior. El organizador debe aceptarte.'
-          : 'Saliste del anterior y entraste a este.'
+        `${
+          res.pending
+            ? 'Saliste del anterior. El organizador debe aceptarte.'
+            : 'Saliste del anterior y entraste a este.'
+        } ${fraseCostoCambio(res.penalty, nombreTS)}`
       );
       await load();
     });
@@ -699,6 +709,12 @@ export default function MatchDetailScreen({ route, navigation }) {
     Linking.openURL(url).catch(() => {});
   };
 
+  // Gestionar es sólo del organizador: a los demás se les muestra el plantel.
+  const verJugadores = () => {
+    if (isOrganizer) navigation.navigate('ManageMatch', { matchId, tab: 'confirmados' });
+    else setSheet('plantel');
+  };
+
   const openChat = () => {
     if (!chatOpen) return;
     navigation.navigate('ChatThread', {
@@ -714,13 +730,27 @@ export default function MatchDetailScreen({ route, navigation }) {
   // puede pasar al primer toque. Antes «Cambiarme a este partido» llamaba a
   // `doSwap` directo y un organizador cancelaba su propio partido con
   // inscritos sin ningún aviso (auditoría de flujos, 2026-12-20).
-  const pedirCambio = () => {
+  // Salirse o cancelar para cambiarse cuesta puntaje: se dice ANTES. Con
+  // TrueScore el número lo da el servidor; si no contesta, no se sigue.
+  const pedirCambio = () => guard(async () => {
     if (!conflict) return;
+    let puntos = isOrganizerOf(conflict)
+      ? COSTO_CAMBIO_SIN_TRUESCORE.cancelar
+      : COSTO_CAMBIO_SIN_TRUESCORE.salir;
+    if (ts) {
+      const { estado, costo: c, error } = estadoCostoSalida(await getCostoSalida(conflict.matchId));
+      if (estado !== 'listo') {
+        say('error', 'No pudimos calcular el costo', error || 'Intenta de nuevo.');
+        return;
+      }
+      puntos = c.puntos;
+    }
+    const costoTexto = fraseCostoCambio(puntos, nombreTS);
     const titulo = conflict.titulo ? `«${conflict.titulo}»` : 'tu otro partido';
     if (isOrganizerOf(conflict)) {
       confirmar(
         `¿Cancelar ${titulo}?`,
-        `Organizas ${titulo} a esa misma hora. Para entrar acá lo vamos a CANCELAR: se avisa a todos los inscritos y pierden su cupo. Esto no se puede deshacer.`,
+        `Organizas ${titulo} a esa misma hora. Para entrar acá lo vamos a CANCELAR: se avisa a todos los inscritos y pierden su cupo. ${costoTexto} Esto no se puede deshacer.`,
         doSwap,
         { confirmar: 'Cancelar mi partido y unirme', cancelar: 'Quedarme como estoy' }
       );
@@ -728,11 +758,11 @@ export default function MatchDetailScreen({ route, navigation }) {
     }
     confirmar(
       '¿Cambiarte de partido?',
-      `Vas a salir de ${titulo} para entrar a este. Tu cupo allá se libera y puede tomarlo otra persona.`,
+      `Vas a salir de ${titulo} para entrar a este. Tu cupo allá se libera y puede tomarlo otra persona. ${costoTexto}`,
       doSwap,
       { confirmar: 'Salir y cambiarme', cancelar: 'Quedarme como estoy' }
     );
-  };
+  });
 
   const onCta = () => {
     switch (cta?.kind) {
@@ -1284,7 +1314,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                   </Text>
                   {chatOpen || isOrganizer ? (
                     <Pressable
-                      onPress={() => navigation.navigate('ManageMatch', { matchId, tab: 'confirmados' })}
+                      onPress={() => verJugadores()}
                       hitSlop={8}
                     >
                       <Text style={styles.link}>{isOrganizer ? 'Gestionar asientos' : 'Ver jugadores'}</Text>
@@ -1316,7 +1346,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                 <View style={{ flex: 1 }} />
                 {chatOpen || isOrganizer ? (
                   <Pressable
-                    onPress={() => navigation.navigate('ManageMatch', { matchId, tab: 'confirmados' })}
+                    onPress={() => verJugadores()}
                     hitSlop={8}
                   >
                     <Text style={styles.link}>Ver jugadores</Text>
@@ -1710,6 +1740,24 @@ export default function MatchDetailScreen({ route, navigation }) {
           return {};
         }}
       />
+
+      <Sheet visible={sheet === 'plantel'} onClose={() => setSheet(null)} title="Jugadores">
+        <View style={{ gap: 12 }}>
+          {confirmed.map((a) => (
+            <Pressable
+              key={a.user_id}
+              onPress={() => {
+                setSheet(null);
+                navigation.navigate('UserProfile', { userId: a.user_id });
+              }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+            >
+              <Avatar url={a.foto_url} name={a.username} size={32} />
+              <Text style={styles.sheetPlace}>@{a.username}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
 
       <ShareSheet
         visible={sheet === 'share'}

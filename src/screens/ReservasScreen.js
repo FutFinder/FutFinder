@@ -159,7 +159,7 @@ export default function ReservasScreen({ navigation }) {
       (async () => {
         // Las tres en paralelo: antes iban una tras otra y la tarjeta del
         // recinto aparecía recién cuando terminaba «Mis reservas».
-        const [{ data: reservasMias }, { data }, { data: permiso }] = await Promise.all([
+        const [{ data: reservasMias, error: e1 }, { data, error: e2 }, { data: permiso, error: e3 }] = await Promise.all([
           misReservas(60),
           misRecintos(),
           // La autorización manda sobre la invitación: quien ya la tiene no
@@ -167,10 +167,15 @@ export default function ReservasScreen({ navigation }) {
           miAutorizacionRecinto(),
         ]);
         if (!vivo) return;
-        setMisProximas(separaReservas(reservasMias || []).proximas.length);
-        setPendientes(pendientesDeArmar(reservasMias || []));
+        // Con un corte de red se conserva lo anterior: antes desaparecían las
+        // pendientes y al dueño se le ofrecía registrar su recinto (R8).
+        if (!e1) {
+          setMisProximas(separaReservas(reservasMias || []).proximas.length);
+          setPendientes(pendientesDeArmar(reservasMias || []));
+        }
+        if (!e3) setAutorizacion(permiso || null);
+        if (e2) return;
         setRecintos(data || []);
-        setAutorizacion(permiso || null);
 
         if ((data || []).length === 1) {
           const { data: agenda } = await agendaDelDia(data[0].id, hoyISO());

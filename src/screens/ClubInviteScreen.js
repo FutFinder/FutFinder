@@ -43,6 +43,7 @@ export default function ClubInviteScreen({ navigation, route }) {
   const [invitedIds, setInvitedIds] = useState(new Set());
   const [sendingId, setSendingId] = useState(null);
   const [banner, setBanner] = useState(null);
+  const [falloBusqueda, setFalloBusqueda] = useState(false);
 
   // Ignora una respuesta vieja que llegue después que una más nueva: sin
   // esto, buscar "j" y de inmediato "juan" podía mostrar los resultados de
@@ -52,8 +53,9 @@ export default function ClubInviteScreen({ navigation, route }) {
 
   const search = useCallback(async (text) => {
     const token = ++searchTokenRef.current;
-    const { data } = await searchPlayers(text, { limit: 30 });
+    const { data, error } = await searchPlayers(text, { limit: 30 });
     if (token !== searchTokenRef.current) return;
+    setFalloBusqueda(!!error);
     setPlayers(data || []);
     setLoading(false);
   }, []);
@@ -235,11 +237,18 @@ export default function ClubInviteScreen({ navigation, route }) {
             <View style={styles.emptyBox}>
               <SearchIcon color={C.textMuted} size={36} strokeWidth={1.5} />
               <Text style={styles.emptyTitle}>
-                {query.trim() ? 'Sin resultados' : 'Busca jugadores'}
+                {falloBusqueda ? 'No pudimos buscar' : query.trim() ? 'Sin resultados' : 'Busca jugadores'}
               </Text>
               <Text style={styles.emptyText}>
-                Escribe el nombre de usuario del jugador que quieres sumar a tu club.
+                {falloBusqueda
+                  ? 'Revisa tu conexión y vuelve a intentarlo.'
+                  : 'Escribe el nombre de usuario del jugador que quieres sumar a tu club.'}
               </Text>
+              {falloBusqueda ? (
+                <Pressable onPress={() => search(query)} accessibilityRole="button" hitSlop={8}>
+                  <Text style={[styles.emptyTitle, { color: C.green }]}>Reintentar</Text>
+                </Pressable>
+              ) : null}
             </View>
           }
         />

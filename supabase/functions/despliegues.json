@@ -30,10 +30,11 @@
         "_shared/pagarReserva.ts": "51ce470c6dbf453aaf4cc15d2cc12ac2a400a63dc4e6623c730bbc7be8d9f92d"
       },
       "pendiente": {
-        "motivo": "Auditoría de flujos 2026-12-20 (D8): la urlReturn lleva ?pago=&reserva= para que flow-retorno devuelva al cobro. Desplegar JUNTO con flow-retorno, con el sí de Vicente.",
+        "motivo": "Auditoría de flujos 2026-12-20 (D8): la urlReturn lleva ?pago=&reserva= para que flow-retorno devuelva al cobro. Desplegar JUNTO con flow-retorno, con el sí de Vicente. Además (R1): no reutiliza el enlace si cambió el monto o la reserva; va JUNTO con la migración 227.",
         "archivos": {
-          "cargar-saldo/index.ts": "84d4a458c434d8f7e024f97a9ef932f2fc1660a263b6c657f84d59f2614883b9",
-          "_shared/cargarSaldo.ts": "8f673991642b426158037322f5f1e98b84659542e4a8c50cc084523d3d7860ad"
+          "cargar-saldo/index.ts": "b954ae49b0cbdec944a80844172f07acf8acc11d9f1dbaa2270154755abc52d3",
+          "_shared/cargarSaldo.ts": "8f673991642b426158037322f5f1e98b84659542e4a8c50cc084523d3d7860ad",
+          "_shared/flowLogic.ts": "d32f7b85e4946e2d15f6495c0c6c5ff9d17c84d9dfab809c4e6c3a50742d4e94"
         }
       }
     },
@@ -47,7 +48,7 @@
         "archivos": {
           "conciliar-pagos/index.ts": "c0415ffe82f2d7846829eda6ea4cc3f13197421b9a0fa8dc1cc6bba581cb705a",
           "_shared/conciliarPagos.ts": "8c43ca925011cbc8e4e7db51a97fa666213274ca9c268257479242302754ce2f",
-          "_shared/flowLogic.ts": "c28767ba2695aabb544caea3ff52496aaf387704e1235fddb0f23a2ea4f3797a",
+          "_shared/flowLogic.ts": "d32f7b85e4946e2d15f6495c0c6c5ff9d17c84d9dfab809c4e6c3a50742d4e94",
           "_shared/flowPagos.ts": "24bc537ee7a06914de96d37ee5681706cf9ea677397eb8c0cf5ee936872c8571"
         }
       }
@@ -62,7 +63,7 @@
         "archivos": {
           "devolver-pagos/index.ts": "37c232ae5829aa7dd2c37b943196f89b32e4fea3f304af864c09e3e746f4e81c",
           "_shared/devolverPagos.ts": "7f00aac0e9b6096c8d1823942b4b94c51e9db6f1d583d9ea5d834c3eee7e87bd",
-          "_shared/flowLogic.ts": "c28767ba2695aabb544caea3ff52496aaf387704e1235fddb0f23a2ea4f3797a",
+          "_shared/flowLogic.ts": "d32f7b85e4946e2d15f6495c0c6c5ff9d17c84d9dfab809c4e6c3a50742d4e94",
           "_shared/conciliarPagos.ts": "8c43ca925011cbc8e4e7db51a97fa666213274ca9c268257479242302754ce2f",
           "_shared/flowPagos.ts": "24bc537ee7a06914de96d37ee5681706cf9ea677397eb8c0cf5ee936872c8571"
         }
@@ -85,6 +86,12 @@
         "flow-confirmacion/index.ts": "fda6e3fc1da2d1cddbbb8729bf425673181c637be073fad0c4724ce0e6337dc6",
         "_shared/flowLogic.ts": "c28767ba2695aabb544caea3ff52496aaf387704e1235fddb0f23a2ea4f3797a",
         "_shared/flowPagos.ts": "24bc537ee7a06914de96d37ee5681706cf9ea677397eb8c0cf5ee936872c8571"
+      },
+      "pendiente": {
+        "motivo": "Sólo cambió _shared/flowLogic.ts (parámetro `cambio`, que esta función no usa): puede ir en el mismo despliegue.",
+        "archivos": {
+          "_shared/flowLogic.ts": "d32f7b85e4946e2d15f6495c0c6c5ff9d17c84d9dfab809c4e6c3a50742d4e94"
+        }
       }
     },
     "flow-retorno": {
@@ -110,6 +117,12 @@
         "pagar-reserva/index.ts": "ee80f317be73a1009e93f539fa4a1a7c5db14eddee89a0c1761904932638fe6a",
         "_shared/flowLogic.ts": "c28767ba2695aabb544caea3ff52496aaf387704e1235fddb0f23a2ea4f3797a",
         "_shared/pagarReserva.ts": "51ce470c6dbf453aaf4cc15d2cc12ac2a400a63dc4e6623c730bbc7be8d9f92d"
+      },
+      "pendiente": {
+        "motivo": "Sólo cambió _shared/flowLogic.ts (parámetro `cambio`, que esta función no usa): puede ir en el mismo despliegue que cargar-saldo.",
+        "archivos": {
+          "_shared/flowLogic.ts": "d32f7b85e4946e2d15f6495c0c6c5ff9d17c84d9dfab809c4e6c3a50742d4e94"
+        }
       }
     },
     "reportar-problema": {

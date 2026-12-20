@@ -67,6 +67,10 @@ import {
   olvidarBorradorPropuesta,
 } from '../utils/borradorPropuesta';
 import { CommonActions } from '@react-navigation/native';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
+import { formularioCambiado } from '../utils/salidaDePantalla';
+import { noSePudoCargar } from '../utils/errorDeCarga';
 import { leerUsuarioLocal } from '../services/sesionLocal';
 
 /**
@@ -146,7 +150,8 @@ export default function ClubProposalScreen({ navigation, route }) {
     const rutas = estado?.routes || [];
     // Si el hilo sigue debajo, se vuelve a él (y se le avisa).
     if (rutas.some((r) => r.name === 'ChatThread' && r.params?.threadKey === threadKey)) {
-      navigation.navigate({ name: 'ChatThread', params, merge: true });
+      // `pop`: se vuelve al hilo que está debajo en vez de apilar otro.
+      navigation.navigate({ name: 'ChatThread', params, merge: true, pop: true });
       return;
     }
     // Si no está —se vino por «Elegir de FutFinder», que pasa por Reservas
@@ -176,6 +181,8 @@ export default function ClubProposalScreen({ navigation, route }) {
   const previo = previoRef.current || {};
 
   const [loading, setLoading] = useState(true);
+  const [falloCarga, setFalloCarga] = useState(false);
+  const [intento, setIntento] = useState(0);
   const [challenge, setChallenge] = useState(null);
   const [propuesta, setPropuesta] = useState(null);
   const [misClubIds, setMisClubIds] = useState([]);
@@ -259,15 +266,37 @@ export default function ClubProposalScreen({ navigation, route }) {
   // se puede deshacer.
   const [confirmando, setConfirmando] = useState(false);
 
+  // Formulario empezado y sin enviar: se pregunta antes de salir. Se compara
+  // con los valores de fábrica, así un borrador recuperado también cuenta.
+  const { confirmar, dialogo } = useConfirmacion();
+  const [enviada, setEnviada] = useState(false);
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio: !enviada && formularioCambiado(
+      {
+        fechaStr, horaStr, duracionMin, ubicacion, modalidad, nivel, cuposPorClub,
+        metodoInscripcion, cuotaPorPersona, instrucciones, proponenteJuega, motivo,
+      },
+      {
+        fechaStr: formatDate(manana), horaStr: formatTime(manana), duracionMin: 90,
+        ubicacion: UBICACION_VACIA, modalidad: 'futbol7', nivel: null,
+        cuposPorClub: String(CUPOS_POR_CLUB.min + 3), metodoInscripcion: 'orden_llegada',
+        cuotaPorPersona: '0', instrucciones: '', proponenteJuega: false, motivo: '',
+      }
+    ),
+    confirmar,
+  });
+
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [{ data: ch }, { data: prop }, { data: { user } = {} }] = await Promise.all([
+      const [{ data: ch, error: errDesafio }, { data: prop }, { data: { user } = {} }] = await Promise.all([
         getChallenge(challengeId),
         getPropuestaVigente(challengeId),
         leerUsuarioLocal(),
       ]);
       if (!alive) return;
+      setFalloCarga(noSePudoCargar(errDesafio));
       setChallenge(ch || null);
       setPropuesta(prop || null);
 
@@ -292,7 +321,7 @@ export default function ClubProposalScreen({ navigation, route }) {
     return () => {
       alive = false;
     };
-  }, [challengeId, proposalId]);
+  }, [challengeId, proposalId, intento]);
 
   // Espejo exacto de la autorización de `aprobar_propuesta` y
   // `rechazar_propuesta`. La protección real es la del servidor; esto solo
@@ -361,6 +390,7 @@ export default function ClubProposalScreen({ navigation, route }) {
     setEnviando(false);
     olvidarBorradorPropuesta(challengeId);
     setPropuesta(data);
+    setEnviada(true);
     setBanner({
       type: 'success',
       title: 'Propuesta enviada',
@@ -402,6 +432,7 @@ export default function ClubProposalScreen({ navigation, route }) {
     }
 
     setConfirmando(false);
+    setEnviada(true);
     setPropuesta((p) => (p ? { ...p, estado: 'aprobada' } : p));
     setBanner({
       type: 'success',
@@ -425,6 +456,7 @@ export default function ClubProposalScreen({ navigation, route }) {
       setBanner({ type: 'error', title: 'No se pudo responder', message: error.message });
       return;
     }
+    setEnviada(true);
     setBanner({
       type: 'success',
       title: 'Pediste cambios',
@@ -452,6 +484,22 @@ export default function ClubProposalScreen({ navigation, route }) {
       {loading ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator color={C.green} />
+        </View>
+      ) : !challenge && falloCarga ? (
+        <View style={styles.content}>
+          <Banner
+            type="error"
+            title="No pudimos cargar el desafío"
+            message="Revisa tu conexión y vuelve a intentarlo."
+          />
+          <Button
+            label="Reintentar"
+            variant="secondary"
+            onPress={() => {
+              setLoading(true);
+              setIntento((n) => n + 1);
+            }}
+          />
         </View>
       ) : !challenge ? (
         <View style={styles.content}>
@@ -723,6 +771,8 @@ export default function ClubProposalScreen({ navigation, route }) {
                           proponenteJuega,
                         });
                         guardarIntencion({ challengeId, modalidad });
+                        // El borrador ya quedó guardado: no hay qué preguntar.
+                        salirSinPreguntar();
                         irAPestana(navigation, 'ReservasTab');
                       }}
                     />
@@ -961,6 +1011,7 @@ export default function ClubProposalScreen({ navigation, route }) {
           </ScrollView>
         </KeyboardAvoidingView>
       )}
+      {dialogo}
     </SafeAreaView>
   );
 }

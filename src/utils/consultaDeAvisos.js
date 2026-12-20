@@ -54,7 +54,15 @@ export function filtroDeClub(clubId) {
  * Supabase. Todo antes del `.limit()`, que pone quien llama.
  */
 export function aplicarFiltrosDeAvisos(q, { tipos = null, clubId = null, cursor = null } = {}) {
-  let out = aplicarOrdenYCursorDeMensajes(q, cursor);
+  return aplicarAlcanceDeAvisos(aplicarOrdenYCursorDeMensajes(q, cursor), { tipos, clubId });
+}
+
+/**
+ * Sólo los filtros de la vista (categoría y club). Lo usan también «Leer todo»
+ * y «Borrar todas», para no tocar avisos que no se están mostrando.
+ */
+export function aplicarAlcanceDeAvisos(q, { tipos = null, clubId = null } = {}) {
+  let out = q;
   if (Array.isArray(tipos)) out = out.in('type', tipos);
   if (clubId) out = out.or(filtroDeClub(clubId));
   return out;

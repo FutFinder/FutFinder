@@ -93,6 +93,9 @@ import { irAPestana } from '../utils/navigation';
  * existe. El día que las credenciales estén cargadas esto se enciende solo,
  * sin tocar una línea.
  */
+import { cerrarPagoConSaldo, TEXTO_PAGO_INCIERTO } from '../utils/pagoConSaldo';
+import { estadoDePago } from '../services/pagos';
+
 export default function ResumenReservaScreen({ navigation, route }) {
   const { complejoId, canchaId, fechaLabel, horaInicio, horaFin, precioBloque, fecha } = route.params || {};
   // Sin cancha, fecha u hora no hay reserva que resumir (enlace incompleto o
@@ -207,24 +210,26 @@ export default function ResumenReservaScreen({ navigation, route }) {
    * sirve para nada, salvo para confundir en «Mis reservas».
    */
   const pagarConSaldo = async (reservaId, monto) => {
-    const motivoDe = (r) => {
-      const razon = r?.error?.message || r?.data?.reason;
+    const motivoDe = (razon) => {
       if (razon === 'saldo_insuficiente') return 'Tu saldo no alcanza para esta reserva.';
-      if (razon === 'ocupado') { setHoraTomada(true); return 'Otro grupo tomó esa hora recién. Elige otra.'; }
+      if (razon === 'ocupado' || razon === 'Otro grupo tomó esa hora') {
+        setHoraTomada(true);
+        return 'Otro grupo tomó esa hora recién. Elige otra.';
+      }
       return razon || 'No pudimos pagar con tu saldo.';
     };
-    const autorizado = await autorizarMiParte(reservaId, monto);
-    const confirmado = autorizado.error || !autorizado.data?.ok
-      ? autorizado
-      : await confirmarReserva(reservaId);
-    if (confirmado.error || !confirmado.data?.ok) {
-      await cancelarMiReserva(reservaId, 'No se pudo pagar con saldo');
-      setToast(`${motivoDe(confirmado)} No se te cobró nada.`);
-      const { data: sal } = await getMiBalance();
-      setSaldo(sal?.saldo ?? null);
-      return false;
-    }
-    return true;
+    const { tipo, razon } = await cerrarPagoConSaldo({
+      autorizar: () => autorizarMiParte(reservaId, monto),
+      confirmar: () => confirmarReserva(reservaId),
+      leerEstado: () => estadoDePago(reservaId),
+      cancelar: () => cancelarMiReserva(reservaId, 'No se pudo pagar con saldo'),
+      cancelarSiempre: true,
+    });
+    if (tipo === 'pagada') return true;
+    setToast(tipo === 'incierta' ? TEXTO_PAGO_INCIERTO : `${motivoDe(razon)} No se te cobró nada.`);
+    const { data: sal } = await getMiBalance();
+    setSaldo(sal?.saldo ?? null);
+    return false;
   };
 
   /**

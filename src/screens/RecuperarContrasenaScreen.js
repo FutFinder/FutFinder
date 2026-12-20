@@ -21,6 +21,7 @@ import {
   verificarCodigoDeRecuperacion,
   fijarPasswordRecuperada,
   signOut,
+  crearRecuperacionDesdeAjustes,
 } from '../services/auth';
 import { verificarCodigoDeEntrada } from '../services/mfa';
 import { MFA_AYUDA, normalizarCodigo } from '../services/mfaPolicy';
@@ -31,6 +32,8 @@ import { getOnboardingState } from '../services/profile';
 import { supabase } from '../services/supabase';
 import { correoDeLaSesion } from '../services/settings';
 import { consumirCorreoParaRecuperar } from '../utils/correoParaRecuperar';
+import { useAuth } from '../contexts/AuthContext';
+import { rutasTrasEntrar } from '../utils/routing';
 
 const ESPERA_REENVIO = 60;
 
@@ -69,6 +72,13 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
   );
   const [espera, setEspera] = useState(0);
   const codigoRef = useRef(null);
+  const { consumePendingDestination } = useAuth();
+  // Desde Ajustes el código se comprueba en un cliente aparte: en el de la app
+  // dejaba la sesión en `aal1` a quien tiene la verificación en dos pasos, y
+  // las guardas sacaban a la persona antes de cambiar nada.
+  const aparteRef = useRef(null);
+  if (desdeAjustes && !aparteRef.current) aparteRef.current = crearRecuperacionDesdeAjustes();
+  useEffect(() => () => { aparteRef.current?.soltar(); }, []);
   // El paso en ref para el `beforeRemove`, que se registra una sola vez.
   const pasoRef = useRef(paso);
   pasoRef.current = paso;
@@ -158,11 +168,12 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
     if (cargando) return;
     setBanner(null);
     setCargando(true);
-    const { error, necesitaMfa } = await verificarCodigoDeRecuperacion({ email, codigo: valor });
+    const verificar = aparteRef.current?.verificarCodigo || verificarCodigoDeRecuperacion;
+    const { error, necesitaMfa } = await verificar({ email, codigo: valor });
     setCargando(false);
     if (error) {
       setCodigo('');
-      mostrar('error', 'Código incorrecto', error.message);
+      mostrar('error', 'No pudimos verificar el código', error.message);
       codigoRef.current?.focus();
       return;
     }
@@ -174,7 +185,8 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
     if (cargando) return;
     setBanner(null);
     setCargando(true);
-    const { error } = await verificarCodigoDeEntrada({ codigo: valor });
+    const verificar = aparteRef.current?.verificarSegundoPaso || verificarCodigoDeEntrada;
+    const { error } = await verificar({ codigo: valor });
     setCargando(false);
     if (error) {
       setCodigo('');
@@ -222,7 +234,8 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
       navigation.reset({ index: 0, routes: [{ name: 'LocationPermission' }] });
       return;
     }
-    navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+    // Como al iniciar sesión: si venía de un enlace (una invitación), vuelve ahí.
+    navigation.reset(rutasTrasEntrar(consumePendingDestination()));
   };
 
   // La limpieza (cerrar la sesión a medias, retroceder de «código» a

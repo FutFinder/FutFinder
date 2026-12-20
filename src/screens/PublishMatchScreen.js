@@ -80,6 +80,7 @@ import {
 } from '../utils/asientos.js';
 import { createMatch, translateSchemaError } from '../services/matches';
 import { getChallenge, linkChallengeMatch } from '../services/clubChallenges';
+import { esIntentoDeVolver } from '../utils/salidaDePantalla';
 import { getCurrentLocation } from '../services/location';
 import { isSupabaseConfigured } from '../services/supabase';
 import { isNetworkError, useOnline } from '../services/connectivity';
@@ -233,8 +234,8 @@ export default function PublishMatchScreen({ navigation, route }) {
     mensaje: 'Si sales ahora, se pierde lo que llevas del partido.',
     textoSalir: 'Descartar',
     alIntentarSalir: (e) => {
-      // `replace` (redirección a edición, o tras publicar) no es «atrás».
-      if (e?.data?.action?.type === 'REPLACE') return false;
+      // Sólo «atrás» retrocede un paso: un push o un `replace` siguen su camino.
+      if (!esIntentoDeVolver(e?.data?.action)) return false;
       if (stepRef.current <= 1) return false;
       setTouchedStep(null);
       setErrors({});
@@ -298,12 +299,21 @@ export default function PublishMatchScreen({ navigation, route }) {
     }, [clavePublicacion])
   );
 
+  const [desafioFallo, setDesafioFallo] = useState(false);
+  const [intentoDesafio, setIntentoDesafio] = useState(0);
+  const faltaElDesafio = !!clubChallengeId && !clubChallenge;
+
   // Modo «partido de clubes»: prefija fecha, zona y título del desafío.
   useEffect(() => {
     if (!clubChallengeId) return;
     (async () => {
-      const { data } = await getChallenge(clubChallengeId);
-      if (!data) return;
+      setDesafioFallo(false);
+      const { data } = await getChallenge(clubChallengeId).catch(() => ({ data: null }));
+      // Sin el desafío no se puede publicar: saldría como partido abierto.
+      if (!data) {
+        setDesafioFallo(true);
+        return;
+      }
       setClubChallenge(data);
       setDraft((d) => {
         const next = { ...d };
@@ -319,7 +329,7 @@ export default function PublishMatchScreen({ navigation, route }) {
         return next;
       });
     })();
-  }, [clubChallengeId]);
+  }, [clubChallengeId, intentoDesafio]);
 
   // Ubicación aproximada al abrir: solo para sugerir la cancha más cercana.
   // Antes se guardaba en el borrador y terminaba publicada como la ubicación
@@ -536,6 +546,7 @@ export default function PublishMatchScreen({ navigation, route }) {
 
   const publish = async () => {
     if (submitting || published) return; // doble pulsación
+    if (faltaElDesafio) return; // ver el aviso con «Reintentar»
     const errs = validar(draft, null);
     if (Object.keys(errs).length) {
       // Si el error está en un paso anterior, volvemos a ese paso.
@@ -749,6 +760,19 @@ export default function PublishMatchScreen({ navigation, route }) {
             <View style={styles.errBanner}>
               <AlertCircle color={C.red} size={17} strokeWidth={2} />
               <Text style={[styles.errBannerText, { flex: 1, color: C.textSoft }]}>{submitError}</Text>
+            </View>
+          ) : null}
+
+          {faltaElDesafio && desafioFallo ? (
+            <View style={{ gap: 9 }}>
+              <View style={styles.errBanner}>
+                <AlertCircle color={C.red} size={17} strokeWidth={2} />
+                <Text style={[styles.errBannerText, { flex: 1, color: C.textSoft }]}>
+                  No pudimos cargar el desafío, así que todavía no se puede publicar. Revisa tu
+                  conexión.
+                </Text>
+              </View>
+              <GhostButton label="Reintentar" onPress={() => setIntentoDesafio((n) => n + 1)} height={48} />
             </View>
           ) : null}
 
@@ -1273,7 +1297,7 @@ export default function PublishMatchScreen({ navigation, route }) {
                 label="Publicar partido"
                 onPress={publish}
                 loading={submitting}
-                disabled={!online}
+                disabled={!online || faltaElDesafio}
                 height={54}
               />
               <GhostButton label="Volver y editar" onPress={goBack} height={48} />

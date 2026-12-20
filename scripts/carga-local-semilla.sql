@@ -1,14 +1,21 @@
 -- =============================================================
 -- Semilla para la prueba de carga local (scripts/carga-local.mjs).
 --
--- SÓLO PARA LA BASE LOCAL. Crea 100 usuarios `vu-NNN@carga.test`, 10 clubes
+-- SÓLO PARA LA BASE LOCAL. Crea 200 usuarios `vu-NNN@carga.test`, 20 clubes
 -- de 10 integrantes (el primero es admin), un partido abierto por club con
--- sus 10 inscritos, 60 mensajes por chat de club y amistades en cadena.
+-- sus 10 inscritos, 60 mensajes por chat de club (o más: ver `historial`) y amistades en cadena.
 --
 -- Se corre con:
 --   docker exec -i supabase_db_futfinder-local psql -U postgres -v ON_ERROR_STOP=1 < scripts/carga-local-semilla.sql
+-- Con meses de historial: agregar `-v historial=200` (mensajes por persona;
+-- 200 son 2.000 por club y 40.000 en total).
 -- Es idempotente: primero borra lo que haya dejado una corrida anterior.
 -- =============================================================
+
+\if :{?historial}
+\else
+\set historial 6
+\endif
 
 begin;
 
@@ -33,7 +40,7 @@ insert into auth.users (instance_id, id, aud, role, email, encrypted_password, e
 select '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
   format('vu-%s@carga.test', lpad(g::text, 3, '0')), 'x', now(), now(), now(),
   '{"provider":"email","providers":["email"]}', '{}', '', '', '', ''
-  from generate_series(1, 100) g;
+  from generate_series(1, 200) g;
 
 insert into public.profiles (id, username, onboarding_completed, region, comuna)
 select id, replace(split_part(email, '@', 1), '-', '_'), true, 'Región Metropolitana de Santiago', 'Providencia'
@@ -46,7 +53,7 @@ select id, (row_number() over (order by email))::int as n from auth.users where 
 insert into public.clubs (id, nombre, slug, created_by, region, comuna)
 select gen_random_uuid(), 'Club Carga ' || c, 'carga-local-' || c, (select id from vu where n = (c - 1) * 10 + 1),
        'Región Metropolitana de Santiago', 'Providencia'
-  from generate_series(1, 10) c;
+  from generate_series(1, 20) c;
 
 create temp table club_vu on commit drop as
 select cl.id as club_id, v.id as user_id, v.n, ((v.n - 1) % 10) = 0 as es_admin
@@ -76,7 +83,7 @@ on conflict (id_partido, id_jugador) do nothing;
 set local session_replication_role = replica;
 insert into public.messages (sender_id, club_id, content, created_at)
 select cv.user_id, cv.club_id, 'Mensaje de carga ' || g, now() - (g || ' minutes')::interval
-  from club_vu cv, generate_series(1, 6) g;
+  from club_vu cv, generate_series(1, :historial) g;
 
 set local session_replication_role = origin;
 

@@ -32,6 +32,9 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [isReady, setIsReady] = useState(!isSupabaseConfigured);
   const pendingRef = useRef(null);
+  // ¿Había alguien adentro? Lo lee el aviso de SIGNED_OUT, que vive en un
+  // efecto de una sola vez.
+  const autenticadoRef = useRef(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -58,6 +61,12 @@ export function AuthProvider({ children }) {
       if (!mounted) return;
       // Una sesión nueva termina cualquier salida voluntaria anterior.
       if (evento === 'SIGNED_IN') olvidarSalidaVoluntaria();
+      // Cerrar la sesión de una cuenta que estaba adentro no deja destino para
+      // quien entre después en este equipo. Soltar una sesión a medias (código
+      // de dos pasos, recuperación) sí lo conserva.
+      if (evento === 'SIGNED_OUT' && esSalidaVoluntaria() && autenticadoRef.current) {
+        pendingRef.current = null;
+      }
       setSession(newSession ?? null);
       setIsReady(true);
     });
@@ -82,6 +91,14 @@ export function AuthProvider({ children }) {
 
   const mfaPendiente = necesitaSegundoPaso(nivelDesdeSesion(session));
   const isAuthenticated = isSessionUsable(session) && !mfaPendiente;
+  autenticadoRef.current = isAuthenticated;
+
+  // La marca de «cerré sesión yo» dura lo que tardan las guardas en verla: los
+  // efectos de los hijos corren antes que éste, en el mismo render. Si quedara
+  // puesta, un enlace abierto después perdería su destino.
+  useEffect(() => {
+    if (!session) olvidarSalidaVoluntaria();
+  }, [session]);
 
   const value = {
     session,

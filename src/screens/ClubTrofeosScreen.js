@@ -73,7 +73,8 @@ export default function ClubTrofeosScreen({ navigation, route }) {
       listMembers(clubId),
       getClubTrofeos(clubId),
     ]);
-    setClub(c);
+    // Un fallo al leer el club no borra el que ya estaba.
+    if (c) setClub(c);
     setSoyAdmin(Boolean(user?.id && (miembros || []).some((m) => m.user_id === user.id && m.rol === 'admin')));
     setTrofeos(data || []);
     setError(err || null);
@@ -173,6 +174,20 @@ export default function ClubTrofeosScreen({ navigation, route }) {
       {loading ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator color={tema.main} />
+        </View>
+      ) : !club ? (
+        // Sin el club no se sabe si es Premium: se ofrece reintentar, no se
+        // le dice «hazte Premium» a quien ya lo es.
+        <View style={styles.cuerpo}>
+          <EmptyStateCard
+            title="No pudimos cargar el club"
+            subtitle="Revisa tu conexión y vuelve a intentarlo"
+            actionLabel="Reintentar"
+            onAction={() => {
+              setLoading(true);
+              load();
+            }}
+          />
         </View>
       ) : !premium ? (
         <View style={styles.cuerpo}>

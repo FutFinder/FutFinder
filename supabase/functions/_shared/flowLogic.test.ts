@@ -157,3 +157,10 @@ Deno.test("pendiente reusado: pagado se confirma, mismo monto y enlace se devuel
   // Sin token nunca hubo transacción en Flow.
   assertEquals(queHacerConPendiente({ ...base, status: null }), "cerrar_y_crear");
 });
+
+Deno.test("si la persona pidió otro monto no se reutiliza el enlace, pero lo pagado se confirma igual", () => {
+  const base = { montoEnFlow: 10000, montoAhora: 10000, url: "https://flow.test/pay", cambio: true };
+  if (queHacerConPendiente({ ...base, status: 1 }) !== "cerrar_y_crear") throw new Error("reutilizó el enlace viejo");
+  if (queHacerConPendiente({ ...base, status: 2 }) !== "confirmar") throw new Error("no confirmó el pago hecho");
+});
+

@@ -175,6 +175,7 @@ export default function FriendsScreen({ navigation }) {
     }
     if (err) {
       notify('No pudimos cancelar', err.message || 'Intenta de nuevo');
+      if (err.code === 'ya_respondida') load();
       return;
     }
     setOutgoing((prev) => prev.filter((r) => r.friendship_id !== request.friendship_id));

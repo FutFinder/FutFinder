@@ -10,7 +10,7 @@ import {
 import { Card, IconButton, Button, Badge, NoticeCard, Sheet, Foto } from '../components/reservas/ui';
 import { Skeleton } from '../components/reservas/recintoUi';
 import { misReservas, cancelarMiReserva, responderCancelacionDesafio } from '../services/reservas';
-import {
+import { yaHayPartesPagadas,
   accionesDeReserva, enlaceDeMapa, etiquetaDeEstado, lineaDePrecio, separaReservas,
   solicitudDeCancelacion, textoDeCancelacion,
 } from '../utils/misReservas';
@@ -187,7 +187,9 @@ export default function MisReservasScreen({ navigation, route }) {
         <Text style={styles.hojaTexto}>
           {porCancelar?.estado === 'confirmada'
             ? 'Te devolvemos lo que pagaste y la hora vuelve a quedar disponible para otros grupos.'
-            : 'Todavía no pagaste nada, así que no se devuelve ni se cobra nada.'}
+            : yaHayPartesPagadas(porCancelar)
+              ? 'Lo que se pagó vuelve al saldo de cada uno en el momento, y le avisamos al resto.'
+              : 'Todavía no pagaste nada, así que no se devuelve ni se cobra nada.'}
         </Text>
         <Button
           label="Sí, cancelar"

@@ -90,7 +90,7 @@ export default function CanchaScreen({ navigation, route }) {
 
   const precioNumero = Number(String(precio).replace(/\D/g, ''));
   const nombreOk = nombre.trim().length > 0;
-  const precioOk = Number.isFinite(precioNumero) && precioNumero >= 0 && String(precio).trim() !== '';
+  const precioOk = Number.isFinite(precioNumero) && precioNumero > 0 && String(precio).trim() !== '';
   const puedeGuardar = nombreOk && precioOk && !enviando;
 
   const avisar = (texto) => {

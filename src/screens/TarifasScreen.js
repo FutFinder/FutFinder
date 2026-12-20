@@ -10,7 +10,7 @@ import {
   Skeleton, FieldLabel, TextField, TimeField, ChoiceCard, DayToggleGroup,
 } from '../components/reservas/recintoUi';
 import {
-  canchasDelRecinto, tarifasDeCancha, horariosDeCancha,
+  canchasDelRecinto, tarifasDeCancha, horariosDeCancha, misRecintos,
   guardarTarifa, eliminarTarifa,
 } from '../services/recinto';
 import {
@@ -18,6 +18,7 @@ import {
   bloquesDeTarifa, preciosDelDia, tramosDelDia, horariosDelDia,
 } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
+import { puedeEn } from '../utils/permisosAdmin';
 
 const HORAS = horasDelReloj();
 const HORAS_FIN = horasDelReloj({ incluirMedianoche: true });
@@ -66,12 +67,20 @@ export default function TarifasScreen({ navigation, route }) {
   const [enviando, setEnviando] = useState(false);
   const [errorHoja, setErrorHoja] = useState(null);
 
+  // Un administrador sin el permiso de canchas puede MIRAR las tarifas; el
+  // disparador rechaza cualquier cambio. Si la lectura de permisos falla se
+  // deja como estaba: el servidor sigue decidiendo.
+  const [puedeEditar, setPuedeEditar] = useState(true);
+
   const cargar = useCallback(async () => {
-    const [lista, tar, hor] = await Promise.all([
+    const [lista, tar, hor, mios] = await Promise.all([
       canchasDelRecinto(complejoId),
       tarifasDeCancha(canchaId),
       horariosDeCancha(canchaId),
+      misRecintos(),
     ]);
+    const recinto = (mios.data || []).find((r) => r.id === complejoId);
+    setPuedeEditar(mios.error || !recinto ? true : puedeEn(recinto, 'canchas'));
     setCancha((lista.data || []).find((k) => k.id === canchaId) || null);
     setTarifas(tar.data || []);
     setHorarios(hor.data || []);
@@ -221,6 +230,13 @@ export default function TarifasScreen({ navigation, route }) {
           </View>
         ) : (
           <View style={{ gap: 16 }}>
+            {!puedeEditar ? (
+              <NoticeCard tone="warning" icon={AlertTriangle}>
+                Puedes ver las tarifas, pero cambiarlas requiere el permiso de canchas. Pídeselo
+                al dueño del recinto.
+              </NoticeCard>
+            ) : null}
+
             {bloquesDelDia.length > 0 ? (
               <Card>
                 <Text style={styles.seccion}>Cómo queda el día</Text>
@@ -238,8 +254,8 @@ export default function TarifasScreen({ navigation, route }) {
                     tarifa={t}
                     cancha={cancha}
                     regla={reglaDelDia}
-                    onPress={() => abrirEdicion(t)}
-                    onBorrar={() => pedirQuitar(t)}
+                    onPress={puedeEditar ? () => abrirEdicion(t) : undefined}
+                    onBorrar={puedeEditar ? () => pedirQuitar(t) : undefined}
                   />
                 ))}
               </View>
@@ -258,7 +274,7 @@ export default function TarifasScreen({ navigation, route }) {
         )}
       </ScrollView>
 
-      {!cargando && !error && cancha ? (
+      {!cargando && !error && cancha && puedeEditar ? (
         <StickyFooter>
           <Button
             label={tarifas.length === 0 ? 'Crear mi primera tarifa' : 'Agregar tarifa'}
@@ -463,6 +479,7 @@ function FilaTarifa({ tarifa, cancha, regla, onPress, onBorrar }) {
       <View style={styles.tarifaCabecera}>
         <Pressable
           onPress={onPress}
+          disabled={!onPress}
           accessibilityRole="button"
           accessibilityLabel={`Editar la tarifa de ${rango}`}
           style={({ pressed }) => [styles.tarifaEditable, pressed && { opacity: 0.9 }]}
@@ -486,14 +503,16 @@ function FilaTarifa({ tarifa, cancha, regla, onPress, onBorrar }) {
             <Text style={styles.tarifaPrecio}>{formatCLP(tarifa.precio)}</Text>
           </View>
         </Pressable>
-        <Pressable
-          onPress={onBorrar}
-          accessibilityRole="button"
-          accessibilityLabel={`Quitar la tarifa de ${rango}`}
-          style={({ pressed }) => [{ padding: 4 }, pressed && { opacity: 0.8 }]}
-        >
-          <Trash2 color={C.textSecondary} size={15} strokeWidth={2.2} />
-        </Pressable>
+        {onBorrar ? (
+          <Pressable
+            onPress={onBorrar}
+            accessibilityRole="button"
+            accessibilityLabel={`Quitar la tarifa de ${rango}`}
+            style={({ pressed }) => [{ padding: 4 }, pressed && { opacity: 0.8 }]}
+          >
+            <Trash2 color={C.textSecondary} size={15} strokeWidth={2.2} />
+          </Pressable>
+        ) : null}
       </View>
       {esDeUnDia ? (
         <Text style={styles.tarifaManda}>Manda sobre la de todos los días.</Text>

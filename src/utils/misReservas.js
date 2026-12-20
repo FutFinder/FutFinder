@@ -196,10 +196,20 @@ export function solicitudDeCancelacion(reserva) {
     titulo: 'El otro club quiere cancelar',
     texto: reserva.estado === 'confirmada'
       ? 'Si aceptas, la cancha se libera y se les devuelve a los dos capitanes lo que pusieron.'
-      : 'Si aceptas, la reserva se cancela. Todavía no se le cobró nada a nadie.',
+      : yaHayPartesPagadas(reserva)
+        ? 'Si aceptas, la reserva se cancela y a cada uno le vuelve a su saldo lo que puso.'
+        : 'Si aceptas, la reserva se cancela. Todavía no se le cobró nada a nadie.',
     aceptar: 'Aceptar y cancelar',
     rechazar: 'No cancelar',
   };
+}
+
+/**
+ * En una reserva dividida cada uno paga al unirse (214): puede estar «armando»
+ * y ya haber dinero puesto.
+ */
+export function yaHayPartesPagadas(reserva) {
+  return Boolean(reserva) && reserva.modalidad !== 'completa' && Number(reserva.listos) > 0;
 }
 
 /**
@@ -222,6 +232,9 @@ export function textoDeCancelacion(reserva) {
     return 'El otro club no quiso cancelar, así que la cancha sigue reservada.';
   }
   if (reserva.estado !== 'confirmada') {
+    if (reserva.puedeCancelar && yaHayPartesPagadas(reserva)) {
+      return 'Puedes cancelarla: lo pagado vuelve al saldo de cada uno. La hora todavía no está tomada.';
+    }
     return reserva.puedeCancelar
       ? 'Todavía no pagas, así que puedes cancelarla cuando quieras. La hora tampoco es tuya hasta que pagues.'
       : null;

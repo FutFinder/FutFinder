@@ -32,10 +32,9 @@ import { textoDeuda, pesos, fechaPartido, horasParaRecordar } from '../utils/nom
 export default function ClubCobrosScreen({ navigation, route }) {
   const { clubId } = route.params || {};
   // Lo que trae el recordatorio de cobro (migración 210 guarda `monto` y
-  // `partidos` en la notificación). Si el club dejó de ser Premium,
-  // `cobros_club` devuelve sólo `premium: false` y la deuda no llega: sin
-  // esto, quien tocó «te recuerdan una deuda» veía «Los cobros son Premium»
-  // y nada de lo que debe (auditoría 2026-12-20, C10).
+  // `partidos` en la notificación). Si el club dejó de ser Premium, la
+  // deuda propia llega en `debes` sólo desde la migración 225: sin ella se
+  // muestra lo que decía el recordatorio (auditoría 2026-12-20, C10).
   const montoRecordado = Number(route.params?.monto) || 0;
   const partidosRecordados = Number(route.params?.partidos) || 0;
 
@@ -179,11 +178,11 @@ export default function ClubCobrosScreen({ navigation, route }) {
               debe, ve todo sumado acá y puede mandar un recordatorio. Lo registrado sigue guardado y
               vuelve al activarlo.
             </Text>
-            {/* Quien llega por un recordatorio de cobro y el club ya no es
-                Premium no ve su deuda: el servidor no la entrega sin Premium.
-                Se muestra al menos lo que decía el recordatorio. */}
+            {/* La deuda propia se ve aunque el club ya no sea Premium. */}
             <Text style={styles.premiumTexto}>
-              {montoRecordado > 0
+              {datos?.debes?.length > 0
+                ? `Lo que debes:\n${datos.debes.map((p) => `· ${pesos(p.total)} a ${p.username}`).join('\n')}`
+                : montoRecordado > 0
                 ? `Según el recordatorio que te llegó, debes ${pesos(montoRecordado)}${
                   partidosRecordados > 0
                     ? ` de ${partidosRecordados} ${partidosRecordados === 1 ? 'partido' : 'partidos'}`

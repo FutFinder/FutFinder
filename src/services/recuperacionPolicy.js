@@ -23,7 +23,14 @@
  */
 import { describeAuthError, isValidEmail, isSessionUsable, MENSAJES } from './authPolicy.js';
 import { validarPassword } from '../utils/passwordStrength.js';
-import { nivelDesdeSesion, necesitaSegundoPaso, codigoCompleto } from './mfaPolicy.js';
+import {
+  nivelDesdeSesion,
+  necesitaSegundoPaso,
+  codigoCompleto,
+  factoresVerificados,
+  describeMfaError,
+  MFA_MENSAJES,
+} from './mfaPolicy.js';
 
 export const MENSAJES_RECUPERACION = {
   codigoEnviado: (email) =>
@@ -114,4 +121,67 @@ export async function fijarNuevaPassword({ password, confirmacion }, authClient)
     // sin efecto para quien recupera su cuenta
   }
   return { error: null };
+}
+
+/**
+ * La recuperación pedida desde Ajustes, con la sesión de la app abierta.
+ *
+ * `verifyOtp` reemplaza la sesión del cliente donde corre y la deja en `aal1`:
+ * en el cliente principal, quien tiene la verificación en dos pasos quedaba
+ * «sin sesión» y la pantalla desaparecía. Por eso el código del correo (y el
+ * de la app, si lo hay) se comprueban en un cliente aparte, y la app recién
+ * adopta esa sesión cuando ya tiene el nivel que exige. Desde ahí la
+ * contraseña se fija con el cliente de siempre.
+ *
+ * La sesión adoptada NO se cierra en el cliente aparte: es la de la app.
+ */
+export function recuperacionAparte({ crearCliente, principal }) {
+  let cliente = null;
+
+  const soltar = async () => {
+    const viejo = cliente;
+    cliente = null;
+    if (!viejo) return;
+    try {
+      await viejo.auth.signOut({ scope: 'local' });
+    } catch {
+      // Si no se pudo soltar, el token vence solo.
+    }
+  };
+
+  const adoptar = async () => {
+    const { data } = await cliente.auth.getSession();
+    if (!data?.session) return { message: MENSAJES_RECUPERACION.sinSesion };
+    const { error } = await principal.setSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+    });
+    if (error) return { message: MENSAJES_RECUPERACION.sinSesion };
+    cliente = null;
+    return null;
+  };
+
+  return {
+    soltar,
+    async verificarCodigo({ email, codigo }) {
+      await soltar();
+      cliente = crearCliente();
+      const r = await verificarCodigo({ email, codigo }, cliente.auth);
+      if (r.error || r.necesitaMfa) return r;
+      return { ...r, error: await adoptar() };
+    },
+    async verificarSegundoPaso({ codigo }) {
+      if (!cliente) return { error: { message: MENSAJES_RECUPERACION.sinSesion } };
+      const { mfa } = cliente.auth;
+      const lista = await mfa.listFactors();
+      if (lista.error) return { error: { message: describeMfaError(lista.error) } };
+      const [factor] = factoresVerificados(lista.data?.all ?? lista.data?.totp ?? []);
+      if (!factor) return { error: { message: MFA_MENSAJES.inesperado } };
+      const desafio = await mfa.challenge({ factorId: factor.id });
+      if (desafio.error) return { error: { message: describeMfaError(desafio.error) } };
+      const { error } = await mfa.verify({ factorId: factor.id, challengeId: desafio.data.id, code: codigo });
+      if (error) return { error: { message: describeMfaError(error) } };
+      return { error: await adoptar() };
+    },
+  };
 }

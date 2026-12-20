@@ -174,7 +174,11 @@ export function cargaEnCursoVisible(pago, ahora = new Date()) {
   const t = ahora instanceof Date ? ahora.getTime() : new Date(ahora).getTime();
   if (!Number.isFinite(creada) || t - creada > MINUTOS_CARGA_EN_CURSO * 60 * 1000) return null;
   const monto = Number(pago.monto);
-  return { id: pago.id, monto: Number.isFinite(monto) && monto > 0 ? monto : null };
+  return {
+    id: pago.id,
+    monto: Number.isFinite(monto) && monto > 0 ? monto : null,
+    ...(pago.para_reserva_id ? { reservaId: pago.para_reserva_id } : {}),
+  };
 }
 
 const TEXTOS = {
@@ -199,7 +203,7 @@ const TEXTOS = {
   },
   esperando: {
     titulo: 'Confirmando con el banco',
-    cuerpo: 'Ya recibimos tu vuelta y estamos esperando la confirmación. Suele tardar unos segundos.',
+    cuerpo: 'Estamos esperando la confirmación del banco. Suele tardar unos segundos. Si todavía no pagaste, abre la ventana de pago.',
   },
   cargada: {
     titulo: 'Saldo cargado',

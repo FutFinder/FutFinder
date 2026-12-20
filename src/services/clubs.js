@@ -648,6 +648,10 @@ export async function respondToRequest(requestId, approve) {
     .single();
   if (error) {
     console.error('[FutFinder] respondToRequest:', error);
+    // Cero filas: ya la respondieron o la cancelaron (otro dispositivo).
+    if (error.code === 'PGRST116') {
+      return { error: { code: error.code, message: 'Esta invitación o solicitud ya no está vigente.' } };
+    }
     // los triggers lanzan excepciones con mensajes descriptivos
     if (error.message?.includes('límite') || error.message?.includes('máximo de 3 clubes')) {
       return { error: { message: error.message } };
