@@ -4,7 +4,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { paleta as C, fuentes as F } from '../../theme/colors';
 import { Card, Button, Badge } from './ui';
 import { fechaRelativa } from '../../utils/recintoPantallas';
-import { textoDePendiente } from '../../utils/misReservas';
+import { textoDePendiente, puedeRetomarPago } from '../../utils/misReservas';
 import { formatCLP } from '../../services/reservasRules';
 
 /**
@@ -43,7 +43,14 @@ export default function ReservaPendiente({ reserva, onVer, onCancelar }) {
         </Text>
       ) : null}
       <View style={styles.botones}>
-        <Button variant="secondary" label="Ver" onPress={() => onVer(r)} style={{ flex: 1 }} />
+        {/* Una «Pago yo todo» a medias se retoma pagando; una dividida abre
+            «El grupo». El nombre del botón dice cuál de las dos pasa. */}
+        <Button
+          variant={puedeRetomarPago(r) ? 'primary' : 'secondary'}
+          label={puedeRetomarPago(r) ? 'Continuar al pago' : cupos > 1 ? 'Ver el grupo' : 'Ver'}
+          onPress={() => onVer(r)}
+          style={{ flex: 1 }}
+        />
         {r.soyOrganizador && r.puedeCancelar ? (
           <Button
             variant="secondary"

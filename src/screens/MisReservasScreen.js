@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, Linking, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -16,6 +16,8 @@ import {
 } from '../utils/misReservas';
 import { formatCLP } from '../services/reservasRules';
 import { fechaLarga } from '../utils/recintoPantallas';
+import { irAPestana } from '../utils/navigation';
+import useRetomarPago from '../components/reservas/useRetomarPago';
 
 /**
  * Mis reservas (migración 86).
@@ -34,52 +36,83 @@ import { fechaLarga } from '../utils/recintoPantallas';
  * (migración 70), y dos copias es garantizar que un día digan cosas
  * distintas.
  */
-export default function MisReservasScreen({ navigation }) {
+export default function MisReservasScreen({ navigation, route }) {
   const [lista, setLista] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [porCancelar, setPorCancelar] = useState(null);
   const [cancelando, setCancelando] = useState(false);
+  // { tono, texto }: el resultado de la última acción, encima de la lista.
   const [aviso, setAviso] = useState(null);
+  // Guarda de doble toque: un estado no alcanza a frenar dos toques en el
+  // mismo frame (cancelar, aceptar o rechazar la cancelación de un desafío).
+  const ocupadoRef = useRef(false);
 
   const cargar = useCallback(async () => {
     const { data, error: err } = await misReservas();
-    setLista(data || []);
+    // Un fallo al recargar NO borra lo que ya se veía: antes la lista se
+    // vaciaba y el error ocupaba la pantalla entera.
+    if (!err) setLista(data || []);
     setError(err?.message || null);
     setCargando(false);
   }, []);
 
   useFocusEffect(useCallback(() => { cargar(); }, [cargar]));
 
+  const { retomar, dialogo, aviso: avisoPago, setAviso: setAvisoPago } = useRetomarPago(navigation, { alTerminar: cargar });
+
+  // Recién pagada desde el Resumen: el comprobante va arriba, con la reserva
+  // a la vista (auditoría B10). Se limpia el parámetro para que volver a
+  // enfocar o recargar no lo repita.
+  const pagada = route?.params?.pagada || null;
+  useEffect(() => {
+    if (!pagada) return;
+    setAviso({ tono: 'success', texto: '¡Listo! Pagaste con tu saldo y la cancha quedó reservada a tu nombre. Aquí está, en tus próximas.' });
+    navigation.setParams({ pagada: undefined });
+  }, [pagada, navigation]);
+
   const { proximas, historial } = separaReservas(lista);
 
   const confirmarCancelar = async () => {
+    if (ocupadoRef.current || !porCancelar) return;
+    ocupadoRef.current = true;
     setCancelando(true);
+    setAvisoPago(null);
     const { data, error: err } = await cancelarMiReserva(porCancelar.id, null);
+    ocupadoRef.current = false;
     setCancelando(false);
+    setPorCancelar(null);
     if (err || !data?.ok) {
-      setError(err?.message || data?.reason || 'No pudimos cancelar la reserva.');
-      setPorCancelar(null);
+      // Como aviso sobre la lista, no como error de carga: la lista sigue ahí.
+      setAviso({ tono: 'warning', texto: data?.reason || err?.message || 'No pudimos cancelar la reserva. Inténtalo de nuevo.' });
       return;
     }
-    setAviso(data.cancelacion_estado === 'solicitada'
-      ? 'Pedimos la cancelación al otro club. Te avisamos en cuanto responda.'
-      : 'Reserva cancelada.');
-    setPorCancelar(null);
+    setAviso({
+      tono: 'info',
+      texto: data.cancelacion_estado === 'solicitada'
+        ? 'Pedimos la cancelación al otro club. Te avisamos en cuanto responda.'
+        : 'Reserva cancelada.',
+    });
     cargar();
   };
 
   const responderCancelacion = async (reserva, acepta) => {
+    if (ocupadoRef.current) return;
+    ocupadoRef.current = true;
     setCancelando(true);
     const { data, error: err } = await responderCancelacionDesafio(reserva.id, acepta);
+    ocupadoRef.current = false;
     setCancelando(false);
     if (err || !data?.ok) {
-      setAviso(data?.reason || err?.message || 'No pudimos responder.');
+      setAviso({ tono: 'warning', texto: data?.reason || err?.message || 'No pudimos responder.' });
       return;
     }
-    setAviso(acepta
-      ? 'Cancha liberada. Si habían puesto su parte, se la devolvimos a los dos.'
-      : 'Le avisamos al otro club que la cancha sigue en pie.');
+    setAviso({
+      tono: 'info',
+      texto: acepta
+        ? 'Cancha liberada. Si habían puesto su parte, se la devolvimos a los dos.'
+        : 'Le avisamos al otro club que la cancha sigue en pie.',
+    });
     cargar();
   };
 
@@ -89,18 +122,12 @@ export default function MisReservasScreen({ navigation }) {
     // sumaron a una reserva dividida le aparece en la lista y no tiene por
     // dónde poner su parte.
     if (clave === 'grupo') { navigation.navigate('ArmarReserva', { reservaId: reserva.id }); return; }
-    if (clave === 'pagar') {
-      navigation.navigate('PagoReserva', {
-        reservaId: reserva.id,
-        monto: reserva.totalJugador ?? reserva.precioTotal,
-        resumen: {
-          recinto: reserva.complejoNombre,
-          cancha: reserva.canchaNombre,
-          cuando: `${fechaLarga(reserva.fecha)} · ${reserva.horaInicio}–${reserva.horaFin}`,
-        },
-      });
-    }
+    // Retomar el pago por el camino vigente (saldo o cargar lo que falta):
+    // `PagoReserva` era el cobro directo con tarjeta, que ya no existe.
+    if (clave === 'pagar') { setAviso(null); retomar(reserva); }
   };
+
+  const avisoVisible = avisoPago || aviso;
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -118,19 +145,20 @@ export default function MisReservasScreen({ navigation }) {
           <View style={{ gap: 12 }}>
             {[0, 1].map((i) => <Skeleton key={i} height={120} radius={20} />)}
           </View>
-        ) : error ? (
+        ) : error && lista.length === 0 ? (
           <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
         ) : lista.length === 0 ? (
           <Vacio navigation={navigation} />
         ) : (
           <View style={{ gap: 20 }}>
-            {aviso ? <NoticeCard tone="info">{aviso}</NoticeCard> : null}
+            {error ? <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard> : null}
+            {avisoVisible ? <NoticeCard tone={avisoVisible.tono}>{avisoVisible.texto}</NoticeCard> : null}
 
             {proximas.length ? (
               <View style={{ gap: 12 }}>
                 <Text style={styles.seccion}>PRÓXIMAS · {proximas.length}</Text>
                 {proximas.map((r) => (
-                  <Tarjeta key={r.id} reserva={r} onAccion={ejecutar} onResponder={responderCancelacion} />
+                  <Tarjeta key={r.id} reserva={r} onAccion={ejecutar} onResponder={responderCancelacion} ocupado={cancelando} />
                 ))}
               </View>
             ) : (
@@ -143,7 +171,7 @@ export default function MisReservasScreen({ navigation }) {
               <View style={{ gap: 12 }}>
                 <Text style={styles.seccion}>ANTES · {historial.length}</Text>
                 {historial.map((r) => (
-                  <Tarjeta key={r.id} reserva={r} onAccion={ejecutar} onResponder={responderCancelacion} />
+                  <Tarjeta key={r.id} reserva={r} onAccion={ejecutar} onResponder={responderCancelacion} ocupado={cancelando} />
                 ))}
               </View>
             ) : null}
@@ -176,12 +204,13 @@ export default function MisReservasScreen({ navigation }) {
           onPress={() => setPorCancelar(null)}
         />
       </Sheet>
+      {dialogo}
     </SafeAreaView>
   );
 }
 
 /** Una reserva. Todo lo que hace falta saber sin abrir otra pantalla. */
-function Tarjeta({ reserva, onAccion, onResponder }) {
+function Tarjeta({ reserva, onAccion, onResponder, ocupado }) {
   const etiqueta = etiquetaDeEstado(reserva);
   const acciones = accionesDeReserva(reserva);
   const nota = textoDeCancelacion(reserva);
@@ -242,11 +271,13 @@ function Tarjeta({ reserva, onAccion, onResponder }) {
                 label={solicitud.rechazar}
                 variant="secondary"
                 style={{ flex: 1 }}
+                disabled={ocupado}
                 onPress={() => onResponder(reserva, false)}
               />
               <Button
                 label={solicitud.aceptar}
                 style={{ flex: 1 }}
+                disabled={ocupado}
                 onPress={() => onResponder(reserva, true)}
               />
             </View>
@@ -289,7 +320,9 @@ function Vacio({ navigation }) {
           Cuando reserves una cancha va a aparecer acá: a qué hora, dónde queda y cuánto pagaste.
         </Text>
       </Card>
-      <Button label="Buscar una cancha" onPress={() => navigation.goBack()} />
+      {/* A la pestaña de Reservas, no `goBack`: abierta desde un aviso, un
+          enlace o el perfil, «atrás» no lleva a buscar canchas. */}
+      <Button label="Buscar una cancha" onPress={() => irAPestana(navigation, 'ReservasTab')} />
     </View>
   );
 }

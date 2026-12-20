@@ -55,3 +55,53 @@ export const ASUNTO_DE_PAGO_DE_RESERVA = "Pago de reserva · FutFinder";
 /** Lo que se dice cuando los cobros están cortados. */
 export const MOTIVO_PAUSA_DE_CARGA =
   "Las cargas con tarjeta están en pausa por un momento. No se te cobró nada: inténtalo de nuevo más tarde.";
+
+/**
+ * La `urlReturn` que se le da a Flow para una carga: la de `flow-retorno`, con
+ * el pago (y la reserva, si la carga era para pagar una) en la consulta.
+ *
+ * Así `flow-retorno` puede devolver a la persona a SU cobro y no a «Mi saldo»
+ * a secas: quien pagaba una reserva quiere ver si quedó confirmada
+ * (auditoría de flujos 2026-12-20, D8). Sólo ids con forma de UUID; si algo no
+ * la tiene se omite y el retorno cae en el destino de siempre.
+ */
+export function urlDeRetornoDeCarga(
+  functionsBase: string,
+  pagoId: unknown,
+  reservaId: unknown = null,
+): string {
+  const base = `${functionsBase}/flow-retorno`;
+  if (typeof pagoId !== "string" || !UUID.test(pagoId)) return base;
+  const q = new URLSearchParams({ pago: pagoId });
+  if (typeof reservaId === "string" && UUID.test(reservaId)) q.set("reserva", reservaId);
+  return `${base}?${q.toString()}`;
+}
+
+/**
+ * Adónde rebota `flow-retorno` (la página de la app, nunca otro sitio).
+ *
+ * Con un `pago` válido en la consulta, a «Cargar saldo» en modo seguimiento
+ * (`/saldo/cargar?pagoId=…`): esa pantalla sólo consulta cómo quedó ese cobro
+ * y NUNCA arma otro, así que llegar ahí dos veces no cobra dos veces. Sin él
+ * (un cobro armado antes de este cambio, o Flow que no conservó la consulta),
+ * al destino de siempre. Los ids se validan: no hay redirección abierta, el
+ * dominio es siempre el de `porOmision`.
+ */
+export function destinoDeRetorno(urlPedida: string, porOmision: string): string {
+  let pedida: URL;
+  let app: URL;
+  try {
+    pedida = new URL(urlPedida);
+    app = new URL(porOmision);
+  } catch {
+    return porOmision;
+  }
+  const pago = pedida.searchParams.get("pago");
+  if (!pago || !UUID.test(pago)) return porOmision;
+  // Un `APP_RETORNO_URL` con esquema propio (futfinder://) no tiene origen web.
+  if (app.protocol !== "https:" && app.protocol !== "http:") return porOmision;
+  const q = new URLSearchParams({ pagoId: pago });
+  const reserva = pedida.searchParams.get("reserva");
+  if (reserva && UUID.test(reserva)) q.set("reservaId", reserva);
+  return `${app.origin}/saldo/cargar?${q.toString()}`;
+}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -71,6 +71,7 @@ import { getCurrentUser } from '../services/auth';
 import { getCurrentLocation } from '../services/location';
 import { useOnline, isNetworkError } from '../services/connectivity';
 import { goBackOrPartidos } from '../utils/navigation';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import { REGIONES, getComunasOfRegion, matchComuna } from '../data/regiones-chile';
 import { shorten } from '../components/partidos/FiltersSheet';
 import { useTrueScoreAjustes } from '../services/trueScore';
@@ -127,6 +128,18 @@ export default function EditMatchScreen({ route, navigation }) {
   const [sheet, setSheet] = useState(null);
   const [coverUrl, setCoverUrl] = useState(null);
   const [uploadingCover, setUploadingCover] = useState(false);
+  // Guardado con éxito: «Guardar cambios» queda apagado mientras se sale.
+  // Antes seguía activo 900 ms y un segundo toque guardaba otra vez y
+  // reenviaba el aviso a los confirmados (auditoría de flujos, 2026-12-20).
+  const [guardado, setGuardado] = useState(false);
+  const guardandoRef = useRef(false);
+  const salidaTimerRef = useRef(null);
+  const yaSalioRef = useRef(false);
+  // Lo que hay que correr si se confirma «Descartar y salir» desde el aviso
+  // que abre el atrás del sistema (ver `useConfirmarSalida` más abajo).
+  const salirPendienteRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(salidaTimerRef.current), []);
 
   const load = useCallback(async () => {
     const [attRes, reqRes, user, asientosRes] = await Promise.all([
@@ -211,6 +224,19 @@ export default function EditMatchScreen({ route, navigation }) {
    * coordenadas porque el buscador puede devolver dos puntos distintos con el
    * mismo texto. Es la misma regla que aplica el trigger de la migración 123.
    */
+  // El atrás del sistema, el gesto de iOS y el atrás del navegador se
+  // saltaban «¿Descartar los cambios?»: sólo la flecha y «Descartar» lo
+  // abrían. Ahora todos pasan por `beforeRemove` y abren la misma hoja.
+  const confirmarDescarte = useCallback((_titulo, _mensaje, salir) => {
+    salirPendienteRef.current = salir;
+    setSheet('descartar');
+  }, []);
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio: dirty && !guardado,
+    confirmar: confirmarDescarte,
+  });
+
   const notifyChanges = useMemo(() => {
     if (!form || !original) return [];
     const out = [];
@@ -239,8 +265,13 @@ export default function EditMatchScreen({ route, navigation }) {
     if (!form.comuna) e.comuna = 'Elige una comuna';
 
     const dt = combineDateTime(form.fecha, form.hora);
+    // La hora futura sólo se exige si se cambió: si no, un partido que ya
+    // empezó no dejaba corregir la cuota o el título (auditoría de flujos,
+    // 2026-12-20). Se compara al minuto, que es lo que guarda el formulario.
+    const horaCambio =
+      !dt || Math.floor(dt.getTime() / 60000) !== Math.floor(new Date(original.hora).getTime() / 60000);
     if (!dt) e.fecha = 'La fecha o la hora no son válidas';
-    else if (dt.getTime() <= Date.now()) e.hora = 'La hora ya pasó. Elige una hora futura.';
+    else if (horaCambio && dt.getTime() <= Date.now()) e.hora = 'La hora ya pasó. Elige una hora futura.';
 
     const cupos = Number(form.cupos);
     if (!Number.isFinite(cupos) || cupos < CUPOS.min) e.cupos = 'Necesitas al menos 1 cupo';
@@ -290,7 +321,7 @@ export default function EditMatchScreen({ route, navigation }) {
   };
 
   const save = async () => {
-    if (saving) return;
+    if (saving || guardado || guardandoRef.current) return;
     if (!online) {
       setFeedback({
         tone: 'error',
@@ -299,6 +330,7 @@ export default function EditMatchScreen({ route, navigation }) {
       });
       return;
     }
+    guardandoRef.current = true;
     setSaving(true);
     setSheet(null);
 
@@ -320,7 +352,14 @@ export default function EditMatchScreen({ route, navigation }) {
       longitud: ubicacionFijada(ubicacionDelFormulario(form)) ? form.coords.lng : original.longitud,
       region: form.region,
       comuna: form.comuna,
-      hora: dt.toISOString(),
+      // Sin cambio de hora se reenvía la original tal cual: redondear al
+      // minuto la movería unos segundos y el servidor lo tomaría como un
+      // cambio de horario (aviso a los confirmados, revisión de agenda).
+      hora:
+        original?.hora &&
+        Math.floor(dt.getTime() / 60000) === Math.floor(new Date(original.hora).getTime() / 60000)
+          ? original.hora
+          : dt.toISOString(),
       cupos_totales: nuevosTotales,
       precio_cuota: form.cuota === '' ? 0 : Number(form.cuota),
       nivel: form.nivel,
@@ -336,6 +375,7 @@ export default function EditMatchScreen({ route, navigation }) {
     setSaving(false);
 
     if (error) {
+      guardandoRef.current = false;
       setFeedback({
         tone: 'error',
         title: 'No pudimos guardar los cambios',
@@ -359,15 +399,21 @@ export default function EditMatchScreen({ route, navigation }) {
           ? 'Avisamos al jugador confirmado del cambio.'
           : `Avisamos a los ${confirmedCount} confirmados del cambio.`,
     });
-    setTimeout(() => goBackOrPartidos(navigation), 900);
+    setGuardado(true);
+    salirSinPreguntar();
+    // Una sola salida, y el temporizador se cancela si la pantalla se cierra
+    // antes (por ejemplo, con el atrás del sistema dentro de esos 900 ms).
+    clearTimeout(salidaTimerRef.current);
+    salidaTimerRef.current = setTimeout(() => {
+      if (yaSalioRef.current) return;
+      yaSalioRef.current = true;
+      goBackOrPartidos(navigation);
+    }, 900);
   };
 
+  // Con cambios, `beforeRemove` intercepta esta salida y abre la hoja.
   const discard = () => {
-    if (!dirty) {
-      goBackOrPartidos(navigation);
-      return;
-    }
-    setSheet('descartar');
+    goBackOrPartidos(navigation);
   };
 
   /**
@@ -840,7 +886,7 @@ export default function EditMatchScreen({ route, navigation }) {
               label="Guardar cambios"
               onPress={attemptSave}
               loading={saving}
-              disabled={!dirty || !online}
+              disabled={!dirty || !online || guardado}
               height={52}
               style={{ flex: 1.6 }}
             />
@@ -924,6 +970,13 @@ export default function EditMatchScreen({ route, navigation }) {
               tone="danger"
               onPress={() => {
                 setSheet(null);
+                const salir = salirPendienteRef.current;
+                salirPendienteRef.current = null;
+                if (salir) {
+                  salir();
+                  return;
+                }
+                salirSinPreguntar();
                 goBackOrPartidos(navigation);
               }}
               height={52}

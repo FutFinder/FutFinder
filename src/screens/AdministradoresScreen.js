@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -76,6 +76,12 @@ export default function AdministradoresScreen({ navigation, route }) {
 
   const [quitar, setQuitar] = useState(null);
   const [quitando, setQuitando] = useState(false);
+  // Los errores de las hojas van DENTRO de cada hoja (auditoría 2026-12-20):
+  // antes se escribían en el error general, que queda detrás de la hoja
+  // abierta — la persona tocaba «Guardar» y no veía nada.
+  const [errorPermisos, setErrorPermisos] = useState(null);
+  const [errorQuitar, setErrorQuitar] = useState(null);
+  const ocupadoRef = useRef(false);
 
   const cargar = useCallback(async () => {
     const { data, error: err } = await administradoresDelRecinto(complejoId);
@@ -109,20 +115,29 @@ export default function AdministradoresScreen({ navigation, route }) {
   // muestra la lista, que la RLS ya le deja ver, sin botones: el servidor le
   // rechaza agregar, quitar y repartir permisos.
   const soyDueno = admins.some((a) => a.userId === yo && a.rol === 'dueño');
+  // Quien no administra este recinto y llega por la dirección: la RLS de
+  // `complejo_admins` (migración 83) no le devuelve ninguna fila, y antes veía
+  // una lista vacía sin explicación.
+  const soyDelEquipo = admins.some((a) => a.userId === yo);
 
   const abrirPermisos = (a) => {
+    setErrorPermisos(null);
     setPermisosDe(a);
     setCasillas(permisosDe(a));
   };
 
   const guardarPermisos = async () => {
+    if (!permisosDe_ || ocupadoRef.current) return;
+    ocupadoRef.current = true;
     setGuardandoPermisos(true);
+    setErrorPermisos(null);
     const { data, error: err } = await guardarPermisosAdmin(
       complejoId, permisosDe_.userId, casillas,
     );
+    ocupadoRef.current = false;
     setGuardandoPermisos(false);
     if (err || !data?.ok) {
-      setError(err?.message || data?.reason || 'No pudimos guardar los permisos.');
+      setErrorPermisos(err?.message || data?.reason || 'No pudimos guardar los permisos.');
       return;
     }
     setPermisosDe(null);
@@ -130,10 +145,12 @@ export default function AdministradoresScreen({ navigation, route }) {
   };
 
   const agregar = async () => {
-    if (!encontrado) return;
+    if (!encontrado || ocupadoRef.current) return;
+    ocupadoRef.current = true;
     setEnviando(true);
     setErrorHoja(null);
     const { error: err } = await agregarAdministrador(complejoId, encontrado.id, 'admin');
+    ocupadoRef.current = false;
     setEnviando(false);
     if (err) { setErrorHoja(err.message); return; }
     setHoja(false);
@@ -144,11 +161,14 @@ export default function AdministradoresScreen({ navigation, route }) {
   };
 
   const confirmarQuitar = async () => {
-    if (!quitar) return;
+    if (!quitar || ocupadoRef.current) return;
+    ocupadoRef.current = true;
     setQuitando(true);
+    setErrorQuitar(null);
     const { error: err } = await quitarAdministrador(complejoId, quitar.userId);
+    ocupadoRef.current = false;
     setQuitando(false);
-    if (err) { setError(err.message); setQuitar(null); return; }
+    if (err) { setErrorQuitar(err.message); return; }
     setQuitar(null);
     cargar();
   };
@@ -173,7 +193,18 @@ export default function AdministradoresScreen({ navigation, route }) {
             {[0, 1, 2].map((i) => <Card key={i}><Skeleton height={16} width="45%" /></Card>)}
           </View>
         ) : error ? (
-          <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
+          <View style={{ gap: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
+            <Button label="Reintentar" variant="secondary" onPress={cargar} />
+          </View>
+        ) : !soyDelEquipo ? (
+          <View style={{ gap: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>
+              No tienes acceso a este recinto. Su lista de administradores solo la ven su dueño y
+              las personas que él suma.
+            </NoticeCard>
+            <Button label="Volver" variant="secondary" onPress={() => navigation.goBack()} />
+          </View>
         ) : (
           <View style={{ gap: 14 }}>
             {soyDueno ? (
@@ -213,7 +244,7 @@ export default function AdministradoresScreen({ navigation, route }) {
                       {soyDueno && !esDueno ? (
                         <IconButton
                           icon={UserX}
-                          onPress={() => setQuitar(a)}
+                          onPress={() => { setErrorQuitar(null); setQuitar(a); }}
                           accessibilityLabel={`Quitar a @${a.username}`}
                         />
                       ) : null}
@@ -290,6 +321,12 @@ export default function AdministradoresScreen({ navigation, route }) {
             </View>
           ))}
         </View>
+
+        {errorPermisos ? (
+          <View style={{ marginTop: 14 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>{errorPermisos}</NoticeCard>
+          </View>
+        ) : null}
 
         <Button
           label="Guardar permisos"
@@ -377,6 +414,7 @@ export default function AdministradoresScreen({ navigation, route }) {
             contacto de los jugadores. Su cuenta de jugador queda intacta y lo puedes volver a
             agregar cuando quieras.
           </Text>
+          {errorQuitar ? <NoticeCard tone="warning" icon={AlertTriangle}>{errorQuitar}</NoticeCard> : null}
           <View style={{ gap: 9 }}>
             <Button
               label="Quitar administrador"

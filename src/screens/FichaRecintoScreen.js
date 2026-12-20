@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Pressable, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, AlertTriangle, MapPin, ImagePlus, Trash2, X, Check } from 'lucide-react-native';
@@ -16,6 +16,8 @@ import {
 import { SERVICIOS } from '../utils/serviciosRecinto';
 import EncuadreSheet from '../components/reservas/EncuadreSheet';
 import { queSobra, PROPORCION_PORTADA } from '../utils/encuadre';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 
 /**
  * Ficha del recinto (artboards 1i y 1j).
@@ -102,6 +104,23 @@ export default function FichaRecintoScreen({ navigation, route }) {
 
   useEffect(() => { cargar(); }, [cargar]);
 
+  /**
+   * Después de subir o quitar una foto se refrescan SÓLO las fotos. Antes se
+   * llamaba a `cargar()`, que reescribía nombre, descripción, dirección y
+   * servicios con lo del servidor: subir una foto borraba lo escrito sin
+   * guardar (auditoría 2026-12-20). Del recinto se toma sólo `foto_url`, así
+   * el resto sigue siendo la base contra la que se mide «hay cambios».
+   */
+  const refrescarFotos = useCallback(async () => {
+    const [{ data }, { data: fotos }] = await Promise.all([
+      misRecintos(),
+      fotosDelRecinto(complejoId),
+    ]);
+    const mio = (data || []).find((r) => r.id === complejoId);
+    if (mio) setRecinto((prev) => (prev ? { ...prev, foto_url: mio.foto_url } : prev));
+    if (fotos) setGaleria(fotos);
+  }, [complejoId]);
+
   const nombreOk = nombre.trim().length > 0;
   const mismosServicios = servicios.length === serviciosGuardados.length
     && servicios.every((x) => serviciosGuardados.includes(x));
@@ -151,7 +170,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
       // El tope de ocho lo aplica el servidor, así que esto puede volver con
       // un «no» aunque la subida haya salido bien. Se dice, no se ignora.
       if (data && data.ok === false) { setError(data.reason); return; }
-      await cargar();
+      await refrescarFotos();
       avisar('Foto agregada. Ya está guardada.');
       return;
     }
@@ -160,16 +179,33 @@ export default function FichaRecintoScreen({ navigation, route }) {
     marcar(false);
     setPendiente(null);
     if (err) { setError(err.message); return; }
-    await cargar();
+    await refrescarFotos();
     avisar('Portada actualizada. Las fotos se guardan solas, no hace falta guardar nada más.');
   };
+
+  const { confirmar, dialogo } = useConfirmacion();
+
+  // Quitar una foto es inmediato y no se deshace (el archivo se borra del
+  // bucket): un toque sin querer en la papelera o en la X no puede bastar.
+  const pedirBorrarFoto = () => confirmar(
+    '¿Quitar la portada?',
+    'Tu recinto se queda sin foto en el buscador hasta que subas otra.',
+    borrarFoto,
+    { confirmar: 'Quitar portada', cancelar: 'Cancelar', destructivo: true },
+  );
+  const pedirQuitarDeGaleria = (foto) => confirmar(
+    '¿Quitar esta foto?',
+    'Se borra de la galería de tu recinto.',
+    () => quitarDeGaleria(foto),
+    { confirmar: 'Quitar foto', cancelar: 'Cancelar', destructivo: true },
+  );
 
   const borrarFoto = async () => {
     setSubiendo(true);
     const { error: err } = await quitarFotoRecinto(complejoId);
     setSubiendo(false);
     if (err) { setError(err.message); return; }
-    await cargar();
+    await refrescarFotos();
     avisar('Quitamos la portada.');
   };
 
@@ -183,12 +219,25 @@ export default function FichaRecintoScreen({ navigation, route }) {
     // archivo suelto. Es mejor que dejar la fila colgada por un error de red.
     const path = pathFromPublicUrl(data?.url || foto.url, 'complejo-fotos');
     if (path) removeComplejoFotoFile(path);
-    await cargar();
+    await refrescarFotos();
     avisar('Foto quitada.');
   };
   const puedeGuardar = nombreOk && cambio && !enviando;
 
-  const guardar = async () => {
+  // Con ref: dos toques en el mismo frame guardaban dos veces.
+  const guardandoRef = useRef(false);
+  /** Guarda y devuelve si salió bien; no navega (lo usa también el aviso de salida). */
+  const guardarCambios = async () => {
+    if (!nombreOk || guardandoRef.current) return false;
+    guardandoRef.current = true;
+    try {
+      return await guardarCambiosSinGuarda();
+    } finally {
+      guardandoRef.current = false;
+    }
+  };
+
+  const guardarCambiosSinGuarda = async () => {
     setEnviando(true);
     setError(null);
     // Solo lo que cambió, y nunca una cadena vacía: vaciar un campo hoy no se
@@ -201,14 +250,31 @@ export default function FichaRecintoScreen({ navigation, route }) {
       direccion: direccion.trim() && direccion.trim() !== (recinto.direccion || '')
         ? direccion.trim() : null,
     });
-    if (err) { setEnviando(false); setError(err.message); return; }
+    if (err) { setEnviando(false); setError(err.message); return false; }
 
     if (!mismosServicios) {
       const { error: errServ } = await guardarServicios(complejoId, servicios);
-      if (errServ) { setEnviando(false); setError(errServ.message); return; }
+      if (errServ) { setEnviando(false); setError(errServ.message); return false; }
     }
     setEnviando(false);
-    navigation.goBack();
+    return true;
+  };
+
+  // «¿Salir sin guardar?» (A7): el atrás del sistema dejaba atrás los
+  // cambios de la ficha sin aviso. Las fotos no cuentan: se guardan solas.
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio: !!cambio,
+    confirmar,
+    titulo: '¿Salir sin guardar la ficha?',
+    guardar: guardarCambios,
+  });
+
+  const guardar = async () => {
+    if (await guardarCambios()) {
+      salirSinPreguntar();
+      navigation.goBack();
+    }
   };
 
   if (cargando) {
@@ -340,7 +406,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
                   style={{ flex: 1 }}
                 />
                 {recinto.foto_url ? (
-                  <IconButton icon={Trash2} onPress={borrarFoto} accessibilityLabel="Quitar la foto" />
+                  <IconButton icon={Trash2} onPress={pedirBorrarFoto} accessibilityLabel="Quitar la foto" />
                 ) : null}
               </View>
             </Card>
@@ -363,7 +429,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
                         accessibilityLabel={`Foto ${i + 1} de ${recinto.nombre}`}
                       />
                       <Pressable
-                        onPress={() => quitarDeGaleria(f)}
+                        onPress={() => pedirQuitarDeGaleria(f)}
                         accessibilityRole="button"
                         accessibilityLabel={`Quitar la foto ${i + 1}`}
                         hitSlop={8}
@@ -415,6 +481,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
         onCancelar={() => setPendiente(null)}
         onConfirmar={(posicion) => subirFoto(pendiente.destino, pendiente.asset, posicion)}
       />
+      {dialogo}
     </SafeAreaView>
   );
 }

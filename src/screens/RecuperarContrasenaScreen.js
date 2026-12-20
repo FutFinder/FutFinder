@@ -69,6 +69,40 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
   );
   const [espera, setEspera] = useState(0);
   const codigoRef = useRef(null);
+  // El paso en ref para el `beforeRemove`, que se registra una sola vez.
+  const pasoRef = useRef(paso);
+  pasoRef.current = paso;
+  // Puesto justo antes de salir con la contraseña ya fijada: esa salida no
+  // cierra la sesión. También frena el doble toque en «Guardar».
+  const terminadoRef = useRef(false);
+
+  // Salir sin terminar —la flecha, el atrás del teléfono, el gesto de iOS o el
+  // del navegador—. Antes sólo la flecha cerraba la sesión de recuperación:
+  // con el atrás del sistema quedaba abierta una sesión entrada sólo con el
+  // código del correo, sin contraseña nueva (auditoría B3).
+  //  · En «código», atrás vuelve a «correo» (un paso, no fuera).
+  //  · Con el código ya aceptado (mfa / nueva) y sin venir de Ajustes, la
+  //    sesión se cierra antes de salir. Desde Ajustes la sesión ya era de la
+  //    persona: se conserva.
+  useEffect(() => {
+    if (!navigation?.addListener) return undefined;
+    return navigation.addListener('beforeRemove', (e) => {
+      if (terminadoRef.current) return;
+      const tipo = e.data?.action?.type;
+      if (pasoRef.current === 'codigo' && (tipo === 'GO_BACK' || tipo === 'POP')) {
+        e.preventDefault();
+        setBanner(null);
+        setCodigo('');
+        setPaso('correo');
+        return;
+      }
+      if (desdeAjustes) return;
+      if (pasoRef.current !== 'mfa' && pasoRef.current !== 'nueva') return;
+      e.preventDefault();
+      terminadoRef.current = true;
+      signOut().finally(() => navigation.dispatch(e.data.action));
+    });
+  }, [navigation, desdeAjustes]);
 
   useEffect(() => {
     if (!desdeAjustes) return undefined;
@@ -152,13 +186,28 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
     setPaso('nueva');
   };
 
+  const guardandoRef = useRef(false);
   const guardarPassword = async () => {
+    if (guardandoRef.current) return;
+    guardandoRef.current = true;
     setBanner(null);
     setCargando(true);
     const { error } = await fijarPasswordRecuperada({ password, confirmacion });
     if (error) {
+      guardandoRef.current = false;
       setCargando(false);
       mostrar('error', 'No se pudo cambiar', error.message);
+      return;
+    }
+    // Contraseña fijada: salir ya no es un abandono.
+    terminadoRef.current = true;
+
+    // Desde Ajustes se vuelve a Ajustes (auditoría B8): antes mandaba al
+    // Inicio y la persona perdía el lugar donde estaba.
+    if (desdeAjustes) {
+      setCargando(false);
+      if (navigation.canGoBack?.()) navigation.goBack();
+      else navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
       return;
     }
 
@@ -176,17 +225,22 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
     navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
   };
 
-  const volver = async () => {
-    // Con el código ya verificado hay una sesión abierta. Si se llegó sin
-    // sesión (desde Iniciar sesión) y se sale sin fijar la contraseña, se
-    // cierra: salir de «recuperar» no debe dejar a nadie adentro a medias.
-    if (!desdeAjustes && (paso === 'mfa' || paso === 'nueva')) await signOut();
+  // La limpieza (cerrar la sesión a medias, retroceder de «código» a
+  // «correo») la hace el `beforeRemove` de arriba, igual para la flecha que
+  // para el atrás del sistema.
+  const volver = () => {
     if (paso === 'codigo') {
       setBanner(null);
+      setCodigo('');
       setPaso('correo');
       return;
     }
-    navigation.goBack();
+    if (navigation.canGoBack?.()) {
+      navigation.goBack();
+      return;
+    }
+    // Sin historial (se abrió directo o la verificación hizo `replace`).
+    navigation.reset({ index: 0, routes: [{ name: desdeAjustes ? 'Main' : 'Welcome' }] });
   };
 
   const campoCodigo = (onCompleto, etiqueta) => (

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, Pressable, Image, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -19,6 +19,8 @@ import { Card, IconButton, Button, StickyFooter, NoticeCard } from '../component
 import Banner from '../components/Banner';
 import { pickImage } from '../services/storage';
 import { CATEGORIAS_TICKET, submitSupportTicket } from '../services/supportTickets';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 
 const CATEGORY_ICONS = {
   fallo_tecnico: Bug,
@@ -61,6 +63,23 @@ export default function ReportarProblemaScreen({ navigation }) {
   const [screenshot, setScreenshot] = useState(null); // asset de pickImage
   const [banner, setBanner] = useState(null);
   const [folio, setFolio] = useState(null);
+  // Candado síncrono contra el doble toque en «Enviar»: el cambio a
+  // 'sending' no alcanza a dibujarse entre dos toques seguidos.
+  const enviandoRef = useRef(false);
+
+  // «Atrás», el gesto de iOS o el atrás del navegador cerraban el formulario
+  // y se perdían el asunto, la descripción y la captura sin aviso.
+  const { confirmar, dialogo } = useConfirmacion();
+  const hayCambios =
+    uiState === 'form' && (!!title.trim() || !!description.trim() || !!screenshot);
+  useConfirmarSalida({
+    navigation,
+    sucio: hayCambios,
+    confirmar,
+    titulo: '¿Descartar el reporte?',
+    mensaje: 'Si sales ahora, se pierde lo que escribiste.',
+    textoSalir: 'Descartar',
+  });
 
   const showBanner = (type, titleMsg, message = '') => {
     setBanner({ type, title: titleMsg, message });
@@ -94,14 +113,25 @@ export default function ReportarProblemaScreen({ navigation }) {
       showBanner('error', 'Falta el asunto', 'Cuéntanos brevemente qué pasó.');
       return;
     }
+    if (enviandoRef.current) return;
+    enviandoRef.current = true;
     setUiState('sending');
-    const { data, error } = await submitSupportTicket({
-      category,
-      title,
-      description,
-      screenshotAsset: screenshot,
-      onStep: setStep,
-    });
+    let data = null;
+    let error = null;
+    try {
+      ({ data, error } = await submitSupportTicket({
+        category,
+        title,
+        description,
+        screenshotAsset: screenshot,
+        onStep: setStep,
+      }));
+    } catch (e) {
+      console.error('[FutFinder] submitSupportTicket:', e);
+      error = new Error('Revisa tu conexión e inténtalo de nuevo.');
+    } finally {
+      enviandoRef.current = false;
+    }
     if (error) {
       setUiState('form');
       showBanner('error', 'No pudimos enviar tu reporte', error.message || '');
@@ -163,7 +193,9 @@ export default function ReportarProblemaScreen({ navigation }) {
           ) : null}
         </View>
         <View style={styles.footerBtns}>
-          <Button label="Volver a ajustes" onPress={() => navigation.goBack()} />
+          {/* Se llega desde Ajustes y desde otras pantallas: decía «Volver a
+              ajustes» pero vuelve a donde estabas, así que dice sólo «Volver». */}
+          <Button label="Volver" onPress={() => navigation.goBack()} />
           <Button label="Enviar otro reporte" variant="secondary" onPress={resetForm} />
         </View>
       </SafeAreaView>
@@ -278,6 +310,7 @@ export default function ReportarProblemaScreen({ navigation }) {
           <Text style={styles.footerNote}>Tu reporte solo lo ve el equipo de soporte.</Text>
         </View>
       </StickyFooter>
+      {dialogo}
     </SafeAreaView>
   );
 }

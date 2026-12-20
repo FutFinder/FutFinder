@@ -1,11 +1,15 @@
 import { supabase, isSupabaseConfigured, crearClienteEfimero } from './supabase';
+import { conClienteAparte } from '../utils/seguridadDeLaCuenta.js';
 
 export async function verifyPassword(email, password) {
   if (!isSupabaseConfigured) return { error: null };
   // Con un cliente aparte: `signInWithPassword` reemplaza la sesión, y para
   // quien tiene la verificación en dos pasos eso la deja en `aal1` (fuera de
-  // su cuenta). Ver `crearClienteEfimero`.
-  const { error } = await crearClienteEfimero().auth.signInWithPassword({ email, password });
+  // su cuenta). Ver `crearClienteEfimero` y `conClienteAparte`, que además
+  // suelta la sesión de prueba.
+  const { error } = await conClienteAparte(crearClienteEfimero, (auth) =>
+    auth.signInWithPassword({ email, password })
+  );
   if (error) return { error: { message: 'Contraseña actual incorrecta' } };
   return { error: null };
 }
@@ -41,16 +45,22 @@ export async function requestEmailChangeOtp(currentEmail) {
   return { error };
 }
 
-/** Paso 2: verifica el código de 6 dígitos enviado al correo actual. */
+/**
+ * Paso 2: verifica el código de 6 dígitos enviado al correo actual.
+ *
+ * En un cliente aparte, como `verifyPassword`: `verifyOtp` reemplaza la
+ * sesión del cliente donde corre, y en el principal dejaba en `aal1` a quien
+ * tiene la verificación en dos pasos: la app lo sacaba de su cuenta a mitad
+ * del cambio de correo (auditoría de flujos, 2026-12-20). El cambio en sí
+ * (`changeEmail`) sigue yendo por la sesión de la app.
+ */
 export async function verifyEmailChangeOtp({ currentEmail, token }) {
   if (!isSupabaseConfigured) return { error: null };
-  const { data, error } = await supabase.auth.verifyOtp({
-    email: currentEmail,
-    token,
-    type: 'email',
-  });
+  const { error } = await conClienteAparte(crearClienteEfimero, (auth) =>
+    auth.verifyOtp({ email: currentEmail, token, type: 'email' })
+  );
   if (error) return { error: { message: 'Código incorrecto o vencido' } };
-  return { session: data?.session ?? null, error: null };
+  return { error: null };
 }
 
 /** Paso 3: recién aquí se pide el cambio al email nuevo. */

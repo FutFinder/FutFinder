@@ -143,6 +143,7 @@ import {
 } from '../utils/chatMeta';
 import useConnection from '../utils/useConnection';
 import { leerUsuarioLocal } from '../services/sesionLocal';
+import { getProfileById } from '../services/profile';
 
 const PAGE_SIZE = 40;
 
@@ -167,7 +168,7 @@ export default function ChatThreadScreen({ route, navigation }) {
   const threadKey = route?.params?.threadKey;
   const paramTitle = route?.params?.title || 'Chat';
   const paramSubtitle = route?.params?.subtitle || '';
-  const fotoUrl = route?.params?.fotoUrl || null;
+  const paramFotoUrl = route?.params?.fotoUrl || null;
   const t = useMemo(() => parseThreadKey(threadKey), [threadKey]);
   const isGroup = isGroupType(t?.type);
 
@@ -203,6 +204,20 @@ export default function ChatThreadScreen({ route, navigation }) {
   const [reportOpen, setReportOpen] = useState(false);
   const [context, setContext] = useState(null); // info del club / partido
   const [clubChallenge, setClubChallenge] = useState(null);
+  // Un DM abierto desde un aviso o un enlace llega sólo con el `threadKey`:
+  // sin título ni foto la cabecera decía «Chat» a secas. Se carga el perfil
+  // del otro para rellenar los dos.
+  const [perfilDm, setPerfilDm] = useState(null);
+  const fotoUrl = paramFotoUrl || perfilDm?.foto_url || null;
+  useEffect(() => {
+    if (t?.type !== 'dm' || !t?.id) return undefined;
+    if (route?.params?.title && paramFotoUrl) return undefined;
+    let vivo = true;
+    getProfileById(t.id)
+      .then(({ data }) => { if (vivo && data) setPerfilDm(data); })
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, [t?.type, t?.id, route?.params?.title, paramFotoUrl]);
 
   // EL TÍTULO NO SIEMPRE VIENE POR PARÁMETRO. La bandeja de chats y la de
   // desafíos lo pasan ya calculado; entrar desde un AVISO navega sólo con el
@@ -214,8 +229,9 @@ export default function ChatThreadScreen({ route, navigation }) {
       tipo: t?.type,
       context,
       challenge: clubChallenge,
+      perfil: perfilDm,
     }),
-    [route?.params?.title, t?.type, context, clubChallenge],
+    [route?.params?.title, t?.type, context, clubChallenge, perfilDm],
   );
 
   const [challengeEvents, setChallengeEvents] = useState([]);
@@ -243,6 +259,11 @@ export default function ChatThreadScreen({ route, navigation }) {
   // tarjeta de cambio con el acento de MI club, no el del rival.
   const [miClub, setMiClub] = useState(null);
   const [busyAction, setBusyAction] = useState(false);
+  // Candado síncrono para «Eliminar conversación»: el estado no alcanza a
+  // cambiar entre dos toques seguidos.
+  const borrandoRef = useRef(false);
+  // Sube cuando hay que repetir la carga completa del hilo.
+  const [recargaHilo, setRecargaHilo] = useState(0);
 
   // Cambios negociados del partido publicado (migración 46). El partido se
   // carga acá y no se deduce del desafío porque la solicitud se compara
@@ -426,7 +447,42 @@ export default function ChatThreadScreen({ route, navigation }) {
     return () => {
       mountedRef.current = false;
     };
-  }, [threadKey, challengeId]);
+  }, [threadKey, challengeId, recargaHilo]);
+
+  // El silencio y el acceso (bloqueo, salir del club o del partido) se
+  // leían sólo al montar: si se cambiaban en otra pantalla —silenciar desde
+  // Detalles, bloquear desde el perfil— y se volvía, el hilo seguía con lo
+  // viejo. Al volver a enfocar se releen; la primera vez ya lo hizo la carga.
+  const primerFocoRef = useRef(true);
+  const accessRef = useRef(access);
+  accessRef.current = access;
+  useFocusEffect(
+    useCallback(() => {
+      if (primerFocoRef.current) {
+        primerFocoRef.current = false;
+        return undefined;
+      }
+      let vivo = true;
+      (async () => {
+        try {
+          const acc = await getThreadAccess(threadKey, { challengeId });
+          if (!vivo || !mountedRef.current) return;
+          // Si recién se puede leer (p. ej. se desbloqueó), hay que traer
+          // los mensajes: se repite la carga completa.
+          const antes = accessRef.current;
+          setAccess(acc);
+          if (antes && !antes.canRead && acc?.canRead) setRecargaHilo((n) => n + 1);
+          if (acc?.canRead) {
+            const mutedNow = await isThreadMuted(threadKey);
+            if (vivo && mountedRef.current) setMuted(mutedNow);
+          }
+        } catch {
+          // Sin red se queda con lo que ya mostraba.
+        }
+      })();
+      return () => { vivo = false; };
+    }, [threadKey, challengeId])
+  );
 
   // ── Contexto del hilo: nº de jugadores, fecha del partido… ───
   useEffect(() => {
@@ -744,16 +800,37 @@ export default function ChatThreadScreen({ route, navigation }) {
     }
   }, [muted, threadKey]);
 
-  const handleDeleteChat = useCallback(async () => {
+  // Se pedía sin confirmar y sin guarda: un toque sin querer sacaba la
+  // conversación de la bandeja, y dos toques la mandaban dos veces.
+  const eliminarChat = useCallback(async () => {
+    if (borrandoRef.current) return;
+    borrandoRef.current = true;
     setBusyAction(true);
-    const { error } = await hideThread(threadKey);
-    setBusyAction(false);
+    let error = null;
+    try {
+      ({ error } = await hideThread(threadKey));
+    } catch (e) {
+      error = e;
+    } finally {
+      borrandoRef.current = false;
+      setBusyAction(false);
+    }
     if (error) {
       notify('No pudimos eliminar la conversación', error.message || 'Intenta de nuevo');
       return;
     }
     navigation.goBack();
   }, [threadKey, navigation]);
+
+  const handleDeleteChat = useCallback(() => {
+    if (borrandoRef.current || busyAction) return;
+    confirmar(
+      '¿Eliminar la conversación?',
+      'Se quita de tu bandeja de chats. Si te vuelven a escribir, aparecerá de nuevo.',
+      eliminarChat,
+      { confirmar: 'Eliminar' }
+    );
+  }, [busyAction, confirmar, eliminarChat]);
 
   const openIdentity = useCallback(() => {
     if (!t?.id) return;
@@ -2226,7 +2303,7 @@ export default function ChatThreadScreen({ route, navigation }) {
       {t?.type === 'dm' && (
         <ReportPlayerSheet
           visible={reportOpen}
-          username={paramTitle.replace(/^@/, '')}
+          username={perfilDm?.username || paramTitle.replace(/^@/, '')}
           onClose={() => setReportOpen(false)}
           onSubmit={handleSubmitReport}
         />

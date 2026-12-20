@@ -1,0 +1,41 @@
+/**
+ * Piezas puras de Ajustes > Cuenta (auditoría de flujos, 2026-12-20).
+ */
+
+/**
+ * Corre una comprobación de identidad (contraseña, código del correo) en un
+ * cliente de Supabase APARTE y después suelta esa sesión de prueba.
+ *
+ * Por qué aparte: `signInWithPassword` y `verifyOtp` REEMPLAZAN la sesión del
+ * cliente donde corren. En el cliente principal, para quien tiene la
+ * verificación en dos pasos, eso deja la sesión en `aal1` y la app la saca de
+ * su cuenta a mitad del cambio de correo.
+ *
+ * Por qué se suelta con `scope: 'local'`: la comprobación crea una sesión de
+ * verdad en el servidor. Sin cerrarla quedaba un token de refresco vivo que
+ * nadie usa; y con el alcance global por omisión se cerrarían TODAS las
+ * sesiones de la persona, incluida la de la app.
+ *
+ * @param {() => { auth: object }} crearCliente p. ej. `crearClienteEfimero`
+ * @param {(auth: object) => Promise<any>} accion lo que se hace con `auth`
+ */
+export async function conClienteAparte(crearCliente, accion) {
+  const cliente = crearCliente();
+  try {
+    return await accion(cliente.auth);
+  } finally {
+    try {
+      await cliente.auth.signOut({ scope: 'local' });
+    } catch {
+      // Best-effort: si no se pudo soltar, el token vence solo.
+    }
+  }
+}
+
+/** Lo que hay que escribir para confirmar que se quiere borrar la cuenta. */
+export const PALABRA_PARA_BORRAR = 'ELIMINAR';
+
+/** ¿Lo escrito confirma el borrado? Sin importar mayúsculas ni espacios de más. */
+export function confirmaBorrado(texto) {
+  return typeof texto === 'string' && texto.trim().toUpperCase() === PALABRA_PARA_BORRAR;
+}

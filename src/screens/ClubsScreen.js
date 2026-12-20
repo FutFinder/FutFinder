@@ -43,6 +43,7 @@ import SkeletonHome from '../components/club/SkeletonHome';
 import ClubLogo from '../components/club/ClubLogo';
 import { FichaClub } from './ClubDetailScreen';
 import Banner from '../components/Banner';
+import useConfirmacion from '../components/useConfirmacion';
 
 /**
  * Pestaña «Clubes»: la portada.
@@ -95,6 +96,9 @@ export default function ClubsScreen({ navigation, route }) {
   const [avisosAbiertos, setAvisosAbiertos] = useState(false);
   const [misClubesAbierto, setMisClubesAbierto] = useState(false);
   const tema = useMemo(() => temaDeClub(club), [club]);
+  const { confirmar, dialogo } = useConfirmacion();
+  // Una respuesta en vuelo a la vez: dos toques mandaban dos respuestas.
+  const respondiendoRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -359,6 +363,42 @@ export default function ClubsScreen({ navigation, route }) {
     );
   }
 
+  const enviarRespuesta = async (inv, aceptar) => {
+    if (respondiendoRef.current) return;
+    respondiendoRef.current = true;
+    let err;
+    try {
+      ({ error: err } = await respondToRequest(inv.request_id, aceptar));
+    } finally {
+      respondiendoRef.current = false;
+    }
+    setBanner(
+      err
+        ? { type: 'error', title: 'No se pudo responder', message: err.message || '' }
+        : {
+            type: 'success',
+            title: aceptar ? 'Ya eres parte del club' : 'Invitación rechazada',
+            message: '',
+          }
+    );
+    reload();
+  };
+
+  // Rechazar una invitación no se deshace: el club tendría que volver a
+  // invitar. Aceptar va directo (auditoría 2026-12-20).
+  const responderInvitacion = (inv, aceptar) => {
+    if (aceptar) {
+      enviarRespuesta(inv, true);
+      return;
+    }
+    confirmar(
+      `¿Rechazar la invitación${inv?.club?.nombre ? ` de ${inv.club.nombre}` : ''}?`,
+      'La invitación se descarta. Para entrar, el club tendría que invitarte de nuevo o tú solicitarlo.',
+      () => enviarRespuesta(inv, false),
+      { confirmar: 'Rechazar', cancelar: 'Cancelar' }
+    );
+  };
+
   const contenido =
     membership === 'pending' ? (
 
@@ -366,47 +406,30 @@ export default function ClubsScreen({ navigation, route }) {
         solicitudes={sentRequests}
         invitaciones={invitations}
         onVerClub={(clubId) => irA('ClubDetail', { clubId })}
-        onResponder={async (inv, aceptar) => {
-          const { error: err } = await respondToRequest(inv.request_id, aceptar);
-          setBanner(
-            err
-              ? { type: 'error', title: 'No se pudo responder', message: err.message || '' }
-              : {
-                  type: 'success',
-                  title: aceptar ? 'Ya eres parte del club' : 'Invitación rechazada',
-                  message: '',
-                }
-          );
-          reload();
-        }}
-        onCancelar={async (solicitud) => {
-          const { error: err } = await cancelRequest(solicitud.request_id);
-          setBanner(
-            err
-              ? { type: 'error', title: 'No se pudo cancelar', message: err.message || '' }
-              : { type: 'success', title: 'Solicitud cancelada', message: '' }
-          );
-          reload();
-        }}
+        onResponder={responderInvitacion}
+        onCancelar={(solicitud) =>
+          confirmar(
+            '¿Cancelar tu solicitud?',
+            'El club dejará de verla. Puedes volver a solicitar después.',
+            async () => {
+              const { error: err } = await cancelRequest(solicitud.request_id);
+              setBanner(
+                err
+                  ? { type: 'error', title: 'No se pudo cancelar', message: err.message || '' }
+                  : { type: 'success', title: 'Solicitud cancelada', message: '' }
+              );
+              reload();
+            },
+            { confirmar: 'Cancelar solicitud', cancelar: 'Mantenerla' }
+          )
+        }
       />
     ) : (
       <SinClub
         invitaciones={invitations}
         onCrear={() => irA('CreateClub')}
         onExplorar={() => irA('ExploreClubs')}
-        onResponder={async (inv, aceptar) => {
-          const { error: err } = await respondToRequest(inv.request_id, aceptar);
-          setBanner(
-            err
-              ? { type: 'error', title: 'No se pudo responder', message: err.message || '' }
-              : {
-                  type: 'success',
-                  title: aceptar ? 'Ya eres parte del club' : 'Invitación rechazada',
-                  message: '',
-                }
-          );
-          reload();
-        }}
+        onResponder={responderInvitacion}
       />
     );
 
@@ -436,6 +459,7 @@ export default function ClubsScreen({ navigation, route }) {
           {contenido}
         </ScrollView>
       </EntradaSuave>
+      {dialogo}
     </SafeAreaView>
   );
 }

@@ -28,6 +28,7 @@ import {
   alfa,
 } from '../theme/colors';
 import Banner from '../components/Banner';
+import useConfirmacion from '../components/useConfirmacion';
 import SectionHeader from '../components/ds/SectionHeader';
 import EmptyStateCard from '../components/ds/EmptyStateCard';
 import PlayerProfileTopBar from '../components/player/PlayerProfileTopBar';
@@ -66,7 +67,9 @@ import {
 import { reportUser, countReportsAgainst, getMyPendingReportFor } from '../services/reports';
 import { isBlockedByMe, blockUser, unblockUser } from '../services/blockedUsers';
 import { isSupabaseConfigured } from '../services/supabase';
-import { goBackOrPartidos } from '../utils/navigation';
+// `irAPestana`: mi propio perfil también se abre apilado (UserProfile con mi
+// id) y ahí `navigate('ClubsTab')` no tenía a dónde ir.
+import { goBackOrPartidos, irAPestana } from '../utils/navigation';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { useClubsHome } from '../contexts/ClubsHomeContext';
 import {
@@ -148,6 +151,7 @@ export default function ProfileScreen({ navigation, route }) {
   const [loadError, setLoadError] = useState(null);
   const [banner, setBanner] = useState(null);
   const [friendBusy, setFriendBusy] = useState(false);
+  const { confirmar, dialogo } = useConfirmacion();
 
   const [reportOpen, setReportOpen] = useState(false);
   const [avatarViewer, setAvatarViewer] = useState(false);
@@ -356,8 +360,15 @@ export default function ProfileScreen({ navigation, route }) {
     friendship &&
     runFriendAction(() => cancelFriendRequest(friendship.id), null, null, 'No pude cancelar');
 
+  // Quitar a un amigo no se deshace con un toque (hay que volver a mandar la
+  // solicitud y esperar que acepte): se confirma antes.
   const handleRemoveFriend = () =>
-    runFriendAction(() => removeFriend(viewUserId), null, null, 'No pude eliminar');
+    confirmar(
+      '¿Quitar de tus amigos?',
+      `@${profile?.username || 'jugador'} dejará de estar en tu lista de amigos.`,
+      () => runFriendAction(() => removeFriend(viewUserId), null, null, 'No pude eliminar'),
+      { confirmar: 'Quitar amigo' }
+    );
 
   const handleConfirmBlock = async () => {
     setBlockConfirm(false);
@@ -584,8 +595,10 @@ export default function ProfileScreen({ navigation, route }) {
           perfilVacio={perfilVacio}
           onPressAvatar={profile.foto_url ? () => setAvatarViewer(true) : undefined}
           onPressBanner={isOwnProfile ? goEdit : undefined}
-          onPressClub={isOwnProfile && clubActual ? () => navigation.navigate('ClubsTab') : undefined}
-          onPressRating={rating.hasRatings ? goTrustHistory : undefined}
+          onPressClub={isOwnProfile && clubActual ? () => irAPestana(navigation, 'ClubsTab') : undefined}
+          // El historial que abre es siempre el MÍO (no recibe a quién):
+          // en un perfil ajeno mostraba mis puntos como si fueran del otro.
+          onPressRating={isOwnProfile && rating.hasRatings ? goTrustHistory : undefined}
         />
 
         {/* Acciones sobre otro jugador (amistad, contactar, invitar, reportar) */}
@@ -650,7 +663,7 @@ export default function ProfileScreen({ navigation, route }) {
                 : 'Este jugador todavía no ha jugado partidos'
             }
             actionLabel={isOwnProfile ? 'Buscar partidos' : null}
-            onAction={isOwnProfile ? () => navigation.navigate('SearchTab') : null}
+            onAction={isOwnProfile ? () => irAPestana(navigation, 'SearchTab') : null}
             variant="solid"
           />
         ) : (
@@ -889,6 +902,7 @@ export default function ProfileScreen({ navigation, route }) {
           </View>
         </View>
       </Modal>
+      {dialogo}
     </SafeAreaView>
   );
 }

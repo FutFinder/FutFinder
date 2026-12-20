@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -24,7 +24,10 @@ import ClubThemePicker from '../components/club/ClubThemePicker';
 import NivelSelector from '../components/club/NivelSelector';
 import { Button, IconButton, Chip } from '../components/reservas/ui';
 import { FieldLabel, TextField } from '../components/reservas/recintoUi';
-import { createClub } from '../services/clubs';
+import { createClub, getMyClubIds, MAX_CLUBES_POR_JUGADOR } from '../services/clubs';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
+import { irAPestana } from '../utils/navigation';
 import { pickImage, uploadClubLogo, uploadClubBanner } from '../services/storage';
 import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet';
 import { NOMBRES_REGIONES, getComunasOfRegion } from '../data/regiones-chile';
@@ -63,13 +66,52 @@ export default function CreateClubScreen({ navigation }) {
   const comunas = region ? getComunasOfRegion(region) : [];
   const listo = nombre.trim().length >= 3 && !!modalidad && !!region && !!comuna;
 
+  // «¿Salir sin guardar?»: la X, el gesto de iOS y el atrás de Android o del
+  // navegador cerraban el formulario y se perdía todo (auditoría 2026-12-20).
+  const sucio =
+    nombre.trim() !== '' ||
+    descripcion.trim() !== '' ||
+    !!region ||
+    !!comuna ||
+    !!logoAsset ||
+    !!bannerAsset;
+  const { confirmar, dialogo } = useConfirmacion();
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio,
+    confirmar,
+    titulo: '¿Descartar el club?',
+  });
+
+  // El aviso de error vive arriba del formulario y el botón está abajo: sin
+  // subir, el error quedaba fuera de la vista y parecía que no pasó nada.
+  const scrollRef = useRef(null);
+  const mostrarError = (b) => {
+    setBanner(b);
+    scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+  };
+
+  // EL TOPE DE CLUBES SE AVISA ANTES DE LLENAR EL FORMULARIO. El servidor lo
+  // rechaza recién al crear, después de haber escrito todo; las entradas a
+  // esta pantalla ya esconden «Crear club» con el tope, pero con datos viejos
+  // se podía llegar igual. Es la misma cuenta que hace `createClub`.
+  const [enElTope, setEnElTope] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    getMyClubIds().then(({ data, error }) => {
+      if (vivo && !error && (data || []).length >= MAX_CLUBES_POR_JUGADOR) setEnElTope(true);
+    });
+    return () => { vivo = false; };
+  }, []);
+  const creandoRef = useRef(false);
+
   const handlePickLogo = async () => {
     const result = await pickImage({ aspect: [1, 1], quality: 0.8 });
     if (result.ok) {
       if (AJUSTE_PROPIO) setPorAjustar({ asset: result.asset, proporcion: 1, destino: 'logo' });
       else setLogoAsset(result.asset);
     } else if (result.reason !== 'Cancelado') {
-      setBanner({ type: 'error', title: 'No se pudo abrir la galería', message: result.reason });
+      mostrarError({ type: 'error', title: 'No se pudo abrir la galería', message: result.reason });
     }
   };
 
@@ -79,7 +121,7 @@ export default function CreateClubScreen({ navigation }) {
       if (AJUSTE_PROPIO) setPorAjustar({ asset: result.asset, proporcion: 16 / 9, destino: 'banner' });
       else setBannerAsset(result.asset);
     } else if (result.reason !== 'Cancelado') {
-      setBanner({ type: 'error', title: 'No se pudo abrir la galería', message: result.reason });
+      mostrarError({ type: 'error', title: 'No se pudo abrir la galería', message: result.reason });
     }
   };
 
@@ -87,13 +129,15 @@ export default function CreateClubScreen({ navigation }) {
     // El botón ya queda deshabilitado sin estos cuatro datos (`listo`); esta
     // comprobación es sólo la segunda barrera, no la que informa al usuario
     // qué falta — para eso está el botón inactivo, no un cartel.
-    if (!listo) return;
+    if (!listo || creandoRef.current) return;
+    creandoRef.current = true;
     setSaving(true);
     const { data, error } = await createClub({ nombre, descripcion, region, comuna, modalidad, tema, nivel });
 
     if (error) {
+      creandoRef.current = false;
       setSaving(false);
-      setBanner({ type: 'error', title: 'No se pudo crear el club', message: error.message });
+      mostrarError({ type: 'error', title: 'No se pudo crear el club', message: error.message });
       return;
     }
 
@@ -113,15 +157,21 @@ export default function CreateClubScreen({ navigation }) {
     }
 
     setSaving(false);
-    if (fallos.length > 0) {
-      setBanner({
-        type: 'error',
-        title: 'Club creado, pero algo falló',
-        message: `El club quedó creado, pero falló subir ${fallos.join(' y ')}. Puedes volver a subirlo desde «Editar club».`,
-      });
-    }
-    // Volvemos al tab Clubes: el useFocusEffect recarga y muestra el club nuevo
-    navigation.goBack();
+    salirSinPreguntar();
+    // Volvemos al tab Clubes: el useFocusEffect recarga y muestra el club
+    // nuevo. Si falló una foto, el aviso viaja a la pestaña (ClubsScreen lo
+    // lee de `successTitle`): antes se ponía acá y la pantalla se cerraba en
+    // el mismo instante, así que nunca se veía.
+    irAPestana(
+      navigation,
+      'ClubsTab',
+      fallos.length > 0
+        ? {
+          successTitle: 'Club creado, pero algo falló',
+          successMessage: `Falló subir ${fallos.join(' y ')}. Puedes volver a subirlo desde «Editar club».`,
+        }
+        : undefined
+    );
   };
 
   return (
@@ -139,9 +189,17 @@ export default function CreateClubScreen({ navigation }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
+          {enElTope && (
+            <Banner
+              type="info"
+              title={`Ya estás en ${MAX_CLUBES_POR_JUGADOR} clubes`}
+              message="Es el máximo por jugador. Para crear uno nuevo, primero sal de alguno de tus clubes."
+            />
+          )}
           {banner && <Banner {...banner} onClose={() => setBanner(null)} />}
 
           <Pressable
@@ -350,7 +408,7 @@ export default function CreateClubScreen({ navigation }) {
             label="Crear club"
             onPress={handleCreate}
             loading={saving}
-            disabled={!listo}
+            disabled={!listo || enElTope}
             style={styles.submitBtn}
           />
         </ScrollView>
@@ -368,6 +426,7 @@ export default function CreateClubScreen({ navigation }) {
           setPorAjustar(null);
         }}
       />
+      {dialogo}
     </SafeAreaView>
   );
 }

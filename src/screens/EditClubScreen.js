@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -26,6 +26,8 @@ import Banner from '../components/Banner';
 import ClubThemePicker from '../components/club/ClubThemePicker';
 import NivelSelector from '../components/club/NivelSelector';
 import { updateClub, getClubById } from '../services/clubs';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import { getMisClubesConPermiso } from '../services/clubPermissions';
 import { pickImage, uploadClubLogo, uploadClubBanner } from '../services/storage';
 import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet';
@@ -162,6 +164,31 @@ export default function EditClubScreen({ navigation, route }) {
     comprobarPermiso();
   }, [comprobarPermiso]);
 
+  // «¿Salir sin guardar?» (auditoría 2026-12-20): la X, el gesto de iOS y el
+  // atrás de Android o del navegador descartaban los cambios sin avisar. Se
+  // compara contra el club cargado, no contra «hubo un toque».
+  const sucio =
+    !!club &&
+    (nombre !== (club.nombre || '') ||
+      descripcion !== (club.descripcion || '') ||
+      region !== (club.region || null) ||
+      comuna !== (club.comuna || null) ||
+      modalidad !== (club.modalidad || null) ||
+      tema !== (club.tema || TEMA_CLUB_POR_DEFECTO) ||
+      nivel !== (club.nivel || null) ||
+      !!newLogoAsset ||
+      !!newBannerAsset);
+  const { confirmar, dialogo } = useConfirmacion();
+  const { salirSinPreguntar } = useConfirmarSalida({ navigation, sucio, confirmar });
+
+  // El aviso vive arriba del formulario y «Guardar» está abajo: sin subir,
+  // el error quedaba fuera de la vista y parecía que no pasó nada.
+  const scrollRef = useRef(null);
+  const guardandoRef = useRef(false);
+  useEffect(() => {
+    if (banner) scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+  }, [banner]);
+
   useEffect(() => {
     // Quien llegó con el club en la mano no vuelve a pedirlo.
     if (!clubDeLaNavegacion) traerClub();
@@ -196,6 +223,10 @@ export default function EditClubScreen({ navigation, route }) {
       });
       return;
     }
+    // Dos toques seguidos subían el logo dos veces: el estado tarda un
+    // render en deshabilitar el botón; la referencia no.
+    if (guardandoRef.current) return;
+    guardandoRef.current = true;
     setSaving(true);
     setBanner(null);
 
@@ -215,6 +246,7 @@ export default function EditClubScreen({ navigation, route }) {
       fn: () => updateClub(club.id, { nombre, descripcion, region, comuna, modalidad, tema, nivel }),
     });
     const { error, paso, resultado } = await correrPasos(pasos);
+    guardandoRef.current = false;
     setSaving(false);
 
     if (error) {
@@ -248,6 +280,7 @@ export default function EditClubScreen({ navigation, route }) {
 
     // Volvemos al detalle: su useFocusEffect recarga con los datos nuevos,
     // así el color se ve al instante y sin recargar la app.
+    salirSinPreguntar();
     navigation.goBack();
   };
 
@@ -333,6 +366,7 @@ export default function EditClubScreen({ navigation, route }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[styles.content, { maxWidth: anchoMaximo }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -631,6 +665,7 @@ export default function EditClubScreen({ navigation, route }) {
           setPorAjustar(null);
         }}
       />
+      {dialogo}
     </SafeAreaView>
   );
 }

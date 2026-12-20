@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -26,6 +26,8 @@ import {
 
 import Banner from '../components/Banner';
 import PickerSheet from '../components/partidos/PickerSheet';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
 import { temaDeClub } from '../theme/clubThemes';
 import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
@@ -64,6 +66,13 @@ import {
 } from '../utils/openChallengeBoard';
 
 const BLANK_DRAFT = { modalidad: 'futbol7', fechaStr: '', horaStr: '', zona: '', mensaje: '' };
+const CAMPOS_DRAFT = ['modalidad', 'fechaStr', 'horaStr', 'zona', 'mensaje'];
+
+/** ¿El borrador cambió respecto de cómo se abrió? (para «¿Descartar?»). */
+function draftCambio(actual, base) {
+  if (!actual || !base) return false;
+  return CAMPOS_DRAFT.some((k) => String(actual[k] ?? '') !== String(base[k] ?? ''));
+}
 const CARRUSEL_GAP = 11;
 
 /** 'YYYY-MM-DD' (como llega del calendario) a 'DD/MM/AAAA' (como pide el borrador). */
@@ -167,6 +176,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
   const [draft, setDraft] = useState(
     prefillFecha ? { ...BLANK_DRAFT, fechaStr: isoADDMMAAAA(prefillFecha) } : BLANK_DRAFT
   );
+  // Cómo se abrió el borrador: contra esto se decide si hay algo que perder.
+  const draftBaseRef = useRef(draft);
+  // Se llegó directo a una sub-vista (desde el calendario, Inicio o un
+  // aviso): ahí el atrás sale de la pantalla, porque la lista nunca se vio.
+  const entradaDirectaRef = useRef(subScreen !== 'lista');
   const [respuestasDe, setRespuestasDe] = useState(null);
   const [respuestas, setRespuestas] = useState([]);
   const [detalle, setDetalle] = useState(null);
@@ -190,6 +204,72 @@ export default function ClubChallengesScreen({ navigation, route }) {
   */
   const puedoPublicar = Array.isArray(clubesPub) && clubesPub.includes(clubId);
   const puedoResponder = Array.isArray(clubesResp) && clubesResp.includes(clubId);
+
+  const { confirmar, dialogo } = useConfirmacion();
+
+  const borradorSucio =
+    (subScreen === 'publicar' || subScreen === 'editar') && draftCambio(draft, draftBaseRef.current);
+
+  /*
+    ATRÁS DENTRO DEL TABLERO (auditoría de flujos, A14). Publicar, editar y
+    ver respuestas son sub-vistas de esta misma pantalla, no pantallas
+    apiladas: el atrás del sistema (gesto iOS, botón de Android, navegador)
+    cerraba el tablero entero y el borrador se perdía sin aviso. Ahora
+    retrocede un paso —a la lista—, igual que la flecha de la sub-vista, y
+    si hay un borrador a medias pregunta antes de tirarlo.
+  */
+  const volverALista = () => {
+    const ir = () => {
+      entradaDirectaRef.current = false;
+      setSubScreen('lista');
+    };
+    if (!borradorSucio) {
+      ir();
+      return;
+    }
+    confirmar(
+      editId ? '¿Descartar los cambios?' : '¿Descartar el borrador?',
+      editId
+        ? 'La publicación queda como estaba.'
+        : 'Si vuelves ahora, se pierde lo que llenaste del desafío.',
+      ir,
+      { confirmar: 'Descartar', cancelar: 'Seguir editando' }
+    );
+  };
+
+  useConfirmarSalida({
+    navigation,
+    confirmar,
+    // Sólo se pregunta al salir de la pantalla cuando se entró directo al
+    // borrador; si no, el atrás vuelve a la lista (`alIntentarSalir`).
+    sucio: borradorSucio,
+    titulo: '¿Descartar el borrador?',
+    mensaje: 'Si sales ahora, se pierde lo que llenaste del desafío.',
+    textoSalir: 'Descartar',
+    alIntentarSalir: () => {
+      if (subScreen === 'lista' || entradaDirectaRef.current) return false;
+      volverALista();
+      return true;
+    },
+  });
+
+  /*
+    SIN PERMISO NO HAY FORMULARIO (auditoría de flujos, C9). El calendario
+    y «Crear partido de club» abren directo el borrador de publicar, pero
+    quien no tiene `pubChallenge` lo llenaba entero para que el servidor lo
+    rechazara al final. Apenas se sabe el permiso, se le devuelve a la lista
+    con el motivo. `null` es «no se pudo saber»: ahí no se decide nada.
+  */
+  useEffect(() => {
+    if (subScreen !== 'publicar' || !Array.isArray(clubesPub) || puedoPublicar) return;
+    entradaDirectaRef.current = false;
+    setSubScreen('lista');
+    setBanner({
+      type: 'info',
+      title: 'No puedes publicar desafíos',
+      message: 'En este club sólo publican quienes tienen ese permiso. Pídeselo a un administrador.',
+    });
+  }, [subScreen, clubesPub, puedoPublicar]);
 
   const load = useCallback(async () => {
     const [{ data: clubesPubData }, { data: clubesRespData }, { data: miClub }] = await Promise.all([
@@ -253,18 +333,21 @@ export default function ClubChallengesScreen({ navigation, route }) {
 
   // ── Tablero abierto: acciones ─────────────────────────────────
   const abrirPublicar = () => {
+    draftBaseRef.current = BLANK_DRAFT;
     setDraft(BLANK_DRAFT);
     setEditId(null);
     setSubScreen('publicar');
   };
 
   const abrirEditar = (pub) => {
-    setDraft({
+    const base = {
       modalidad: pub.modalidad,
       ...draftDesdeFecha(pub.fecha_propuesta),
       zona: pub.zona || '',
       mensaje: pub.mensaje || '',
-    });
+    };
+    draftBaseRef.current = base;
+    setDraft(base);
     setEditId(pub.id);
     setEditingPub(pub);
     setSubScreen('editar');
@@ -288,6 +371,9 @@ export default function ClubChallengesScreen({ navigation, route }) {
       setBanner({ type: 'error', title: 'No se pudo guardar', message: error.message });
       return;
     }
+    // Guardado: ya no hay borrador que perder.
+    draftBaseRef.current = draft;
+    entradaDirectaRef.current = false;
     setSubScreen('lista');
     setBanner({
       type: 'success',
@@ -297,7 +383,17 @@ export default function ClubChallengesScreen({ navigation, route }) {
     await load();
   };
 
-  const handleCancelPublicacion = async (pub) => {
+  // Retirar es definitivo (pasa a `cancelado`, sin vuelta): se confirma.
+  const handleCancelPublicacion = (pub) => {
+    confirmar(
+      '¿Retirar la publicación?',
+      'Deja de verse en el tablero y ya no podrás elegir a los clubes que respondieron. No se puede deshacer.',
+      () => retirarPublicacion(pub),
+      { confirmar: 'Retirar', cancelar: 'Volver' }
+    );
+  };
+
+  const retirarPublicacion = async (pub) => {
     setWorking(true);
     const { error } = await cancelOpenChallenge(pub.id);
     setWorking(false);
@@ -305,6 +401,8 @@ export default function ClubChallengesScreen({ navigation, route }) {
       setBanner({ type: 'error', title: 'No se pudo retirar', message: error.message });
       return;
     }
+    draftBaseRef.current = draft;
+    entradaDirectaRef.current = false;
     setSubScreen('lista');
     await load();
   };
@@ -318,7 +416,10 @@ export default function ClubChallengesScreen({ navigation, route }) {
 
   // Llegando desde el aviso, o recargando su dirección, se abre una sola vez.
   useEffect(() => {
-    if (respuestasDeAviso) abrirRespuestas({ id: respuestasDeAviso });
+    if (!respuestasDeAviso) return;
+    // Desde el aviso la lista nunca se vio: el atrás sale de la pantalla.
+    entradaDirectaRef.current = true;
+    abrirRespuestas({ id: respuestasDeAviso });
   }, [respuestasDeAviso]);
 
   const recargarRespuestas = async () => {
@@ -327,7 +428,19 @@ export default function ClubChallengesScreen({ navigation, route }) {
     setRespuestas(data || []);
   };
 
-  const handleAceptarRespuesta = async (resp) => {
+  // Aceptar cierra la publicación y rechaza a todos los demás que
+  // respondieron (`aceptar_respuesta_desafio_abierto`): se confirma.
+  const handleAceptarRespuesta = (resp) => {
+    const nombre = resp.club?.nombre || 'este club';
+    confirmar(
+      `¿Aceptar a ${nombre}?`,
+      `Se abre la negociación con ${nombre}, tu publicación se cierra y las demás respuestas quedan rechazadas.`,
+      () => aceptarRespuesta(resp),
+      { confirmar: 'Aceptar', cancelar: 'Volver', tono: 'positivo' }
+    );
+  };
+
+  const aceptarRespuesta = async (resp) => {
     setWorking(true);
     const { data, error } = await acceptResponse(resp.id);
     setWorking(false);
@@ -335,6 +448,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
       setBanner({ type: 'error', title: 'No se pudo aceptar', message: error.message });
       return;
     }
+    entradaDirectaRef.current = false;
     setSubScreen('lista');
     setBanner({
       type: 'success',
@@ -401,7 +515,16 @@ export default function ClubChallengesScreen({ navigation, route }) {
     await load();
   };
 
-  const handleRetirarMiRespuesta = async (resp) => {
+  const handleRetirarMiRespuesta = (resp) => {
+    confirmar(
+      '¿Retirar tu respuesta?',
+      'El club que publicó ya no podrá elegirte. Puedes volver a responder mientras la publicación siga abierta.',
+      () => retirarMiRespuesta(resp),
+      { confirmar: 'Retirar', cancelar: 'Volver' }
+    );
+  };
+
+  const retirarMiRespuesta = async (resp) => {
     setWorking(true);
     const { error } = await withdrawResponse(resp.id);
     setWorking(false);
@@ -464,7 +587,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
           working={working}
           banner={banner}
           onCloseBanner={() => setBanner(null)}
-          onBack={() => setSubScreen('lista')}
+          onBack={volverALista}
           draft={draft}
           setDraft={setDraft}
           onSubmitDraft={handleSubmitDraft}
@@ -480,6 +603,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
           onRechazar={handleRechazarRespuesta}
           onReconsiderar={handleReconsiderarRespuesta}
         />
+        {dialogo}
       </SafeAreaView>
     );
   }
@@ -603,6 +727,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
         clearLabel="Cualquier comuna"
         onSelect={setFiltroComuna}
       />
+      {dialogo}
     </SafeAreaView>
   );
 }

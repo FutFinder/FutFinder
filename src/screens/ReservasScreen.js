@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, TextInput } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -18,16 +18,17 @@ import NotificationBell from '../components/NotificationBell';
 import WalletButton from '../components/WalletButton';
 import FiltrosSheet from '../components/reservas/FiltrosSheet';
 import CuandoSheet from '../components/reservas/CuandoSheet';
-import { Card, Button, Chip, Badge, Foto } from '../components/reservas/ui';
+import { Card, Button, Chip, Badge, Foto, NoticeCard } from '../components/reservas/ui';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { listComplejosCerca, listComplejosLibresEn } from '../services/reservas';
 import { etiquetaCuando } from '../utils/cuandoReservar';
 import { formatCLP } from '../services/reservasRules';
 import { misRecintos, agendaDelDia, miAutorizacionRecinto } from '../services/recinto';
 import { misReservas, cancelarMiReserva } from '../services/reservas';
-import { separaReservas, pendientesDeArmar } from '../utils/misReservas';
+import { separaReservas, pendientesDeArmar, puedeRetomarPago } from '../utils/misReservas';
 import ReservaPendiente from '../components/reservas/ReservaPendiente';
 import useConfirmacion from '../components/useConfirmacion';
+import useRetomarPago from '../components/reservas/useRetomarPago';
 import { useSaldo } from '../contexts/SaldoContext';
 import { horasLibresDeHoy } from '../utils/reservasJugador';
 import { miSolicitudPendiente } from '../services/solicitudRecinto';
@@ -141,6 +142,8 @@ export default function ReservasScreen({ navigation }) {
   const [misProximas, setMisProximas] = useState(0);
   // Las reservas que se están armando: van arriba, con qué falta y cancelar.
   const [pendientes, setPendientes] = useState([]);
+  const [errorPendiente, setErrorPendiente] = useState(null);
+  const cancelandoRef = useRef(false);
   const { confirmar, dialogo } = useConfirmacion();
   const { refresh: refrescarSaldo } = useSaldo();
   const [reservasHoy, setReservasHoy] = useState(null);
@@ -188,10 +191,29 @@ export default function ReservasScreen({ navigation }) {
     }, []),
   );
 
-  const verPendiente = useCallback(
-    (r) => navigation.navigate('ArmarReserva', { reservaId: r.id }),
-    [navigation],
-  );
+  // Tras pagar una pendiente con saldo, las tarjetas de arriba y el saldo
+  // de la cabecera se ponen al día.
+  const alPagarPendiente = useCallback(async () => {
+    refrescarSaldo();
+    const { data: mias, error } = await misReservas(60);
+    if (error) return;
+    setPendientes(pendientesDeArmar(mias || []));
+    setMisProximas(separaReservas(mias || []).proximas.length);
+  }, [refrescarSaldo]);
+  const {
+    retomar, dialogo: dialogoPago, aviso: avisoPago, setAviso: setAvisoPago,
+  } = useRetomarPago(navigation, { alTerminar: alPagarPendiente });
+
+  // «El grupo» es sólo para las divididas. Una «Pago yo todo» a medias se
+  // retoma pagando (saldo o cargar lo que falta), y lo demás (una vieja con
+  // tarjeta, que ya no se cobra) se ve en Mis reservas, donde se cancela.
+  const verPendiente = useCallback((r) => {
+    setErrorPendiente(null);
+    setAvisoPago(null);
+    if ((Number(r.cupos) || 1) > 1) navigation.navigate('ArmarReserva', { reservaId: r.id });
+    else if (puedeRetomarPago(r)) retomar(r);
+    else navigation.navigate('MisReservas');
+  }, [navigation, retomar, setAvisoPago]);
 
   // Una pendiente se cancela sin plazo: no está confirmada, así que lo que
   // se pagó vuelve entero al saldo en el momento.
@@ -202,8 +224,17 @@ export default function ReservasScreen({ navigation }) {
         ? 'Lo que se pagó vuelve al saldo de cada uno en el momento, y le avisamos al resto.'
         : 'Nadie pagó todavía, así que no hay nada que devolver.',
       async () => {
-        const { data } = await cancelarMiReserva(r.id, 'Cancelada por el organizador antes de confirmarse');
-        if (!data?.ok) return;
+        // Guarda de doble toque, y el error a la vista: antes un fallo se
+        // tragaba y la tarjeta seguía ahí como si nada.
+        if (cancelandoRef.current) return;
+        cancelandoRef.current = true;
+        setErrorPendiente(null);
+        const { data, error } = await cancelarMiReserva(r.id, 'Cancelada por el organizador antes de confirmarse');
+        cancelandoRef.current = false;
+        if (!data?.ok) {
+          setErrorPendiente(data?.reason || error?.message || 'No pudimos cancelar la reserva. Inténtalo de nuevo.');
+          return;
+        }
         // Lo devuelto se ve al tiro en la cabecera, y el conteo de «Mis
         // reservas» deja de contar la cancelada.
         refrescarSaldo();
@@ -268,6 +299,15 @@ export default function ReservasScreen({ navigation }) {
           </View>
         </View>
 
+        {errorPendiente ? (
+          <View style={{ marginBottom: 12 }}>
+            <NoticeCard tone="warning">{errorPendiente}</NoticeCard>
+          </View>
+        ) : avisoPago ? (
+          <View style={{ marginBottom: 12 }}>
+            <NoticeCard tone={avisoPago.tono}>{avisoPago.texto}</NoticeCard>
+          </View>
+        ) : null}
         {pendientes.map((r) => (
           <ReservaPendiente key={r.id} reserva={r} onVer={verPendiente} onCancelar={cancelarPendiente} />
         ))}
@@ -446,6 +486,7 @@ export default function ReservasScreen({ navigation }) {
         resultCount={complejosFiltrados.length}
       />
       {dialogo}
+      {dialogoPago}
     </SafeAreaView>
   );
 }

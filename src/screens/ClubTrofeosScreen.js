@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -19,6 +19,7 @@ import { temaDeClub } from '../theme/clubThemes';
 import Banner from '../components/Banner';
 import EmptyStateCard from '../components/ds/EmptyStateCard';
 import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import { getCurrentUser } from '../services/auth';
 import { getClubById, listMembers } from '../services/clubs';
 import { pickImage } from '../services/storage';
@@ -53,7 +54,17 @@ export default function ClubTrofeosScreen({ navigation, route }) {
   const [foto, setFoto] = useState(null);
   const [form, setForm] = useState(FORMULARIO_VACIO);
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false);
   const { confirmar, dialogo } = useConfirmacion();
+  // Con una foto elegida hay un trofeo a medio cargar: salir con el atrás del
+  // sistema lo perdía sin aviso.
+  useConfirmarSalida({
+    navigation,
+    sucio: Boolean(foto) && !guardando,
+    confirmar,
+    titulo: '¿Descartar el trofeo?',
+    mensaje: 'Si sales ahora, se pierden la foto y los datos que escribiste.',
+  });
 
   const load = useCallback(async () => {
     const [user, { data: c }, { data: miembros }, { data, error: err }] = await Promise.all([
@@ -95,8 +106,12 @@ export default function ClubTrofeosScreen({ navigation, route }) {
       setBanner({ type: 'error', title: 'Revisa el trofeo', message: problema });
       return;
     }
+    // El estado tarda un render en deshabilitar: dos toques subían dos.
+    if (guardandoRef.current) return;
+    guardandoRef.current = true;
     setGuardando(true);
     const { error: err } = await agregarTrofeo(clubId, foto, form);
+    guardandoRef.current = false;
     setGuardando(false);
     if (err) {
       setBanner({ type: 'error', title: 'No se pudo agregar', message: err.message });

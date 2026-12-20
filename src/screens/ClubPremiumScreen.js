@@ -9,6 +9,7 @@ import { temaDeClub } from '../theme/clubThemes';
 import { getClubById, listMembers } from '../services/clubs';
 import { getEstadoPremium, protegerIntegrante } from '../services/premiumClub';
 import Banner from '../components/Banner';
+import EmptyStateCard from '../components/ds/EmptyStateCard';
 import { esClubPremium } from '../utils/clubLimits';
 import {
   PRECIO_PREMIUM_CLP,
@@ -38,19 +39,31 @@ export default function ClubPremiumScreen({ navigation, route }) {
   const [estado, setEstado] = useState(null);
   const [marcando, setMarcando] = useState(null);
   const [banner, setBanner] = useState(null);
+  // Sin el club no se sabe si es Premium: antes un fallo de red dejaba
+  // `club` en null y la pantalla ofrecía contratar Premium a un club que ya
+  // lo tenía, con «0 integrantes» en el precio (auditoría 2026-12-20).
+  const [errorCarga, setErrorCarga] = useState(null);
 
   const load = useCallback(async () => {
-    const [{ data: c }, { data: miembros }, { data: e }] = await Promise.all([
-      getClubById(clubId),
-      listMembers(clubId),
-      getEstadoPremium(clubId),
-    ]);
-    setClub(c);
-    // Se reparte entre TODOS, pausados incluidos: renovar los devuelve a
-    // todos (213), así que son ellos los que pagan.
-    setIntegrantes((miembros || []).length);
-    setEstado(e);
-    setLoading(false);
+    try {
+      const [{ data: c, error: errClub }, { data: miembros, error: errMiembros }, { data: e, error: errEstado }] =
+        await Promise.all([getClubById(clubId), listMembers(clubId), getEstadoPremium(clubId)]);
+      // 42501 = no soy integrante: es normal (quien mira el plan de otro
+      // club) y no impide mostrar la página; lo demás sí es un fallo.
+      const falloEstado = errEstado && errEstado.code !== '42501' ? errEstado : null;
+      const fallo = (!c && (errClub || { message: 'No encontrado' })) || errMiembros || falloEstado || null;
+      setErrorCarga(fallo);
+      if (c) setClub(c);
+      // Se reparte entre TODOS, pausados incluidos: renovar los devuelve a
+      // todos (213), así que son ellos los que pagan.
+      if (!errMiembros) setIntegrantes((miembros || []).length);
+      if (!falloEstado) setEstado(e);
+    } catch (err) {
+      console.error('[FutFinder] ClubPremium: no se pudo cargar', err);
+      setErrorCarga(err || { message: 'Error' });
+    } finally {
+      setLoading(false);
+    }
   }, [clubId]);
 
   // 213: el admin marca a quién mantener durante la gracia.
@@ -102,6 +115,18 @@ export default function ClubPremiumScreen({ navigation, route }) {
       {loading ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator color={tema.main} />
+        </View>
+      ) : errorCarga ? (
+        <View style={styles.errorBox}>
+          <EmptyStateCard
+            title="No pudimos cargar el plan del club"
+            subtitle="Revisa tu conexión e inténtalo de nuevo."
+            actionLabel="Reintentar"
+            onAction={() => {
+              setLoading(true);
+              load();
+            }}
+          />
         </View>
       ) : (
         <>
@@ -245,6 +270,7 @@ const styles = StyleSheet.create({
   headerCenter: { flex: 1, minWidth: 0 },
   headerTitle: { color: C.textPrimary, fontSize: 18, fontFamily: F.extraBold, letterSpacing: -0.3 },
   headerSubtitle: { color: C.textMuted, fontSize: 12, marginTop: 2 },
+  errorBox: { flex: 1, justifyContent: 'center', paddingHorizontal: 16 },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { paddingHorizontal: S.screenPadding, paddingBottom: 32 },
   precioCard: {

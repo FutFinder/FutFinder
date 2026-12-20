@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, AlertTriangle, MapPin, ShieldCheck } from 'lucide-react-native';
@@ -8,6 +8,8 @@ import { Card, IconButton, Button, NoticeCard, StickyFooter } from '../component
 import { FieldLabel, TextField } from '../components/reservas/recintoUi';
 import LocationAutocomplete from '../components/LocationAutocomplete';
 import { crearMiRecinto } from '../services/recinto';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import { problemasDelRecinto } from '../utils/crearRecinto';
 import {
   UBICACION_VACIA, escribirDireccion, seleccionarLugar, ubicacionDraft,
@@ -49,7 +51,22 @@ export default function CrearRecintoScreen({ navigation }) {
   const problemas = problemasDelRecinto(borrador);
   const problemaDe = (campo) => problemas.find((p) => p.campo === campo);
 
+  // «¿Salir sin guardar?» (auditoría 2026-12-20, A7): el atrás del sistema
+  // cerraba el formulario y se perdía lo escrito sin aviso.
+  const sucio = nombre.trim() !== '' || descripcion.trim() !== '' || ubicacion.direccion.trim() !== '';
+  const { confirmar, dialogo } = useConfirmacion();
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio,
+    confirmar,
+    titulo: '¿Descartar el recinto?',
+  });
+
+  // Con ref y no con estado: dos toques en el mismo frame creaban dos.
+  const creandoRef = useRef(false);
   const crear = async () => {
+    if (creandoRef.current) return;
+    creandoRef.current = true;
     setEnviando(true);
     setError(null);
     const { data, error: err } = await crearMiRecinto({
@@ -61,6 +78,7 @@ export default function CrearRecintoScreen({ navigation }) {
       longitud: draft.longitud,
       descripcion: descripcion.trim() || null,
     });
+    creandoRef.current = false;
     setEnviando(false);
 
     if (err || !data?.ok) {
@@ -69,6 +87,8 @@ export default function CrearRecintoScreen({ navigation }) {
     }
     // `replace` y no `navigate`: volver atrás a este formulario después de
     // crear el recinto no tiene sentido — la autorización ya se gastó.
+    // `replace` también dispara el aviso de salida: ya se guardó, no preguntar.
+    salirSinPreguntar();
     navigation.replace('PanelRecinto', { complejoId: data.complejo_id, nombre: nombre.trim() });
   };
 
@@ -164,6 +184,7 @@ export default function CrearRecintoScreen({ navigation }) {
           onPress={crear}
         />
       </StickyFooter>
+      {dialogo}
     </SafeAreaView>
   );
 }

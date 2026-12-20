@@ -77,7 +77,8 @@ import {
 } from '../utils/trueScore';
 import { suscribirseANomina } from '../services/clubRoster';
 import { useOnline } from '../services/connectivity';
-import { goBackOrPartidos } from '../utils/navigation';
+import { useFocusEffect } from '@react-navigation/native';
+import { goBackOrPartidos, irAPestana } from '../utils/navigation';
 import {
   ATTENDANCE_WINDOW_HOURS,
   attendanceOpen,
@@ -179,10 +180,24 @@ export default function ManageMatchScreen({ route, navigation }) {
     setRefreshing(false);
   }, [matchId]);
 
+  // Una sola vía de carga: el foco también llega al montar, así que cargar
+  // además en el montaje pedía todo dos veces al abrir (auditoría de flujos,
+  // 2026-12-20).
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  // «Cancelar partido» desde el detalle llega con `action: 'cancelar'`. Antes
+  // sólo se leía al montar: si Gestionar ya estaba abierta en la pila, el
+  // pedido no abría la hoja.
+  const accionPedida = route?.params?.action;
   useEffect(() => {
-    load();
-    return navigation.addListener('focus', load);
-  }, [load, navigation]);
+    if (accionPedida !== 'cancelar') return;
+    setSheet('cancelar');
+    navigation.setParams?.({ action: undefined });
+  }, [accionPedida, navigation]);
   // La inscripción puede cambiar desde otra sesión: el organizador aprueba o
   // rechaza, alguien se sale, se libera un cupo. `suscribirseANomina` escucha
   // `attendees` de este partido y mantiene un sondeo corto de respaldo, así
@@ -378,7 +393,7 @@ export default function ManageMatchScreen({ route, navigation }) {
       return;
     }
     setSheet(null);
-    const aviso =
+    const avisoTexto =
       confirmed.length === 1
         ? 'Avisamos al jugador confirmado y a quienes tenían solicitud.'
         : `Avisamos a los ${confirmed.length} confirmados y a quienes tenían solicitud.`;
@@ -387,8 +402,20 @@ export default function ManageMatchScreen({ route, navigation }) {
       setCanceledGone(true);
       return;
     }
-    say('success', 'Partido cancelado', aviso);
-    await load();
+    // Ya no hay nada que gestionar: se vuelve al detalle, que muestra el
+    // partido cancelado y este aviso (antes se quedaba en Gestionar).
+    const aviso = { tone: 'success', title: 'Partido cancelado', text: avisoTexto };
+    const rutas = navigation.getState?.()?.routes || [];
+    const previa = rutas[rutas.length - 2];
+    if (
+      previa?.name === 'MatchDetail' &&
+      previa.params?.matchId === matchId &&
+      typeof navigation.popTo === 'function'
+    ) {
+      navigation.popTo('MatchDetail', { ...previa.params, aviso });
+    } else {
+      navigation.replace('MatchDetail', { matchId, aviso });
+    }
   };
 
   const openChat = () =>
@@ -417,7 +444,7 @@ export default function ManageMatchScreen({ route, navigation }) {
     return (
       <View style={styles.root}>
         <SafeAreaView edges={['top']} style={{ flex: 1 }}>
-          <TopBar onBack={() => navigation.navigate('Main', { screen: 'SearchTab' })} title="Partido cancelado" />
+          <TopBar onBack={() => irAPestana(navigation, 'SearchTab')} title="Partido cancelado" />
           <View style={{ paddingHorizontal: 16, paddingTop: 20, gap: 14 }}>
             <Callout
               tone="danger"
@@ -431,7 +458,7 @@ export default function ManageMatchScreen({ route, navigation }) {
             </Note>
             <PrimaryButton
               label="Volver a Partidos"
-              onPress={() => navigation.navigate('Main', { screen: 'SearchTab' })}
+              onPress={() => irAPestana(navigation, 'SearchTab')}
               height={52}
             />
           </View>

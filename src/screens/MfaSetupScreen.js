@@ -19,6 +19,7 @@ import Banner from '../components/Banner';
 import { Card, IconButton, Button } from '../components/reservas/ui';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import {
   desactivar,
   iniciarActivacion,
@@ -35,12 +36,13 @@ import { MFA_AYUDA, claveEnGrupos, codigoCompleto, normalizarCodigo, xmlDelQr } 
  * administradores de recinto) cuando se encienda la bandera del servidor
  * (migración 167): en ese caso no se ofrece desactivarla.
  *
- * Tres estados: `cargando`, `inactiva` (con el recorrido de activación) y
- * `activa`. Supabase no trae códigos de recuperación, así que antes de
+ * Cuatro estados: `cargando`, `error` (no se supo si ya está activa: se
+ * reintenta, nunca se ofrece «Activar» a ciegas), `inactiva` (con el
+ * recorrido de activación) y `activa`. Supabase no trae códigos de recuperación, así que antes de
  * confirmar se avisa qué pasa si se pierde el teléfono.
  */
 export default function MfaSetupScreen({ navigation, route }) {
-  const [estado, setEstado] = useState('cargando'); // cargando | inactiva | activa
+  const [estado, setEstado] = useState('cargando'); // cargando | error | inactiva | activa
   const [factor, setFactor] = useState(null);
   const [requisito, setRequisito] = useState({ es_staff: false, requerida: false, cumple: true });
   const [activacion, setActivacion] = useState(null); // { factorId, qr, secreto, uri }
@@ -48,20 +50,53 @@ export default function MfaSetupScreen({ navigation, route }) {
   const [trabajando, setTrabajando] = useState(false);
   const [banner, setBanner] = useState(null);
   const codigoRef = useRef(null);
+  // Un estado no alcanza a frenar dos toques en el mismo frame: dos «Activar»
+  // seguidos creaban dos factores a medias.
+  const ocupadoRef = useRef(false);
   const { confirmar, dialogo } = useConfirmacion();
+
+  // A medio activar ya existe un factor SIN verificar en el servidor. Salir
+  // por la flecha, el gesto o el atrás del sistema lo dejaba ahí: se pregunta
+  // y, si se sale, se borra (auditoría de flujos, 2026-12-20, A12).
+  const factorAMedias = activacion?.factorId || null;
+  const activacionRef = useRef(null);
+  activacionRef.current = activacion;
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio: Boolean(factorAMedias),
+    confirmar,
+    titulo: '¿Salir sin activar?',
+    mensaje: 'La verificación en dos pasos no quedará activada. Si ya agregaste FutFinder a tu app de autenticación, puedes borrar esa entrada.',
+    textoSalir: 'Salir',
+    textoSeguir: 'Seguir activando',
+    alDescartar: () => (factorAMedias ? desactivar(factorAMedias) : null),
+  });
 
   // Si llegó desde una pantalla que lo exige, al terminar vuelve a ella.
   const volverA = route?.params?.volverA || null;
 
   const cargar = useCallback(async () => {
-    const [{ data: factores, error }, { data: req }] = await Promise.all([misFactoresTotp(), miRequisitoMfa()]);
-    if (error) {
-      setBanner({ type: 'error', title: 'No pudimos cargar tu verificación', message: error.message });
+    const [{ data: factores, error }, { data: req, error: eReq }] = await Promise.all([misFactoresTotp(), miRequisitoMfa()]);
+    // Si no se pudo leer, NO es «inactiva»: mostrar «Activar» ahí dejaba
+    // crear un segundo factor encima del que ya estaba activo, o desactivar
+    // una que para el personal es obligatoria. Se muestra el error y se
+    // reintenta (auditoría de flujos, 2026-12-20).
+    if (error || eReq) {
+      // A mitad de una activación (volvió de otra pantalla) no se tapa el QR
+      // con el error: se sigue con lo que ya estaba.
+      if (!activacionRef.current) setEstado('error');
+      return;
     }
     setRequisito(req);
     setFactor(factores[0] || null);
     setEstado(factores.length ? 'activa' : 'inactiva');
   }, []);
+
+  const reintentar = () => {
+    setBanner(null);
+    setEstado('cargando');
+    cargar();
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -74,10 +109,13 @@ export default function MfaSetupScreen({ navigation, route }) {
   }, [activacion]);
 
   const empezar = async () => {
+    if (ocupadoRef.current) return;
+    ocupadoRef.current = true;
     setBanner(null);
     setTrabajando(true);
     const { data, error } = await iniciarActivacion();
     setTrabajando(false);
+    ocupadoRef.current = false;
     if (error) {
       setBanner({ type: 'error', title: 'No pudimos empezar', message: error.message });
       return;
@@ -87,22 +125,29 @@ export default function MfaSetupScreen({ navigation, route }) {
   };
 
   const cancelar = async () => {
-    // El factor a medias se limpia solo al volver a empezar (`iniciarActivacion`).
+    if (ocupadoRef.current) return;
+    // El factor a medias se borra ya, no recién al volver a empezar: quien
+    // cancela y no vuelve lo dejaba para siempre en el servidor. Si el borrado
+    // falla, `iniciarActivacion` lo limpia la próxima vez.
+    const id = activacion?.factorId;
     setActivacion(null);
     setCodigo('');
     setBanner(null);
+    if (id) await desactivar(id);
   };
 
   const confirmarCodigo = async (valor = codigo) => {
-    if (trabajando || !activacion) return;
+    if (ocupadoRef.current || !activacion) return;
     setBanner(null);
     if (!codigoCompleto(valor)) {
       setBanner({ type: 'error', title: 'Código incompleto', message: 'Ingresa los 6 dígitos que muestra tu app de autenticación.' });
       return;
     }
+    ocupadoRef.current = true;
     setTrabajando(true);
     const { error } = await confirmarActivacion({ factorId: activacion.factorId, codigo: valor });
     setTrabajando(false);
+    ocupadoRef.current = false;
     if (error) {
       setCodigo('');
       setBanner({ type: 'error', title: 'No pudimos verificar el código', message: error.message });
@@ -117,7 +162,11 @@ export default function MfaSetupScreen({ navigation, route }) {
       title: 'Verificación en dos pasos activada',
       message: 'Desde ahora, al iniciar sesión te pediremos el código de tu app de autenticación.',
     });
-    if (volverA) navigation.navigate(volverA);
+    if (volverA) {
+      // Ya quedó activada: no hay nada que preguntar al salir.
+      salirSinPreguntar();
+      navigation.navigate(volverA);
+    }
   };
 
   const quitar = () => {
@@ -126,9 +175,12 @@ export default function MfaSetupScreen({ navigation, route }) {
       '¿Desactivar la verificación en dos pasos?',
       'Tu cuenta volverá a protegerse sólo con la contraseña.',
       async () => {
+        if (ocupadoRef.current) return;
+        ocupadoRef.current = true;
         setTrabajando(true);
         const { error } = await desactivar(factor.id);
         setTrabajando(false);
+        ocupadoRef.current = false;
         if (error) {
           setBanner({ type: 'error', title: 'No pudimos desactivarla', message: error.message });
           return;
@@ -156,6 +208,23 @@ export default function MfaSetupScreen({ navigation, route }) {
 
         {estado === 'cargando' ? (
           <ActivityIndicator color={C.green} style={{ marginTop: 48 }} />
+        ) : null}
+
+        {estado === 'error' ? (
+          <Card style={{ marginTop: 18 }}>
+            <View style={styles.estadoRow}>
+              <ShieldAlert color={C.amber} size={28} strokeWidth={2} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.estadoTitulo}>No pudimos cargar tu verificación</Text>
+                <Text style={styles.texto}>
+                  Revisa tu conexión e inténtalo de nuevo. Mientras tanto no cambiamos nada de tu cuenta.
+                </Text>
+              </View>
+            </View>
+            <View style={{ marginTop: 14 }}>
+              <Button label="Reintentar" variant="secondary" onPress={reintentar} />
+            </View>
+          </Card>
         ) : null}
 
         {estado === 'activa' ? (

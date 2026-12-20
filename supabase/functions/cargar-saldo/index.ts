@@ -32,7 +32,9 @@ import {
 } from "../_shared/flowLogic.ts";
 import { registrarCobro } from "../_shared/flowPagos.ts";
 import { estaEnPausa, referenciaAnotada } from "../_shared/pagarReserva.ts";
-import { ASUNTO_DE_CARGA, ASUNTO_DE_PAGO_DE_RESERVA, MOTIVO_PAUSA_DE_CARGA, peticionDeCarga } from "../_shared/cargarSaldo.ts";
+import {
+  ASUNTO_DE_CARGA, ASUNTO_DE_PAGO_DE_RESERVA, MOTIVO_PAUSA_DE_CARGA, peticionDeCarga, urlDeRetornoDeCarga,
+} from "../_shared/cargarSaldo.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -200,7 +202,9 @@ Deno.serve(async (req) => {
     amount: monto,
     email,
     urlConfirmation: `${config.functionsBase}/flow-confirmacion`,
-    urlReturn: `${config.functionsBase}/flow-retorno`,
+    // Con el pago (y la reserva) para que `flow-retorno` devuelva a este
+    // cobro y no a «Mi saldo» a secas (auditoría 2026-12-20, D8).
+    urlReturn: urlDeRetornoDeCarga(config.functionsBase, pagoId, peticion.reservaId),
     timeout: MINUTOS_DE_PAGO * 60,
   }, config);
 

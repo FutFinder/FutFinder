@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -79,6 +79,7 @@ import {
   textoEfectoGps,
 } from '../utils/trueScore';
 import ShareSheet from '../components/partidos/ShareSheet';
+import useConfirmacion from '../components/useConfirmacion';
 import { LoadingDetail, ErrorState, OfflineNotice } from '../components/partidos/StateViews';
 import { formatFechaLarga } from '../components/partidos/DateTimeSheets';
 import { fmtKm } from '../components/partidos/PartidoCard';
@@ -185,6 +186,10 @@ export default function MatchDetailScreen({ route, navigation }) {
   const [loadError, setLoadError] = useState(null);
   const [fromCache, setFromCache] = useState(null);
   const [busy, setBusy] = useState(false);
+  // El estado `busy` tarda un render en llegar al botón: dos toques rápidos en
+  // «Unirme» o «Solicitar» alcanzaban a mandar dos RPC. El ref corta en seco.
+  const busyRef = useRef(false);
+  const { confirmar, dialogo } = useConfirmacion();
   const [feedback, setFeedback] = useState(null); // { tone, title, text }
   const [sheet, setSheet] = useState(null); // 'join' | 'leave' | 'share' | 'waitlist'
   // Con TrueScore el costo de salirse lo calcula el servidor (tabla
@@ -520,16 +525,29 @@ export default function MatchDetailScreen({ route, navigation }) {
     if (tone === 'success') setTimeout(() => setFeedback(null), 5000);
   };
 
+  // Aviso que deja otra pantalla al volver acá (p. ej. «Mi cupo» o «Mi
+  // solicitud» tras salir o cancelar): se muestra una vez y se borra, para
+  // que no reaparezca al recargar.
+  const avisoAlVolver = route?.params?.aviso;
+  useEffect(() => {
+    if (!avisoAlVolver) return;
+    say(avisoAlVolver.tone, avisoAlVolver.title, avisoAlVolver.text);
+    navigation.setParams({ aviso: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [avisoAlVolver]);
+
   const guard = async (fn) => {
-    if (busy) return;
+    if (busy || busyRef.current) return;
     if (!online) {
       say('error', 'Sin conexión', 'Esta acción necesita red. Vuelve a intentarlo al reconectar.');
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     try {
       await fn();
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -692,6 +710,30 @@ export default function MatchDetailScreen({ route, navigation }) {
 
   const isOrganizerOf = (c) => !!c?.isOrganizer;
 
+  // Cambiarse de partido deja (o CANCELA, si lo organiza él) el anterior: no
+  // puede pasar al primer toque. Antes «Cambiarme a este partido» llamaba a
+  // `doSwap` directo y un organizador cancelaba su propio partido con
+  // inscritos sin ningún aviso (auditoría de flujos, 2026-12-20).
+  const pedirCambio = () => {
+    if (!conflict) return;
+    const titulo = conflict.titulo ? `«${conflict.titulo}»` : 'tu otro partido';
+    if (isOrganizerOf(conflict)) {
+      confirmar(
+        `¿Cancelar ${titulo}?`,
+        `Organizas ${titulo} a esa misma hora. Para entrar acá lo vamos a CANCELAR: se avisa a todos los inscritos y pierden su cupo. Esto no se puede deshacer.`,
+        doSwap,
+        { confirmar: 'Cancelar mi partido y unirme', cancelar: 'Quedarme como estoy' }
+      );
+      return;
+    }
+    confirmar(
+      '¿Cambiarte de partido?',
+      `Vas a salir de ${titulo} para entrar a este. Tu cupo allá se libera y puede tomarlo otra persona.`,
+      doSwap,
+      { confirmar: 'Salir y cambiarme', cancelar: 'Quedarme como estoy' }
+    );
+  };
+
   const onCta = () => {
     switch (cta?.kind) {
       case 'gestionar':
@@ -702,14 +744,14 @@ export default function MatchDetailScreen({ route, navigation }) {
         break;
       case 'unirme':
         if (conflict) {
-          doSwap();
+          pedirCambio();
           return;
         }
         setSheet('join');
         break;
       case 'solicitar':
         if (conflict) {
-          doSwap();
+          pedirCambio();
           return;
         }
         doRequest();
@@ -765,7 +807,7 @@ export default function MatchDetailScreen({ route, navigation }) {
               title="Este partido ya no está disponible"
               detail={loadError.message}
               actionLabel="Buscar otros partidos"
-              onAction={() => navigation.navigate('Main', { screen: 'SearchTab' })}
+              onAction={() => irAPestana(navigation, 'SearchTab')}
             />
           ) : (
             <ErrorState
@@ -1409,10 +1451,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                         : `${openWithoutTrust} ${openWithoutTrust === 1 ? 'partido acepta' : 'partidos aceptan'} a cualquiera`
                     }
                     onPress={() =>
-                      navigation.navigate('Main', {
-                        screen: 'SearchTab',
-                        params: { initialFilters: { sinMinimoTrust: true } },
-                      })
+                      irAPestana(navigation, 'SearchTab', { initialFilters: { sinMinimoTrust: true } })
                     }
                   />
                   <AltRow
@@ -1596,7 +1635,7 @@ export default function MatchDetailScreen({ route, navigation }) {
             <StatusButton label={cta.label} tone="muted" icon={AlertCircle} />
             <GhostButton
               label="Buscar otros partidos"
-              onPress={() => navigation.navigate('Main', { screen: 'SearchTab' })}
+              onPress={() => irAPestana(navigation, 'SearchTab')}
               height={46}
             />
           </View>
@@ -1642,7 +1681,13 @@ export default function MatchDetailScreen({ route, navigation }) {
               disabled={cta?.disabled}
               height={52}
             />
-            <Note>{conflict ? `Saldrás de «${conflict.titulo}» antes de entrar acá.` : cta?.hint}</Note>
+            <Note>
+              {conflict
+                ? isOrganizerOf(conflict)
+                  ? `Organizas «${conflict.titulo}» a la misma hora: para entrar acá habría que cancelarlo.`
+                  : `Saldrás de «${conflict.titulo}» antes de entrar acá.`
+                : cta?.hint}
+            </Note>
           </View>
         )}
       </View>
@@ -1853,6 +1898,7 @@ export default function MatchDetailScreen({ route, navigation }) {
           </Note>
         </View>
       </Sheet>
+      {dialogo}
     </View>
   );
 }

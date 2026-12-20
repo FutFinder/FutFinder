@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  accionesDeReserva, comoReserva, enlaceDeMapa, etiquetaDeEstado, lineaDePrecio,
+  accionesDeReserva, comoReserva, comoRetomarPago, puedeRetomarPago, enlaceDeMapa, etiquetaDeEstado, lineaDePrecio,
   separaReservas, solicitudDeCancelacion, textoDeCancelacion,
 } = require('../misReservas.js');
 
@@ -65,7 +65,7 @@ test('a un invitado no se le ofrece pagar ni cancelar el partido de otro', () =>
 });
 
 test('sin pagar se ofrece pagar y cancelar; confirmada, solo cancelar', () => {
-  const sinPagar = accionesDeReserva(r({ estado: 'procesando' }));
+  const sinPagar = accionesDeReserva(r({ estado: 'procesando', medioPago: 'balance', modalidad: 'completa' }));
   assert.deepEqual(sinPagar.map((a) => a.clave), ['pagar', 'cancelar']);
   const confirmada = accionesDeReserva(r({ estado: 'confirmada' }));
   assert.deepEqual(confirmada.map((a) => a.clave), ['cancelar']);
@@ -75,9 +75,31 @@ test('fuera de la ventana no se ofrece cancelar', () => {
   assert.deepEqual(accionesDeReserva(r({ estado: 'confirmada', puedeCancelar: false })), []);
 });
 
-test('una reserva por Balance no ofrece «continuar al pago» con tarjeta', () => {
-  const porBalance = accionesDeReserva(r({ estado: 'armando', medioPago: 'balance' }));
-  assert.deepEqual(porBalance.map((a) => a.clave), ['cancelar']);
+test('una completa por saldo abandonada ofrece retomar el pago (migración 222)', () => {
+  // Era la reserva huérfana: «armando», por saldo, y sólo «Cancelar».
+  const huerfana = accionesDeReserva(r({ estado: 'armando', medioPago: 'balance', modalidad: 'completa' }));
+  assert.deepEqual(huerfana.map((a) => a.clave), ['pagar', 'cancelar']);
+});
+
+test('una vieja con tarjeta o una dividida no ofrecen «Continuar al pago»', () => {
+  // El servidor ya no cobra con tarjeta directa: ofrecerlo sería un botón muerto.
+  const vieja = accionesDeReserva(r({ estado: 'armando', medioPago: 'tarjeta', modalidad: 'completa' }));
+  assert.deepEqual(vieja.map((a) => a.clave), ['cancelar']);
+  const dividida = accionesDeReserva(r({ estado: 'armando', medioPago: 'balance', modalidad: 'jugadores', cupos: 4 }));
+  assert.ok(!dividida.some((a) => a.clave === 'pagar'));
+});
+
+test('retomar el pago: con saldo si alcanza, si no (o si no se sabe) con tarjeta', () => {
+  const base = r({ estado: 'armando', medioPago: 'balance', modalidad: 'completa', totalJugador: 20000 });
+  assert.deepEqual(comoRetomarPago(base, 25000), { medio: 'saldo', monto: 20000 });
+  assert.deepEqual(comoRetomarPago(base, 20000), { medio: 'saldo', monto: 20000 });
+  assert.deepEqual(comoRetomarPago(base, 5000), { medio: 'tarjeta', monto: 20000 });
+  // `null` (no se pudo leer) NO es «cero alcanza»: se va por la tarjeta y el
+  // servidor recalcula.
+  assert.deepEqual(comoRetomarPago(base, null), { medio: 'tarjeta', monto: 20000 });
+  assert.equal(comoRetomarPago({ ...base, soyOrganizador: false }, 25000), null);
+  assert.equal(comoRetomarPago({ ...base, estado: 'confirmada' }, 25000), null);
+  assert.equal(puedeRetomarPago(null), false);
 });
 
 test('el texto de cancelación dice la regla entera cuando ya se cerró', () => {

@@ -50,10 +50,12 @@ export default function LegalScreen({ navigation, route }) {
   const otras = RUTAS.filter((r) => r !== actual);
 
   // Abierta directo por URL no hay a dónde volver: Splash decide si toca
-  // Bienvenida o Inicio según la sesión.
+  // Bienvenida o Inicio según la sesión. `reset` y no `navigate`: éste
+  // apilaba Splash encima del documento, y Splash, al decidir, dejaba el
+  // documento debajo de Inicio o de Bienvenida.
   const volver = () => {
     if (navigation.canGoBack()) navigation.goBack();
-    else navigation.navigate('Splash');
+    else navigation.reset({ index: 0, routes: [{ name: 'Splash' }] });
   };
 
   return (

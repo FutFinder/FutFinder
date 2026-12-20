@@ -28,6 +28,13 @@
         "_shared/flowLogic.ts": "c28767ba2695aabb544caea3ff52496aaf387704e1235fddb0f23a2ea4f3797a",
         "_shared/flowPagos.ts": "24bc537ee7a06914de96d37ee5681706cf9ea677397eb8c0cf5ee936872c8571",
         "_shared/pagarReserva.ts": "51ce470c6dbf453aaf4cc15d2cc12ac2a400a63dc4e6623c730bbc7be8d9f92d"
+      },
+      "pendiente": {
+        "motivo": "Auditoría de flujos 2026-12-20 (D8): la urlReturn lleva ?pago=&reserva= para que flow-retorno devuelva al cobro. Desplegar JUNTO con flow-retorno, con el sí de Vicente.",
+        "archivos": {
+          "cargar-saldo/index.ts": "84d4a458c434d8f7e024f97a9ef932f2fc1660a263b6c657f84d59f2614883b9",
+          "_shared/cargarSaldo.ts": "8f673991642b426158037322f5f1e98b84659542e4a8c50cc084523d3d7860ad"
+        }
       }
     },
     "conciliar-pagos": {
@@ -86,6 +93,13 @@
       "comparada": null,
       "archivos": {
         "flow-retorno/index.ts": "b9ca7ec308767e1c5200a88f827e014187e3f600e0f0a8422cb264ac3ba34d99"
+      },
+      "pendiente": {
+        "motivo": "Auditoría de flujos 2026-12-20 (D8): con ?pago= rebota a /saldo/cargar?pagoId= (seguimiento del cobro, sin cobrar de nuevo). Ahora importa _shared/cargarSaldo.ts. Desplegar JUNTO con cargar-saldo (verify_jwt=false), con el sí de Vicente.",
+        "archivos": {
+          "flow-retorno/index.ts": "3456fed961042df9d98b3b510d16e9d8575a654b6b30e7be1b8135a72d15b254",
+          "_shared/cargarSaldo.ts": "8f673991642b426158037322f5f1e98b84659542e4a8c50cc084523d3d7860ad"
+        }
       }
     },
     "pagar-reserva": {

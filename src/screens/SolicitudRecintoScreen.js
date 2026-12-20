@@ -13,6 +13,8 @@ import {
 } from '../utils/solicitudRecinto';
 import { SERVICIOS } from '../utils/serviciosRecinto';
 import { enviarSolicitudRecinto, miSolicitudPendiente } from '../services/solicitudRecinto';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import {
   pickImages, uploadFotoSolicitud, removeFotoSolicitudFile, urlsDeFotosSolicitud,
 } from '../services/storage';
@@ -36,10 +38,12 @@ import {
  * apretar «Mandar mi solicitud» no queda esperando seis subidas. Lo que viaja
  * en el envío son las RUTAS, no las imágenes.
  *
- * Y POR ESO SE LIMPIAN AL SALIR: si alguien sube fotos y se arrepiente, los
- * archivos no pueden quedar en el bucket sin ninguna solicitud que los
- * mencione. Se borran al desmontar la pantalla, salvo que la solicitud se haya
- * mandado — ahí son justamente lo que el equipo va a mirar.
+ * Y POR ESO SE LIMPIAN AL DESCARTAR: si alguien sube fotos y se arrepiente,
+ * los archivos no pueden quedar en el bucket sin ninguna solicitud que los
+ * mencione. Pero se borran SÓLO cuando la persona confirma «Salir sin
+ * guardar» (auditoría 2026-12-20, A6): antes se borraban al desmontar, así
+ * que un atrás sin querer perdía los ~10 campos Y las fotos ya subidas, sin
+ * aviso. Si la solicitud se mandó, son justamente lo que el equipo va a mirar.
  *
  * DOS INTENCIONES, DOS MODOS (migración 120). La misma pantalla sirve para
  * MANDAR una solicitud nueva y para CORREGIR una que ya está esperando
@@ -139,21 +143,33 @@ function FormularioSolicitud({ navigation, route }) {
     setError(null);
   };
 
-  // Las refs son para poder limpiar al desmontar sin volver a montar el efecto
-  // en cada tecla: el efecto de limpieza corre una sola vez, al salir, y ahí
-  // necesita el ÚLTIMO estado, no el que había cuando se montó.
+  // «¿Salir sin guardar?» (A6). Sucio = distinto de como se abrió (vacío, o
+  // la solicitud a corregir). Se compara sin la `uri`, que llega después
+  // firmada y no es un cambio de la persona.
+  const firma = (f) => JSON.stringify({ ...f, fotos: f.fotos.map((x) => x.path) });
+  const baseRef = useRef(null);
+  if (baseRef.current === null) baseRef.current = firma(form);
+  const sucio = !enviada && firma(form) !== baseRef.current;
+
+  // La limpieza necesita el ÚLTIMO estado de las fotos, no el del render en
+  // que se montó el aviso: por eso una ref.
   const fotosRef = useRef([]);
-  const enviadaRef = useRef(false);
   useEffect(() => { fotosRef.current = form.fotos; }, [form.fotos]);
-  useEffect(() => { enviadaRef.current = !!enviada; }, [enviada]);
-  useEffect(() => () => {
-    if (enviadaRef.current) return;
+  const { confirmar, dialogo } = useConfirmacion();
+  useConfirmarSalida({
+    navigation,
+    sucio,
+    confirmar,
+    titulo: corrigiendo ? '¿Descartar la corrección?' : '¿Descartar la solicitud?',
+    mensaje: 'Si sales ahora, se pierde lo que escribiste y las fotos que subiste.',
     // Sólo las que se subieron en esta pantalla: una foto que ya venía con la
     // solicitud sigue siendo suya mientras la corrección no se mande.
-    fotosRef.current
-      .filter((f) => !yaGuardadas.current.has(f.path))
-      .forEach((f) => removeFotoSolicitudFile(f.path));
-  }, []);
+    alDescartar: () => {
+      fotosRef.current
+        .filter((f) => !yaGuardadas.current.has(f.path))
+        .forEach((f) => removeFotoSolicitudFile(f.path));
+    },
+  });
 
   const alternarServicio = (clave) => {
     setForm((f) => ({
@@ -222,13 +238,17 @@ function FormularioSolicitud({ navigation, route }) {
   const faltantes = useMemo(() => camposFaltantes(form), [form]);
   const falla = (clave) => intentado && faltantes.includes(clave);
 
+  const enviandoRef = useRef(false);
   const enviar = async () => {
     setIntentado(true);
-    if (faltantes.length > 0) return;
+    if (faltantes.length > 0 || enviandoRef.current) return;
 
+    // Con ref y no con estado: dos toques en el mismo frame mandaban dos.
+    enviandoRef.current = true;
     setEnviando(true);
     setError(null);
     const { data, error: err } = await enviarSolicitudRecinto(form, corrigiendo);
+    enviandoRef.current = false;
     setEnviando(false);
     if (err) { setError(err.message); return; }
     setEnviada(data);
@@ -249,6 +269,7 @@ function FormularioSolicitud({ navigation, route }) {
     setForm(FORM_VACIO);
     setCorrigiendo(null);
     yaGuardadas.current = new Set();
+    baseRef.current = firma(FORM_VACIO);
     setIntentado(false);
     setError(null);
     setEnviada(null);
@@ -295,6 +316,7 @@ function FormularioSolicitud({ navigation, route }) {
             <Button label="Volver a Reservas" onPress={() => navigation.goBack()} />
           </View>
         </StickyFooter>
+        {dialogo}
       </SafeAreaView>
     );
   }
@@ -522,6 +544,7 @@ function FormularioSolicitud({ navigation, route }) {
           onPress={enviar}
         />
       </StickyFooter>
+      {dialogo}
     </SafeAreaView>
   );
 }

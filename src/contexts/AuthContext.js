@@ -3,6 +3,7 @@ import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { isSessionUsable } from '../services/authPolicy';
 import { nivelDesdeSesion, necesitaSegundoPaso } from '../services/mfaPolicy';
 import { elegirDestinoPendiente } from '../utils/routing';
+import { esSalidaVoluntaria, olvidarSalidaVoluntaria } from '../utils/salidaVoluntaria.js';
 
 /**
  * Fuente única de verdad de la sesión, usada por el guard de navegación
@@ -53,8 +54,10 @@ export function AuthProvider({ children }) {
         setIsReady(true);
       });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((evento, newSession) => {
       if (!mounted) return;
+      // Una sesión nueva termina cualquier salida voluntaria anterior.
+      if (evento === 'SIGNED_IN') olvidarSalidaVoluntaria();
       setSession(newSession ?? null);
       setIsReady(true);
     });
@@ -66,6 +69,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const setPendingDestination = (destination) => {
+    // Nada de destino heredado tras un «Cerrar sesión».
+    if (esSalidaVoluntaria()) return;
     pendingRef.current = elegirDestinoPendiente(pendingRef.current, destination);
   };
 

@@ -20,6 +20,8 @@ export default function ExploreClubsScreen({ navigation, route }) {
   // Recargada la página, llega escrito en la URL: «true».
   const modoRival = route?.params?.modoRival === true || route?.params?.modoRival === 'true';
   const retadorClubId = route?.params?.retadorClubId || null;
+  // Desde la agenda del club: el día elegido (AAAA-MM-DD) sigue hasta el desafío.
+  const fechaPropuesta = route?.params?.fechaPropuesta || null;
 
   return (
     <ClubExplorer
@@ -29,6 +31,7 @@ export default function ExploreClubsScreen({ navigation, route }) {
       extraBottomClearance={0}
       modoRival={modoRival}
       retadorClubId={retadorClubId}
+      fechaPropuesta={fechaPropuesta}
     />
   );
 }

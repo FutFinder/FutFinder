@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,8 @@ import { temaDeClub } from '../theme/clubThemes';
 import Banner from '../components/Banner';
 import EmptyStateCard from '../components/ds/EmptyStateCard';
 import FilaNomina from '../components/club/FilaNomina';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import { getClubById } from '../services/clubs';
 import { getNominaFinal, guardarNominaFinal } from '../services/nominaFinal';
 import {
@@ -61,6 +63,17 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
   const [guardando, setGuardando] = useState(false);
   const [banner, setBanner] = useState(null);
   const [cobro, setCobro] = useState({ pagadorId: null, monto: null });
+  // Cambios sin guardar. Va también en ref porque `useFocusEffect` lo lee
+  // al volver de otra pantalla: recargar ahí pisaba lo que se había marcado.
+  const [sucio, setSucio] = useState(false);
+  const sucioRef = useRef(false);
+  const marcarSucio = useCallback((v) => {
+    sucioRef.current = v;
+    setSucio(v);
+  }, []);
+  // El estado tarda un render en deshabilitar los botones.
+  const guardandoRef = useRef(false);
+  const { confirmar, dialogo } = useConfirmacion();
 
   const load = useCallback(async () => {
     const [{ data: c }, { data, error: err }] = await Promise.all([
@@ -73,10 +86,13 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
     setCobro(data?.cobro ? { pagadorId: data.cobro.pagadorId, monto: data.cobro.monto } : { pagadorId: null, monto: null });
     setError(err || null);
     setLoading(false);
-  }, [clubId, matchId]);
+    marcarSucio(false);
+  }, [clubId, matchId, marcarSucio]);
 
   useFocusEffect(
     useCallback(() => {
+      // Con cambios sin guardar no se recarga: se perderían.
+      if (sucioRef.current) return;
       load();
     }, [load])
   );
@@ -88,17 +104,27 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
     const problema = validarNomina(filas) || validarCobro(cobro);
     if (problema) {
       setBanner({ type: 'error', title: 'Revisa la nómina', message: problema });
-      return;
+      return false;
     }
+    if (guardandoRef.current) return false;
+    guardandoRef.current = true;
     setGuardando(true);
     const { data, error: err } = await guardarNominaFinal(matchId, clubId, filas, { cerrar, cobro });
+    guardandoRef.current = false;
     setGuardando(false);
     if (err) {
       setBanner({ type: 'error', title: 'No se pudo guardar', message: err.message });
-      return;
+      return false;
     }
+    marcarSucio(false);
     const yaEstabaCerrada = Boolean(nomina?.cerrada);
     setNomina((n) => (n ? { ...n, cerrada: data.cerrada } : n));
+    // Cerrarla es el final del flujo: se vuelve a la pantalla anterior.
+    if (cerrar && !yaEstabaCerrada) {
+      salirSinPreguntar();
+      navigation.goBack();
+      return true;
+    }
     setBanner({
       type: 'success',
       title: yaEstabaCerrada ? 'Cambios guardados' : cerrar ? 'Nómina cerrada' : 'Nómina guardada',
@@ -108,6 +134,36 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
           ? 'Ya cuenta en las estadísticas del club.'
           : 'Queda como borrador hasta que la cierres.',
     });
+    return true;
+  };
+
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio: sucio && !guardando,
+    confirmar,
+    titulo: 'Tienes cambios sin guardar',
+    mensaje: 'Si sales ahora, la nómina vuelve a la última guardada.',
+    guardar: () => guardar(false),
+  });
+
+  // Cerrar la cuenta en las estadísticas y en los cobros del club: se
+  // confirma, para que no se haga con un toque suelto.
+  const pedirCierre = () => {
+    if (nomina?.cerrada) {
+      guardar(true);
+      return;
+    }
+    const problema = validarNomina(filas) || validarCobro(cobro);
+    if (problema) {
+      setBanner({ type: 'error', title: 'Revisa la nómina', message: problema });
+      return;
+    }
+    confirmar(
+      '¿Cerrar la nómina?',
+      'Pasa a contar en las estadísticas del club y en los cobros. Después igual se puede corregir.',
+      () => guardar(true),
+      { confirmar: 'Cerrar nómina', cancelar: 'Volver', tono: 'positivo' }
+    );
   };
 
   const subtitulo = nomina?.premium
@@ -116,6 +172,7 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
   const marcador = nomina?.premium ? textoMarcador(nomina.golesAFavor, nomina.golesEnContra) : null;
 
   const elegirPagador = (userId) => {
+    marcarSucio(true);
     setCobro((c) => {
       if (!userId) return { pagadorId: null, monto: c.monto };
       // Al elegir a alguien por primera vez, se propone la cuota del partido.
@@ -213,7 +270,10 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
                     integrantes={nomina.integrantes}
                     tema={tema}
                     onElegir={elegirPagador}
-                    onMonto={(t) => setCobro((c) => ({ ...c, monto: montoDesdeTexto(t) }))}
+                    onMonto={(t) => {
+                      marcarSucio(true);
+                      setCobro((c) => ({ ...c, monto: montoDesdeTexto(t) }));
+                    }}
                   />
                 ) : null}
               </View>
@@ -230,12 +290,24 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
                 fila={item}
                 editable={editable}
                 tema={tema}
-                onAsistio={() => setFilas((f) => alternarAsistencia(f, item.userId))}
-                onMvp={() => setFilas((f) => alternarMvp(f, item.userId))}
-                onAjustar={(campo, delta) => setFilas((f) => ajustarCampo(f, item.userId, campo, delta))}
+                onAsistio={() => {
+                  marcarSucio(true);
+                  setFilas((f) => alternarAsistencia(f, item.userId));
+                }}
+                onMvp={() => {
+                  marcarSucio(true);
+                  setFilas((f) => alternarMvp(f, item.userId));
+                }}
+                onAjustar={(campo, delta) => {
+                  marcarSucio(true);
+                  setFilas((f) => ajustarCampo(f, item.userId, campo, delta));
+                }}
                 pago={pagoDeFila(item, cobro.pagadorId)}
                 esPagador={Boolean(cobro.pagadorId) && item.userId === cobro.pagadorId}
-                onPago={() => setFilas((f) => alternarPago(f, item.userId, cobro.pagadorId))}
+                onPago={() => {
+                  marcarSucio(true);
+                  setFilas((f) => alternarPago(f, item.userId, cobro.pagadorId));
+                }}
               />
             )}
           />
@@ -259,7 +331,7 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
                   </Pressable>
                 )}
                 <Pressable
-                  onPress={() => guardar(true)}
+                  onPress={pedirCierre}
                   disabled={guardando}
                   accessibilityRole="button"
                   style={({ pressed }) => [
@@ -281,6 +353,7 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
           ) : null}
         </>
       )}
+      {dialogo}
     </SafeAreaView>
   );
 }

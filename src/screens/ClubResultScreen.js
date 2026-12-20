@@ -30,6 +30,7 @@ import { refreshChallenge } from '../services/clubChallenges';
 import { proponerResultado, confirmarResultado, getResultadoActivo } from '../services/clubResults';
 import { accionesDeResultado } from '../utils/resultadoRpc';
 import { leerUsuarioLocal } from '../services/sesionLocal';
+import useConfirmacion from '../components/useConfirmacion';
 
 /**
  * Proponer o confirmar el resultado de un partido entre clubes (migración 48).
@@ -72,6 +73,9 @@ export default function ClubResultScreen({ navigation, route }) {
   const asistenciaInicializada = useRef(false);
 
   const vivo = useRef(true);
+  // Un toque doble no puede mandar dos veces la misma respuesta.
+  const enviandoRef = useRef(false);
+  const { confirmar, dialogo } = useConfirmacion();
 
   const cargar = useCallback(async () => {
     // Desde el chat llega el partido. Abierta con sólo el desafío (un enlace
@@ -160,7 +164,27 @@ export default function ClubResultScreen({ navigation, route }) {
     });
   }, [navigation, challengeId]);
 
-  const handleProponer = useCallback(async () => {
+  const clubes = useMemo(() => clubesDelPartido(match), [match]);
+
+  const enviarPropuesta = useCallback(async (gl, gv, asistencia) => {
+    if (enviandoRef.current) return;
+    enviandoRef.current = true;
+    setEnviando(true);
+    const { data, error } = await proponerResultado(challengeId, gl, gv, asistencia);
+    enviandoRef.current = false;
+    setEnviando(false);
+    if (error) {
+      setBanner({ type: 'error', title: 'No se pudo proponer el resultado', message: error.message });
+      return;
+    }
+    if (data?.already) {
+      volverConAviso();
+      return;
+    }
+    volverConAviso();
+  }, [challengeId, volverConAviso]);
+
+  const handleProponer = useCallback(() => {
     const gl = Number(golLocal);
     const gv = Number(golVisitante);
     if (golLocal.trim() === '' || golVisitante.trim() === '' || Number.isNaN(gl) || Number.isNaN(gv)) {
@@ -173,25 +197,24 @@ export default function ClubResultScreen({ navigation, route }) {
     }
     const asistencia = inscritos.map((a) => a.id_jugador).filter((id) => asistieron[id]);
 
-    setEnviando(true);
-    const { data, error } = await proponerResultado(challengeId, gl, gv, asistencia);
-    setEnviando(false);
-    if (error) {
-      setBanner({ type: 'error', title: 'No se pudo proponer el resultado', message: error.message });
-      return;
-    }
-    if (data?.already) {
-      volverConAviso();
-      return;
-    }
-    volverConAviso();
-  }, [challengeId, golLocal, golVisitante, inscritos, asistieron, volverConAviso]);
+    // La primera propuesta es la única que fija marcador y asistencia: si el
+    // otro club la rechaza, queda en disputa y no se puede volver a proponer.
+    // Por eso se muestra el resumen antes de enviarla.
+    confirmar(
+      '¿Enviar este resultado?',
+      `${clubes.local.nombre} ${gl} - ${gv} ${clubes.visitante.nombre}, ${asistencia.length} ${asistencia.length === 1 ? 'asistente' : 'asistentes'}. Después no se puede corregir.`,
+      () => enviarPropuesta(gl, gv, asistencia),
+      { confirmar: 'Enviar', cancelar: 'Revisar', tono: 'positivo' }
+    );
+  }, [golLocal, golVisitante, inscritos, asistieron, confirmar, clubes, enviarPropuesta]);
 
-  const handleConfirmar = useCallback(
+  const responder = useCallback(
     async (aceptar) => {
-      if (!resultado?.id) return;
+      if (!resultado?.id || enviandoRef.current) return;
+      enviandoRef.current = true;
       setEnviando(true);
       const { error } = await confirmarResultado(resultado.id, aceptar);
+      enviandoRef.current = false;
       setEnviando(false);
       if (error) {
         setBanner({ type: 'error', title: 'No se pudo responder', message: error.message });
@@ -202,7 +225,23 @@ export default function ClubResultScreen({ navigation, route }) {
     [resultado, volverConAviso]
   );
 
-  const clubes = useMemo(() => clubesDelPartido(match), [match]);
+  const handleConfirmar = useCallback(
+    (aceptar) => {
+      if (aceptar) {
+        responder(true);
+        return;
+      }
+      // Rechazar no abre una contrapropuesta: deja el encuentro en disputa y
+      // sólo la moderación lo reabre. Se avisa antes, porque no tiene vuelta.
+      confirmar(
+        '¿Rechazar el resultado?',
+        'El encuentro queda en disputa: ningún club podrá proponer otro marcador y las estadísticas no cambian hasta que FutFinder lo revise.',
+        () => responder(false),
+        { confirmar: 'Rechazar', cancelar: 'Volver' }
+      );
+    },
+    [responder, confirmar]
+  );
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
@@ -246,11 +285,22 @@ export default function ClubResultScreen({ navigation, route }) {
                 onRechazar={() => handleConfirmar(false)}
               />
             ) : challenge.estado === 'resultado_en_disputa' ? (
-              <Banner
-                type="error"
-                title="Resultado en disputa"
-                message="El marcador propuesto se rechazó. Las estadísticas no cambian hasta que se resuelva."
-              />
+              // La disputa no es un callejón: entra sola a la cola de
+              // moderación (migración 151), que la reabre para que los
+              // clubes propongan de nuevo. Se dice qué pasa y por dónde
+              // contar lo ocurrido, en vez de dejar sólo un cartel rojo.
+              <View style={{ gap: 12 }}>
+                <Banner
+                  type="error"
+                  title="Resultado en disputa"
+                  message="El marcador propuesto se rechazó. FutFinder revisa cada disputa y, al resolverla, los clubes pueden volver a proponer el resultado. Mientras tanto, las estadísticas no cambian."
+                />
+                <Button
+                  label="Contarle a FutFinder qué pasó"
+                  variant="secondary"
+                  onPress={() => navigation.navigate('ReportarProblema')}
+                />
+              </View>
             ) : acciones.puedeProponer ? (
               <ProponerPanel
                 clubes={clubes}
@@ -272,6 +322,7 @@ export default function ClubResultScreen({ navigation, route }) {
           </ScrollView>
         )}
       </KeyboardAvoidingView>
+      {dialogo}
     </SafeAreaView>
   );
 }

@@ -195,3 +195,29 @@ export async function estadoDeCarga(pagoId) {
   }
   return { data: data || null, error: null };
 }
+
+/**
+ * La carga con tarjeta que quedó a medias, si hay una (o `null`).
+ *
+ * Quien sale de «Cargar saldo» antes de que el banco confirme pierde el
+ * rastro del cobro; «Mi saldo» lo muestra con esto para poder retomarlo.
+ * `reserva_id` nulo = carga (el pago directo de una reserva lo llena). La
+ * RLS ya deja ver sólo los propios; qué tan reciente vale la pena mostrar
+ * lo decide `cargaEnCursoVisible`. Un error se trata como «no hay»: es un
+ * aviso de comodidad, no puede tapar el saldo.
+ */
+export async function cargaEnCurso() {
+  if (!isSupabaseConfigured) return { data: null, error: null };
+  const { data, error } = await supabase
+    .from('pagos')
+    .select('id, estado, monto, reserva_id, created_at')
+    .eq('estado', 'pendiente')
+    .is('reserva_id', null)
+    .order('created_at', { ascending: false })
+    .limit(1);
+  if (error) {
+    console.error('[FutFinder] cargaEnCurso:', error.code ?? error.message);
+    return { data: null, error: { message: 'No pudimos revisar tus cargas en curso.' } };
+  }
+  return { data: data?.[0] || null, error: null };
+}

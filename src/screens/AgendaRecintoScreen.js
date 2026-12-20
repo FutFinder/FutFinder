@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -47,19 +47,28 @@ export default function AgendaRecintoScreen({ navigation, route }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
 
+  // LA RESPUESTA VIEJA NO PISA EL DÍA ELEGIDO (auditoría 2026-12-20): con
+  // dos toques rápidos entre días, la agenda del primero podía llegar última
+  // y quedar bajo el título del segundo. Sólo se aplica la última petición, y
+  // la agenda guarda de qué fecha es para no mostrarla bajo otra.
+  const peticionRef = useRef(0);
   const cargar = useCallback(async () => {
+    const n = ++peticionRef.current;
     setCargando(true);
     const { data, error: err } = await agendaDelDia(complejoId, fecha);
-    setAgenda(data);
+    if (n !== peticionRef.current) return;
+    setAgenda(data ? { ...data, deFecha: fecha } : null);
     setError(err?.message || null);
     setCargando(false);
   }, [complejoId, fecha]);
 
   useFocusEffect(useCallback(() => { cargar(); }, [cargar]));
 
+  const vigente = agenda && agenda.deFecha === fecha ? agenda : null;
+  const enEspera = cargando || (!vigente && !error);
   const items = useMemo(
-    () => intercalarAgenda(agenda?.reservas, agenda?.bloqueos),
-    [agenda],
+    () => intercalarAgenda(vigente?.reservas, vigente?.bloqueos),
+    [vigente],
   );
 
   return (
@@ -69,7 +78,7 @@ export default function AgendaRecintoScreen({ navigation, route }) {
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Agenda</Text>
           <Text style={styles.headerSub} numberOfLines={1}>
-            {fechaRelativa(fecha)} · {resumenDeAgenda(agenda)}
+            {fechaRelativa(fecha)} · {resumenDeAgenda(vigente)}
           </Text>
         </View>
         <NotificationBell />
@@ -96,7 +105,7 @@ export default function AgendaRecintoScreen({ navigation, route }) {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={false} onRefresh={cargar} tintColor={C.green} />}
       >
-        {cargando ? (
+        {enEspera ? (
           <View style={{ gap: S.cardGap }}>
             {[0, 1, 2].map((i) => (
               <Card key={i}><Skeleton height={16} width="55%" /><Skeleton height={12} width="75%" style={{ marginTop: 9 }} /></Card>

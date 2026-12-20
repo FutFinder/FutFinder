@@ -83,7 +83,9 @@ import { getChallenge, linkChallengeMatch } from '../services/clubChallenges';
 import { getCurrentLocation } from '../services/location';
 import { isSupabaseConfigured } from '../services/supabase';
 import { isNetworkError, useOnline } from '../services/connectivity';
-import { goBackOrPartidos } from '../utils/navigation';
+import { goBackOrPartidos, irAPestana } from '../utils/navigation';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import { REGIONES, getComunasOfRegion, matchComuna } from '../data/regiones-chile';
 import {
   escribirDireccion,
@@ -212,6 +214,36 @@ export default function PublishMatchScreen({ navigation, route }) {
   // seguidos en «Publicar» no pueden crear dos partidos.
   const clientToken = useRef(makeToken());
 
+  // ¿La persona escribió o eligió algo? Lo marcan `set` y `setUbicacion`
+  // (acciones suyas); el prellenado del desafío de clubes no cuenta.
+  const [editado, setEditado] = useState(false);
+
+  // Atrás del sistema, gesto de iOS, atrás del navegador, la flecha y
+  // «Cancelar» sacaban del asistente y el borrador se perdía sin aviso
+  // (auditoría de flujos, 2026-12-20). Desde el paso 2 o 3, atrás retrocede
+  // un paso; en el paso 1 con algo escrito, pregunta antes de descartar.
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  const { confirmar, dialogo } = useConfirmacion();
+  const { salirSinPreguntar, volverAVigilar } = useConfirmarSalida({
+    navigation,
+    sucio: editado && !published,
+    confirmar,
+    titulo: '¿Descartar el borrador?',
+    mensaje: 'Si sales ahora, se pierde lo que llevas del partido.',
+    textoSalir: 'Descartar',
+    alIntentarSalir: (e) => {
+      // `replace` (redirección a edición, o tras publicar) no es «atrás».
+      if (e?.data?.action?.type === 'REPLACE') return false;
+      if (stepRef.current <= 1) return false;
+      setTouchedStep(null);
+      setErrors({});
+      setStep(stepRef.current - 1);
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      return true;
+    },
+  });
+
   // Ruta antigua CreateMatch con matchId → edición.
   useEffect(() => {
     if (route?.params?.matchId) {
@@ -226,8 +258,30 @@ export default function PublishMatchScreen({ navigation, route }) {
   // `draftStep` de un borrador guardado) fuerza volver al paso 1 con un
   // borrador limpio, para que «Publicar un partido» y el botón central
   // nunca hereden el paso en el que quedó la publicación anterior.
+  //
+  // Depende de una clave con los valores que importan y no del objeto
+  // `route.params`: con la pantalla enfocada, un objeto de params nuevo con
+  // los mismos valores volvía a correr el efecto y borraba el borrador a
+  // medio escribir (auditoría de flujos, 2026-12-20).
+  const clavePublicacion = JSON.stringify([
+    route?.params?.matchId ?? null,
+    route?.params?.draftStep ?? null,
+    route?.params?.clubChallengeId ?? null,
+    route?.params?.clubId ?? null,
+  ]);
+  //
+  // Y sólo cuando es de verdad otra entrada: la clave cambió o la publicación
+  // anterior ya terminó. Volver a enfocar la MISMA entrada (p. ej. tras abrir
+  // un aviso encima y volver con «atrás») ya no borra lo que se lleva escrito.
+  const claveAplicadaRef = useRef(null);
+  const publishedRef = useRef(null);
+  publishedRef.current = published;
   useFocusEffect(
     useCallback(() => {
+      const entradaNueva =
+        claveAplicadaRef.current !== clavePublicacion || !!publishedRef.current;
+      claveAplicadaRef.current = clavePublicacion;
+      if (!entradaNueva) return;
       if (!isFreshPublishEntry(route?.params)) return;
       setStep(1);
       setDraft(initialDraft());
@@ -237,8 +291,11 @@ export default function PublishMatchScreen({ navigation, route }) {
       setPublished(null);
       setSubmitError(null);
       setSheet(null);
+      setEditado(false);
+      volverAVigilar();
       clientToken.current = makeToken();
-    }, [route?.params])
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [clavePublicacion])
   );
 
   // Modo «partido de clubes»: prefija fecha, zona y título del desafío.
@@ -310,6 +367,7 @@ export default function PublishMatchScreen({ navigation, route }) {
 
   const set = useCallback((patch) => {
     setDraft((d) => ({ ...d, ...patch }));
+    setEditado(true);
     // Tocar cualquier campo descarta el error del último intento de publicar:
     // ya no describe el estado del borrador.
     setSubmitError(null);
@@ -339,6 +397,7 @@ export default function PublishMatchScreen({ navigation, route }) {
    */
   const setUbicacion = useCallback((transicion) => {
     setDraft((d) => formularioConUbicacion(d, transicion(ubicacionDelFormulario(d))));
+    setEditado(true);
     setSubmitError(null);
     setErrors((prev) => {
       if (!Object.keys(prev).length) return prev;
@@ -569,6 +628,9 @@ export default function PublishMatchScreen({ navigation, route }) {
     if (clubChallenge && data?.id && !duplicate) {
       await linkChallengeMatch(clubChallenge.id, data.id);
     }
+    // Ya publicado: salir de acá (atrás, «Ir a Partidos», el detalle) no
+    // descarta nada.
+    salirSinPreguntar();
     setPublished(data);
   };
 
@@ -582,7 +644,8 @@ export default function PublishMatchScreen({ navigation, route }) {
         onInvitar={() => navigation.replace('ManageMatch', { matchId: published.id, tab: 'confirmados' })}
         onOpen={() => navigation.replace('MatchDetail', { matchId: published.id })}
         onShare={() => setSheet('share')}
-        onBack={() => navigation.navigate('Main', { screen: 'SearchTab' })}
+        // `navigate('Main')` apilaba otra copia de las pestañas.
+        onBack={() => irAPestana(navigation, 'SearchTab')}
         shareOpen={sheet === 'share'}
         onCloseShare={() => setSheet(null)}
       />
@@ -1273,6 +1336,7 @@ export default function PublishMatchScreen({ navigation, route }) {
           setParaNombre(null);
         }}
       />
+      {dialogo}
     </KeyboardAvoidingView>
   );
 }

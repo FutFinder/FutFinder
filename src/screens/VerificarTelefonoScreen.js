@@ -105,6 +105,14 @@ export default function VerificarTelefonoScreen({ navigation }) {
       setError(res.reason);
       return;
     }
+    // Verificado: se cierra el formulario, igual que al registrar sin SMS.
+    // Antes `editando` nunca bajaba y quien cambiaba de número seguía viendo
+    // el campo del código ya usado en vez de «Tu teléfono está verificado».
+    setEditando(false);
+    setNumero('');
+    setCodigo('');
+    setPaso('numero');
+    setAviso('Listo: tu teléfono quedó verificado.');
     await cargar();
   };
 

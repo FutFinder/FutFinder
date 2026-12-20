@@ -38,6 +38,7 @@ import {
   clubesDelPartido,
 } from '../services/clubMatchRules';
 import { leerUsuarioLocal } from '../services/sesionLocal';
+import useConfirmacion from '../components/useConfirmacion';
 
 /**
  * Nómina de un partido entre clubes: quién va por cada club, quién postuló y
@@ -78,6 +79,9 @@ export default function ClubMatchRosterScreen({ navigation, route }) {
   const [me, setMe] = useState(null);
   const [banner, setBanner] = useState(null);
   const [enviando, setEnviando] = useState(false);
+  // El estado tarda un render en deshabilitar: el ref corta el doble toque.
+  const enviandoRef = useRef(false);
+  const { confirmar, dialogo } = useConfirmacion();
 
   // Evita pintar sobre una pantalla ya desmontada cuando Realtime dispara una
   // recarga justo mientras se sale.
@@ -146,8 +150,11 @@ export default function ClubMatchRosterScreen({ navigation, route }) {
 
   const ejecutar = useCallback(
     async (fn, exito) => {
+      if (enviandoRef.current) return;
+      enviandoRef.current = true;
       setEnviando(true);
       const { data, error } = await fn();
+      enviandoRef.current = false;
       setEnviando(false);
       if (error) {
         setBanner({ type: 'error', title: 'No se pudo', message: error.message });
@@ -172,21 +179,43 @@ export default function ClubMatchRosterScreen({ navigation, route }) {
       );
     }
     if (accion === 'salir' || accion === 'cancelar_postulacion') {
-      return ejecutar(
-        () => salirDePartidoDeClub(matchId),
-        () => (accion === 'salir' ? 'Saliste del partido' : 'Retiraste tu postulación')
+      // Salir libera el cupo y otro puede tomarlo: no se hace con un toque suelto.
+      const salir = accion === 'salir';
+      confirmar(
+        salir ? '¿Salir del partido?' : '¿Retirar tu postulación?',
+        salir
+          ? 'Liberas tu cupo y otro integrante del club puede tomarlo. Si después quieres volver, puede que ya no quede lugar.'
+          : 'Dejas de estar en la lista de postulantes de este partido.',
+        () =>
+          ejecutar(
+            () => salirDePartidoDeClub(matchId),
+            () => (salir ? 'Saliste del partido' : 'Retiraste tu postulación')
+          ),
+        { confirmar: salir ? 'Salir' : 'Retirar', cancelar: 'Volver' }
       );
     }
     return undefined;
-  }, [accion, matchId, ejecutar]);
+  }, [accion, matchId, ejecutar, confirmar]);
 
   const handleConfirmar = useCallback(
-    (playerId, aprobar) =>
-      ejecutar(
-        () => confirmarNominaClub(matchId, playerId, aprobar),
-        () => (aprobar ? 'Jugador confirmado' : 'Postulación rechazada')
-      ),
-    [matchId, ejecutar]
+    (playerId, aprobar) => {
+      const correr = () =>
+        ejecutar(
+          () => confirmarNominaClub(matchId, playerId, aprobar),
+          () => (aprobar ? 'Jugador confirmado' : 'Postulación rechazada')
+        );
+      if (aprobar) return correr();
+      // Rechazar saca al jugador de la lista sin deshacer: se confirma.
+      const fila = (nomina || []).find((a) => a.id_jugador === playerId);
+      confirmar(
+        `¿Rechazar a ${nombreDe(fila)}?`,
+        'Su postulación sale de la lista y tendría que volver a postular.',
+        correr,
+        { confirmar: 'Rechazar', cancelar: 'Volver' }
+      );
+      return undefined;
+    },
+    [matchId, ejecutar, confirmar, nomina]
   );
 
   const clubes = useMemo(() => clubesDelPartido(match), [match]);
@@ -319,6 +348,7 @@ export default function ClubMatchRosterScreen({ navigation, route }) {
           )}
         </ScrollView>
       )}
+      {dialogo}
     </SafeAreaView>
   );
 }

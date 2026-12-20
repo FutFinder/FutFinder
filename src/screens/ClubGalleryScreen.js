@@ -31,6 +31,7 @@ import {
   alfa,
 } from '../theme/colors';
 import Banner from '../components/Banner';
+import EmptyStateCard from '../components/ds/EmptyStateCard';
 import ReportPlayerSheet from '../components/player/ReportPlayerSheet';
 import { reportarContenido } from '../services/reports';
 import { IconButton } from '../components/reservas/ui';
@@ -70,19 +71,36 @@ export default function ClubGalleryScreen({ navigation, route }) {
   const [miId, setMiId] = useState(null);
   // La foto que se está reportando (migración 186); `null` = hoja cerrada.
   const [fotoAReportar, setFotoAReportar] = useState(null);
+  // «NO SE PUDO LEER» NO ES «NO HAY FOTOS»: antes el error de la consulta se
+  // tragaba y la galería decía «Este club todavía no tiene fotos» (y al
+  // admin lo invitaba a subir la primera) aunque tuviera (auditoría
+  // 2026-12-20).
+  const [errorCarga, setErrorCarga] = useState(null);
 
   const load = useCallback(async () => {
-    const user = await getCurrentUser();
-    const myId = user?.id || null;
-    setMiId(myId);
+    try {
+      const user = await getCurrentUser();
+      const myId = user?.id || null;
+      setMiId(myId);
 
-    const [{ data: ph }, { data: ms }] = await Promise.all([
-      getClubPhotos(clubId),
-      listMembers(clubId),
-    ]);
-    setPhotos(ph || []);
-    setSoyAdmin((ms || []).some((m) => m.user_id === myId && m.rol === 'admin'));
-    setLoading(false);
+      const [{ data: ph, error: errFotos }, { data: ms }] = await Promise.all([
+        getClubPhotos(clubId),
+        listMembers(clubId),
+      ]);
+      setSoyAdmin((ms || []).some((m) => m.user_id === myId && m.rol === 'admin'));
+      if (errFotos) {
+        // Se dejan las fotos que ya estaban a la vista, si había.
+        setErrorCarga(errFotos);
+      } else {
+        setErrorCarga(null);
+        setPhotos(ph || []);
+      }
+    } catch (e) {
+      console.error('[FutFinder] ClubGallery: no se pudo cargar', e);
+      setErrorCarga(e || { message: 'Error' });
+    } finally {
+      setLoading(false);
+    }
   }, [clubId]);
 
   useFocusEffect(
@@ -174,7 +192,8 @@ export default function ClubGalleryScreen({ navigation, route }) {
     <SafeAreaView edges={['top']} style={styles.root}>
       <Header
         navigation={navigation}
-        canAdd={soyAdmin && photos.length < MAX_PHOTOS}
+        // Sin la lista no se sabe cuántas fotos hay: no se ofrece subir.
+        canAdd={soyAdmin && !errorCarga && photos.length < MAX_PHOTOS}
         uploading={uploading}
         onAdd={handleAdd}
       />
@@ -185,7 +204,30 @@ export default function ClubGalleryScreen({ navigation, route }) {
         </View>
       )}
 
-      {photos.length === 0 ? (
+      {errorCarga && photos.length > 0 ? (
+        <View style={styles.bannerWrap}>
+          <Banner
+            type="error"
+            title="No pudimos actualizar la galería"
+            message="Puede que falten fotos nuevas. Vuelve a entrar para reintentar."
+            onClose={() => setErrorCarga(null)}
+          />
+        </View>
+      ) : null}
+
+      {errorCarga && photos.length === 0 ? (
+        <View style={styles.errorBox}>
+          <EmptyStateCard
+            title="No pudimos cargar la galería"
+            subtitle="Revisa tu conexión e inténtalo de nuevo."
+            actionLabel="Reintentar"
+            onAction={() => {
+              setLoading(true);
+              load();
+            }}
+          />
+        </View>
+      ) : photos.length === 0 ? (
         <View style={styles.emptyBox}>
           <ImagePlus color={C.textMuted} size={36} strokeWidth={1.5} />
           <Text style={styles.emptyText}>
@@ -391,6 +433,7 @@ const styles = StyleSheet.create({
   },
   thumbImg: { width: '100%', height: '100%' },
 
+  errorBox: { flex: 1, justifyContent: 'center', paddingHorizontal: 16 },
   emptyBox: {
     flex: 1,
     alignItems: 'center',

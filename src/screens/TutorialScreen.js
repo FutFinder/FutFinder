@@ -173,16 +173,23 @@ export default function TutorialScreen({ navigation }) {
   // cortadas por la derecha. Medirlo con `onLayout` acierta siempre.
   const [slideWidth, setSlideWidth] = useState(0);
   const stepRef = useRef(0);
+  // El ancho en ref: el `beforeRemove` de abajo se registra una sola vez y
+  // con el estado vería siempre el primer valor (0).
+  const slideWidthRef = useRef(0);
+  slideWidthRef.current = slideWidth;
 
   const goStep = (next) => {
     setStep(next);
     stepRef.current = next;
     Animated.timing(translateX, {
-      toValue: -next * slideWidth,
+      toValue: -next * slideWidthRef.current,
       duration: 320,
       useNativeDriver: true,
     }).start();
   };
+
+  const goStepRef = useRef(goStep);
+  goStepRef.current = goStep;
 
   // Si el ancho cambia (rotar el teléfono, redimensionar la ventana, o la
   // primera medición real), el desplazamiento acumulado apunta a un píxel
@@ -190,6 +197,19 @@ export default function TutorialScreen({ navigation }) {
   useEffect(() => {
     translateX.setValue(-stepRef.current * slideWidth);
   }, [slideWidth, translateX]);
+
+  // El atrás del sistema (botón de Android, gesto de iOS, atrás del
+  // navegador) retrocede un paso del carrusel, igual que el botón «Atrás»:
+  // antes sacaba del tutorial entero desde cualquier paso.
+  useEffect(() => {
+    if (!navigation?.addListener) return undefined;
+    return navigation.addListener('beforeRemove', (e) => {
+      const tipo = e.data?.action?.type;
+      if (stepRef.current === 0 || (tipo !== 'GO_BACK' && tipo !== 'POP')) return;
+      e.preventDefault();
+      goStepRef.current(stepRef.current - 1);
+    });
+  }, [navigation]);
 
   const last = step === STEPS.length - 1;
 

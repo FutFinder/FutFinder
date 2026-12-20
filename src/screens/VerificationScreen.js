@@ -25,8 +25,11 @@ import {
   signOut,
 } from '../services/auth';
 import { isSessionUsable } from '../services/authPolicy';
-import { updateMyProfile } from '../services/profile';
+import { updateMyProfile, getOnboardingState } from '../services/profile';
 import { isSupabaseConfigured } from '../services/supabase';
+import { useAuth } from '../contexts/AuthContext';
+import { rutasTrasEntrar } from '../utils/routing';
+import { leerDatosParaVerificar, olvidarDatosParaVerificar } from '../utils/datosParaVerificar';
 import {
   ESPERA_REENVIO,
   MENSAJES_ALTA,
@@ -38,17 +41,22 @@ import {
 const CODE_LENGTH = 6;
 
 export default function VerificationScreen({ navigation, route }) {
-  const email = route?.params?.email || '';
+  const { consumePendingDestination } = useAuth();
+  // El correo y la edad llegan en memoria (utils/datosParaVerificar.js), no
+  // como parámetros: en web estos quedaban en la URL. Los parámetros quedan
+  // sólo de respaldo.
+  const [datos] = useState(() => leerDatosParaVerificar() || {});
+  const email = datos.email || route?.params?.email || '';
   // La fecha de nacimiento que se pidió al crear la cuenta (pantalla
   // "Crear cuenta") no se pudo guardar todavía porque, hasta este punto,
   // no había sesión: `profiles.edad` recién se puede escribir con RLS una
-  // vez que la verificación entrega una sesión real. Viaja como parámetro
-  // desde RegisterScreen y se aplica acá, justo después de verificar.
-  const edad = route?.params?.edad;
+  // vez que la verificación entrega una sesión real. Viene desde
+  // RegisterScreen y se aplica acá, justo después de verificar.
+  const edad = datos.edad ?? route?.params?.edad;
   // Desde «Crear cuenta» la cuenta todavía no tiene contraseña; desde «Iniciar
   // sesión» sí. Sólo en el primer caso tiene sentido pedir que cree una si la
   // que escribió ya no está en memoria.
-  const esRegistro = Boolean(route?.params?.registro) || edad != null;
+  const esRegistro = Boolean(datos.registro || route?.params?.registro) || edad != null;
 
   const [digits, setDigits] = useState(Array(CODE_LENGTH).fill(''));
   const [error, setError] = useState(null);
@@ -61,6 +69,46 @@ export default function VerificationScreen({ navigation, route }) {
   const [verificado, setVerificado] = useState(false);
   const progreso = useRef({ passwordFijada: false, edadGuardada: false });
   const inputs = useRef([]);
+  // `verificado` en ref para el `beforeRemove`, que se registra una sola vez.
+  const verificadoRef = useRef(false);
+  verificadoRef.current = verificado;
+  // Puesto justo antes de salir hacia adelante (alta terminada): esa salida
+  // no es un abandono y no cierra la sesión.
+  const terminadoRef = useRef(false);
+
+  // Salir sin terminar —la flecha, el atrás del teléfono, el gesto de iOS o el
+  // del navegador— descarta el registro a medias y borra la contraseña que
+  // esperaba en memoria. Si el código ya se había aceptado hay una sesión
+  // abierta: se cierra, para no dejar a nadie adentro a medias. Antes sólo la
+  // flecha lo hacía.
+  useEffect(() => {
+    if (!navigation?.addListener) return undefined;
+    return navigation.addListener('beforeRemove', (e) => {
+      if (terminadoRef.current) return;
+      abandonSignUp();
+      olvidarDatosParaVerificar();
+      if (!verificadoRef.current) return;
+      e.preventDefault();
+      terminadoRef.current = true;
+      signOut().finally(() => navigation.dispatch(e.data.action));
+    });
+  }, [navigation]);
+
+  // Alta terminada: sin retorno. «Atrás» ya no puede volver a un código
+  // consumido ni al formulario de registro lleno.
+  const entrar = async () => {
+    terminadoRef.current = true;
+    olvidarDatosParaVerificar();
+    // Quien ya tenía el alta completa (entró por Iniciar sesión con el correo
+    // sin confirmar) no repite «¿Dónde juegas?»: va al Inicio, o al link que
+    // abrió antes de entrar. Lo mismo que decide Splash (utils/routing.js).
+    const listo = isSupabaseConfigured ? await getOnboardingState() : false;
+    if (listo === true) {
+      navigation.reset(rutasTrasEntrar(consumePendingDestination()));
+      return;
+    }
+    navigation.reset({ index: 0, routes: [{ name: 'LocationPermission' }] });
+  };
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -142,13 +190,16 @@ export default function VerificationScreen({ navigation, route }) {
 
       setLoading(false);
       if (paso === 'crearPassword') {
+        // Sigue el alta en otra pantalla: no es un abandono.
+        terminadoRef.current = true;
+        olvidarDatosParaVerificar();
         navigation.replace('RecuperarContrasena', {
           crearPassword: true,
           rechazada: Boolean(progreso.current.passwordRechazada),
         });
         return;
       }
-      navigation.navigate('LocationPermission');
+      await entrar();
       return;
     }
   };
@@ -173,7 +224,7 @@ export default function VerificationScreen({ navigation, route }) {
         setError('Código incorrecto. Intente de nuevo');
         return;
       }
-      navigation.navigate('LocationPermission');
+      await entrar();
       return;
     }
 
@@ -233,13 +284,15 @@ export default function VerificationScreen({ navigation, route }) {
     setAviso(MENSAJES_ALTA.reenviado);
   };
 
-  const salir = async () => {
-    // Salir sin terminar descarta el registro a medias y borra la contraseña
-    // que estaba esperando en memoria. Si el código ya se había aceptado hay
-    // una sesión abierta: se cierra, para no dejar a nadie adentro a medias.
-    abandonSignUp();
-    if (verificado) await signOut();
-    navigation.goBack();
+  // La limpieza (abandonar el alta, cerrar la sesión a medias) la hace el
+  // `beforeRemove` de arriba, igual para la flecha que para el atrás del
+  // sistema. Sin historial (se abrió directo), se vuelve a la bienvenida.
+  const salir = () => {
+    if (navigation.canGoBack?.()) {
+      navigation.goBack();
+      return;
+    }
+    navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
   };
 
   const fmt = formatoEspera(seconds);

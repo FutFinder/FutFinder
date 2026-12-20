@@ -173,7 +173,10 @@ function Vacio({ navigation, autorizacion }) {
         />
       </Card>
 
-      <Button label="Escribir a FutFinder" onPress={() => navigation.navigate('ReportarProblema')} />
+      {/* Abre la solicitud de recinto, que es lo que describen los pasos de
+          arriba. Antes abría «Reportar problema», un formulario de fallas que
+          el equipo no lee como solicitud (auditoría 2026-12-20, C1). */}
+      <Button label="Solicitar mi recinto" onPress={() => navigation.navigate('SolicitudRecinto')} />
     </View>
   );
 }

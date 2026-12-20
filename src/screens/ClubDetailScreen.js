@@ -31,6 +31,8 @@ import { temaDeClub } from '../theme/clubThemes';
 import Banner from '../components/Banner';
 import ClubHeader from '../components/club/ClubHeader';
 import ReportPlayerSheet from '../components/player/ReportPlayerSheet';
+import useConfirmacion from '../components/useConfirmacion';
+import { goBackOrPartidos } from '../utils/navigation';
 import { reportarContenido } from '../services/reports';
 import RivalClubCard, { ANCHO_TARJETA_RIVAL } from '../components/club/RivalClubCard';
 import ClubPhotoGallery from '../components/club/ClubPhotoGallery';
@@ -119,6 +121,13 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   const [solicitudesPendientes, setSolicitudesPendientes] = useState(0);
   const [banner, setBanner] = useState(initialBanner || null);
   const [working, setWorking] = useState(false);
+  // El mismo botón alterna «Solicitar unirme» / «Cancelar solicitud»: con
+  // sólo el estado, un doble toque mandaba la solicitud y la cancelaba.
+  const workingRef = useRef(false);
+  const { confirmar, dialogo } = useConfirmacion();
+  // Club que no existe, sin acceso o sin red: antes `!club` dejaba el
+  // spinner girando para siempre (auditoría 2026-12-20).
+  const [clubError, setClubError] = useState(null);
   const [reportOpen, setReportOpen] = useState(false);
 
   // Un club que todavía no cargó —o uno anterior a la migración 53— resuelve
@@ -149,15 +158,14 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   // el estado con datos que ya no corresponden.
   const loadTokenRef = useRef(0);
 
-  const load = useCallback(async () => {
-    const token = ++loadTokenRef.current;
+  const cargarFicha = useCallback(async (token) => {
     const user = await getCurrentUser();
     const myId = user?.id || null;
     if (token !== loadTokenRef.current) return;
     setMe(myId);
 
     const [
-      { data: c },
+      { data: c, error: errClub },
       { data: ms },
       { data: mine },
       { data: ph },
@@ -175,6 +183,14 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
     ]);
     if (token !== loadTokenRef.current) return;
 
+    // Sin club no se sigue: se muestra «No encontramos este club» (o, si ya
+    // había una ficha, se deja la que estaba y se avisa del fallo).
+    if (!c) {
+      setClubError(errClub || { message: 'No encontrado' });
+      setLoading(false);
+      return;
+    }
+    setClubError(null);
     setClub(c);
     setMembers(ms || []);
     setMyClubs(mine || []);
@@ -229,6 +245,20 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
     setLoading(false);
   }, [clubId]);
 
+  const load = useCallback(async () => {
+    const token = ++loadTokenRef.current;
+    try {
+      await cargarFicha(token);
+    } catch (e) {
+      // Una excepción (red caída a media carga) también tiene que soltar el
+      // spinner: sin esto `loading` quedaba en true para siempre.
+      if (token !== loadTokenRef.current) return;
+      console.error('[FutFinder] ClubDetail: no se pudo cargar', e);
+      setClubError(e || { message: 'Error' });
+      setLoading(false);
+    }
+  }, [cargarFicha]);
+
   useFocusEffect(
     useCallback(() => {
       load();
@@ -242,8 +272,11 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   };
 
   const handleJoin = async () => {
+    if (workingRef.current) return;
+    workingRef.current = true;
     setWorking(true);
     const { error } = await requestToJoin(clubId);
+    workingRef.current = false;
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo enviar', message: error.message });
@@ -257,16 +290,29 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
     await load();
   };
 
-  const handleCancelRequest = async () => {
-    if (!myRequest) return;
+  const ejecutarCancelarSolicitud = async () => {
+    if (!myRequest || workingRef.current) return;
+    workingRef.current = true;
     setWorking(true);
     const { error } = await cancelRequest(myRequest.id);
+    workingRef.current = false;
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'Error', message: error.message });
       return;
     }
     setMyRequest(null);
+  };
+
+  // Cancelar pierde el turno en la fila de solicitudes: se pregunta antes.
+  const handleCancelRequest = () => {
+    if (!myRequest) return;
+    confirmar(
+      '¿Cancelar tu solicitud?',
+      'El club dejará de verla. Puedes volver a solicitar después.',
+      ejecutarCancelarSolicitud,
+      { confirmar: 'Cancelar solicitud', cancelar: 'Mantenerla' }
+    );
   };
 
   const handleShare = async () => {
@@ -315,13 +361,22 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   const Contenedor = portada ? View : SafeAreaView;
   const contenedorProps = portada ? { style: styles.root } : { edges: ['top'], style: styles.root };
 
+  // «No existe» (PGRST116: `.single()` sin filas) se distingue de «no se
+  // pudo cargar» (red, servidor): sólo lo segundo tiene sentido reintentar.
+  const clubNoExiste = !!clubError && (clubError.code === 'PGRST116' || clubError.message === 'No encontrado');
+  const reintentar = () => {
+    setLoading(true);
+    setClubError(null);
+    load();
+  };
+
   if (loading || !club) {
     return (
       <Contenedor {...contenedorProps}>
         {portada ? null : (
           <View style={styles.loadingBar}>
             <Pressable
-              onPress={() => navigation.goBack()}
+              onPress={() => goBackOrPartidos(navigation)}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Volver"
@@ -332,7 +387,23 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
           </View>
         )}
         <View style={styles.loadingBox}>
-          <ActivityIndicator color={C.green} />
+          {!loading && clubError ? (
+            <View style={styles.errorBox}>
+            <EmptyStateCard
+              icon={<Search color={C.textSecondary} size={18} strokeWidth={2} />}
+              title={clubNoExiste ? 'Este club ya no existe' : 'No pudimos cargar el club'}
+              subtitle={
+                clubNoExiste
+                  ? 'Puede que lo hayan eliminado. Busca otros clubes para sumarte.'
+                  : 'Revisa tu conexión e inténtalo de nuevo.'
+              }
+              actionLabel={clubNoExiste ? (portada ? undefined : 'Volver') : 'Reintentar'}
+              onAction={clubNoExiste ? (portada ? undefined : () => goBackOrPartidos(navigation)) : reintentar}
+            />
+            </View>
+          ) : (
+            <ActivityIndicator color={C.green} />
+          )}
         </View>
       </Contenedor>
     );
@@ -378,6 +449,17 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
 
         <View style={styles.cuerpo}>
           {banner ? <Banner {...banner} onClose={() => setBanner(null)} /> : null}
+
+          {/* Falló una recarga con la ficha ya a la vista: se deja la que
+              estaba y se avisa, en vez de reemplazarla por un error. */}
+          {clubError ? (
+            <Banner
+              type="error"
+              title="No pudimos actualizar el club"
+              message="Lo que ves puede estar desactualizado. Desliza hacia abajo para reintentar."
+              onClose={() => setClubError(null)}
+            />
+          ) : null}
 
           {estoyEnPausa ? <Banner type="info" title="Estás en pausa en este club" message={TEXTO_EN_PAUSA} /> : null}
 
@@ -665,6 +747,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
           return {};
         }}
       />
+      {dialogo}
     </Contenedor>
   );
 }
@@ -796,6 +879,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  errorBox: { alignSelf: 'stretch', paddingHorizontal: 16 },
 
   cuerpo: { paddingHorizontal: 16 },
   seccion: { marginTop: 26 },

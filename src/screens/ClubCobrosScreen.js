@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -16,6 +16,7 @@ import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/c
 import { temaDeClub } from '../theme/clubThemes';
 import Banner from '../components/Banner';
 import EmptyStateCard from '../components/ds/EmptyStateCard';
+import useConfirmacion from '../components/useConfirmacion';
 import { getClubById } from '../services/clubs';
 import { getCobrosClub, marcarDeudaPagada, recordarDeuda } from '../services/nominaFinal';
 import { textoDeuda, pesos, fechaPartido, horasParaRecordar } from '../utils/nominaFinal';
@@ -30,6 +31,13 @@ import { textoDeuda, pesos, fechaPartido, horasParaRecordar } from '../utils/nom
  */
 export default function ClubCobrosScreen({ navigation, route }) {
   const { clubId } = route.params || {};
+  // Lo que trae el recordatorio de cobro (migración 210 guarda `monto` y
+  // `partidos` en la notificación). Si el club dejó de ser Premium,
+  // `cobros_club` devuelve sólo `premium: false` y la deuda no llega: sin
+  // esto, quien tocó «te recuerdan una deuda» veía «Los cobros son Premium»
+  // y nada de lo que debe (auditoría 2026-12-20, C10).
+  const montoRecordado = Number(route.params?.monto) || 0;
+  const partidosRecordados = Number(route.params?.partidos) || 0;
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -39,6 +47,9 @@ export default function ClubCobrosScreen({ navigation, route }) {
   const [banner, setBanner] = useState(null);
   const [abierto, setAbierto] = useState(null);
   const [trabajando, setTrabajando] = useState(null);
+  // Guarda contra el doble toque: el estado tarda un render en deshabilitar.
+  const trabajandoRef = useRef(false);
+  const { confirmar, dialogo } = useConfirmacion();
 
   const load = useCallback(async () => {
     const [{ data: c }, { data, error: err }] = await Promise.all([getClubById(clubId), getCobrosClub(clubId)]);
@@ -61,8 +72,11 @@ export default function ClubCobrosScreen({ navigation, route }) {
   };
 
   const recordar = async (p) => {
+    if (trabajandoRef.current) return;
+    trabajandoRef.current = true;
     setTrabajando(`r-${p.userId}`);
     const { error: err } = await recordarDeuda(clubId, p.userId);
+    trabajandoRef.current = false;
     setTrabajando(null);
     if (err) {
       setBanner({ type: 'error', title: 'No se pudo enviar', message: err.message });
@@ -76,9 +90,12 @@ export default function ClubCobrosScreen({ navigation, route }) {
     load();
   };
 
-  const marcarPagado = async (p, matchId = null) => {
+  const ejecutarPagado = async (p, matchId = null) => {
+    if (trabajandoRef.current) return;
+    trabajandoRef.current = true;
     setTrabajando(`p-${p.userId}-${matchId || 'todo'}`);
     const { error: err } = await marcarDeudaPagada(clubId, p.userId, matchId);
+    trabajandoRef.current = false;
     setTrabajando(null);
     if (err) {
       setBanner({ type: 'error', title: 'No se pudo marcar', message: err.message });
@@ -90,6 +107,21 @@ export default function ClubCobrosScreen({ navigation, route }) {
       message: matchId ? `Marcaste ese partido como pagado.` : `${p.username} ya no te debe nada.`,
     });
     load();
+  };
+
+  // Marcar como pagado borra la deuda y no hay cómo deshacerlo desde la app:
+  // un toque perdido en «Pagó» la hacía desaparecer sin aviso.
+  const marcarPagado = (p, matchId = null) => {
+    const partido = matchId ? (p.detalle || []).find((d) => d.matchId === matchId) : null;
+    const monto = partido ? partido.monto : p.total;
+    confirmar(
+      `¿Marcar a @${p.username} como pagado (${pesos(monto)})?`,
+      partido
+        ? `Se borra lo que te debe del partido contra ${partido.rivalNombre}. No se puede deshacer.`
+        : 'Se borra todo lo que te debe en este club. No se puede deshacer.',
+      () => ejecutarPagado(p, matchId),
+      { confirmar: 'Marcar pagado', cancelar: 'Cancelar', tono: 'positivo' }
+    );
   };
 
   const tema = temaDeClub(club);
@@ -146,6 +178,18 @@ export default function ClubCobrosScreen({ navigation, route }) {
               Con Premium, quien paga la cancha por todos marca en la nómina quién le pagó y quién le
               debe, ve todo sumado acá y puede mandar un recordatorio. Lo registrado sigue guardado y
               vuelve al activarlo.
+            </Text>
+            {/* Quien llega por un recordatorio de cobro y el club ya no es
+                Premium no ve su deuda: el servidor no la entrega sin Premium.
+                Se muestra al menos lo que decía el recordatorio. */}
+            <Text style={styles.premiumTexto}>
+              {montoRecordado > 0
+                ? `Según el recordatorio que te llegó, debes ${pesos(montoRecordado)}${
+                  partidosRecordados > 0
+                    ? ` de ${partidosRecordados} ${partidosRecordados === 1 ? 'partido' : 'partidos'}`
+                    : ''
+                }. Coordina el pago directamente con quien te lo envió.`
+                : 'Si te llegó un recordatorio de cobro, consulta el detalle con quien te lo envió.'}
             </Text>
             <Pressable
               onPress={() => navigation.navigate('ClubPremium', { clubId })}
@@ -284,6 +328,7 @@ export default function ClubCobrosScreen({ navigation, route }) {
           </Text>
         </ScrollView>
       )}
+      {dialogo}
     </SafeAreaView>
   );
 }

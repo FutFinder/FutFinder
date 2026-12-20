@@ -140,11 +140,43 @@ export function accionesDeReserva(reserva) {
 
   if (!reserva.soyOrganizador) return acciones;
 
-  if (reserva.estado === 'procesando' || reserva.estado === 'armando') {
-    if (reserva.medioPago === 'tarjeta') acciones.push({ clave: 'pagar', label: 'Continuar al pago' });
-  }
+  // RETOMAR EL PAGO (2026-12-20). Desde la migración 222 todo pago pasa por el
+  // saldo: una reserva «Pago yo todo» que se dejó a medias (se abrió la
+  // tarjeta y se volvió atrás) queda en `armando` con `medio_pago = 'balance'`.
+  // Antes esto exigía `medioPago === 'tarjeta'`, que ya no se da, y la reserva
+  // quedaba huérfana con «Cancelar» como única salida. Las viejas con tarjeta
+  // no se ofrecen: el servidor ya no las cobra (`iniciar_carga_saldo` las
+  // rechaza), así que sólo se pueden cancelar.
+  if (puedeRetomarPago(reserva)) acciones.push({ clave: 'pagar', label: 'Continuar al pago' });
   if (reserva.puedeCancelar) acciones.push({ clave: 'cancelar', label: 'Cancelar reserva' });
   return acciones;
+}
+
+/**
+ * ¿Se puede retomar el pago de esta reserva? Sólo la completa, por saldo, que
+ * todavía no se confirma, y sólo quien la organiza: son las mismas condiciones
+ * con que `iniciar_carga_saldo` (migración 222) acepta pagar una reserva.
+ */
+export function puedeRetomarPago(reserva) {
+  if (!reserva || !reserva.soyOrganizador) return false;
+  if (reserva.estado !== 'armando' && reserva.estado !== 'procesando') return false;
+  const completa = reserva.modalidad ? reserva.modalidad === 'completa' : (Number(reserva.cupos) || 1) <= 1;
+  return completa && reserva.medioPago === 'balance';
+}
+
+/**
+ * Por dónde retomar el pago: con el saldo si alcanza; si no (o si no se pudo
+ * leer el saldo) la tarjeta carga lo que falta y el servidor paga la reserva
+ * al acreditar. Con el saldo desconocido se va por la tarjeta a propósito: el
+ * servidor recalcula lo que falta y, si ya alcanzaba, lo dice
+ * (`saldo_alcanza`) sin cobrar nada.
+ */
+export function comoRetomarPago(reserva, saldo) {
+  if (!puedeRetomarPago(reserva)) return null;
+  const monto = Number(reserva.totalJugador ?? reserva.precioTotal);
+  if (!Number.isFinite(monto) || monto <= 0) return null;
+  const s = saldo === null || saldo === undefined || saldo === '' ? NaN : Number(saldo);
+  return { medio: Number.isFinite(s) && s >= monto ? 'saldo' : 'tarjeta', monto };
 }
 
 /**

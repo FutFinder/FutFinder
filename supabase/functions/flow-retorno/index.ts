@@ -18,8 +18,17 @@
 // computador o sin la app abre la web. Antes era `futfinder://`, que en la web
 // no hace nada y dejaba la pestaña de Flow muerta. `APP_RETORNO_URL` lo cambia.
 //
+// Y SI LA URL TRAE EL PAGO (2026-12-20). `cargar-saldo` arma la `urlReturn`
+// con `?pago=<id>&reserva=<id>`; entonces se rebota a `/saldo/cargar?pagoId=…`,
+// la pantalla de ESE cobro en modo seguimiento: quien pagaba una reserva ve si
+// quedó confirmada, no sólo su saldo (auditoría D8). Esa pantalla nunca arma un
+// cobro nuevo con `pagoId`. Los ids se validan y el dominio es siempre el de
+// `APP_RETORNO_URL`: no hay redirección abierta (`destinoDeRetorno`).
+//
 // Se despliega SIN verificación de JWT: el navegador de un jugador no manda
 // el token de Supabase. Como no lee ni escribe nada, no hay qué proteger.
+
+import { destinoDeRetorno } from "../_shared/cargarSaldo.ts";
 
 const PAGINA = (destino: string) => `<!doctype html>
 <html lang="es">
@@ -47,7 +56,7 @@ const PAGINA = (destino: string) => `<!doctype html>
   <div class="caja">
     <h1>Listo, vuelve a la app</h1>
     <p>Estamos confirmando el pago con el banco. En FutFinder vas a ver cómo quedó tu reserva en unos segundos.</p>
-    <a href="${destino}">Abrir FutFinder</a>
+    <a href="${destino.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">Abrir FutFinder</a>
   </div>
   <script>setTimeout(function () { location.href = ${JSON.stringify(destino)}; }, 700);</script>
 </body>
@@ -61,7 +70,8 @@ Deno.serve(async (req) => {
   } catch {
     // Da lo mismo: esta página se muestra igual.
   }
-  const destino = (Deno.env.get("APP_RETORNO_URL") || "https://www.futfinder.cl/saldo").trim();
+  const porOmision = (Deno.env.get("APP_RETORNO_URL") || "https://www.futfinder.cl/saldo").trim();
+  const destino = destinoDeRetorno(req.url, porOmision);
   return new Response(PAGINA(destino), {
     status: 200,
     headers: { "Content-Type": "text/html; charset=utf-8" },

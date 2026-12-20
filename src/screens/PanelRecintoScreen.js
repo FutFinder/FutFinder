@@ -81,6 +81,15 @@ export default function PanelRecintoScreen({ navigation, route }) {
   const [bienvenida, setBienvenida] = useState(false);
   const [publicando, setPublicando] = useState(false);
   const [errorPublicar, setErrorPublicar] = useState(null);
+  // Qué partes fallaron en la última carga. UN FALLO YA NO ESCONDE EL PANEL
+  // ENTERO (auditoría 2026-12-20): antes cualquier error de las cuatro
+  // consultas reemplazaba todo por un aviso, aunque el recinto sí hubiera
+  // cargado. Ahora se muestra lo que llegó, se dice qué faltó y se ofrece
+  // reintentar. Una parte que falla conserva lo último que se supo de ella.
+  const [fallas, setFallas] = useState({});
+  // Las canchas deciden el estado de publicación: sin haberlas leído nunca,
+  // la tarjeta de publicar diría «Todavía no tienes canchas», que es falso.
+  const [canchasConocidas, setCanchasConocidas] = useState(false);
 
   const cargar = useCallback(async () => {
     const hoy = hoyISO();
@@ -90,13 +99,16 @@ export default function PanelRecintoScreen({ navigation, route }) {
       reservasProximas(complejoId, 20),
       canchasDelRecinto(complejoId),
     ]);
-    const mio = (lista.data || []).find((r) => r.id === complejoId) || null;
-    setRecinto(mio);
-    setVarios((lista.data || []).length > 1);
-    setResumen(resumenDelPanel(agenda.data?.resumen));
-    setProximas(prox.data || null);
-    setCanchas(ks.data || []);
-    setError(lista.error?.message || agenda.error?.message || prox.error?.message || ks.error?.message || null);
+    if (!lista.error) {
+      const mio = (lista.data || []).find((r) => r.id === complejoId) || null;
+      setRecinto(mio);
+      setVarios((lista.data || []).length > 1);
+    }
+    if (!agenda.error) setResumen(resumenDelPanel(agenda.data?.resumen));
+    if (!prox.error) setProximas(prox.data || null);
+    if (!ks.error) { setCanchas(ks.data || []); setCanchasConocidas(true); }
+    setError(lista.error?.message || null);
+    setFallas({ agenda: !!agenda.error, proximas: !!prox.error, canchas: !!ks.error });
     setCargando(false);
   }, [complejoId]);
 
@@ -190,14 +202,20 @@ export default function PanelRecintoScreen({ navigation, route }) {
   const publicadoSinCanchas = publicado && canchas.length > 0 && !canchas.some((k) => k.activa);
 
   useEffect(() => {
-    if (cargando || !recinto) return;
+    if (cargando || !recinto || !canchasConocidas) return undefined;
     let vivo = true;
     (async () => {
       const vista = await bienvenidaVista(complejoId);
       if (vivo && debeMostrarBienvenida(estadoPub, vista)) setBienvenida(true);
     })();
     return () => { vivo = false; };
-  }, [cargando, recinto, estadoPub, complejoId]);
+  }, [cargando, recinto, estadoPub, complejoId, canchasConocidas]);
+
+  const partesQueFallaron = [
+    fallas.agenda ? 'el resumen de hoy' : null,
+    fallas.proximas ? 'las próximas reservas' : null,
+    fallas.canchas ? 'las canchas' : null,
+  ].filter(Boolean);
 
   const cerrarBienvenida = () => {
     setBienvenida(false);
@@ -277,21 +295,46 @@ export default function PanelRecintoScreen({ navigation, route }) {
             <Card><Skeleton height={54} /></Card>
             <Card><Skeleton height={90} /></Card>
           </View>
-        ) : error ? (
-          <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
+        ) : error && !recinto ? (
+          <View style={{ gap: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>
+              No pudimos cargar tu recinto. Revisa tu conexión e inténtalo de nuevo.
+            </NoticeCard>
+            <Button label="Reintentar" variant="secondary" onPress={cargar} />
+          </View>
         ) : !recinto ? (
-          <NoticeCard tone="warning" icon={AlertTriangle}>
-            No encontramos este recinto entre los que administras.
-          </NoticeCard>
+          /* Quien llega por un enlace a un recinto que no administra: el
+             servidor no le devuelve nada (la lista sale de `misRecintos`), y
+             se le dice de frente en vez de mostrarle un panel vacío. */
+          <View style={{ gap: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>
+              No tienes acceso a este recinto. Solo lo ven su dueño y las personas que él suma
+              como administradoras.
+            </NoticeCard>
+            <Button label="Volver" variant="secondary" onPress={() => navigation.goBack()} />
+          </View>
         ) : (
           <View style={{ gap: 16 }}>
+            {error || partesQueFallaron.length ? (
+              <View style={{ gap: 10 }}>
+                <NoticeCard tone="warning" icon={AlertTriangle}>
+                  {partesQueFallaron.length
+                    ? `No pudimos cargar ${partesQueFallaron.join(', ')}. Lo demás está al día.`
+                    : 'No pudimos actualizar el panel. Lo que ves puede estar desactualizado.'}
+                </NoticeCard>
+                <Button label="Reintentar" variant="secondary" onPress={cargar} />
+              </View>
+            ) : null}
+
             <Cabecera recinto={recinto} />
 
             <StatTrio
               items={[
-                { valor: resumen?.reservasConfirmadas ?? 0, rotulo: 'reservas hoy' },
-                { valor: `${resumen?.canchasActivas ?? 0}/${resumen?.canchasTotal ?? 0}`, rotulo: 'canchas activas' },
-                { valor: resumen?.bloqueos ?? 0, rotulo: 'horas ocupadas hoy' },
+                // Sin resumen porque falló la carga, «—» y no un cero que
+                // se lee como «hoy no hay nada».
+                { valor: resumen ? (resumen.reservasConfirmadas ?? 0) : '—', rotulo: 'reservas hoy' },
+                { valor: resumen ? `${resumen.canchasActivas ?? 0}/${resumen.canchasTotal ?? 0}` : '—', rotulo: 'canchas activas' },
+                { valor: resumen ? (resumen.bloqueos ?? 0) : '—', rotulo: 'horas ocupadas hoy' },
               ]}
             />
 
@@ -300,7 +343,11 @@ export default function PanelRecintoScreen({ navigation, route }) {
                 Próximas reservas
               </SectionLabel>
               <Card padded={false}>
-                {(proximas?.reservas || []).length === 0 ? (
+                {fallas.proximas && !proximas ? (
+                  <Text style={styles.sinProximas}>
+                    No pudimos cargar las próximas reservas.
+                  </Text>
+                ) : (proximas?.reservas || []).length === 0 ? (
                   <Text style={styles.sinProximas}>
                     No tienes reservas por jugar. Cuando alguien reserve, aparece acá.
                   </Text>
@@ -357,83 +404,85 @@ export default function PanelRecintoScreen({ navigation, route }) {
               </Card>
             </View>
 
-            <Card>
-              <Text style={styles.publicarTitulo}>{textoPub.titulo}</Text>
-              <Text style={styles.publicarTexto}>{textoPub.cuerpo}</Text>
+            {canchasConocidas ? (
+              <Card>
+                <Text style={styles.publicarTitulo}>{textoPub.titulo}</Text>
+                <Text style={styles.publicarTexto}>{textoPub.cuerpo}</Text>
 
-              {/* Falta cancha o falta horario: el atajo lleva a donde se
-                  arregla, en vez de dejar a alguien buscando. */}
-              {(estadoPub === 'sin_canchas' || estadoPub === 'sin_horario') ? (
-                <View style={styles.faltaCaja}>
-                  <Text style={styles.faltaTexto}>
-                    {canchas.length === 0
-                      ? 'Todavía no tienes canchas.'
-                      : `${canchas.filter((k) => k.activa).length} de ${canchas.length} canchas activas, y ninguna con horario cargado.`}
+                {/* Falta cancha o falta horario: el atajo lleva a donde se
+                    arregla, en vez de dejar a alguien buscando. */}
+                {(estadoPub === 'sin_canchas' || estadoPub === 'sin_horario') ? (
+                  <View style={styles.faltaCaja}>
+                    <Text style={styles.faltaTexto}>
+                      {canchas.length === 0
+                        ? 'Todavía no tienes canchas.'
+                        : `${canchas.filter((k) => k.activa).length} de ${canchas.length} canchas activas, y ninguna con horario cargado.`}
+                    </Text>
+                    {/* El texto de arriba dice qué falta y lo lee cualquiera;
+                        el botón para arreglarlo es de quien puede arreglarlo. */}
+                    {puedeCanchas ? (
+                      <Button
+                        label={canchas.length === 0 ? 'Crear la primera cancha' : 'Cargar horarios'}
+                        variant="secondary"
+                        onPress={() => navigation.navigate('Canchas', { complejoId, nombre: recinto.nombre })}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {/* Desde la migración 83 mandar a revisión, publicar y
+                    despublicar son del dueño. Mostrarle el botón a un
+                    administrador sería ofrecerle algo que el servidor le va a
+                    rechazar — y ese rechazo llega como un error, que se lee
+                    como que la app está rota. */}
+                {estadoPub === 'listo_para_revision' && esDueno ? (
+                  <Button
+                    label="Mandar a revisión"
+                    icon={ShieldCheck}
+                    style={{ marginTop: 13 }}
+                    loading={publicando}
+                    onPress={pedirRevision}
+                  />
+                ) : null}
+
+                {/* En revisión no hay botón: la pelota la tenemos nosotros, y
+                    un botón que no hace nada solo invita a tocarlo. */}
+
+                {estadoPub === 'listo_para_publicar' && esDueno ? (
+                  <Button
+                    label="Publicar recinto"
+                    icon={Globe}
+                    style={{ marginTop: 13 }}
+                    loading={publicando}
+                    onPress={() => cambiarPublicado(true)}
+                  />
+                ) : null}
+
+                {estadoPub === 'publicado' && esDueno ? (
+                  <Button
+                    label="Dejar de recibir reservas"
+                    variant="secondary"
+                    icon={EyeOff}
+                    style={{ marginTop: 13 }}
+                    onPress={() => { setErrorPublicar(null); setHoja(true); }}
+                  />
+                ) : null}
+
+                {/* Y se dice de quién es la decisión, en vez de dejar un hueco
+                    donde el dueño ve un botón. */}
+                {!esDueno && estadoPub !== 'sin_canchas' && estadoPub !== 'sin_horario' ? (
+                  <Text style={styles.soloDueno}>
+                    Publicar y mandar a revisión los decide quien es dueño del recinto.
                   </Text>
-                  {/* El texto de arriba dice qué falta y lo lee cualquiera;
-                      el botón para arreglarlo es de quien puede arreglarlo. */}
-                  {puedeCanchas ? (
-                    <Button
-                      label={canchas.length === 0 ? 'Crear la primera cancha' : 'Cargar horarios'}
-                      variant="secondary"
-                      onPress={() => navigation.navigate('Canchas', { complejoId, nombre: recinto.nombre })}
-                    />
-                  ) : null}
-                </View>
-              ) : null}
+                ) : null}
 
-              {/* Desde la migración 83 mandar a revisión, publicar y
-                  despublicar son del dueño. Mostrarle el botón a un
-                  administrador sería ofrecerle algo que el servidor le va a
-                  rechazar — y ese rechazo llega como un error, que se lee
-                  como que la app está rota. */}
-              {estadoPub === 'listo_para_revision' && esDueno ? (
-                <Button
-                  label="Mandar a revisión"
-                  icon={ShieldCheck}
-                  style={{ marginTop: 13 }}
-                  loading={publicando}
-                  onPress={pedirRevision}
-                />
-              ) : null}
-
-              {/* En revisión no hay botón: la pelota la tenemos nosotros, y
-                  un botón que no hace nada solo invita a tocarlo. */}
-
-              {estadoPub === 'listo_para_publicar' && esDueno ? (
-                <Button
-                  label="Publicar recinto"
-                  icon={Globe}
-                  style={{ marginTop: 13 }}
-                  loading={publicando}
-                  onPress={() => cambiarPublicado(true)}
-                />
-              ) : null}
-
-              {estadoPub === 'publicado' && esDueno ? (
-                <Button
-                  label="Dejar de recibir reservas"
-                  variant="secondary"
-                  icon={EyeOff}
-                  style={{ marginTop: 13 }}
-                  onPress={() => { setErrorPublicar(null); setHoja(true); }}
-                />
-              ) : null}
-
-              {/* Y se dice de quién es la decisión, en vez de dejar un hueco
-                  donde el dueño ve un botón. */}
-              {!esDueno && estadoPub !== 'sin_canchas' && estadoPub !== 'sin_horario' ? (
-                <Text style={styles.soloDueno}>
-                  Publicar y mandar a revisión los decide quien es dueño del recinto.
-                </Text>
-              ) : null}
-
-              {errorPublicar ? (
-                <View style={{ marginTop: 12 }}>
-                  <NoticeCard tone="warning" icon={AlertTriangle}>{errorPublicar}</NoticeCard>
-                </View>
-              ) : null}
-            </Card>
+                {errorPublicar ? (
+                  <View style={{ marginTop: 12 }}>
+                    <NoticeCard tone="warning" icon={AlertTriangle}>{errorPublicar}</NoticeCard>
+                  </View>
+                ) : null}
+              </Card>
+            ) : null}
 
             {resumen?.bruto ? (
               <Card>

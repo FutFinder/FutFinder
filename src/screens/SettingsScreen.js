@@ -65,6 +65,7 @@ import { buildMyDataExport } from '../services/dataExport';
 import useConfirmacion from '../components/useConfirmacion';
 import { forgetRememberedAccount } from '../utils/rememberedAccount';
 import { descargarArchivo, nombreArchivoExport } from '../utils/descargaWeb';
+import { confirmaBorrado, PALABRA_PARA_BORRAR } from '../utils/seguridadDeLaCuenta';
 
 
 // ── Custom slider (no deps externos) ─────────────────────────────
@@ -260,6 +261,31 @@ function OtpBoxes({ digits, onChangeDigits, error }) {
   );
 }
 
+/**
+ * Una hoja de Ajustes con dos cosas que la `Sheet` sola no tiene
+ * (auditoría de flujos, 2026-12-20):
+ *  · su propio aviso de error: el `Banner` de la pantalla queda DETRÁS de la
+ *    hoja abierta y el error no se veía;
+ *  · «¿Descartar lo escrito?» al tocar fuera o la X con texto escrito (A13):
+ *    antes se perdía sin aviso. Va dentro de la misma hoja y no como otro
+ *    diálogo encima, porque en iOS dos Modal a la vez no siempre se muestran.
+ */
+function HojaAjustes({ visible, title, onClose, error, onCerrarError, descartando, onDescartar, onSeguir, children }) {
+  return (
+    <Sheet visible={visible} title={title} onClose={onClose}>
+      {error ? <Banner {...error} onClose={onCerrarError} /> : null}
+      {descartando ? (
+        <View>
+          <Text style={styles.descarteTitulo}>¿Descartar lo que escribiste?</Text>
+          <Text style={styles.modalHint}>Si cierras ahora, se pierde lo que ingresaste en este formulario.</Text>
+          <Button label="Seguir editando" onPress={onSeguir} />
+          <Button label="Descartar" variant="secondary" onPress={onDescartar} style={{ marginTop: 10 }} />
+        </View>
+      ) : children}
+    </Sheet>
+  );
+}
+
 // ── Pantalla principal ────────────────────────────────────────────
 
 export default function SettingsScreen({ navigation }) {
@@ -301,7 +327,22 @@ export default function SettingsScreen({ navigation }) {
   const [banner, setBanner] = useState(null);
 
   // Modal state
-  const [modal, setModal] = useState(null); // 'email' | 'password' | 'location'
+  const [modal, setModal] = useState(null); // 'email' | 'password' | 'location' | 'delete'
+  const modalRef = useRef(null);
+  modalRef.current = modal;
+  // Error de la hoja abierta (el banner de la pantalla queda detrás de ella).
+  const [errorHoja, setErrorHoja] = useState(null);
+  // La hoja pidió cerrarse con texto escrito: se pregunta antes (A13).
+  const [descartando, setDescartando] = useState(false);
+  // Acciones lentas (exportar, borrar, cambiar correo o contraseña): un
+  // estado o el `pointerEvents` de la capa no frenan el segundo toque del
+  // mismo frame; una ref sí.
+  const ocupadoRef = useRef(false);
+  const montadoRef = useRef(true);
+  useEffect(() => () => { montadoRef.current = false; }, []);
+
+  // Delete modal: hay que escribir ELIMINAR (segundo paso explícito).
+  const [textoBorrado, setTextoBorrado] = useState('');
 
   // Email modal
   const [emailInput, setEmailInput] = useState('');
@@ -348,14 +389,55 @@ export default function SettingsScreen({ navigation }) {
   useEffect(() => { load(); }, [load]);
 
   const showBanner = (type, title, message = '') => {
+    // Con una hoja abierta, el error va dentro de ella: el de la pantalla
+    // queda tapado y la persona no se entera de por qué no pasó nada.
+    if (type === 'error' && modalRef.current) {
+      setErrorHoja({ type, title, message });
+      return;
+    }
     setBanner({ type, title, message });
     if (type !== 'error') setTimeout(() => setBanner(null), 4000);
+  };
+
+  const abrirHoja = (nombre) => {
+    setErrorHoja(null);
+    setDescartando(false);
+    modalRef.current = nombre;
+    setModal(nombre);
+  };
+
+  const cerrarHoja = () => {
+    setErrorHoja(null);
+    setDescartando(false);
+    modalRef.current = null;
+    setModal(null);
+  };
+
+  /** Corre una acción lenta una sola vez aunque se toque dos veces. */
+  const unaVez = async (accion) => {
+    if (ocupadoRef.current) return undefined;
+    ocupadoRef.current = true;
+    try {
+      return await accion();
+    } finally {
+      ocupadoRef.current = false;
+    }
   };
 
   const navigateToAuth = () => {
     const parent = navigation.getParent();
     const nav = parent || navigation;
     nav.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+  };
+
+  // Tras cerrar sesión (o borrar la cuenta) quien navega es la guarda de la
+  // pantalla privada (withAuthGuard + utils/salidaVoluntaria.js): desmonta
+  // Ajustes y manda a la bienvenida sin destino pendiente. Antes Ajustes
+  // hacía además su propio `reset`, que competía con el de la guarda (B13).
+  // Esto queda sólo de respaldo: si la guarda no actuó y la pantalla sigue
+  // montada, se sale igual.
+  const respaldoDeSalida = () => {
+    setTimeout(() => { if (montadoRef.current) navigateToAuth(); }, 1500);
   };
 
   const save = async (patch, successMsg = 'Guardado') => {
@@ -397,7 +479,7 @@ export default function SettingsScreen({ navigation }) {
 
   // ── Cambiar email ──────────────────────────────────────────────
   const closeEmailModal = () => {
-    setModal(null);
+    cerrarHoja();
     setEmailInput('');
     setCurrentPwdForEmail('');
     setEmailStep('input');
@@ -428,7 +510,8 @@ export default function SettingsScreen({ navigation }) {
 
   // Paso 1: valida el email nuevo y la contraseña, y pide el código al
   // correo ACTUAL (no al nuevo — ese código llega después, de Supabase).
-  const handleRequestEmailOtp = async () => {
+  const handleRequestEmailOtp = () => unaVez(async () => {
+    setErrorHoja(null);
     const email = emailInput.trim();
     if (!email.includes('@')) {
       showBanner('error', 'Email inválido', 'Introduce un email válido.');
@@ -456,11 +539,12 @@ export default function SettingsScreen({ navigation }) {
     setEmailOtpDigits(Array(OTP_LENGTH).fill(''));
     setEmailOtpError(false);
     startEmailOtpCooldown();
-  };
+  });
 
   // Paso 2: verifica el código del correo actual y, sólo si es correcto,
   // recién ahí pide el cambio al email nuevo.
-  const handleConfirmEmailOtp = async () => {
+  const handleConfirmEmailOtp = () => unaVez(async () => {
+    setErrorHoja(null);
     const token = emailOtpDigits.join('');
     if (token.length < OTP_LENGTH) {
       showBanner('error', 'Código incompleto', `Ingresa los ${OTP_LENGTH} dígitos.`);
@@ -486,9 +570,9 @@ export default function SettingsScreen({ navigation }) {
     }
     closeEmailModal();
     showBanner('success', 'Revisa tu bandeja', 'Te enviamos un link de confirmación al nuevo email para terminar el cambio.');
-  };
+  });
 
-  const handleResendEmailOtp = async () => {
+  const handleResendEmailOtp = () => unaVez(async () => {
     if (emailOtpCooldown > 0) return;
     setSaving(true);
     const { error } = await requestEmailChangeOtp(profile?.email);
@@ -497,10 +581,18 @@ export default function SettingsScreen({ navigation }) {
     setEmailOtpDigits(Array(OTP_LENGTH).fill(''));
     setEmailOtpError(false);
     startEmailOtpCooldown();
-  };
+  });
 
   // ── Cambiar contraseña ─────────────────────────────────────────
-  const handleChangePassword = async () => {
+  const closePasswordModal = () => {
+    cerrarHoja();
+    setCurrentPwdInput('');
+    setPasswordInput('');
+    setPassword2Input('');
+  };
+
+  const handleChangePassword = () => unaVez(async () => {
+    setErrorHoja(null);
     if (!currentPwdInput) {
       showBanner('error', 'Falta la contraseña actual', 'Ingrésala para continuar.');
       return;
@@ -526,42 +618,76 @@ export default function SettingsScreen({ navigation }) {
     // Traducido, nunca el texto crudo del proveedor: Supabase responde en
     // inglés y con la lista entera de símbolos permitidos.
     if (error) { showBanner('error', 'No se pudo cambiar', describeAuthError(error)); return; }
-    setModal(null);
-    setCurrentPwdInput('');
-    setPasswordInput('');
-    setPassword2Input('');
+    closePasswordModal();
     showBanner('success', 'Contraseña actualizada');
-  };
+  });
 
   // Quien no recuerda la contraseña actual no puede usar el formulario de
   // arriba (la pide). Antes esto mandaba un enlace que la app no sabía abrir;
   // ahora lleva al mismo flujo con código de Iniciar sesión.
   const handleForgotPassword = () => {
-    setModal(null);
-    setCurrentPwdInput('');
-    setPasswordInput('');
-    setPassword2Input('');
+    closePasswordModal();
     navigation.navigate('RecuperarContrasena', { desdeAjustes: true });
   };
 
-  const handleSaveLocation = async () => {
-    await save(
+  // Sólo se cierra si guardó: antes se cerraba igual y el error quedaba
+  // detrás, así que parecía guardado (auditoría de flujos, 2026-12-20).
+  const handleSaveLocation = () => unaVez(async () => {
+    setErrorHoja(null);
+    const ok = await save(
       { pref_region: regionInput.trim() || null, pref_comuna: comunaInput.trim() || null },
       'Preferencia guardada',
     );
-    setModal(null);
+    if (ok) cerrarHoja();
+  });
+
+  // ¿La hoja tiene algo escrito que se perdería al cerrarla?
+  const hojaSucia = () => {
+    if (modal === 'email') return Boolean(emailInput.trim() || currentPwdForEmail || emailStep === 'code');
+    if (modal === 'password') return Boolean(currentPwdInput || passwordInput || password2Input);
+    if (modal === 'location') {
+      return regionInput.trim() !== (profile?.pref_region || profile?.region || '').trim()
+        || comunaInput.trim() !== (profile?.pref_comuna || profile?.comuna || '').trim();
+    }
+    return false;
+  };
+
+  const descartarHoja = () => {
+    if (modal === 'email') closeEmailModal();
+    else if (modal === 'password') closePasswordModal();
+    else cerrarHoja();
+  };
+
+  // Tocar fuera, la X o el atrás de Android: con algo escrito, se pregunta.
+  // Con una acción en curso no se cierra (su resultado se mostraría en una
+  // hoja que ya no está).
+  const pedirCierreDeHoja = () => {
+    if (ocupadoRef.current) return;
+    if (descartando) { setDescartando(false); return; }
+    if (hojaSucia()) { setDescartando(true); return; }
+    descartarHoja();
   };
 
   const handleLogout = () => {
     confirmar(
       'Cerrar sesión',
       '¿Seguro que quieres salir de tu cuenta?',
-      async () => { await signOut(); navigateToAuth(); },
+      () => unaVez(async () => {
+        setSaving(true);
+        const { error } = await signOut();
+        if (error) {
+          // La sesión sigue viva: no se manda a la bienvenida como si no.
+          setSaving(false);
+          showBanner('error', 'No pudimos cerrar tu sesión', 'Revisa tu conexión e inténtalo de nuevo.');
+          return;
+        }
+        respaldoDeSalida();
+      }),
       { confirmar: 'Cerrar sesión' },
     );
   };
 
-  const handleExportData = async () => {
+  const handleExportData = () => unaVez(async () => {
     setSaving(true);
     const { data, error } = await buildMyDataExport();
     setSaving(false);
@@ -586,32 +712,38 @@ export default function SettingsScreen({ navigation }) {
     } catch {
       showBanner('error', 'No se pudo compartir', 'Inténtalo de nuevo en unos segundos.');
     }
+  });
+
+  // Borrar la cuenta es irreversible: antes bastaba un toque en un diálogo.
+  // Ahora se abre una hoja que explica qué se borra y pide escribir
+  // ELIMINAR (segundo paso explícito; auditoría de flujos, 2026-12-20).
+  const handleDeleteAccount = () => {
+    setTextoBorrado('');
+    abrirHoja('delete');
   };
 
-  const handleDeleteAccount = () => {
-    confirmar(
-      '¿Eliminar tu cuenta?',
-      // Lo que hace de verdad `delete_my_account` (migración 176): lo que no
-      // se borra es lo de otros, y el registro de pagos, que la política de
-      // privacidad ya dice que se conserva.
-      'Es permanente. Se borrarán tu perfil, tus fotos, tus mensajes, tus amistades y tu lugar en tus clubes. Los partidos y reservas que organizabas por jugar se cancelarán con aviso. Los partidos ya jugados, los clubes que fundaste y los registros de pagos se conservan sin tu nombre.',
-      async () => {
-        setSaving(true);
-        const { error } = await deleteAccount();
-        if (error) {
-          setSaving(false);
-          showBanner('error', 'No se pudo eliminar', error.message);
-          return;
-        }
-        // La cuenta ya no existe: que este dispositivo tampoco recuerde su
-        // correo (lo dice la política de cookies).
-        await forgetRememberedAccount();
-        await signOut();
-        navigateToAuth();
-      },
-      { confirmar: 'Eliminar mi cuenta' },
-    );
-  };
+  const confirmarBorradoDeCuenta = () => unaVez(async () => {
+    if (!confirmaBorrado(textoBorrado)) return;
+    setErrorHoja(null);
+    setSaving(true);
+    const { error } = await deleteAccount();
+    if (error) {
+      setSaving(false);
+      showBanner('error', 'No se pudo eliminar', error.message);
+      return;
+    }
+    cerrarHoja();
+    // La cuenta ya no existe: que este dispositivo tampoco recuerde su
+    // correo (lo dice la política de cookies).
+    await forgetRememberedAccount();
+    // `signOut` marca la salida como voluntaria: la guarda manda a la
+    // bienvenida sin destino pendiente (B13).
+    const { error: eSalida } = await signOut();
+    // Si no se pudo soltar la sesión (sin red), la cuenta igual ya no existe:
+    // se sale de todas formas, como antes.
+    if (eSalida) navigateToAuth();
+    else respaldoDeSalida();
+  });
 
   const openFriendRequestPicker = () => {
     const current = profile?.privacy_friend_requests === 'nobody' ? 'nobody' : 'everyone';
@@ -771,7 +903,7 @@ export default function SettingsScreen({ navigation }) {
             onPress={() => {
               setRegionInput(profile?.pref_region || profile?.region || '');
               setComunaInput(profile?.pref_comuna || profile?.comuna || '');
-              setModal('location');
+              abrirHoja('location');
             }}
           />
           <View style={[styles.row, { flexDirection: 'column', alignItems: 'stretch' }]}>
@@ -829,8 +961,8 @@ export default function SettingsScreen({ navigation }) {
         {/* ── CUENTA ──────────────────────────────────────── */}
         <SectionLabel>Cuenta</SectionLabel>
         <Card padded={false} style={styles.card}>
-          <Row icon={Mail} title="Cambiar email" showChevron onPress={() => setModal('email')} />
-          <Row icon={Lock} title="Cambiar contraseña" showChevron onPress={() => setModal('password')} />
+          <Row icon={Mail} title="Cambiar email" showChevron onPress={() => abrirHoja('email')} />
+          <Row icon={Lock} title="Cambiar contraseña" showChevron onPress={() => abrirHoja('password')} />
           <Row
             icon={ShieldCheck}
             title="Verificación en dos pasos"
@@ -875,16 +1007,23 @@ export default function SettingsScreen({ navigation }) {
       </ScrollView>
 
       {saving && (
-        <View style={styles.savingOverlay} pointerEvents="none">
+        // Bloquea de verdad los toques mientras corre una acción lenta (con
+        // `pointerEvents="none"` la capa se veía pero dejaba tocar todo).
+        <View style={styles.savingOverlay} pointerEvents="auto">
           <ActivityIndicator color={C.green} />
         </View>
       )}
 
       {/* ── Modal: Cambiar email ─────────────────────────── */}
-      <Sheet
+      <HojaAjustes
         visible={modal === 'email'}
         title={emailStep === 'code' ? 'Confirma tu identidad' : 'Cambiar email'}
-        onClose={closeEmailModal}
+        onClose={pedirCierreDeHoja}
+        error={errorHoja}
+        onCerrarError={() => setErrorHoja(null)}
+        descartando={descartando}
+        onDescartar={descartarHoja}
+        onSeguir={() => setDescartando(false)}
       >
         {emailStep === 'input' ? (
           <>
@@ -940,18 +1079,18 @@ export default function SettingsScreen({ navigation }) {
             </Pressable>
           </>
         )}
-      </Sheet>
+      </HojaAjustes>
 
       {/* ── Modal: Cambiar contraseña ────────────────────── */}
-      <Sheet
+      <HojaAjustes
         visible={modal === 'password'}
         title="Cambiar contraseña"
-        onClose={() => {
-          setModal(null);
-          setCurrentPwdInput('');
-          setPasswordInput('');
-          setPassword2Input('');
-        }}
+        onClose={pedirCierreDeHoja}
+        error={errorHoja}
+        onCerrarError={() => setErrorHoja(null)}
+        descartando={descartando}
+        onDescartar={descartarHoja}
+        onSeguir={() => setDescartando(false)}
       >
         <Input
           placeholder="Contraseña actual"
@@ -990,13 +1129,18 @@ export default function SettingsScreen({ navigation }) {
           onPress={handleChangePassword}
           style={{ marginTop: 14 }}
         />
-      </Sheet>
+      </HojaAjustes>
 
       {/* ── Modal: Región y comuna ───────────────────────── */}
-      <Sheet
+      <HojaAjustes
         visible={modal === 'location'}
         title="Región y comuna de búsqueda"
-        onClose={() => setModal(null)}
+        onClose={pedirCierreDeHoja}
+        error={errorHoja}
+        onCerrarError={() => setErrorHoja(null)}
+        descartando={descartando}
+        onDescartar={descartarHoja}
+        onSeguir={() => setDescartando(false)}
       >
         <Text style={styles.modalHint}>
           Se usará como filtro por defecto al buscar partidos.
@@ -1019,7 +1163,52 @@ export default function SettingsScreen({ navigation }) {
           onPress={handleSaveLocation}
           style={{ marginTop: 14 }}
         />
-      </Sheet>
+      </HojaAjustes>
+
+      {/* ── Modal: Eliminar cuenta (segundo paso) ────────── */}
+      <HojaAjustes
+        visible={modal === 'delete'}
+        title="Eliminar tu cuenta"
+        onClose={pedirCierreDeHoja}
+        error={errorHoja}
+        onCerrarError={() => setErrorHoja(null)}
+        descartando={descartando}
+        onDescartar={descartarHoja}
+        onSeguir={() => setDescartando(false)}
+      >
+        {/* Lo que hace de verdad `delete_my_account` (migración 176): lo que
+            no se borra es lo de otros, y el registro de pagos, que la
+            política de privacidad ya dice que se conserva. */}
+        <Text style={styles.modalHint}>
+          Es permanente. Se borrarán tu perfil, tus fotos, tus mensajes, tus amistades y tu lugar en tus clubes. Los partidos y reservas que organizabas por jugar se cancelarán con aviso. Los partidos ya jugados, los clubes que fundaste y los registros de pagos se conservan sin tu nombre.
+        </Text>
+        <Text style={styles.modalHint}>
+          Para confirmar, escribe {PALABRA_PARA_BORRAR}.
+        </Text>
+        <Input
+          placeholder={PALABRA_PARA_BORRAR}
+          value={textoBorrado}
+          onChangeText={setTextoBorrado}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          accessibilityLabel={`Escribe ${PALABRA_PARA_BORRAR} para confirmar`}
+        />
+        <Button
+          label="Eliminar mi cuenta"
+          variant="destructive"
+          loading={saving}
+          disabled={!confirmaBorrado(textoBorrado)}
+          onPress={confirmarBorradoDeCuenta}
+          style={{ marginTop: 14 }}
+        />
+        <Button
+          label="Cancelar"
+          variant="secondary"
+          disabled={saving}
+          onPress={cerrarHoja}
+          style={{ marginTop: 10 }}
+        />
+      </HojaAjustes>
 
       {dialogo}
     </SafeAreaView>
@@ -1130,6 +1319,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
   deleteBtnText: { fontFamily: F.bold, color: C.red, fontSize: 14.5 },
+  descarteTitulo: { fontFamily: F.extraBold, color: C.textPrimary, fontSize: 15.5, marginBottom: 6 },
 
   savingOverlay: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,

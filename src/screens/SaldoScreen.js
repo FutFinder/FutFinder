@@ -1,14 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Wallet, Info } from 'lucide-react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { ArrowLeft, Wallet, Info, Clock } from 'lucide-react-native';
 
 import { paleta as C, fuentes as F } from '../theme/colors';
 import { IconButton, Card, NoticeCard, Button, SectionLabel } from '../components/reservas/ui';
 import { getMiBalance } from '../services/reservas';
-import { estadoPasarela } from '../services/pagos';
+import { estadoPasarela, cargaEnCurso } from '../services/pagos';
 import { MOTIVO_SIN_CARGA, MOTIVO_CARGA_EN_PAUSA, MOTIVO_CARGA_SIN_COMPROBAR } from '../utils/saldo';
 import { formatCLP } from '../services/reservasRules';
+import { cargaEnCursoVisible } from '../utils/cargaSaldo';
 
 /**
  * Mi saldo: cuánto hay y de dónde salió cada peso.
@@ -44,9 +46,17 @@ export default function SaldoScreen({ navigation }) {
   // el botón encendido, igual que en el resumen de una reserva.
   const [pasarela, setPasarela] = useState(null);
   const [pasarelaSinComprobar, setPasarelaSinComprobar] = useState(false);
+  // Una carga con tarjeta que quedó a medias: quien salió de «Cargar saldo»
+  // antes de que el banco confirmara la ve acá y la puede retomar.
+  const [enCurso, setEnCurso] = useState(null);
+  const vivo = useRef(true);
 
   const cargar = useCallback(async () => {
-    const [{ data, error: err }, estado] = await Promise.all([getMiBalance(), estadoPasarela()]);
+    const [{ data, error: err }, estado, pendiente] = await Promise.all([
+      getMiBalance(), estadoPasarela(), cargaEnCurso(),
+    ]);
+    if (!vivo.current) return;
+    setEnCurso(cargaEnCursoVisible(pendiente.data));
     setPasarela(estado.data);
     setPasarelaSinComprobar(!estado.data);
     setBalance(data);
@@ -55,7 +65,13 @@ export default function SaldoScreen({ navigation }) {
     setRefrescando(false);
   }, []);
 
-  useEffect(() => { cargar(); }, [cargar]);
+  // Al enfocar y no sólo al montar: al volver de «Cargar saldo» el número y
+  // los movimientos tienen que ser los nuevos (auditoría 2026-12-20, D1).
+  useFocusEffect(useCallback(() => {
+    vivo.current = true;
+    cargar();
+    return () => { vivo.current = false; };
+  }, [cargar]));
 
   const refrescar = () => { setRefrescando(true); cargar(); };
 
@@ -98,6 +114,27 @@ export default function SaldoScreen({ navigation }) {
           </Card>
 
           {error ? <NoticeCard tone="warning">{error}</NoticeCard> : null}
+
+          {enCurso ? (
+            <Card>
+              <View style={styles.montoFila}>
+                <Clock color={C.textSecondary} size={18} strokeWidth={2.2} />
+                <Text style={styles.titulo}>
+                  {enCurso.monto ? `Carga de ${formatCLP(enCurso.monto)} en proceso` : 'Tienes una carga en proceso'}
+                </Text>
+              </View>
+              <Text style={styles.montoNota}>
+                Todavía no tenemos la confirmación del banco. Si el pago salió, se suma solo a tu saldo.
+              </Text>
+              <View style={{ marginTop: 12 }}>
+                <Button
+                  label="Ver cómo va"
+                  variant="secondary"
+                  onPress={() => navigation.navigate('CargarSaldo', { pagoId: enCurso.id })}
+                />
+              </View>
+            </Card>
+          ) : null}
 
           <View>
             <Button

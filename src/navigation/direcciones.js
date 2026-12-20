@@ -57,7 +57,9 @@ export const DIRECCIONES = {
   Friends: 'amigos',
   Notifications: 'avisos',
   Saldo: 'saldo',
-  CargarSaldo: 'saldo/cargar',
+  // `resumen` es un objeto: en la URL salía «[object Object]» y se perdía al
+  // recargar. Se oculta; la pantalla vive sin él (lo vuelve a leer).
+  CargarSaldo: { path: 'saldo/cargar', stringify: { resumen: ocultar } },
 
   // ─── Clubes ───────────────────────────────────────────────────────────
   // No chocan con `ClubsTab: 'clubes'` porque ese camino es exacto, y
@@ -208,6 +210,8 @@ export const DEBAJO = {
     ? { name: 'FechaHora', params: { complejoId: String(p.complejoId), ...(p.canchaId ? { canchaId: String(p.canchaId) } : {}) } }
     : null),
   MisReservas: pestana('ReservasTab'),
+  Saldo: pestana('ProfileTab'),
+  CargarSaldo: () => ({ name: 'Saldo' }),
   ArmarReserva: () => ({ name: 'MisReservas' }),
   PagoReserva: () => ({ name: 'MisReservas' }),
   InvitarJugadores: conId('ArmarReserva', 'reservaId'),
@@ -215,7 +219,9 @@ export const DEBAJO = {
   MisRecintos: pestana('ReservasTab'),
   CrearRecinto: () => ({ name: 'MisRecintos' }),
   SolicitudRecinto: pestana('ReservasTab'),
-  ReservaRecinto: () => ({ name: 'MisRecintos' }),
+  ReservaRecinto: (p) => (p.complejoId
+    ? { name: 'PanelRecinto', params: { complejoId: String(p.complejoId) } }
+    : { name: 'MisRecintos' }),
   PanelRecinto: () => ({ name: 'MisRecintos' }),
   AgendaRecinto: conId('PanelRecinto', 'complejoId'),
   CalendarioCancha: conId('PanelRecinto', 'complejoId'),

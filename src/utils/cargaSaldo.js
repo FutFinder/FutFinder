@@ -137,7 +137,44 @@ export function faseDeCarga(pago) {
 export function faseDeCargaParaReserva(pago, reserva) {
   if (reserva?.estado === 'confirmada') return 'confirmada';
   const fase = faseDeCarga(pago);
-  return fase === 'cargada' ? 'saldo_quedo' : fase;
+  if (fase !== 'cargada') return fase;
+  // Sin la reserva a la vista (falló la lectura, o no llegó) no se sabe si se
+  // confirmó: afirmar «otro grupo se llevó la hora» sería inventarlo. Se sigue
+  // esperando hasta leerla (auditoría de flujos 2026-12-20, D9).
+  if (!reserva?.estado) return 'esperando';
+  return 'saldo_quedo';
+}
+
+/**
+ * La fase que se muestra después de un sondeo, sin retroceder.
+ *
+ * Mientras el aviso de Flow no llega, la fila del pago sigue `pendiente`, que
+ * se lee como «pagando». Si la pantalla ya pasó a «Confirmando con el banco»
+ * (la persona volvió de Flow), cada sondeo la devolvía a «Te llevamos a
+ * pagar» y el título saltaba de uno a otro. De `esperando` no se vuelve a
+ * `pagando`; cualquier otra fase sí reemplaza a la actual.
+ */
+export function siguienteFaseDeCarga(actual, nueva) {
+  if (actual === 'esperando' && nueva === 'pagando') return 'esperando';
+  return nueva;
+}
+
+/**
+ * La carga pendiente que vale la pena mostrar en «Mi saldo» (o `null`).
+ *
+ * Quien sale de «Cargar saldo» a mitad del pago pierde el rastro: la fila
+ * dice que hay una carga en curso. Sólo las recientes: una pendiente de hace
+ * horas es un pago que se abandonó en Flow, no algo en curso.
+ */
+export const MINUTOS_CARGA_EN_CURSO = 30;
+
+export function cargaEnCursoVisible(pago, ahora = new Date()) {
+  if (!pago || pago.estado !== 'pendiente' || pago.reserva_id) return null;
+  const creada = new Date(pago.created_at).getTime();
+  const t = ahora instanceof Date ? ahora.getTime() : new Date(ahora).getTime();
+  if (!Number.isFinite(creada) || t - creada > MINUTOS_CARGA_EN_CURSO * 60 * 1000) return null;
+  const monto = Number(pago.monto);
+  return { id: pago.id, monto: Number.isFinite(monto) && monto > 0 ? monto : null };
 }
 
 const TEXTOS = {
@@ -158,7 +195,7 @@ const TEXTOS = {
   },
   pagando: {
     titulo: 'Te llevamos a pagar',
-    cuerpo: 'Termina el pago en la ventana que se abrió y vuelve acá. No cierres esta pantalla.',
+    cuerpo: 'Termina el pago en la ventana que se abrió y vuelve acá. Si sales, puedes seguirlo desde «Mi saldo».',
   },
   esperando: {
     titulo: 'Confirmando con el banco',

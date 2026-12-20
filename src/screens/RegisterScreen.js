@@ -26,6 +26,10 @@ import {
 } from '../utils/passwordStrength';
 import { saveRememberedAccount } from '../utils/rememberedAccount';
 import { isSupabaseConfigured } from '../services/supabase';
+import { useIsFocused } from '@react-navigation/native';
+import { guardarDatosParaVerificar } from '../utils/datosParaVerificar';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 
 
 function FieldLabel({ children, style }) {
@@ -47,12 +51,37 @@ export default function RegisterScreen({ navigation }) {
   const mmRef = useRef(null);
   const yyyyRef = useRef(null);
 
+  // Salir con el formulario a medias pregunta antes de borrarlo.
+  // Sólo mientras está a la vista: cuando el alta termina, la verificación
+  // limpia la pila con `reset` y esta pantalla (ya tapada) no debe preguntar.
+  const { confirmar, dialogo } = useConfirmacion();
+  const enfocada = useIsFocused();
+  useConfirmarSalida({
+    navigation,
+    confirmar,
+    sucio: enfocada && Boolean(nombre.trim() || dd || mm || yyyy || email.trim() || password),
+    titulo: '¿Salir sin crear tu cuenta?',
+    mensaje: 'Si sales ahora, se borra lo que escribiste.',
+  });
+
   const showBanner = (type, title, message = '') => setBanner({ type, title, message });
+
+  // Abierta directo (web, /registro) no hay historial y la flecha quedaba
+  // muerta: lleva a la bienvenida. El `reset` también pasa por la pregunta
+  // de «¿Salir sin crear tu cuenta?» si hay algo escrito.
+  const volver = () => {
+    if (navigation.canGoBack?.()) navigation.goBack();
+    else navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+  };
 
 
   const strength = passwordStrength(password);
 
+  // Guarda contra el doble toque: el estado `loading` no alcanza a bloquear
+  // dos toques en el mismo frame, y cada uno pediría su propio código.
+  const enviandoRef = useRef(false);
   const handleSubmit = async () => {
+    if (enviandoRef.current) return;
     setBanner(null);
 
     const nombreTrim = nombre.trim();
@@ -87,6 +116,7 @@ export default function RegisterScreen({ navigation }) {
       return;
     }
 
+    enviandoRef.current = true;
     setLoading(true);
     // El nombre sugiere el @username inicial (editable en Editar perfil) y se
     // guarda, privado, en los metadatos de la cuenta para saludar con él
@@ -94,6 +124,7 @@ export default function RegisterScreen({ navigation }) {
     const username = usernameDesdeNombre(nombreTrim, emailTrim);
     const result = await registerWithEmail({ email: emailTrim, password, username, nombre: nombreTrim });
     setLoading(false);
+    enviandoRef.current = false;
 
     if (result.error) {
       showBanner('error', 'No pudimos crear tu cuenta', result.error.message || '');
@@ -105,9 +136,11 @@ export default function RegisterScreen({ navigation }) {
     // El registro manda un código de 6 dígitos al correo y nunca entrega
     // sesión de inmediato (ver `performSignUp` en services/authPolicy.js):
     // la contraseña recién se fija al verificar ese código
-    // (`completeSignUpPassword`). La edad viaja como parámetro porque hasta
-    // entonces no hay sesión con la que escribir en `profiles`.
-    navigation.navigate('Verification', { email: emailTrim, edad: fechaResult.edad, registro: true });
+    // (`completeSignUpPassword`). La edad viaja aparte porque hasta entonces
+    // no hay sesión con la que escribir en `profiles`. Correo y edad van en
+    // memoria y no como parámetros: en web quedaban en la URL.
+    guardarDatosParaVerificar({ email: emailTrim, edad: fechaResult.edad, registro: true });
+    navigation.navigate('Verification');
   };
 
   return (
@@ -115,7 +148,7 @@ export default function RegisterScreen({ navigation }) {
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
-            <IconButton icon={ArrowLeft} onPress={() => navigation.goBack()} accessibilityLabel="Volver" />
+            <IconButton icon={ArrowLeft} onPress={volver} accessibilityLabel="Volver" />
             <View style={styles.brandRow}>
               <FutFinderMark size={22} color={C.green} />
               <Text style={styles.brandText}>Fut<Text style={{ color: C.green }}>Finder</Text></Text>
@@ -268,6 +301,7 @@ export default function RegisterScreen({ navigation }) {
           <View style={{ height: 24 }} />
         </ScrollView>
       </SafeAreaView>
+      {dialogo}
     </KeyboardAvoidingView>
   );
 }

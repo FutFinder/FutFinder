@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -18,6 +18,7 @@ import Banner from '../components/Banner';
 import EmptyStateCard from '../components/ds/EmptyStateCard';
 import FilaNomina from '../components/club/FilaNomina';
 import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import { getClubById } from '../services/clubs';
 import {
   getPartidoExterno,
@@ -59,6 +60,15 @@ export default function ClubPartidoExternoScreen({ navigation, route }) {
   const [error, setError] = useState(null);
   const [banner, setBanner] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  // Cambios sin guardar. En ref también porque `useFocusEffect` lo lee al
+  // volver de otra pantalla: recargar ahí pisaba lo que se había escrito.
+  const [sucio, setSucio] = useState(false);
+  const sucioRef = useRef(false);
+  const marcarSucio = useCallback((v) => {
+    sucioRef.current = v;
+    setSucio(v);
+  }, []);
+  const guardandoRef = useRef(false);
 
   const load = useCallback(async () => {
     const [{ data: c }, { data, error: err }] = await Promise.all([
@@ -73,10 +83,13 @@ export default function ClubPartidoExternoScreen({ navigation, route }) {
       setFilas(data.filas || []);
     }
     setLoading(false);
-  }, [clubId, partidoId]);
+    marcarSucio(false);
+  }, [clubId, partidoId, marcarSucio]);
 
   useFocusEffect(
     useCallback(() => {
+      // Con cambios sin guardar no se recarga: se perderían.
+      if (sucioRef.current) return;
       load();
     }, [load])
   );
@@ -87,23 +100,46 @@ export default function ClubPartidoExternoScreen({ navigation, route }) {
   const sinCupo = esNuevo && form && form.creadosSemana >= form.topeSemanal;
   const sumas = sumasDeNomina(filas);
 
-  const set = (patch) => setDatos((d) => ({ ...d, ...patch }));
+  const set = (patch) => {
+    marcarSucio(true);
+    setDatos((d) => ({ ...d, ...patch }));
+  };
+  const editarFilas = (fn) => {
+    marcarSucio(true);
+    setFilas(fn);
+  };
 
   const guardar = async () => {
     const problema = validarPartidoExterno(datos, filas, { hoy: form.hoy, diasAtras: form.diasAtras });
     if (problema) {
       setBanner({ type: 'error', title: 'Revisa el partido', message: problema });
-      return;
+      return false;
     }
+    // El estado tarda un render en deshabilitar: dos toques registraban dos.
+    if (guardandoRef.current) return false;
+    guardandoRef.current = true;
     setGuardando(true);
     const { error: err } = await guardarPartidoExterno(clubId, partidoId, datos, filas);
+    guardandoRef.current = false;
     setGuardando(false);
     if (err) {
       setBanner({ type: 'error', title: 'No se pudo guardar', message: err.message || '' });
-      return;
+      return false;
     }
+    salirSinPreguntar();
     navigation.goBack();
+    return true;
   };
+
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio: sucio && editable && !guardando,
+    confirmar,
+    titulo: 'Tienes cambios sin guardar',
+    mensaje: esNuevo
+      ? 'Si sales ahora, el partido no se registra y se pierde lo que anotaste.'
+      : 'Si sales ahora, el partido queda como estaba.',
+  });
 
   const borrar = () =>
     confirmar(
@@ -115,6 +151,7 @@ export default function ClubPartidoExternoScreen({ navigation, route }) {
           setBanner({ type: 'error', title: 'No se pudo borrar', message: err.message || '' });
           return;
         }
+        salirSinPreguntar();
         navigation.goBack();
       },
       { confirmar: 'Borrar partido' }
@@ -209,7 +246,10 @@ export default function ClubPartidoExternoScreen({ navigation, route }) {
                 sumas={sumas}
                 tema={tema}
                 set={set}
-                onMarcador={(campo, delta) => setDatos((d) => ajustarMarcador(d, campo, delta))}
+                onMarcador={(campo, delta) => {
+                  marcarSucio(true);
+                  setDatos((d) => ajustarMarcador(d, campo, delta));
+                }}
               />
             }
             renderItem={({ item }) => (
@@ -219,9 +259,9 @@ export default function ClubPartidoExternoScreen({ navigation, route }) {
                 tema={tema}
                 textoSi="Jugó"
                 textoNo="No jugó"
-                onAsistio={() => setFilas((f) => alternarAsistencia(f, item.userId))}
-                onMvp={() => setFilas((f) => alternarMvp(f, item.userId))}
-                onAjustar={(campo, delta) => setFilas((f) => ajustarCampo(f, item.userId, campo, delta))}
+                onAsistio={() => editarFilas((f) => alternarAsistencia(f, item.userId))}
+                onMvp={() => editarFilas((f) => alternarMvp(f, item.userId))}
+                onAjustar={(campo, delta) => editarFilas((f) => ajustarCampo(f, item.userId, campo, delta))}
               />
             )}
           />

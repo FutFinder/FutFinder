@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Linking, Platform } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CommonActions } from '@react-navigation/native';
 import {
   AlertCircle,
   ArrowLeft,
@@ -33,7 +34,8 @@ import {
 import Sheet from '../components/partidos/Sheet';
 import { LoadingList, ErrorState } from '../components/partidos/StateViews';
 import { formatFechaLarga } from '../components/partidos/DateTimeSheets';
-import { getMatchAttendees, leaveMatchPenalized } from '../services/matches';
+import { getClubMatchLocation, getMatchAttendees, leaveMatchPenalized } from '../services/matches';
+import { esUbicacionProtegida } from '../services/clubMatchRules';
 import { confirmAttendanceWithGPS } from '../services/attendance';
 import { getCurrentUser } from '../services/auth';
 import { useOnline } from '../services/connectivity';
@@ -58,6 +60,26 @@ import {
   timeUntilLabel,
   textoConfirmacionGps,
 } from '../services/matchRules';
+
+/**
+ * Vuelve al detalle de ESTE partido sin apilar otro encima.
+ *
+ * Se llega aquí casi siempre desde el detalle: `navigate('MatchDetail')`
+ * desde una pantalla apilada abría una segunda copia del detalle, y «atrás»
+ * llevaba de vuelta a «Mi cupo». Si el de abajo es el mismo partido se vuelve
+ * a él (dejándole el `aviso` para que lo muestre); si no —se entró desde
+ * Reservas o un enlace—, se reemplaza esta pantalla por el detalle.
+ */
+function volverAlDetalle(navigation, matchId, aviso) {
+  const rutas = navigation.getState?.()?.routes || [];
+  const anterior = rutas[rutas.length - 2];
+  if (anterior?.name === 'MatchDetail' && anterior.params?.matchId === matchId) {
+    if (aviso) navigation.dispatch({ ...CommonActions.setParams({ aviso }), source: anterior.key });
+    navigation.goBack();
+    return;
+  }
+  navigation.replace('MatchDetail', aviso ? { matchId, aviso } : { matchId });
+}
 
 /**
  * «Mi cupo» (variante 4c del handoff).
@@ -86,17 +108,53 @@ export default function MatchSpotScreen({ route, navigation }) {
   const costo = useCostoSalida(matchId, { activo: ts && sheet === 'leave' });
   const costoListo = !ts || costo.estado === 'listo';
 
+  // Lo último que se cargó bien: un fallo puntual de red al volver a la
+  // pantalla no la vacía (antes `setMatch(null)` la dejaba en error aunque
+  // hubiera datos buenos a la vista).
+  const matchRef = useRef(null);
   const load = useCallback(async () => {
     const [res, user] = await Promise.all([
       getMatchAttendees(matchId).catch((e) => ({ data: [], match: null, error: e })),
       getCurrentUser(),
     ]);
+    if (!res.match && res.error && matchRef.current) {
+      setFeedback({
+        tone: 'error',
+        title: 'No pudimos actualizar',
+        text: 'Revisa tu conexión. Te mostramos lo último que cargamos.',
+      });
+      setLoading(false);
+      return;
+    }
+    matchRef.current = res.match || null;
     setMatch(res.match || null);
     setAttendees(res.data || []);
-    setMyId(user?.id || null);
+    if (user?.id) setMyId(user.id);
     setLoadError(res.match ? null : res.error || { message: 'No encontramos este partido.' });
     setLoading(false);
   }, [matchId]);
+
+  // «Cómo llegar» de un partido entre clubes: las coordenadas del partido son
+  // la APROXIMADA (rejilla de ~1 km); la exacta vive en `club_match_locations`,
+  // igual que en el detalle. Sin esto mandaba al centro de la celda.
+  const idDelPartido = match?.id ?? null;
+  const protegida = esUbicacionProtegida(match);
+  const [ubicacionClub, setUbicacionClub] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    if (!idDelPartido || !protegida) {
+      setUbicacionClub(null);
+      return undefined;
+    }
+    getClubMatchLocation(idDelPartido)
+      .then(({ data }) => { if (alive) setUbicacionClub(data || null); })
+      .catch(() => { if (alive) setUbicacionClub(null); });
+    return () => { alive = false; };
+  }, [idDelPartido, protegida]);
+  const ubicacionExacta = protegida
+    ? ubicacionClub
+    : { direccion: match?.direccion, latitud: match?.latitud, longitud: match?.longitud };
+  const hayExacta = ubicacionExacta?.latitud != null && ubicacionExacta?.longitud != null;
 
   useEffect(() => {
     load();
@@ -123,17 +181,35 @@ export default function MatchSpotScreen({ route, navigation }) {
   const miCupo = useMemo(() => estadoDeMiCupo({ match, mine, ahora }), [match, mine, ahora]);
   const gpsPending = !!miCupo?.puedeConfirmarGps;
 
+  const busyRef = useRef(false);
   const leave = async () => {
-    if (busy || !online) return;
+    if (busy || busyRef.current || !online) return;
+    busyRef.current = true;
     setBusy(true);
-    const res = await leaveMatchPenalized(matchId);
-    setBusy(false);
+    let res;
+    try {
+      res = await leaveMatchPenalized(matchId);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
     if (!res?.ok) {
       setFeedback({ tone: 'error', title: 'No pudimos sacarte del partido', text: res?.reason || res?.error?.message || '' });
       return;
     }
     setSheet(null);
-    goBackOrPartidos(navigation);
+    // Se dice lo que pasó, como hace el detalle al salir desde ahí: antes la
+    // pantalla se cerraba sin una palabra y el jugador no sabía si había
+    // salido ni cuánto le costó.
+    const pts = res.penalty ?? (ts ? 0 : leavePenaltyFor(match?.hora));
+    volverAlDetalle(navigation, matchId, {
+      tone: 'success',
+      title: 'Saliste del partido',
+      text:
+        pts > 0
+          ? `Se liberó tu cupo y avisamos al grupo. Tu ${nombreTS} bajó ${pts} ${pts === 1 ? 'punto' : 'puntos'}.`
+          : `Se liberó tu cupo y avisamos al grupo. Sin efecto en tu ${nombreTS}.`,
+    });
   };
 
   const confirmGps = async () => {
@@ -152,7 +228,7 @@ export default function MatchSpotScreen({ route, navigation }) {
 
   const openDirections = () => {
     const url = enlaceComoLlegar(
-      { latitud: match?.latitud, longitud: match?.longitud, nombre: match?.cancha_nombre },
+      { latitud: ubicacionExacta?.latitud, longitud: ubicacionExacta?.longitud, nombre: match?.cancha_nombre },
       Platform.OS,
       { soloPunto: true }
     );
@@ -233,7 +309,7 @@ export default function MatchSpotScreen({ route, navigation }) {
             {sinCupo ? (
               <SurfaceButton
                 label="Ver el partido"
-                onPress={() => navigation.navigate('MatchDetail', { matchId })}
+                onPress={() => volverAlDetalle(navigation, matchId)}
                 height={46}
               />
             ) : null}
@@ -295,7 +371,7 @@ export default function MatchSpotScreen({ route, navigation }) {
               </View>
               <View style={{ flex: 1 }} />
               <Pressable
-                onPress={() => navigation.navigate('MatchDetail', { matchId })}
+                onPress={() => volverAlDetalle(navigation, matchId)}
                 hitSlop={8}
               >
                 <Text style={styles.link}>Ver partido</Text>
@@ -339,7 +415,7 @@ export default function MatchSpotScreen({ route, navigation }) {
                   onPress={openDirections}
                   height={46}
                   style={{ flex: 1 }}
-                  disabled={match.latitud == null}
+                  disabled={!hayExacta}
                 />
                 <GhostButton
                   label="Salir del partido"

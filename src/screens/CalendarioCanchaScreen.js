@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -44,20 +44,32 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
   // dependencias a propósito: si fuera, cambiar de cancha con los chips
   // volvería a pedir la lista entera en cada toque.
   useEffect(() => {
+    let vivo = true;
     (async () => {
       const { data, error: err } = await canchasDelRecinto(complejoId);
+      if (!vivo) return;
       setCanchas(data || []);
       setError(err?.message || null);
       if (data?.length) setCanchaId((actual) => actual || data[0].id);
       else setCargando(false);
     })();
+    return () => { vivo = false; };
   }, [complejoId]);
 
+  // LA RESPUESTA VIEJA NO PISA EL DÍA ELEGIDO (auditoría 2026-12-20). Con
+  // dos toques rápidos en la tira de días, la respuesta del primer día podía
+  // llegar DESPUÉS de la del segundo y quedar en pantalla con la fecha nueva
+  // en el título: «Ocupar» cerraba entonces la hora en la fecha equivocada.
+  // Cada petición lleva un número y sólo la última se aplica; además el
+  // calendario guarda de qué cancha y fecha es, y sólo se usa si coincide.
+  const peticionRef = useRef(0);
   const cargar = useCallback(async () => {
     if (!canchaId) return;
+    const n = ++peticionRef.current;
     setCargando(true);
     const { data, error: err } = await calendarioDeCancha(canchaId, fecha);
-    setCalendario(data);
+    if (n !== peticionRef.current) return;
+    setCalendario(data ? { ...data, deFecha: fecha, deCancha: canchaId } : null);
     setError(err?.message || null);
     setCargando(false);
   }, [canchaId, fecha]);
@@ -65,7 +77,12 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
   useFocusEffect(useCallback(() => { cargar(); }, [cargar]));
 
   const cancha = useMemo(() => canchas.find((k) => k.id === canchaId) || null, [canchas, canchaId]);
-  const slots = calendario?.slots || [];
+  const vigente = calendario && calendario.deFecha === fecha && calendario.deCancha === canchaId
+    ? calendario : null;
+  // Mientras llega el día recién elegido se muestra cargando, no los bloques
+  // del anterior ni un «Cerrado este día» de un instante.
+  const enEspera = cargando || (!!canchaId && !vigente && !error);
+  const slots = vigente?.slots || [];
   // Lo que todavía se puede ocupar: un bloque que ya terminó no tiene sentido
   // cerrarlo, y antes se ofrecía «Ocupar» en las 09:00 a las 21:00.
   const primeroVigente = slots.find((s) => !bloqueYaPaso(fecha, s.hora_fin));
@@ -88,7 +105,9 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
     );
   };
 
-  const ocupar = (desde) =>
+  const ocupar = (desde) => {
+    // Segunda barrera: nunca ocupar con bloques de otro día u otra cancha.
+    if (!vigente || enEspera) return;
     navigation.navigate('OcuparHorario', {
       complejoId,
       canchaId,
@@ -97,6 +116,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
       desde,
       slots,
     });
+  };
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -142,7 +162,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
       >
         {error ? (
           <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
-        ) : cargando ? (
+        ) : enEspera ? (
           <View style={{ gap: 9 }}>
             {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} height={58} radius={18} />)}
           </View>
@@ -168,7 +188,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
           <View style={{ gap: 9 }}>
             <Text style={styles.diaRotulo}>
               {fechaRelativa(fecha)} · {slots[0].hora_inicio} a {slots[slots.length - 1].hora_fin}
-              {calendario?.duracion_slot_min ? ` · bloques de ${calendario.duracion_slot_min} min` : ''}
+              {vigente?.duracion_slot_min ? ` · bloques de ${vigente.duracion_slot_min} min` : ''}
             </Text>
             {pasadasDeHoy > 0 ? (
               <Pressable
@@ -201,7 +221,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
         )}
       </ScrollView>
 
-      {primeroVigente && !cargando ? (
+      {primeroVigente && !enEspera ? (
         <StickyFooter>
           <Button label="Ocupar un horario" icon={Plus} onPress={() => ocupar(primeroVigente.hora_inicio)} />
         </StickyFooter>

@@ -49,6 +49,7 @@ import { validateImageAsset, commitProfileSave, getProfileLoadStatus } from '../
 import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet';
 import { EDAD_MIN } from '../utils/fechaNacimiento';
 import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import { useAuth } from '../contexts/AuthContext';
 import { guardarMiNombre } from '../services/auth';
 import { limpiarNombre } from '../utils/saludo';
@@ -422,8 +423,40 @@ export default function EditProfileScreen({ navigation }) {
       title: '¡Perfil actualizado!',
       message: 'Tus cambios quedaron guardados.',
     });
+    salirSinPreguntar();
     setTimeout(() => navigation.goBack(), 800);
   };
+
+  // «Atrás», el gesto de iOS o el atrás del navegador cerraban la pantalla y
+  // se perdía todo lo escrito (y la foto o portada elegidas, que aún no se
+  // suben). Se compara con el perfil tal como se cargó.
+  const hayCambios = (() => {
+    if (loadStatus !== 'ready' || !initialProfile) return false;
+    if (pendingAvatar || pendingBanner) return true;
+    const p = initialProfile;
+    const posIniciales = Array.isArray(p.posicion_preferida) && p.posicion_preferida.length
+      ? p.posicion_preferida
+      : typeof p.posicion_preferida === 'string' ? [p.posicion_preferida] : ['sin_definir'];
+    return (
+      username !== (p.username || '')
+      || limpiarNombre(nombre) !== nombreGuardado
+      || (!edadFija && edad !== (p.edad ? String(p.edad) : ''))
+      || bio !== (p.bio || '')
+      || posiciones.join('|') !== posIniciales.join('|')
+      || flanco !== (p.flanco || 'derecho')
+      || region !== (p.region || '')
+      || comuna !== (p.comuna || '')
+      || (modalidad || null) !== (p.modalidad || null)
+      || (nivel || null) !== (p.nivel || null)
+    );
+  })();
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio: hayCambios && !saving,
+    confirmar,
+    titulo: '¿Salir sin guardar?',
+    mensaje: 'Tienes cambios en tu perfil que aún no se guardan.',
+  });
 
   const posTope = posiciones.filter((p) => p !== 'sin_definir').length >= 4;
 

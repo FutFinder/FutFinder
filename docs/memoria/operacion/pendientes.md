@@ -4,6 +4,20 @@
 
 Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios ya versionados y requiere una comprobación explícita para cerrarse.
 
+## Lo que dejó abierto la auditoría de flujos (2026-12-20)
+
+Los ~130 hallazgos de la auditoría de flujos (diez jugadores simulados) se corrigieron el 2026-12-20 y el informe se borró. Se probaron con lint y pruebas, **no con la app abierta**. Queda:
+
+- **Probar con la app abierta** lo que la lectura no confirma: el atrás del navegador y el gesto de iOS con el «¿Salir sin guardar?» (`useConfirmarSalida`, con `beforeRemove`); que `irAPestana` (ahora con `popTo('Main')`) vuelve a la `Main` de abajo y no apila otra; el popup de Flow bloqueado en Safari iOS (ahora `abrirPago` muestra «Abrir la ventana de pago»).
+- **Desplegar `cargar-saldo` y `flow-retorno` juntas** (están `pendiente` en `despliegues.json`): el rebote de Flow vuelve a la pantalla de ESE cobro (`/saldo/cargar?pagoId=…&reservaId=…`) y no siempre a `/saldo`. En el sandbox, comprobar que Flow conserva `?pago=&reserva=` en `urlReturn`.
+- **La 223** (no leídos y bandeja que leen sólo lo nuevo) está escrita y ensayada contra producción, sin aplicar. Mismo resultado, 2–3 veces más rápida con historial grande.
+- **`pagos.para_reserva_id` no está en el grant de la 180**: desde «Mi saldo», una carga hecha para pagar una reserva se sigue como carga simple («Saldo cargado» en vez de «La cancha es tuya»). Se arregla agregando la columna al grant y a la prueba `pagosColumnas`.
+- **C10, de fondo en el servidor**: `cobros_club` (210) devuelve sólo `{premium:false}` si el club dejó de ser Premium, y la deuda no llega. El cliente ahora muestra el monto del aviso (`monto`, `partidos`); lo correcto es que la RPC devuelva la sección `debes` igual.
+- **Invitaciones con permiso delegado**: quien invita sin ser admin no puede leer las invitaciones pendientes del club (`ClubInvite` le queda vacía). Haría falta una RPC o un cambio de política.
+- **Tarifas para un admin sin permiso de canchas**: se le ofrece «Agregar tarifa» y el disparador lo rechaza (el error ya se ve en la hoja). Esconder el botón pide leer `misRecintos` y usar `puedeEn`.
+- **B9, a medias**: ir a buscar cancha desde una propuesta de desafío sigue cerrando la propuesta y el chat (ya no se pierde nada: el borrador se restaura y al enviar se rearma la pila). Para no cerrar nada, la búsqueda de recintos tendría que ser pantalla del stack raíz.
+- **Correo y edad del alta en `sessionStorage`** (web, sólo mientras dura el alta, en `datosParaVerificar.js`): sin eso, recargar la verificación perdía el correo. Decidir si se acepta.
+
 ## Lo que sigue abierto (2026-12-02)
 
 - **El CI «Arneses SQL» (medido el 2026-12-19, base desde cero, 180 arneses): el 217 impedía que corriera ninguno y se arregló; los otros 6 que fallaban (130, 44, 47, 90, 152 y 170) se arreglaron el mismo día.** Cuatro eran de los límites de clubes de antes de Premium (sus clubes ahora son Premium dentro del arnés), el 152 se retiró (lo reemplazó el de la 208) y el 170 señalaba algo real, que corrige la migración 220 (dos índices de llaves foráneas de `club_partidos_externos`, de la 218). **La 220 está aplicada en producción desde el 2026-12-19** y el CI de arneses quedó verde (179/179).

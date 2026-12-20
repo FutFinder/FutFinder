@@ -59,8 +59,10 @@ test('la migración deja sin autor lo compartido y anonimiza lo contable', () =>
 });
 
 test('el aviso de Ajustes no promete borrar lo que la base conserva', () => {
-  const i = AJUSTES.indexOf("'¿Eliminar tu cuenta?'");
-  const aviso = AJUSTES.slice(i, i + 900);
+  // El aviso vive en la hoja de borrado (segundo paso, con ELIMINAR escrito).
+  const i = AJUSTES.indexOf('title="Eliminar tu cuenta"');
+  assert.ok(i >= 0, 'no se encontró la hoja de borrado de cuenta');
+  const aviso = AJUSTES.slice(i, i + 1200);
   assert.ok(!/Se borrarán todos tus datos, partidos/.test(aviso), 'vuelve a decir que borra los partidos');
   assert.match(aviso, /registros de pagos se conservan/);
 });

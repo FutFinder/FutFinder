@@ -699,6 +699,30 @@ export async function listPendingRequests(clubId) {
 }
 
 /**
+ * Ids de los jugadores con una invitación del club todavía sin responder.
+ *
+ * La usa «Invitar jugadores» para recordar a quién ya se invitó al volver a
+ * entrar (auditoría de flujos, 2026-12-20): antes la marca «Invitado» vivía
+ * sólo en memoria y se perdía al salir. La política de lectura de
+ * `club_join_requests` deja ver todas las del club sólo al administrador; a
+ * quien invita con permiso sin serlo le devuelve `[]`, y queda como antes.
+ */
+export async function listPendingInvitations(clubId) {
+  if (!isSupabaseConfigured || !clubId) return { data: [], error: null };
+  const { data, error } = await supabase
+    .from('club_join_requests')
+    .select('user_id')
+    .eq('club_id', clubId)
+    .eq('status', 'pending')
+    .eq('tipo', 'invitacion');
+  if (error) {
+    console.error('[FutFinder] listPendingInvitations:', error);
+    return { data: [], error };
+  }
+  return { data: (data || []).map((r) => r.user_id).filter(Boolean), error: null };
+}
+
+/**
  * Invitaciones pendientes que ME mandaron, con datos del club.
  */
 export async function listMyInvitations() {

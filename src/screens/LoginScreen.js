@@ -26,6 +26,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { getRememberedAccount, saveRememberedAccount } from '../utils/rememberedAccount';
 import { guardarCorreoParaRecuperar } from '../utils/correoParaRecuperar';
 import { rutasTrasEntrar } from '../utils/routing';
+import { guardarDatosParaVerificar } from '../utils/datosParaVerificar';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
+import { useIsFocused } from '@react-navigation/native';
 
 function inicialDe(texto) {
   const t = (texto || '').trim();
@@ -55,6 +59,38 @@ export default function LoginScreen({ navigation }) {
   const { consumePendingDestination, mfaPendiente } = useAuth();
   const passwordRef = useRef(null);
   const codigoRef = useRef(null);
+  const pasoRef = useRef(paso);
+  pasoRef.current = paso;
+  const { confirmar, dialogo } = useConfirmacion();
+  // Sólo a la vista: si otra pantalla de más arriba (la verificación, la
+  // recuperación) termina con un `reset`, este Login tapado no pregunta.
+  const enfocada = useIsFocused();
+
+  // Salir con datos escritos pregunta antes (el correo que ya venía de la
+  // cuenta guardada no cuenta como escrito). Y salir en el paso del código
+  // de dos pasos cierra la sesión: la contraseña ya abrió una sesión `aal1`
+  // que, sin el código, quedaba viva a medias.
+  const salida = useConfirmarSalida({
+    navigation,
+    confirmar,
+    sucio: enfocada && paso === 'credenciales'
+      && (password !== '' || (identifier.trim() !== '' && identifier.trim() !== (remembered?.email || ''))),
+    titulo: '¿Salir sin iniciar sesión?',
+    mensaje: 'Se borra lo que escribiste.',
+    textoSalir: 'Salir',
+    textoSeguir: 'Seguir aquí',
+    alIntentarSalir: (e) => {
+      if (pasoRef.current !== 'codigo') return false;
+      salida.salirSinPreguntar();
+      signOut().finally(() => navigation.dispatch(e.data.action));
+      return true;
+    },
+  });
+
+  const irAVerificar = (email) => {
+    guardarDatosParaVerificar({ email });
+    navigation.navigate('Verification');
+  };
 
   // Una sesión que entró sólo con la contraseña y todavía debe el código (se
   // cerró la app a mitad de camino, o el guard nos mandó acá): se sigue desde
@@ -97,7 +133,7 @@ export default function LoginScreen({ navigation }) {
 
     // Cuenta creada o sin confirmar todavía → código de verificación.
     if (result.needsVerification) {
-      navigation.navigate('Verification', { email: result.email });
+      irAVerificar(result.email);
       return;
     }
 
@@ -118,7 +154,7 @@ export default function LoginScreen({ navigation }) {
     const destino = decideAuthDestination({ session, onboardingDone: done });
 
     if (destino === 'verify-email') {
-      navigation.navigate('Verification', { email });
+      irAVerificar(email);
       return;
     }
 
@@ -131,8 +167,11 @@ export default function LoginScreen({ navigation }) {
     const profile = await getCurrentProfile();
     await saveRememberedAccount({ email, username: profile?.username || remembered?.username });
 
+    // Ya adentro: sin retorno. Con `navigate` «atrás» volvía a este Login
+    // con la sesión abierta.
+    salida.salirSinPreguntar();
     if (destino === 'onboarding') {
-      navigation.navigate('LocationPermission');
+      navigation.reset({ index: 0, routes: [{ name: 'LocationPermission' }] });
       return;
     }
 
@@ -166,6 +205,18 @@ export default function LoginScreen({ navigation }) {
     });
   };
 
+  // Sin historial (la guarda dejó Login como única pantalla) la flecha no
+  // puede quedar muerta: lleva a la bienvenida. El `reset` pasa por el
+  // `beforeRemove` de `useConfirmarSalida`, igual que el `goBack`: en el paso
+  // del código cierra la sesión a medias, y con datos escritos pregunta.
+  const volver = () => {
+    if (navigation.canGoBack?.()) {
+      navigation.goBack();
+      return;
+    }
+    navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+  };
+
   const handleOtraCuenta = async () => {
     await signOut();
     setCodigo('');
@@ -188,7 +239,7 @@ export default function LoginScreen({ navigation }) {
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
-            <IconButton icon={ArrowLeft} onPress={() => navigation.goBack()} accessibilityLabel="Volver" />
+            <IconButton icon={ArrowLeft} onPress={volver} accessibilityLabel="Volver" />
             <View style={styles.brandRow}>
               <FutFinderMark size={22} color={C.green} />
               <Text style={styles.brandText}>Fut<Text style={{ color: C.green }}>Finder</Text></Text>
@@ -350,6 +401,7 @@ export default function LoginScreen({ navigation }) {
           <View style={{ height: 24 }} />
         </ScrollView>
       </SafeAreaView>
+      {dialogo}
     </KeyboardAvoidingView>
   );
 }

@@ -1,14 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { ArrowLeft, Clock } from 'lucide-react-native';
 
 import { paleta as C, fuentes as F } from '../theme/colors';
-import { IconButton, StickyFooter, SlotHora, NoticeCard } from '../components/reservas/ui';
+import { IconButton, StickyFooter, SlotHora, NoticeCard, Button } from '../components/reservas/ui';
 import { getComplejoById, getDisponibilidad } from '../services/reservas';
 import { formatCLP, buildFechaOptions, fechaLabel, addMinutesToHora } from '../services/reservasRules';
 import BarraDelPartido from '../components/reservas/BarraDelPartido';
 import { horaLibreMasCercana } from '../utils/canchaDelDesafio';
+import { irAPestana } from '../utils/navigation';
 
 
 /** Pantalla 7 del handoff `Reservas.dc.html`: elegir fecha y horario. */
@@ -17,6 +19,10 @@ export default function FechaHoraScreen({ navigation, route }) {
   // horario conversado se ocupó: se abre ESE día, marcando la hora libre más
   // cercana, en vez de hoy a la primera hora.
   const { complejoId, canchaId, fecha: fechaInicial = null, cercaDe = null } = route.params || {};
+  // Abierta sin recinto (enlace roto o recarga sin parámetros) no hay nada
+  // que pedir: se dice y se ofrece salir, en vez de «undefined» y una grilla
+  // vacía que parece un recinto sin horarios.
+  const sinDatos = !complejoId;
   const [complejo, setComplejo] = useState(null);
   const [horas, setHoras] = useState([]);
   // Distingue «este día no tiene horario» de «hoy ya se acabó»: son dos
@@ -49,12 +55,24 @@ export default function FechaHoraScreen({ navigation, route }) {
   // con la disponibilidad de un día que ya no es el seleccionado.
   const loadTokenRef = useRef(0);
   const load = useCallback(async () => {
+    if (sinDatos) { setLoading(false); return; }
     const token = ++loadTokenRef.current;
     setLoading(true);
-    const [{ data: c }, { data: disp }] = await Promise.all([
-      getComplejoById(complejoId),
-      getDisponibilidad(canchaId, fechas[fechaIdx].iso),
-    ]);
+    // Sin cancha en los parámetros (enlace incompleto) se usa la primera del
+    // recinto, la misma que muestra la cabecera: antes se pedía la
+    // disponibilidad de `undefined` y la grilla salía vacía.
+    let c;
+    let disp;
+    if (canchaId) {
+      [{ data: c }, { data: disp }] = await Promise.all([
+        getComplejoById(complejoId),
+        getDisponibilidad(canchaId, fechas[fechaIdx].iso),
+      ]);
+    } else {
+      ({ data: c } = await getComplejoById(complejoId));
+      const primera = c?.canchas?.[0]?.id;
+      if (primera) ({ data: disp } = await getDisponibilidad(primera, fechas[fechaIdx].iso));
+    }
     if (token !== loadTokenRef.current) return;
     setComplejo(c);
     // LAS HORAS QUE YA PASARON NO SE MUESTRAN. Mostrarlas tachadas sería
@@ -70,9 +88,59 @@ export default function FechaHoraScreen({ navigation, route }) {
       : delDia.findIndex((h) => h.disponible);
     setHoraIdx(marcada >= 0 ? marcada : null);
     setLoading(false);
-  }, [complejoId, canchaId, fechas, fechaIdx, fechaInicial, cercaDe]);
+  }, [complejoId, canchaId, fechas, fechaIdx, fechaInicial, cercaDe, sinDatos]);
 
   useEffect(() => { load(); }, [load]);
+
+  // AL VOLVER (del Resumen, típicamente tras «otro grupo tomó esa hora») la
+  // disponibilidad se vuelve a pedir en silencio: antes la hora tomada seguía
+  // ofrecida y marcada, con «Continuar» activo hacia un pago que iba a fallar.
+  // Se conserva la hora elegida si sigue libre; si no, se suelta.
+  const primerFoco = useRef(true);
+  // La hora elegida, en ref: `refrescar` no puede depender de la selección o
+  // `useFocusEffect` volvería a correr con cada toque.
+  const elegidaRef = useRef(null);
+  const complejoRef = useRef(null);
+  complejoRef.current = complejo;
+  elegidaRef.current = horaIdx != null ? horas[horaIdx]?.hora ?? null : null;
+  const refrescar = useCallback(async () => {
+    if (sinDatos) return;
+    const token = ++loadTokenRef.current;
+    const id = canchaId || complejoRef.current?.canchas?.[0]?.id;
+    if (!id) return;
+    const { data: disp, error } = await getDisponibilidad(id, fechas[fechaIdx].iso);
+    if (token !== loadTokenRef.current || error || !disp) return;
+    const delDia = (disp.horas || []).filter((h) => !h.pasada);
+    setTodasPasaron((disp.horas || []).length > 0 && delDia.length === 0);
+    const elegida = elegidaRef.current;
+    const i = elegida ? delDia.findIndex((h) => h.hora === elegida) : -1;
+    setHoras(delDia);
+    setHoraIdx(i >= 0 && delDia[i].disponible ? i : null);
+  }, [sinDatos, canchaId, fechas, fechaIdx]);
+  useFocusEffect(useCallback(() => {
+    if (primerFoco.current) { primerFoco.current = false; return; }
+    refrescar();
+  }, [refrescar]));
+
+  if (sinDatos) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.root}>
+        <View style={styles.header}>
+          <IconButton icon={ArrowLeft} onPress={() => navigation.goBack()} accessibilityLabel="Volver" />
+          <Text style={[styles.headerTitle, { flex: 1 }]}>Fecha y horario</Text>
+        </View>
+        <View style={{ padding: 20, gap: 12 }}>
+          <NoticeCard tone="warning">
+            No encontramos el recinto de esta reserva. Vuelve a elegirlo desde Reservas.
+          </NoticeCard>
+          <Button
+            label="Ir a Reservas"
+            onPress={() => irAPestana(navigation, 'ReservasTab')}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (loading) {
     return (

@@ -497,6 +497,7 @@ export function threadHeaderTitle({
   tipo = null,
   context = null,
   challenge = null,
+  perfil = null,
 } = {}) {
   const dado = String(paramTitle || '').trim();
   if (dado) return dado;
@@ -504,6 +505,12 @@ export function threadHeaderTitle({
   if (tipo === 'challenge') return challengeThreadTitle(challenge);
   if (tipo === 'club') return context?.club?.nombre || 'Chat del club';
   if (tipo === 'match') return context?.match?.titulo || 'Chat del partido';
+  // Un DM abierto desde un aviso o un enlace llega sin título: la pantalla
+  // carga el perfil del otro y aquí se titula con su @usuario.
+  if (tipo === 'dm') {
+    const usuario = String(perfil?.username || '').trim();
+    if (usuario) return `@${usuario}`;
+  }
   return 'Chat';
 }
 

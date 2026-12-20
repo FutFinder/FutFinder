@@ -69,5 +69,8 @@ test('«¿Dónde juegas?» reemplaza el permiso «permanente», los términos re
 
 test('Inicio: a quien no tiene club no se le ofrece desafiar, sino unirse', () => {
   const src = leer('src/screens/HomeScreen.js');
-  assert.match(src, /label: club \? 'Desafiar a un club' : 'Únete a un club'/);
+  // Sin club: unirse. Con club, desafiar sólo quien puede (admin o permiso
+  // delegado); el resto ve su club en vez del catálogo entero.
+  assert.match(src, /!club\s*\?\s*\{ label: 'Únete a un club'/);
+  assert.match(src, /club\.role === 'admin' \|\| club\.puedeCrearPartido\s*\?\s*\{ label: 'Desafiar a un club'/);
 });

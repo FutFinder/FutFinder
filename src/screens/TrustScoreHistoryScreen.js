@@ -101,6 +101,7 @@ export default function TrustScoreHistoryScreen({ navigation }) {
   const [racha, setRacha] = useState(null);
   const [ajustes, setAjustes] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState(null);
   // Paginación: si quedan páginas, si una está en vuelo, y si la última falló.
   const [hayMas, setHayMas] = useState(false);
   const [cargandoMas, setCargandoMas] = useState(false);
@@ -115,27 +116,43 @@ export default function TrustScoreHistoryScreen({ navigation }) {
   const colorNivel =
     nivel?.color === 'amarillo' ? C.amber : nivel?.color === 'rojo' ? C.red : C.green;
 
+  // Un fallo al cargar se mostraba como «Sin historial aún» (el error de la
+  // página se ignoraba) y, si algo lanzaba, el spinner quedaba girando para
+  // siempre. Ahora hay un estado de error con Reintentar y `finally`.
   const load = useCallback(async () => {
-    const [a, profile] = await Promise.all([getTrueScoreAjustes(), getMyProfile()]);
-    setAjustes(a);
-    setErrorMas(null);
-    if (a.fase1) {
-      const [pagina, rec] = await Promise.all([
-        listMisEventosTrueScore({ limite: POR_PAGINA }),
-        a.fase2 ? misReclamos() : Promise.resolve({}),
-      ]);
-      setHistory(pagina.data.map((e) => ({ ...describirEvento(e), raw: e })));
-      setHayMas(pagina.hayMas);
-      setReclamos(rec);
-    } else {
-      const pagina = await getTrustScoreHistory(POR_PAGINA);
-      setHistory((pagina.data || []).map(filaVieja));
-      setHayMas(pagina.hayMas);
+    setErrorCarga(null);
+    try {
+      const [a, profile] = await Promise.all([getTrueScoreAjustes(), getMyProfile()]);
+      setAjustes(a);
+      setErrorMas(null);
+      if (a.fase1) {
+        const [pagina, rec] = await Promise.all([
+          listMisEventosTrueScore({ limite: POR_PAGINA }),
+          a.fase2 ? misReclamos() : Promise.resolve({}),
+        ]);
+        if (pagina.error) throw pagina.error;
+        setHistory((pagina.data || []).map((e) => ({ ...describirEvento(e), raw: e })));
+        setHayMas(pagina.hayMas);
+        setReclamos(rec || {});
+      } else {
+        const pagina = await getTrustScoreHistory(POR_PAGINA);
+        if (pagina.error) throw pagina.error;
+        setHistory((pagina.data || []).map(filaVieja));
+        setHayMas(pagina.hayMas);
+      }
+      setTrustScore(profile?.trust_score ?? null);
+      setRacha(profile?.truescore_racha ?? null);
+    } catch {
+      setErrorCarga('No pudimos cargar tu historial. Revisa tu conexión e inténtalo de nuevo.');
+    } finally {
+      setLoading(false);
     }
-    setTrustScore(profile?.trust_score ?? null);
-    setRacha(profile?.truescore_racha ?? null);
-    setLoading(false);
   }, []);
+
+  const reintentar = useCallback(() => {
+    setLoading(true);
+    load();
+  }, [load]);
 
   /**
    * La página siguiente, desde la última fila cargada hacia atrás.
@@ -225,6 +242,18 @@ export default function TrustScoreHistoryScreen({ navigation }) {
       {loading ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator color={C.green} />
+        </View>
+      ) : errorCarga && history.length === 0 ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyTitle}>No se pudo cargar</Text>
+          <Text style={styles.emptyText}>{errorCarga}</Text>
+          <Pressable
+            onPress={reintentar}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.reintentarBtn, pressed && { opacity: 0.8 }]}
+          >
+            <Text style={styles.reintentarTexto}>Reintentar</Text>
+          </Pressable>
         </View>
       ) : history.length === 0 ? (
         <View style={styles.empty}>
@@ -359,6 +388,14 @@ const styles = StyleSheet.create({
     color: C.textSecondary,
     fontSize: 14, lineHeight: 20, textAlign: 'center',
   },
+
+  reintentarBtn: {
+    marginTop: 4,
+    paddingHorizontal: 20, paddingVertical: 10,
+    borderRadius: R.row,
+    backgroundColor: C.green,
+  },
+  reintentarTexto: { color: C.textOnGreen, fontSize: 14, fontFamily: F.bold },
 
   list: { paddingHorizontal: 16, paddingBottom: 32 },
 

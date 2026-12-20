@@ -244,8 +244,18 @@ export default function PartidosScreen({ navigation, route }) {
       .catch(() => {});
   }, []);
 
-  const load = useCallback(async ({ silent = false } = {}) => {
+  // Qué está mostrando la lista, para que el refresco al volver a la pestaña
+  // pida LO MISMO: antes cada foco traía sólo la primera página de la búsqueda
+  // general, así que se perdían las páginas de «Ver más» y la zona buscada en
+  // el mapa (auditoría de flujos, 2026-12-20). `zonaRef` es la región de
+  // «Buscar en esta zona» vigente; `cuantosRef`, cuántos partidos hay a la vista.
+  const zonaRef = useRef(null);
+  const cuantosRef = useRef(0);
+
+  const load = useCallback(async ({ silent = false, limite = PAGINA } = {}) => {
     if (!silent) setLoadError(null);
+    // Una búsqueda general reemplaza a la de zona.
+    zonaRef.current = null;
     // Una búsqueda nueva reemplaza el listado entero, así que el error de la
     // página siguiente deja de tener a qué referirse.
     setErrorMas(null);
@@ -264,7 +274,7 @@ export default function PartidosScreen({ navigation, route }) {
       // que calzaba pero caía fuera de esos N era invisible. `lleno` también
       // viene, porque el filtro «Todos» los promete y es donde se descubre la
       // lista de espera.
-      buscarPartidos({ filtros: filtrosRef.current, texto: textoRef.current, limite: PAGINA }).catch(
+      buscarPartidos({ filtros: filtrosRef.current, texto: textoRef.current, limite }).catch(
         (e) => ({ data: [], hayMas: false, error: e })
       ),
       getCurrentUser(),
@@ -361,8 +371,43 @@ export default function PartidosScreen({ navigation, route }) {
     load();
   }, [load]);
 
-  // Al volver de publicar/gestionar, el listado se refresca solo.
-  useEffect(() => navigation.addListener('focus', () => load({ silent: true })), [navigation, load]);
+  cuantosRef.current = matches.length;
+
+  /** Partidos dentro de una región del mapa. Devuelve `true` si cargó. */
+  const buscarEnZona = useCallback(async (r) => {
+    const turno = secuencia.abrir();
+    const { data, error } = await listMatchesInBounds({
+      minLat: r.latitude - r.latitudeDelta / 2,
+      maxLat: r.latitude + r.latitudeDelta / 2,
+      minLng: r.longitude - r.longitudeDelta / 2,
+      maxLng: r.longitude + r.longitudeDelta / 2,
+      limit: 200,
+      estados: ['abierto', 'lleno'],
+    }).catch((e) => ({ data: null, error: e }));
+    if (error || !secuencia.vigente(turno)) return false;
+    zonaRef.current = r;
+    setMatches(data || []);
+    // Este resultado es por zona del mapa, no por la búsqueda general
+    // paginada: sin esto, «Ver más partidos» seguía ofreciendo la página
+    // siguiente de la búsqueda anterior con un offset que ya no
+    // correspondía a nada, mezclando partidos de acá con los de allá.
+    setHayMas(false);
+    return true;
+  }, [secuencia]);
+
+  // Al volver de publicar/gestionar, el listado se refresca solo, con la
+  // misma vista que había: la zona del mapa, o todas las páginas ya abiertas.
+  useEffect(
+    () =>
+      navigation.addListener('focus', () => {
+        if (zonaRef.current) {
+          buscarEnZona(zonaRef.current);
+          return;
+        }
+        load({ silent: true, limite: Math.max(PAGINA, cuantosRef.current) });
+      }),
+    [navigation, load, buscarEnZona]
+  );
 
   const handleEnableLocation = async () => {
     const { granted } = await requestLocationPermission();
@@ -380,26 +425,12 @@ export default function PartidosScreen({ navigation, route }) {
   const handleSearchHere = useCallback(async () => {
     const r = pendingRegion || mapRegion;
     if (!r) return;
-    const { data, error } = await listMatchesInBounds({
-      minLat: r.latitude - r.latitudeDelta / 2,
-      maxLat: r.latitude + r.latitudeDelta / 2,
-      minLng: r.longitude - r.longitudeDelta / 2,
-      maxLng: r.longitude + r.longitudeDelta / 2,
-      limit: 200,
-      estados: ['abierto', 'lleno'],
-    });
-    if (!error) {
-      setMatches(data || []);
-      // Este resultado es por zona del mapa, no por la búsqueda general
-      // paginada: sin esto, «Ver más partidos» seguía ofreciendo la página
-      // siguiente de la búsqueda anterior con un offset que ya no
-      // correspondía a nada, mezclando partidos de acá con los de allá.
-      setHayMas(false);
+    if (await buscarEnZona(r)) {
       setMapRegion(r);
       setShowSearchHere(false);
       setSelectedMarkerId(null);
     }
-  }, [pendingRegion, mapRegion]);
+  }, [pendingRegion, mapRegion, buscarEnZona]);
 
   // ------------------------------------------------------------ filtros
 

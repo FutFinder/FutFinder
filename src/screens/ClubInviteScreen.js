@@ -26,7 +26,7 @@ import {
 import Banner from '../components/Banner';
 import { IconButton } from '../components/reservas/ui';
 import { searchPlayers } from '../services/profile';
-import { inviteToClub, listMembers } from '../services/clubs';
+import { inviteToClub, listMembers, listPendingInvitations } from '../services/clubs';
 
 /**
  * Invitar jugadores al club (vista de admin).
@@ -60,8 +60,24 @@ export default function ClubInviteScreen({ navigation, route }) {
 
   useEffect(() => {
     (async () => {
-      const { data: members } = await listMembers(clubId);
+      // Las invitaciones pendientes se leen del servidor: antes «Invitado»
+      // vivía sólo en memoria y al volver a entrar se podía invitar de nuevo
+      // a la misma persona (y chocar con el error del servidor).
+      const [{ data: members, error: membersErr }, { data: pendientes }] = await Promise.all([
+        listMembers(clubId),
+        listPendingInvitations(clubId),
+      ]);
       setMemberIds(new Set((members || []).map((m) => m.user_id)));
+      setInvitedIds((prev) => new Set([...prev, ...(pendientes || [])]));
+      // Sin la nómina no se puede marcar «Ya es del club»: se avisa en vez
+      // de mostrar un «Invitar» que el servidor va a rechazar.
+      if (membersErr) {
+        setBanner({
+          type: 'error',
+          title: 'No pudimos cargar los integrantes',
+          message: 'Puede que aparezca «Invitar» junto a alguien que ya es del club.',
+        });
+      }
       await search('');
     })();
   }, [clubId, search]);
@@ -81,10 +97,26 @@ export default function ClubInviteScreen({ navigation, route }) {
 
   const onSearch = (text) => setQuery(text);
 
+  // Guarda contra el doble toque: `sendingId` tarda un render en bloquear.
+  const enviandoRef = useRef(false);
   const handleInvite = async (player) => {
+    if (enviandoRef.current) return;
+    enviandoRef.current = true;
     setSendingId(player.id);
     const { error } = await inviteToClub(clubId, player.id);
+    enviandoRef.current = false;
     setSendingId(null);
+    // Ya tenía una invitación pendiente (por ejemplo de otro integrante con
+    // permiso, cuya lista no se alcanza a leer): es el estado, no un error.
+    if (error && /invitación o solicitud pendiente/.test(error.message || '')) {
+      setInvitedIds((prev) => new Set(prev).add(player.id));
+      setBanner({
+        type: 'info',
+        title: 'Ya estaba invitado',
+        message: `${player.username} ya tiene una invitación o solicitud pendiente con el club.`,
+      });
+      return;
+    }
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo invitar', message: error.message });
       return;

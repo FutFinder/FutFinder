@@ -58,19 +58,28 @@ export default function ClubHistoryScreen({ navigation, route }) {
   const [estadisticas, setEstadisticas] = useState(ESTADISTICAS_VACIAS);
 
   const load = useCallback(async () => {
-    const [{ data: c }, { data, error: err }, { data: stats }] = await Promise.all([
-      getClubById(clubId),
-      // El tope real de la RPC, no los tres del perfil.
-      getClubMatchHistory(clubId, { limit: HISTORIAL_LIMITE_MAX }),
-      getClubEstadisticas(clubId),
-    ]);
-    setClub(c);
-    setPartidos(data || []);
-    // «No se pudo leer» y «no hay partidos» son cosas distintas: confundirlas
-    // le diría a un club con historial que nunca jugó.
-    setError(err || null);
-    setEstadisticas(stats || ESTADISTICAS_VACIAS);
-    setLoading(false);
+    try {
+      const [{ data: c }, { data, error: err }, { data: stats }] = await Promise.all([
+        getClubById(clubId),
+        // El tope real de la RPC, no los tres del perfil.
+        getClubMatchHistory(clubId, { limit: HISTORIAL_LIMITE_MAX }),
+        getClubEstadisticas(clubId),
+      ]);
+      if (c) setClub(c);
+      // «No se pudo leer» y «no hay partidos» son cosas distintas: confundirlas
+      // le diría a un club con historial que nunca jugó. Con error se vacía la
+      // lista a propósito: así se ve el aviso con «Reintentar» en su lugar.
+      setPartidos(err ? [] : data || []);
+      setError(err || null);
+      setEstadisticas(stats || ESTADISTICAS_VACIAS);
+    } catch (e) {
+      // Una excepción a media carga dejaba el spinner girando para siempre.
+      console.error('[FutFinder] ClubHistory: no se pudo cargar', e);
+      setPartidos([]);
+      setError(e || { message: 'Error' });
+    } finally {
+      setLoading(false);
+    }
   }, [clubId]);
 
   useFocusEffect(

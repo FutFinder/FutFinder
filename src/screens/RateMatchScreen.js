@@ -32,6 +32,8 @@ import {
 import { notify } from '../utils/notify';
 import { crearSecuencia } from '../utils/paginacionPartidos';
 import { PrimaryButton } from '../components/partidos/ui';
+import useConfirmacion from '../components/useConfirmacion';
+import useConfirmarSalida from '../components/useConfirmarSalida';
 import {
   MOTIVOS_FAIRPLAY,
   misReportesFairplay,
@@ -223,7 +225,33 @@ export default function RateMatchScreen({ route, navigation }) {
     );
   }, [ratings]);
 
+  // Estrellas marcadas y aún sin enviar: el atrás del sistema, el gesto de
+  // iOS o la flecha las borraban sin aviso (auditoría de flujos, 2026-12-20).
+  const hayAlgoSinEnviar = useMemo(
+    () =>
+      Object.values(ratings).some(
+        (r) =>
+          !r.locked &&
+          (r.puntualidad > 0 || r.fairplay > 0 || r.nivel > 0 || (r.comentario || '').trim())
+      ),
+    [ratings]
+  );
+  const { confirmar, dialogo } = useConfirmacion();
+  const { salirSinPreguntar } = useConfirmarSalida({
+    navigation,
+    sucio: hayAlgoSinEnviar,
+    confirmar,
+    titulo: '¿Salir sin enviar?',
+    mensaje: 'Se pierden las estrellas que marcaste y no enviaste.',
+    textoSalir: 'Salir sin enviar',
+    textoSeguir: 'Seguir calificando',
+  });
+
+  // Dos toques en el mismo cuadro alcanzaban a mandar el lote dos veces.
+  const enviandoRef = useRef(false);
+
   const handleSubmit = async () => {
+    if (enviandoRef.current) return;
     if (readyToSubmit.length === 0) {
       notify(
         'Faltan estrellas',
@@ -231,6 +259,7 @@ export default function RateMatchScreen({ route, navigation }) {
       );
       return;
     }
+    enviandoRef.current = true;
     setSubmitting(true);
     const payload = readyToSubmit.map(([userId, r]) => ({
       rated_id: userId,
@@ -239,21 +268,59 @@ export default function RateMatchScreen({ route, navigation }) {
       nivel: r.nivel,
       comentario: r.comentario,
     }));
-    const res = await submitRatings(matchId, payload);
-    setSubmitting(false);
-
-    if (res.inserted > 0) {
-      notify(
-        '¡Evaluaciones enviadas!',
-        `Calificaste a ${res.inserted} compañero${res.inserted === 1 ? '' : 's'}.`
-      );
-      navigation.goBack();
-    } else if (res.errors.length > 0) {
-      notify(
-        'No se pudo enviar',
-        res.errors[0] || 'Intenta de nuevo en un momento.'
-      );
+    let res;
+    try {
+      res = await submitRatings(matchId, payload);
+    } catch (e) {
+      console.error('[FutFinder] RateMatch submit:', e);
+      res = { inserted: 0, duplicados: 0, errors: ['No pudimos enviar las evaluaciones. Intenta de nuevo en un momento.'] };
+    } finally {
+      enviandoRef.current = false;
+      setSubmitting(false);
     }
+    // 'no-auth' es una marca interna del servicio, no un texto para mostrar.
+    const errores = (res?.errors || []).map((m) =>
+      m === 'no-auth' ? 'Tu sesión expiró. Vuelve a iniciar sesión e inténtalo otra vez.' : m
+    );
+
+    // Todo quedó guardado (o ya lo estaba de antes): se sale.
+    if (errores.length === 0) {
+      salirSinPreguntar();
+      if (res.inserted > 0) {
+        notify(
+          '¡Evaluaciones enviadas!',
+          `Calificaste a ${res.inserted} compañero${res.inserted === 1 ? '' : 's'}.`
+        );
+      } else {
+        notify('Ya estaban enviadas', 'Ya habías calificado a estos compañeros.');
+      }
+      navigation.goBack();
+      return;
+    }
+
+    // Una parte falló. Antes, con una sola guardada, la pantalla se cerraba y
+    // las otras estrellas se perdían; y si fallaban todas se veía el error
+    // crudo de Postgres. Ahora se marcan como enviadas las que el servidor ya
+    // tiene y las demás quedan intactas para reintentar.
+    const { data: frescos } = await getRatableAttendees(matchId).catch(() => ({ data: null }));
+    if (Array.isArray(frescos)) {
+      setRatings((prev) => {
+        const next = { ...prev };
+        for (const p of frescos) {
+          if (p.myRating && next[p.id] && !next[p.id].locked) {
+            next[p.id] = { ...next[p.id], locked: true };
+          }
+        }
+        return next;
+      });
+    }
+    const guardadas = (res.inserted || 0) + (res.duplicados || 0);
+    notify(
+      guardadas > 0 ? 'Se enviaron algunas, no todas' : 'No se pudo enviar',
+      guardadas > 0
+        ? `Guardamos ${guardadas} evaluaci${guardadas === 1 ? 'ón' : 'ones'}. ${errores[0]}`
+        : errores[0]
+    );
   };
 
   return (
@@ -503,6 +570,7 @@ export default function RateMatchScreen({ route, navigation }) {
           </>
         )}
       </SafeAreaView>
+      {dialogo}
     </View>
   );
 }

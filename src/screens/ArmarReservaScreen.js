@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Info, UserPlus, BellRing, Check, X } from 'lucide-react-native';
+import { ArrowLeft, Info, UserPlus, BellRing, Check, X, Wallet } from 'lucide-react-native';
 
 import { paleta as C, fuentes as F } from '../theme/colors';
 import {
@@ -54,6 +54,19 @@ export default function ArmarReservaScreen({ navigation, route }) {
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState(null);
   const [error, setError] = useState(null);
+  // Guarda de doble toque con ref: `ocupado` es estado y dos toques en el
+  // mismo frame lo leen los dos en `false` (pagar, sacar, avisar, salirse).
+  const ocupadoRef = useRef(false);
+  const tomar = () => {
+    if (ocupadoRef.current) return false;
+    ocupadoRef.current = true;
+    setOcupado(true);
+    return true;
+  };
+  const soltar = () => {
+    ocupadoRef.current = false;
+    setOcupado(false);
+  };
 
   const load = useCallback(async () => {
     const [{ data, error: e }, { data: s }] = await Promise.all([
@@ -78,11 +91,10 @@ export default function ArmarReservaScreen({ navigation, route }) {
       `Vas a pagar ${formatCLP(detalle.cuota)} de tu saldo para esta reserva. `
         + 'Si el grupo no se completa, te sales u otro grupo toma la hora, vuelve a tu saldo.',
       async () => {
-        if (ocupado) return;
-        setOcupado(true);
+        if (!tomar()) return;
         setAviso(null);
         const { data, error: e } = await autorizarMiParte(reservaId, detalle.cuota);
-        setOcupado(false);
+        soltar();
 
         if (e || !data?.ok) {
           setAviso({ tono: 'warning', texto: motivoLegible(data?.reason) || e?.message || 'No se pudo.' });
@@ -112,10 +124,9 @@ export default function ArmarReservaScreen({ navigation, route }) {
         // Mismo guardia que `poneMiParte`: sin esto, un doble toque sobre el
         // botón de «Sacar» (a diferencia del diálogo, que sólo protege UN
         // toque) podía mandar dos llamadas seguidas.
-        if (ocupado) return;
-        setOcupado(true);
+        if (!tomar()) return;
         const { data, error: e } = await quitarJugador(reservaId, p.userId);
-        setOcupado(false);
+        soltar();
         if (e || !data?.ok) setAviso({ tono: 'warning', texto: data?.reason || e?.message });
         load();
       },
@@ -124,10 +135,9 @@ export default function ArmarReservaScreen({ navigation, route }) {
   };
 
   const empujar = async () => {
-    if (ocupado) return;
-    setOcupado(true);
+    if (!tomar()) return;
     const { data, error: e } = await recordarPago(reservaId);
-    setOcupado(false);
+    soltar();
     setAviso(data?.ok
       ? { tono: 'success', texto: `Les avisamos a ${data.avisados}.` }
       : { tono: 'warning', texto: data?.reason || e?.message || 'No se pudo avisar.' });
@@ -151,11 +161,15 @@ export default function ArmarReservaScreen({ navigation, route }) {
         ? 'Te devolvemos tu parte a tu saldo y le avisamos al organizador para que invite a alguien más.'
         : 'Le avisamos al organizador para que invite a alguien más. No pagaste nada, así que no hay nada que devolver.',
       async () => {
-        const { data } = yaDentro
+        // Sin guarda, un doble toque mandaba dos salidas (y dos devoluciones
+        // pedidas) antes de que la primera respondiera.
+        if (!tomar()) return;
+        const { data, error: e } = yaDentro
           ? await salirDeReserva(reservaId)
           : await rechazarInvitacion(reservaId);
+        soltar();
         if (data?.ok) volver();
-        else setAviso({ tono: 'warning', texto: data?.reason || 'No se pudo.' });
+        else setAviso({ tono: 'warning', texto: data?.reason || e?.message || 'No pudimos sacarte de la reserva. Inténtalo de nuevo.' });
       },
       { confirmar: 'Salirme', cancelar: 'Me quedo' }
     );
@@ -243,11 +257,23 @@ export default function ArmarReservaScreen({ navigation, route }) {
 
         {aviso ? <NoticeCard tone={aviso.tono}>{aviso.texto}</NoticeCard> : null}
 
+        {/* Cargar saldo ya existe (migración 219): el aviso viejo decía que no
+            estaba disponible y dejaba el botón apagado sin salida. Al volver
+            de cargar, el `focus` recarga el saldo y el botón se enciende. */}
         {saldoCorto ? (
-          <NoticeCard tone="warning">
-            Tu saldo es {formatCLP(saldo)} y tu parte son {formatCLP(detalle.cuota)}. Cargar saldo
-            todavía no está disponible: es lo único que falta para que esto funcione de verdad.
-          </NoticeCard>
+          <View style={{ gap: 10 }}>
+            <NoticeCard tone="warning">
+              Tu saldo es {formatCLP(saldo)} y tu parte son {formatCLP(detalle.cuota)}. Carga lo que
+              falta ({formatCLP(Math.max(0, Number(detalle.cuota) - Number(saldo || 0)))}) y vuelve
+              acá a pagar tu parte.
+            </NoticeCard>
+            <Button
+              variant="secondary"
+              icon={Wallet}
+              label="Cargar saldo"
+              onPress={() => navigation.navigate('CargarSaldo')}
+            />
+          </View>
         ) : null}
 
         <SectionLabel>{textos.quienes}</SectionLabel>

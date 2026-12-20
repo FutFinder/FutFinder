@@ -38,6 +38,8 @@ import {
   addNotificationListeners,
 } from './src/services/notifications';
 import { navigateToNotification } from './src/utils/notificationTargets';
+import { markAsRead } from './src/services/notifications';
+import { CommonActions } from '@react-navigation/native';
 import { getMatchById } from './src/services/matches';
 import { getClubById } from './src/services/clubs';
 import AvisosHost from './src/components/AvisosHost';
@@ -100,10 +102,20 @@ async function handleNotificationTap(response) {
 
   await waitUntilPastSplash();
 
+  // Tocar el push es haberlo leído, igual que tocarlo en la bandeja: sin esto
+  // la campana seguía contándolo y el aviso quedaba en negrita.
+  if (data.notificationId) {
+    markAsRead(data.notificationId).catch(() => {});
+  }
+
   await navigateToNotification(
     { type: data.type, data },
     {
-      navigate: (screen, params) => navigationRef.navigate(screen, params),
+      // A una pestaña: volver a la `Main` que ya está abajo, no apilar otra
+      // (ver `irAPestana` en utils/navigation.js).
+      navigate: (screen, params) => navigationRef.dispatch(
+        CommonActions.navigate({ name: screen, params, pop: screen === 'Main' })
+      ),
       onMissing: (copy) => Alert.alert(copy.title, copy.message),
       onUnresolved: (copy) => Alert.alert(copy.title, copy.message),
       getMatchById,

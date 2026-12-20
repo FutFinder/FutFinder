@@ -130,7 +130,10 @@ export function resolveNotificationTarget(n) {
     case 'reserva_participante_salio':
       return data.reservaId ? { screen: 'ArmarReserva', params: { reservaId: data.reservaId } } : null;
 
-    // Plata que volvió al saldo: donde se ve el movimiento.
+    // Dinero que volvió o entró al saldo: donde se ve el movimiento.
+    // `balance_cargado` es «Saldo cargado» (219/222) y «Ajuste en tu saldo»
+    // (56); sin este caso el aviso decía «No pudimos abrir este aviso».
+    case 'balance_cargado':
     case 'reserva_parte_devuelta':
       return { screen: 'Saldo' };
 
@@ -191,7 +194,14 @@ export function resolveNotificationTarget(n) {
       return data.clubId
         ? {
             screen: 'ClubCobros',
-            params: { clubId: data.clubId },
+            // `monto` y `partidos` viajan para que, si el club ya no es
+            // Premium y `cobros_club` no devuelve la deuda, la pantalla igual
+            // pueda decir cuánto se debe (auditoría de flujos, C10).
+            params: {
+              clubId: data.clubId,
+              ...(data.monto != null ? { monto: data.monto } : {}),
+              ...(data.partidos != null ? { partidos: data.partidos } : {}),
+            },
             resource: { kind: 'club', id: data.clubId },
           }
         : null;

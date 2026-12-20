@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -26,6 +26,7 @@ import { calzaConElPartido, leerIntencion, olvidarIntencion } from '../utils/int
 import { minutosEntre } from '../utils/canchaDelDesafio';
 import { formatCLP, MIN_TOPUP_CLP } from '../services/reservasRules';
 import BarraDelPartido from '../components/reservas/BarraDelPartido';
+import { irAPestana } from '../utils/navigation';
 
 /**
  * Resumen antes de pagar (pantalla 8 del handoff, más lo que sumaron las
@@ -94,6 +95,9 @@ import BarraDelPartido from '../components/reservas/BarraDelPartido';
  */
 export default function ResumenReservaScreen({ navigation, route }) {
   const { complejoId, canchaId, fechaLabel, horaInicio, horaFin, precioBloque, fecha } = route.params || {};
+  // Sin cancha, fecha u hora no hay reserva que resumir (enlace incompleto o
+  // recarga sin parámetros): antes salía «undefined» y un botón de pagar.
+  const sinDatos = !complejoId || !canchaId || !fecha || !horaInicio;
   const [complejo, setComplejo] = useState(null);
   const [cobros, setCobros] = useState([]);
   const [elegidos, setElegidos] = useState([]);
@@ -105,6 +109,11 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const [enPausa, setEnPausa] = useState(false);
   const [creando, setCreando] = useState(false);
   const [toast, setToast] = useState(null);
+  // «Otro grupo tomó esa hora»: desde ahí esta reserva ya no se puede pagar, y
+  // el botón no puede seguir ofreciéndolo (auditoría D13).
+  const [horaTomada, setHoraTomada] = useState(false);
+  // Guarda de doble toque: `creando` es estado y no frena dos toques seguidos.
+  const creandoRef = useRef(false);
   // Si se viene desde un desafío de clubes, la reserva es de ese partido y
   // entre capitanes. Se lee una sola vez para que soltarla no la reviva.
   const [desafio, setDesafio] = useState(() => leerIntencion());
@@ -133,6 +142,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const [cargoVez, setCargoVez] = useState(0);
 
   const load = useCallback(async () => {
+    if (sinDatos) { setLoading(false); return; }
     setLoading(true);
     const [{ data }, { data: cs }, { data: ps }, { data: sal }] = await Promise.all([
       getComplejoById(complejoId),
@@ -148,9 +158,24 @@ export default function ResumenReservaScreen({ navigation, route }) {
     setPasarela(ps ? !!ps.configurada : null);
     setEnPausa(ps?.pausada === true);
     setLoading(false);
-  }, [complejoId]);
+  }, [complejoId, sinDatos]);
 
   useEffect(() => { load(); }, [load]);
+
+  // AL VOLVER DE CARGAR SALDO el saldo se vuelve a leer (auditoría D1): antes
+  // quedaba el de la primera carga, el aviso «no alcanza» seguía ahí y el
+  // botón apagado con el dinero ya cargado. En silencio, sin el spinner, y un
+  // fallo de red no borra el saldo que ya se conocía.
+  const primerFoco = useRef(true);
+  useFocusEffect(useCallback(() => {
+    if (primerFoco.current) { primerFoco.current = false; return undefined; }
+    if (sinDatos) return undefined;
+    let vivo = true;
+    getMiBalance().then(({ data: sal }) => {
+      if (vivo && sal) setSaldo(sal.saldo ?? null);
+    });
+    return () => { vivo = false; };
+  }, [sinDatos]));
 
   // El cargo por servicio se calcula sobre el precio de la cancha (sin los
   // adicionales) y lo responde el servidor.
@@ -158,7 +183,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
     ? Number(precioBloque)
     : (complejo?.canchas || []).find((k) => k.id === canchaId)?.base;
   useEffect(() => {
-    if (loading) return undefined;
+    if (loading || sinDatos) return undefined;
     let vivo = true;
     setCargo(null);
     setCargoError(null);
@@ -171,7 +196,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
       setCargo(data);
     });
     return () => { vivo = false; };
-  }, [loading, baseDelCargo, cargoVez]);
+  }, [loading, sinDatos, baseDelCargo, cargoVez]);
 
   const alternar = (id) =>
     setElegidos((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -185,7 +210,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
     const motivoDe = (r) => {
       const razon = r?.error?.message || r?.data?.reason;
       if (razon === 'saldo_insuficiente') return 'Tu saldo no alcanza para esta reserva.';
-      if (razon === 'ocupado') return 'Otro grupo tomó esa hora recién. Elige otra.';
+      if (razon === 'ocupado') { setHoraTomada(true); return 'Otro grupo tomó esa hora recién. Elige otra.'; }
       return razon || 'No pudimos pagar con tu saldo.';
     };
     const autorizado = await autorizarMiParte(reservaId, monto);
@@ -233,6 +258,16 @@ export default function ResumenReservaScreen({ navigation, route }) {
    * antes de tener la reserva dejaría plata sin a qué asociarla.
    */
   const continuar = async () => {
+    if (creandoRef.current) return;
+    creandoRef.current = true;
+    try {
+      await continuarSinGuarda();
+    } finally {
+      creandoRef.current = false;
+    }
+  };
+
+  const continuarSinGuarda = async () => {
     setCreando(true);
     setToast(null);
     // OJO: `modalidad` es la elegida, y 'completa' NO divide. Acá había una
@@ -255,6 +290,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
       });
       setCreando(false);
       if (r.error || !r.data?.ok) {
+        if (r.data?.reason === 'ocupado') setHoraTomada(true);
         setToast(r.error?.message || r.data?.reason || 'No pudimos reservar la cancha del partido.');
         return;
       }
@@ -283,6 +319,11 @@ export default function ResumenReservaScreen({ navigation, route }) {
 
     if (error || !data?.ok) {
       setCreando(false);
+      if (data?.reason === 'ocupado') {
+        setHoraTomada(true);
+        setToast('Otro grupo tomó esa hora recién. Elige otra. No se te cobró nada.');
+        return;
+      }
       setToast(error?.message || data?.reason || 'No pudimos crear la reserva.');
       return;
     }
@@ -292,7 +333,9 @@ export default function ResumenReservaScreen({ navigation, route }) {
       // no el de la pantalla: si difieren, el rechazo dice cuál esperaba.
       const pagado = await pagarConSaldo(data.reserva_id, data.total_jugador ?? dinero.total);
       setCreando(false);
-      if (pagado) dejarAtras({ name: 'MisReservas' });
+      // Con el comprobante arriba (auditoría B10): antes caía en Mis reservas
+      // sin decir que el pago había pasado.
+      if (pagado) dejarAtras({ name: 'MisReservas', params: { pagada: data.reserva_id } });
       return;
     }
     if (modalidad === 'capitanes') {
@@ -307,6 +350,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
         await cancelarMiReserva(id, 'No se pudo armar entre capitanes');
         setCreando(false);
         const razon = pago.data?.reason || pago.error?.message;
+        if (razon === 'ocupado') setHoraTomada(true);
         setToast(`${razon === 'saldo_insuficiente' ? 'Tu saldo no alcanza para tu mitad.' : (razon || 'No pudimos armar la reserva.')} No se te cobró nada.`);
         return;
       }
@@ -335,6 +379,36 @@ export default function ResumenReservaScreen({ navigation, route }) {
       },
     });
   };
+
+  // Volver a elegir hora: a la grilla de donde se vino (que al enfocarse
+  // recarga la disponibilidad) o, abierta por enlace, a la del recinto.
+  const elegirOtraHora = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.replace('FechaHora', { complejoId, canchaId, fecha });
+  };
+
+  if (sinDatos) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.root}>
+        <View style={styles.header}>
+          <IconButton icon={ArrowLeft} onPress={() => navigation.goBack()} accessibilityLabel="Volver" />
+          <Text style={styles.headerTitle}>Resumen de la reserva</Text>
+        </View>
+        <View style={{ padding: 20, gap: 12 }}>
+          <NoticeCard tone="warning">
+            No encontramos los datos de esta reserva (la cancha, el día o la hora). Vuelve a
+            elegirlos desde el recinto.
+          </NoticeCard>
+          <Button
+            label={complejoId ? 'Elegir fecha y hora' : 'Ir a Reservas'}
+            onPress={() => (complejoId
+              ? navigation.replace('FechaHora', { complejoId, ...(canchaId ? { canchaId } : {}) })
+              : irAPestana(navigation, 'ReservasTab'))}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (loading) {
     return (
@@ -386,7 +460,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const calza = desafio ? calzaConElPartido(desafio.horaPartido, fecha, horaInicio) : null;
   // Entre capitanes (sin desafío) el otro capitán va elegido antes de pagar.
   const faltaCapitan = entreCapitanes && !desafio && !capitan;
-  const listo = baseLista && !saldoCorto && cargoListo && !faltaCapitan;
+  const listo = baseLista && !saldoCorto && cargoListo && !faltaCapitan && !horaTomada;
 
   // EN NEGOCIACIÓN SÓLO SE ELIGE (migración 202, variante A). La cancha y la
   // hora viajan a la propuesta oficial y nadie paga hasta que el rival
@@ -716,12 +790,16 @@ export default function ResumenReservaScreen({ navigation, route }) {
         {saldoCorto ? (
           <NoticeCard tone="warning">
             {`Tu parte son ${formatCLP(reparto.cuota)} y tu saldo es ${formatCLP(saldo)}. `}
-            {pasarela === true && !enPausa ? (
+            {/* Con la pasarela sin comprobar (`null`) se ofrece igual: la pantalla
+                de cargar dice si no se puede. Al volver, el foco relee el saldo. */}
+            {pasarela !== false && !enPausa ? (
               <>
                 {`Carga saldo para ${entreCapitanes ? 'pagar tu mitad' : 'unirte'}: `}
                 <Text style={{ fontFamily: F.bold }} onPress={() => navigation.navigate('CargarSaldo')}>Cargar saldo</Text>
               </>
-            ) : 'Cargar saldo todavía no está disponible.'}
+            ) : enPausa
+              ? 'Por un momento no estamos recibiendo cargas con tarjeta. Inténtalo de nuevo más tarde.'
+              : 'Por ahora no se puede cargar saldo con tarjeta.'}
           </NoticeCard>
         ) : null}
 
@@ -733,11 +811,15 @@ export default function ResumenReservaScreen({ navigation, route }) {
         ) : null}
 
         {toast ? <NoticeCard tone="warning">{toast}</NoticeCard> : null}
+
+        {horaTomada ? (
+          <Button variant="secondary" label="Elegir otra hora" onPress={elegirOtraHora} />
+        ) : null}
       </ScrollView>
 
       <StickyFooter>
         <Button
-          label={divide
+          label={horaTomada ? 'Esa hora ya no está disponible' : divide
             ? (entreCapitanes && !desafio
               ? (faltaCapitan ? 'Agrega al otro capitán' : `Pagar mi mitad${cargoListo ? ` · ${formatCLP(reparto.cuota)}` : ''}`)
               : `${entreCapitanes ? 'Armar la reserva' : 'Armar el grupo'}${cargoListo ? ` · ${formatCLP(reparto.cuota)} c/u` : ''}`)

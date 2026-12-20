@@ -1,0 +1,70 @@
+/**
+ * El correo y la edad con que se abre «Verificación de cuenta», en memoria.
+ *
+ * Igual que `correoParaRecuperar.js`: no viajan como parámetros de
+ * navegación porque en web React Navigation los escribe en la URL
+ * (`?email=…&edad=…`) y quedan en el historial del navegador. Se guardan acá
+ * justo antes de navegar y la pantalla los lee al abrirse.
+ *
+ * A diferencia de aquel, leer no borra: si la pantalla se vuelve a montar
+ * (la flecha y de nuevo adelante, un re-render del navegador) tiene que seguir
+ * sabiendo a qué correo se mandó el código. Se olvidan al terminar o abandonar
+ * el alta.
+ *
+ * En web también se copian a `sessionStorage` (de esa pestaña, se borra al
+ * cerrarla, no va al historial ni a ningún servidor): con los parámetros en
+ * la URL, recargar la página seguía sabiendo el correo y el alta podía
+ * terminarse; sólo en memoria, la recarga dejaba la pantalla sin correo al
+ * que verificar.
+ */
+const CLAVE = 'futfinder.datosParaVerificar';
+let datos = null;
+
+function almacen() {
+  try {
+    const s = globalThis.sessionStorage;
+    return s && typeof s.getItem === 'function' ? s : null;
+  } catch {
+    return null;
+  }
+}
+
+export function guardarDatosParaVerificar({ email, edad, registro } = {}) {
+  datos = {
+    email: typeof email === 'string' ? email.trim() : '',
+    edad: edad ?? null,
+    registro: Boolean(registro),
+  };
+  try {
+    almacen()?.setItem(CLAVE, JSON.stringify(datos));
+  } catch {
+    // Sin almacenamiento (modo privado lleno, nativo): basta la memoria.
+  }
+}
+
+export function leerDatosParaVerificar() {
+  if (datos) return datos;
+  try {
+    const crudo = almacen()?.getItem(CLAVE);
+    if (!crudo) return null;
+    const leido = JSON.parse(crudo);
+    if (!leido || typeof leido.email !== 'string') return null;
+    datos = {
+      email: leido.email,
+      edad: typeof leido.edad === 'number' ? leido.edad : null,
+      registro: Boolean(leido.registro),
+    };
+    return datos;
+  } catch {
+    return null;
+  }
+}
+
+export function olvidarDatosParaVerificar() {
+  datos = null;
+  try {
+    almacen()?.removeItem(CLAVE);
+  } catch {
+    // Nada que borrar.
+  }
+}

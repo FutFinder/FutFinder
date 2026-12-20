@@ -150,12 +150,16 @@ export async function getRatableAttendees(matchId) {
  *               rated_id, puntualidad, fairplay, nivel, comentario?
  *             }
  *
- * Todas las filas van en un solo INSERT — no una por vuelta — así que si
- * alguna viola una restricción (por ejemplo el usuario ya estaba calificado)
- * el lote ENTERO falla y nada queda guardado; no hay una mitad que se cuela
- * y otra que se rechaza. La pantalla filtra antes los ya calificados
- * (`locked`) para que este caso no se dé en el uso normal.
- * Devolvemos { inserted: number, skipped: number, errors: [] }.
+ * Va una fila por INSERT (en paralelo), no todas en uno: con un solo INSERT
+ * de varias filas, un duplicado (alguien que ya estaba calificado desde otra
+ * sesión u otro dispositivo) deshacía el lote ENTERO y la pantalla mostraba
+ * el error crudo de Postgres en inglés. Así, cada compañero se guarda o
+ * falla por su cuenta (auditoría de flujos, 2026-12-20).
+ *
+ * `duplicados` cuenta las filas que ya existían (código 23505): no son un
+ * fallo nuevo, la evaluación ya estaba guardada. `errors` trae SÓLO mensajes
+ * en español para mostrar; el detalle técnico va a la consola.
+ * Devolvemos { inserted, skipped, duplicados, errors: [] }.
  */
 export async function submitRatings(matchId, ratings) {
   if (!isSupabaseConfigured) return { inserted: 0, skipped: 0, errors: [] };
@@ -176,29 +180,43 @@ export async function submitRatings(matchId, ratings) {
     comentario:  (r.comentario || '').trim() || null,
   }));
 
-  // Es un solo INSERT con varias filas, no una fila por vuelta: si alguna
-  // viola una restricción (duplicado, RLS) Postgres deshace el lote ENTERO y
-  // cae en `error` — no hay «éxito parcial» posible por este camino. Sin
-  // `.select()` de vuelta a propósito: pedirla sometía el RETURNING del
+  // Sin `.select()` de vuelta a propósito: pedirla sometía el RETURNING del
   // INSERT a la política RLS de SELECT, más estricta que la de escritura, y
   // eso podía traer de vuelta menos filas (o ninguna) aunque ya hubieran
   // quedado guardadas — contando por ahí, quien calificaba se quedaba sin
   // ningún aviso, ni de éxito ni de error.
-  const { error } = await supabase.from('ratings').insert(rows);
+  const resultados = await Promise.all(
+    rows.map((row) =>
+      supabase
+        .from('ratings')
+        .insert(row)
+        .then(({ error }) => error || null, (e) => e || new Error('insert-error'))
+    )
+  );
 
-  if (error) {
-    // Posibles causas: duplicado (unique), RLS (no elegible), etc.
-    return {
-      inserted: 0,
-      skipped: rows.length,
-      errors: [error.message || 'insert-error'],
-    };
+  let inserted = 0;
+  let duplicados = 0;
+  let fallidos = 0;
+  for (const error of resultados) {
+    if (!error) inserted += 1;
+    else if (error.code === '23505') duplicados += 1;
+    else {
+      fallidos += 1;
+      console.error('[FutFinder] submitRatings:', error);
+    }
   }
 
   return {
-    inserted: rows.length,
-    skipped: 0,
-    errors: [],
+    inserted,
+    skipped: duplicados + fallidos,
+    duplicados,
+    errors: fallidos > 0
+      ? [
+        fallidos === 1
+          ? 'No pudimos guardar una de las evaluaciones. Intenta de nuevo en un momento.'
+          : `No pudimos guardar ${fallidos} evaluaciones. Intenta de nuevo en un momento.`,
+      ]
+      : [],
   };
 }
 

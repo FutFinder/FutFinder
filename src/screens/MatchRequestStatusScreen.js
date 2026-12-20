@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CommonActions } from '@react-navigation/native';
 import {
   AlertCircle,
   ArrowLeft,
@@ -62,14 +63,27 @@ export default function MatchRequestStatusScreen({ route, navigation }) {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
+  // Lo último que se cargó bien. El sondeo de respaldo corre cada pocos
+  // segundos: un solo fallo de red vaciaba la pantalla y la dejaba en error
+  // aunque la solicitud siguiera intacta. Ahora se conserva y se avisa.
+  const matchRef = useRef(null);
   const load = useCallback(async () => {
     const [res, user] = await Promise.all([
       getMatchAttendees(matchId).catch((e) => ({ data: [], match: null, error: e })),
       getCurrentUser(),
     ]);
+    if (!res.match && res.error && matchRef.current) {
+      setFeedback({
+        title: 'No pudimos actualizar',
+        text: 'Revisa tu conexión. Te mostramos lo último que cargamos.',
+      });
+      setLoading(false);
+      return;
+    }
+    matchRef.current = res.match || null;
     setMatch(res.match || null);
     setAttendees(res.data || []);
-    setMyId(user?.id || null);
+    if (user?.id) setMyId(user.id);
     setLoadError(res.match ? null : res.error || { message: 'No encontramos este partido.' });
     setLoading(false);
   }, [matchId]);
@@ -93,16 +107,37 @@ export default function MatchRequestStatusScreen({ route, navigation }) {
   const pending = mine?.estado === 'pendiente';
   const accepted = !!mine && mine.estado !== 'pendiente' && mine.estado !== 'cancelado';
 
+  const busyRef = useRef(false);
   const cancel = async () => {
-    if (busy || !online) return;
+    if (busy || busyRef.current || !online) return;
+    busyRef.current = true;
     setBusy(true);
-    const res = await cancelMyJoinRequest(matchId);
-    setBusy(false);
+    let res;
+    try {
+      res = await cancelMyJoinRequest(matchId);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
     if (!res?.ok) {
       setFeedback({ tone: 'error', title: 'No pudimos cancelar la solicitud', text: res?.error?.message || '' });
       return;
     }
-    goBackOrPartidos(navigation);
+    // Antes se cerraba sin decir nada. Se deja constancia en el detalle, como
+    // hace el propio detalle al cancelar desde ahí.
+    const aviso = {
+      tone: 'success',
+      title: 'Solicitud cancelada',
+      text: 'Puedes volver a pedir cupo si te decides.',
+    };
+    const rutas = navigation.getState?.()?.routes || [];
+    const anterior = rutas[rutas.length - 2];
+    if (anterior?.name === 'MatchDetail' && anterior.params?.matchId === matchId) {
+      navigation.dispatch({ ...CommonActions.setParams({ aviso }), source: anterior.key });
+      navigation.goBack();
+      return;
+    }
+    navigation.replace('MatchDetail', { matchId, aviso });
   };
 
   if (loading) {

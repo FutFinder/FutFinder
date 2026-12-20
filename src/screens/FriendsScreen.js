@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -28,6 +29,7 @@ import {
 } from '../services/friends';
 import { notify } from '../utils/notify';
 import { threadTimeLabel } from '../utils/chatMeta';
+import { irAPestana } from '../utils/navigation';
 
 /**
  * «Amigos y solicitudes».
@@ -59,6 +61,9 @@ export default function FriendsScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  // Candado síncrono: `busyId` es estado y no alcanza a cambiar entre dos
+  // toques seguidos, así que el segundo también pasaba la guarda.
+  const busyRef = useRef(false);
 
   /**
    * UN FALLO NO SE DIBUJA COMO UN VACÍO. Los tres servicios devolvían un
@@ -87,9 +92,14 @@ export default function FriendsScreen({ navigation }) {
     }
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  // Al volver (de un perfil, del chat o tras recibir una solicitud) la lista
+  // quedaba como estaba al entrar: se recarga cada vez que la pantalla se
+  // enfoca, no sólo al montar.
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
 
   const counts = useMemo(
     () => ({
@@ -120,12 +130,20 @@ export default function FriendsScreen({ navigation }) {
   }, [incoming, resolved]);
 
   const respond = async (request, accept) => {
-    if (busyId) return;
+    if (busyRef.current || busyId) return;
+    busyRef.current = true;
     setBusyId(request.friendship_id);
-    const { error: err } = accept
-      ? await acceptFriendRequest(request.friendship_id)
-      : await rejectFriendRequest(request.friendship_id);
-    setBusyId(null);
+    let err = null;
+    try {
+      ({ error: err } = accept
+        ? await acceptFriendRequest(request.friendship_id)
+        : await rejectFriendRequest(request.friendship_id));
+    } catch (e) {
+      err = e;
+    } finally {
+      busyRef.current = false;
+      setBusyId(null);
+    }
 
     if (err) {
       notify(
@@ -143,10 +161,18 @@ export default function FriendsScreen({ navigation }) {
   };
 
   const cancel = async (request) => {
-    if (busyId) return;
+    if (busyRef.current || busyId) return;
+    busyRef.current = true;
     setBusyId(request.friendship_id);
-    const { error: err } = await cancelFriendRequest(request.friendship_id);
-    setBusyId(null);
+    let err = null;
+    try {
+      ({ error: err } = await cancelFriendRequest(request.friendship_id));
+    } catch (e) {
+      err = e;
+    } finally {
+      busyRef.current = false;
+      setBusyId(null);
+    }
     if (err) {
       notify('No pudimos cancelar', err.message || 'Intenta de nuevo');
       return;
@@ -156,11 +182,9 @@ export default function FriendsScreen({ navigation }) {
 
   const openProfile = (userId) => navigation.navigate('UserProfile', { userId });
   // El buscador de jugadores vive en la pestaña Partidos, en modo jugadores.
-  const buscarJugadores = () =>
-    navigation.navigate('Main', {
-      screen: 'SearchTab',
-      params: { initialMode: 'players' },
-    });
+  // `irAPestana` y no `navigate('Main')`: desde esta pantalla apilada eso
+  // apilaba otra copia de las pestañas.
+  const buscarJugadores = () => irAPestana(navigation, 'SearchTab', { initialMode: 'players' });
   const openChat = (user) =>
     navigation.navigate('ChatThread', {
       threadKey: `dm:${user.user_id}`,

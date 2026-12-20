@@ -65,8 +65,11 @@ import {
   setCaptain,
   setApodo,
   limitesDelClub,
+  MAX_CLUBES_POR_JUGADOR,
 } from '../services/clubs';
 import useConfirmacion from '../components/useConfirmacion';
+import EmptyStateCard from '../components/ds/EmptyStateCard';
+import { irAPestana, goBackOrPartidos } from '../utils/navigation';
 import { getMisPermisosEnClub } from '../services/clubPermissions';
 
 /**
@@ -105,7 +108,13 @@ export default function ClubMembersScreen({ navigation, route }) {
   const soyMiembro = Boolean(miMembresia);
   const soyAdmin = miMembresia?.rol === 'admin';
   // Usuario con 3 clubes no puede unirse a otro (sin importar cuáles sean)
-  const tengoMaxClubs = myClubs.length >= 3;
+  const tengoMaxClubs = myClubs.length >= MAX_CLUBES_POR_JUGADOR;
+  // Club que no existe o sin red: antes `!club` dejaba el spinner girando
+  // para siempre (auditoría 2026-12-20).
+  const [clubError, setClubError] = useState(null);
+  // Aceptar/rechazar una solicitud: el estado tarda un render en bloquear
+  // el segundo toque; la referencia no.
+  const respondiendoRef = useRef(false);
 
   // Tres de los nueve permisos delegables (migración 119) viven en esta
   // pantalla: invitar, editar apodos ajenos y quitar integrantes.
@@ -118,19 +127,24 @@ export default function ClubMembersScreen({ navigation, route }) {
   // de uno viejo podía llegar DESPUÉS que la de uno nuevo y pisar el estado.
   const loadTokenRef = useRef(0);
 
-  const load = useCallback(async () => {
-    const token = ++loadTokenRef.current;
+  const cargar = useCallback(async (token) => {
     const user = await getCurrentUser();
     const myId = user?.id || null;
     if (token !== loadTokenRef.current) return;
     setMe(myId);
 
-    const [{ data: c }, { data: ms }, { data: mine }] = await Promise.all([
+    const [{ data: c, error: errClub }, { data: ms }, { data: mine }] = await Promise.all([
       getClubById(clubId),
       listMembers(clubId),
       getMyClubs(),
     ]);
     if (token !== loadTokenRef.current) return;
+    if (!c) {
+      setClubError(errClub || { message: 'No encontrado' });
+      setLoading(false);
+      return;
+    }
+    setClubError(null);
     setClub(c);
     setMembers(ms || []);
     setMyClubs(mine || []);
@@ -168,6 +182,19 @@ export default function ClubMembersScreen({ navigation, route }) {
     }
     setLoading(false);
   }, [clubId]);
+
+  const load = useCallback(async () => {
+    const token = ++loadTokenRef.current;
+    try {
+      await cargar(token);
+    } catch (e) {
+      // Una excepción a media carga también tiene que soltar el spinner.
+      if (token !== loadTokenRef.current) return;
+      console.error('[FutFinder] ClubMembers: no se pudo cargar', e);
+      setClubError(e || { message: 'Error' });
+      setLoading(false);
+    }
+  }, [cargar]);
 
   useFocusEffect(
     useCallback(() => {
@@ -220,8 +247,13 @@ export default function ClubMembersScreen({ navigation, route }) {
     setMyRequest(null);
   };
 
-  const handleRespond = async (req, approve) => {
+  const responder = async (req, approve) => {
+    if (respondiendoRef.current) return;
+    respondiendoRef.current = true;
+    setWorking(true);
     const { error } = await respondToRequest(req.request_id, approve);
+    respondiendoRef.current = false;
+    setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo responder', message: error.message });
       return;
@@ -234,6 +266,21 @@ export default function ClubMembersScreen({ navigation, route }) {
       });
     }
     await load();
+  };
+
+  // Aceptar va directo; rechazar se confirma: no hay cómo deshacerlo y el
+  // jugador tendría que volver a solicitar (auditoría 2026-12-20).
+  const handleRespond = (req, approve) => {
+    if (approve) {
+      responder(req, true);
+      return;
+    }
+    confirmar(
+      `¿Rechazar a ${req.username}?`,
+      'Su solicitud se descarta. Para entrar tendría que volver a pedirlo.',
+      () => responder(req, false),
+      { confirmar: 'Rechazar', cancelar: 'Cancelar' }
+    );
   };
 
   const handleLeave = () => {
@@ -249,14 +296,14 @@ export default function ClubMembersScreen({ navigation, route }) {
           setBanner({ type: 'error', title: 'No se pudo salir', message: error.message });
           return;
         }
-        navigation.navigate('Main', {
-          screen: 'ClubsTab',
-          params: {
-            successTitle: clubDeleted ? 'Club eliminado' : 'Has salido del club',
-            successMessage: clubDeleted
-              ? 'El club fue eliminado correctamente.'
-              : 'Ya no eres parte de ese club.',
-          },
+        // `irAPestana` vuelve a la pestaña existente sacando ClubDetail y
+        // ClubMembers de la pila: con `navigate('Main')` quedaban debajo y
+        // «atrás» llevaba a la ficha de un club del que ya saliste.
+        irAPestana(navigation, 'ClubsTab', {
+          successTitle: clubDeleted ? 'Club eliminado' : 'Has salido del club',
+          successMessage: clubDeleted
+            ? 'El club fue eliminado correctamente.'
+            : 'Ya no eres parte de ese club.',
         });
       }
     );
@@ -421,12 +468,15 @@ export default function ClubMembersScreen({ navigation, route }) {
     });
   };
 
+  // PGRST116 = `.single()` sin filas: el club no existe (o ya no se ve).
+  const clubNoExiste = !!clubError && (clubError.code === 'PGRST116' || clubError.message === 'No encontrado');
+
   if (loading || !club) {
     return (
       <SafeAreaView edges={['top']} style={styles.root}>
         <View style={styles.header}>
           <Pressable
-            onPress={() => navigation.goBack()}
+            onPress={() => goBackOrPartidos(navigation)}
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="Volver"
@@ -436,8 +486,33 @@ export default function ClubMembersScreen({ navigation, route }) {
           </Pressable>
         </View>
         <View style={styles.loadingBox}>
-          <ActivityIndicator color={C.green} />
+          {!loading && clubError ? (
+            <View style={styles.errorBox}>
+              <EmptyStateCard
+                icon={<Search color={C.textSecondary} size={18} strokeWidth={2} />}
+                title={clubNoExiste ? 'Este club ya no existe' : 'No pudimos cargar el club'}
+                subtitle={
+                  clubNoExiste
+                    ? 'Puede que lo hayan eliminado.'
+                    : 'Revisa tu conexión e inténtalo de nuevo.'
+                }
+                actionLabel={clubNoExiste ? 'Volver' : 'Reintentar'}
+                onAction={
+                  clubNoExiste
+                    ? () => goBackOrPartidos(navigation)
+                    : () => {
+                      setLoading(true);
+                      setClubError(null);
+                      load();
+                    }
+                }
+              />
+            </View>
+          ) : (
+            <ActivityIndicator color={C.green} />
+          )}
         </View>
+        {dialogo}
       </SafeAreaView>
     );
   }
@@ -566,6 +641,16 @@ export default function ClubMembersScreen({ navigation, route }) {
         ListHeaderComponent={
           <View>
             {banner && <Banner {...banner} onClose={() => setBanner(null)} />}
+            {/* Falló una recarga con la lista ya a la vista: se avisa en vez
+                de mostrar datos viejos como si fueran los de ahora. */}
+            {clubError ? (
+              <Banner
+                type="error"
+                title="No pudimos actualizar el club"
+                message="Lo que ves puede estar desactualizado. Desliza hacia abajo para reintentar."
+                onClose={() => setClubError(null)}
+              />
+            ) : null}
 
             {/* Acción principal para visitantes */}
             {!soyMiembro && !tengoMaxClubs && (
@@ -997,6 +1082,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  errorBox: { alignSelf: 'stretch', paddingHorizontal: 16 },
   listContent: { paddingHorizontal: S.screenPadding, paddingBottom: 40 },
 
 

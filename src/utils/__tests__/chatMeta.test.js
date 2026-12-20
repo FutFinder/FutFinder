@@ -1080,8 +1080,19 @@ test('sin contexto cargado cada tipo cae en algo cierto, nunca inventado', () =>
   assert.equal(threadHeaderTitle({ tipo: 'club' }), 'Chat del club');
   assert.equal(threadHeaderTitle({ tipo: 'match' }), 'Chat del partido');
   assert.equal(threadHeaderTitle({ tipo: 'match', context: { match: {} } }), 'Chat del partido');
-  // El DM se sigue titulando con el @usuario que pasa quien navega, así que
-  // acá no hay nada que derivar y 'Chat' es lo correcto.
+  // Sin el perfil del otro todavía cargado, el DM cae en 'Chat'.
   assert.equal(threadHeaderTitle({ tipo: 'dm' }), 'Chat');
+  assert.equal(threadHeaderTitle({ tipo: 'dm', perfil: { username: '  ' } }), 'Chat');
   assert.equal(threadHeaderTitle(), 'Chat');
+});
+
+test('un DM abierto desde un aviso se titula con el @usuario del perfil cargado', () => {
+  assert.equal(threadHeaderTitle({ tipo: 'dm', perfil: { username: 'usuario' } }), '@usuario');
+  // El título que pasa quien navega sigue mandando.
+  assert.equal(
+    threadHeaderTitle({ paramTitle: '@otro', tipo: 'dm', perfil: { username: 'usuario' } }),
+    '@otro',
+  );
+  // El perfil no titula hilos que no son DM.
+  assert.equal(threadHeaderTitle({ tipo: 'club', perfil: { username: 'usuario' } }), 'Chat del club');
 });

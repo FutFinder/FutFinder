@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
+import { marcarSalidaVoluntaria, olvidarSalidaVoluntaria } from '../utils/salidaVoluntaria.js';
 import { COLUMNAS_PUBLICAS } from './perfilColumnas';
 import { misAjustes } from './profile';
 import { performLogin, performSignUp, describeAuthError, MENSAJES } from './authPolicy';
@@ -185,6 +186,9 @@ export async function fijarPasswordRecuperada({ password, confirmacion }) {
 }
 
 export async function signOut() {
+  // Salida pedida por la persona: la guarda de la pantalla privada no anota
+  // destino pendiente ni manda a Login (ver utils/salidaVoluntaria.js).
+  marcarSalidaVoluntaria();
   // «Vengo a reservar la cancha de este partido» vive en una variable de
   // módulo, no de sesión (ver utils/intencionDeReserva.js): sin soltarla
   // acá, quedaba viva hasta 30 minutos después de cerrar sesión, y en un
@@ -209,6 +213,9 @@ export async function signOut() {
   // sus jugadores, club abierto, mensajes leídos): en un equipo compartido no
   // puede quedarle a la siguiente persona. Lo promete la política de cookies.
   await olvidarDatosDeLaCuenta();
+  // Si no se pudo cerrar, la sesión sigue viva: la marca no puede quedar
+  // puesta para una salida que no ocurrió.
+  if (resultado?.error) olvidarSalidaVoluntaria();
   return resultado;
 }
 

@@ -35,7 +35,31 @@ import { formatCLP } from '../services/reservasRules';
  * 10 s, y a los cinco minutos se deja de mirar — diciendo que se dejó de
  * mirar, no que el pago falló.
  */
+/**
+ * DESDE LA MIGRACIÓN 222 ESTA PANTALLA YA NO SE USA (auditoría D3,
+ * 2026-12-20). `pagar-reserva` dejó de cobrar: todo pago pasa por el saldo y
+ * la tarjeta carga lo que falta en `CargarSaldo` con `reservaId`. Quien llegue
+ * por la dirección vieja (`reserva/:id/pago`, un enlace guardado o una
+ * recarga) se pasa a ese camino en vez de quedar mirando un cobro que no va a
+ * existir. El flujo anterior queda abajo, como `PagoReservaDirecto`, por si
+ * vuelve el cobro directo.
+ */
 export default function PagoReservaScreen({ navigation, route }) {
+  const { reservaId, resumen } = route.params || {};
+  useEffect(() => {
+    if (reservaId) navigation.replace('CargarSaldo', { reservaId, ...(resumen ? { resumen } : {}) });
+    else navigation.replace('MisReservas');
+  }, [navigation, reservaId, resumen]);
+  return (
+    <SafeAreaView edges={['top']} style={styles.root}>
+      <View style={styles.centro}>
+        <ActivityIndicator color={C.green} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+export function PagoReservaDirecto({ navigation, route }) {
   const { reservaId, monto, resumen } = route.params || {};
 
   const [fase, setFase] = useState('preparando');
@@ -246,6 +270,7 @@ export default function PagoReservaScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
+  centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   headerTitle: { fontFamily: F.extraBold, color: C.textPrimary, fontSize: 17, letterSpacing: -0.2 },
   scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 110, gap: 14 },

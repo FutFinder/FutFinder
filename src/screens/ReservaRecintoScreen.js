@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -55,10 +55,15 @@ export default function ReservaRecintoScreen({ navigation, route }) {
 
   useFocusEffect(useCallback(() => { cargar(); }, [cargar]));
 
+  // Con ref: dos toques en el mismo frame mandaban dos cancelaciones.
+  const cancelandoRef = useRef(false);
   const cancelar = async () => {
+    if (cancelandoRef.current) return;
+    cancelandoRef.current = true;
     setEnviando(true);
     setErrorCancelar(null);
     const { error: err } = await cancelarReserva(reservaId, motivo);
+    cancelandoRef.current = false;
     setEnviando(false);
     if (err) {
       // El mensaje del servidor va tal cual: ya viene redactado en español y
@@ -87,9 +92,12 @@ export default function ReservaRecintoScreen({ navigation, route }) {
       <SafeAreaView edges={['top']} style={styles.root}>
         <Cabecera navigation={navigation} />
         <View style={styles.scroll}>
-          <NoticeCard tone="warning" icon={AlertTriangle}>
-            {error || 'No pudimos cargar esta reserva.'}
-          </NoticeCard>
+          <View style={{ gap: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>
+              {error || 'No pudimos cargar esta reserva.'}
+            </NoticeCard>
+            <Button label="Reintentar" variant="secondary" onPress={cargar} />
+          </View>
         </View>
       </SafeAreaView>
     );

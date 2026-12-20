@@ -266,7 +266,15 @@ export default function ClubMatchCalendarScreen({ navigation, route }) {
               <Text style={styles.sinPartidosTitulo}>No tienes partidos para esta fecha</Text>
               <View style={{ gap: 9, marginTop: 14 }}>
                 <Pressable
-                  onPress={() => navigation.navigate('ExploreClubs', { modoRival: true, retadorClubId: clubId })}
+                  // El día elegido viaja hasta el formulario del desafío
+                  // (`fechaPropuesta`, AAAA-MM-DD) para no volver a escribirlo.
+                  onPress={() =>
+                    navigation.navigate('ExploreClubs', {
+                      modoRival: true,
+                      retadorClubId: clubId,
+                      fechaPropuesta: fechaSeleccionada,
+                    })
+                  }
                   accessibilityRole="button"
                   accessibilityLabel="Buscar rival para este día"
                   style={({ pressed }) => [

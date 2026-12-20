@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { paleta as C } from '../theme/colors';
 import { useAuth } from '../contexts/AuthContext';
 import withErrorBoundary from './withErrorBoundary';
+import { esSalidaVoluntaria } from '../utils/salidaVoluntaria.js';
 
 /**
  * Envuelve una pantalla privada: si no hay sesión, nunca llega a montarse el
@@ -29,8 +30,14 @@ export default function withAuthGuard(ScreenComponent, routeName) {
 
     useEffect(() => {
       if (isAuthenticated) return;
-      setPendingDestination({ name: routeName, params: route?.params });
       const rootNav = navigation.getParent?.() || navigation;
+      // Cerró sesión ella misma: sin destino pendiente y a la bienvenida, no
+      // a Login (ver utils/salidaVoluntaria.js).
+      if (esSalidaVoluntaria()) {
+        rootNav.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+        return;
+      }
+      setPendingDestination({ name: routeName, params: route?.params });
       rootNav.reset({ index: 0, routes: [{ name: 'Login' }] });
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAuthenticated]);

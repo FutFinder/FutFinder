@@ -38,7 +38,7 @@ import ClubMatchCard from '../components/partidos/ClubMatchCard';
 import { useClubsHome } from '../contexts/ClubsHomeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { nombreParaSaludo } from '../utils/saludo';
-import { seleccionInicio } from '../services/clubMatchRules';
+import { miLadoEnPartido, seleccionInicio } from '../services/clubMatchRules';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { nombrePuntajeDe } from '../utils/trueScore';
 import { etiquetaAdminDeClubes, vistaDePartidosCerca } from '../utils/clubsHomeSources';
@@ -276,7 +276,15 @@ export default function HomeScreen({ navigation }) {
     { label: 'Reservar cancha', hint: 'Horas libres hoy y esta semana', onPress: () => navigation.navigate('Main', { screen: 'ReservasTab' }) },
     { label: 'Publicar partido', hint: 'Te falta gente para jugar', onPress: () => navigation.navigate('CreateMatch') },
     // Sin club no hay con quién desafiar: lo que sirve es unirse a uno.
-    { label: club ? 'Desafiar a un club' : 'Únete a un club', hint: club ? `Con ${club.nombre}` : 'Juega con un equipo', onPress: () => navigation.navigate('ExploreClubs', club?.role === 'admin' ? { modoRival: true, retadorClubId: club.id } : {}) },
+    // Desafiar es cosa del admin o de quien tenga el permiso delegado: a un
+    // integrante sin permiso el botón lo mandaba al catálogo entero de
+    // clubes, sin forma de desafiar a ninguno (auditoría de flujos,
+    // 2026-12-20). A él se le ofrece su club, donde ve lo que viene.
+    !club
+      ? { label: 'Únete a un club', hint: 'Juega con un equipo', onPress: () => navigation.navigate('ExploreClubs', {}) }
+      : club.role === 'admin' || club.puedeCrearPartido
+        ? { label: 'Desafiar a un club', hint: `Con ${club.nombre}`, onPress: () => navigation.navigate('ExploreClubs', { modoRival: true, retadorClubId: club.id }) }
+        : { label: 'Ver mi club', hint: 'Los desafíos los arma el admin', onPress: () => navigation.navigate('ClubDetail', { clubId: club.id }) },
     { label: 'Mis reservas', hint: 'Las que reservaste o te invitaron', onPress: () => navigation.navigate('MisReservas') },
   ];
   const proximo = loProximo({ partido: proximoPartido, reserva: reservaProxima });
@@ -289,6 +297,21 @@ export default function HomeScreen({ navigation }) {
     matches,
     misClubIds
   );
+  // «Ver agenda» abre el calendario de UN club: el activo si juega alguno de
+  // los destacados; si no, el mío del primer partido. Antes abría la pestaña
+  // Clubes y no la agenda (auditoría de flujos, 2026-12-20).
+  const clubDeLaAgenda = (() => {
+    const lados = partidosDeMiClub
+      .map((m) => {
+        const lado = miLadoEnPartido(m, misClubIds);
+        if (!lado) return null;
+        const c = lado === 'local' ? m.club_local : m.club_visitante;
+        return { id: lado === 'local' ? m.club_local_id : m.club_visitante_id, nombre: c?.nombre || null };
+      })
+      .filter((x) => x?.id);
+    return lados.find((x) => x.id === club?.id) || lados[0] || null;
+  })();
+
   // Lista, vacío o error: un fallo de red no se dibuja como «sin partidos» (I02).
   const vistaCerca = vistaDePartidosCerca({
     cuantos: partidosCerca.length,
@@ -386,7 +409,12 @@ export default function HomeScreen({ navigation }) {
                   title="Tu club juega"
                   actionLabel={partidosDeMiClub.length > 1 ? 'Ver agenda' : undefined}
                   onAction={() =>
-                    navigation.navigate('Main', { screen: 'ClubsTab' })
+                    clubDeLaAgenda
+                      ? navigation.navigate('ClubMatchCalendar', {
+                        clubId: clubDeLaAgenda.id,
+                        clubNombre: clubDeLaAgenda.nombre || (clubDeLaAgenda.id === club?.id ? club.nombre : undefined),
+                      })
+                      : navigation.navigate('Main', { screen: 'ClubsTab' })
                   }
                 />
                 <View className="gap-2.5">

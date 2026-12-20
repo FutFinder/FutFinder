@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {
   comoCupo, montosRapidos, montoDeTexto, motivoDeMonto, motivoSinCupo, resumenDeLimites,
   faseDeCarga, faseDeCargaParaReserva, textoDeFaseDeCarga, accionDeFaseDeCarga, faseAlFallarLaCarga,
+  siguienteFaseDeCarga, cargaEnCursoVisible,
 } = require('../cargaSaldo.js');
 const { sigueEsperando } = require('../pagosCliente.js');
 const { comoMovimiento } = require('../saldo.js');
@@ -128,7 +129,11 @@ test('cargar para pagar una reserva: o quedó confirmada, o el dinero quedó en 
   assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, { estado: 'confirmada' }), 'confirmada');
   // Pagó y la reserva no se pudo confirmar: no es un fracaso ni hay nada que devolver.
   assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, { estado: 'armando' }), 'saldo_quedo');
-  assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, null), 'saldo_quedo');
+  assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, { estado: 'vencida' }), 'saldo_quedo');
+  // Sin la reserva a la vista (falló la lectura) no se afirma que otro grupo
+  // se llevó la hora: se sigue esperando (auditoría 2026-12-20, D9).
+  assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, null), 'esperando');
+  assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, undefined), 'esperando');
   // Mientras Flow no confirma, se sigue esperando y no se dice nada de la reserva.
   assert.equal(faseDeCargaParaReserva({ estado: 'pendiente' }, { estado: 'armando' }), 'pagando');
   assert.equal(faseDeCargaParaReserva(null, { estado: 'armando' }), 'esperando');
@@ -153,4 +158,30 @@ test('con los límites nuevos se ofrecen montos hasta $100.000 si caben', () => 
   const c = comoCupo(json({ puede_cargar_hasta: 150000, maximo: 150000, saldo_maximo: 200000 }));
   assert.deepEqual(montosRapidos(c), [5000, 10000, 20000, 50000, 100000]);
   assert.deepEqual(montosRapidos(comoCupo(json({ puede_cargar_hasta: 60000 }))), [5000, 10000, 20000, 50000]);
+});
+
+test('de «Confirmando con el banco» no se vuelve a «Te llevamos a pagar» en cada sondeo', () => {
+  // La fila sigue `pendiente` hasta que llega el aviso de Flow: leída sola,
+  // devolvía la pantalla a «pagando» y el título saltaba (auditoría D10).
+  assert.equal(siguienteFaseDeCarga('esperando', 'pagando'), 'esperando');
+  assert.equal(siguienteFaseDeCarga('pagando', 'pagando'), 'pagando');
+  assert.equal(siguienteFaseDeCarga('preparando', 'pagando'), 'pagando');
+  // Un resultado final siempre gana.
+  assert.equal(siguienteFaseDeCarga('esperando', 'cargada'), 'cargada');
+  assert.equal(siguienteFaseDeCarga('esperando', 'rechazada'), 'rechazada');
+});
+
+test('«Mi saldo» muestra sólo una carga pendiente propia y reciente', () => {
+  const ahora = new Date('2026-12-20T12:00:00Z');
+  const p = (extra) => ({ id: 'p1', estado: 'pendiente', reserva_id: null, monto: 5000, created_at: '2026-12-20T11:50:00Z', ...extra });
+  assert.deepEqual(cargaEnCursoVisible(p(), ahora), { id: 'p1', monto: 5000 });
+  // Una de hace horas es un pago abandonado en Flow, no algo en curso.
+  assert.equal(cargaEnCursoVisible(p({ created_at: '2026-12-20T09:00:00Z' }), ahora), null);
+  // Ya resuelta, o el pago directo de una reserva (no es una carga): nada.
+  assert.equal(cargaEnCursoVisible(p({ estado: 'pagado' }), ahora), null);
+  assert.equal(cargaEnCursoVisible(p({ reserva_id: 'r1' }), ahora), null);
+  assert.equal(cargaEnCursoVisible(null, ahora), null);
+  assert.equal(cargaEnCursoVisible(p({ created_at: 'basura' }), ahora), null);
+  // Sin monto legible igual se avisa, sin inventar la cifra.
+  assert.deepEqual(cargaEnCursoVisible(p({ monto: null }), ahora), { id: 'p1', monto: null });
 });

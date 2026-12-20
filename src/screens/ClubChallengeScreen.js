@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -47,9 +47,21 @@ function parseDateTime(dateStr, timeStr) {
   return d;
 }
 
+/** «2026-12-24» → Date de ese día a las 20:00 (o null si no sirve). */
+function fechaDesdeIso(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 20, 0, 0, 0);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 /**
  * Enviar un desafío a otro club. Se llega desde el ClubDetail del rival.
- * params: { rivalClubId, rivalNombre, rivalFotoUrl }
+ * params: { rivalClubId, rivalNombre, rivalFotoUrl, retadorClubId?, fechaPropuesta? }
+ *
+ * `retadorClubId` y `fechaPropuesta` (AAAA-MM-DD) llegan cuando se viene de
+ * «Buscar rival para este día» en el calendario del club: se desafía con ese
+ * club y ese día, en vez de con el primero de la lista y mañana.
  *
  * Desafío AS uno de mis clubes donde soy admin (si tengo varios, elijo).
  *
@@ -58,10 +70,15 @@ function parseDateTime(dateStr, timeStr) {
  * exactamente como estaban.
  */
 export default function ClubChallengeScreen({ navigation, route }) {
-  const { rivalClubId, rivalNombre, rivalFotoUrl } = route.params || {};
+  const { rivalClubId, rivalNombre, rivalFotoUrl, retadorClubId, fechaPropuesta } = route.params || {};
 
-  const defaultDate = new Date(Date.now() + 24 * 60 * 60 * 1000); // mañana
-  defaultDate.setHours(20, 0, 0, 0);
+  const defaultDate = (() => {
+    const pedida = fechaDesdeIso(fechaPropuesta);
+    if (pedida && pedida.getTime() > Date.now()) return pedida;
+    const manana = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    manana.setHours(20, 0, 0, 0);
+    return manana;
+  })();
 
   const [loading, setLoading] = useState(true);
   const [misClubs, setMisClubs] = useState([]); // clubs donde soy admin (≠ rival)
@@ -73,6 +90,11 @@ export default function ClubChallengeScreen({ navigation, route }) {
   const [banner, setBanner] = useState(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  // Un solo envío y una sola salida: el ref corta el doble toque y el timer
+  // se limpia si la pantalla se cierra antes (si no, hacía un goBack de más).
+  const enviandoRef = useRef(false);
+  const salidaRef = useRef(null);
+  useEffect(() => () => clearTimeout(salidaRef.current), []);
 
   // El rival se lee entero para la cabecera: comuna, modalidad, tema y nivel
   // (rediseño de Clubes, 2026-11-26). Los params sólo traen nombre y escudo.
@@ -89,12 +111,14 @@ export default function ClubChallengeScreen({ navigation, route }) {
         .filter((m) => m.miRol === 'admin' && m.club?.id !== rivalClubId)
         .map((m) => m.club);
       setMisClubs(admin);
-      setRetadorId(admin[0]?.id || null);
+      const pedido = retadorClubId && admin.find((c) => c.id === retadorClubId);
+      setRetadorId(pedido ? pedido.id : admin[0]?.id || null);
       setLoading(false);
     })();
-  }, [rivalClubId]);
+  }, [rivalClubId, retadorClubId]);
 
   const handleSend = async () => {
+    if (enviandoRef.current || sent) return;
     if (!retadorId) {
       setBanner({ type: 'error', title: 'Sin club', message: 'No tienes un club para desafiar.' });
       return;
@@ -109,6 +133,7 @@ export default function ClubChallengeScreen({ navigation, route }) {
       return;
     }
 
+    enviandoRef.current = true;
     setSending(true);
     const { error } = await createChallenge({
       retadorClubId: retadorId,
@@ -119,6 +144,7 @@ export default function ClubChallengeScreen({ navigation, route }) {
     });
     setSending(false);
     if (error) {
+      enviandoRef.current = false;
       setBanner({ type: 'error', title: 'No se pudo enviar', message: error.message });
       return;
     }
@@ -129,8 +155,9 @@ export default function ClubChallengeScreen({ navigation, route }) {
       title: 'Desafío enviado',
       message: `Se avisó a ${rival?.nombre || rivalNombre || 'el club rival'}. Te notificaremos cuando respondan.`,
     });
-    setTimeout(() => {
-      if (navigation.canGoBack()) navigation.goBack();
+    salidaRef.current = setTimeout(() => {
+      salidaRef.current = null;
+      if (navigation.isFocused?.() !== false && navigation.canGoBack()) navigation.goBack();
     }, 1200);
   };
 

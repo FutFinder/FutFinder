@@ -43,7 +43,9 @@ import {
   listRivalCandidates,
   requestToJoin,
   listMyRequests,
+  MAX_CLUBES_POR_JUGADOR,
 } from '../../services/clubs';
+import useConfirmacion from '../useConfirmacion';
 import { idsConDesafioPendiente } from '../../services/clubChallenges';
 import { estadoDelExplorador } from '../../utils/rivalClubsQuery';
 import { NOMBRES_REGIONES } from '../../data/regiones-chile';
@@ -72,6 +74,9 @@ export default function ClubExplorer({
   // siguen ocupando la lista y el usuario cree que puede desafiarlos.
   modoRival = false,
   retadorClubId = null,
+  // Día que se eligió en la agenda del club (AAAA-MM-DD): viaja hasta el
+  // formulario del desafío para no perderlo en el camino (auditoría C7).
+  fechaPropuesta = null,
 }) {
   const insets = useSafeAreaInsets();
 
@@ -87,8 +92,20 @@ export default function ClubExplorer({
   const [banner, setBanner] = useState(initialBanner);
   // Clubes a los que pedí unirme en esta visita: en vez del botón, el estado.
   const [solicitudes, setSolicitudes] = useState(() => new Set());
+  // Clubes con la solicitud en vuelo: dos toques seguidos en «Unirme»
+  // mandaban dos pedidos (el segundo volvía con error). La referencia
+  // bloquea en el mismo frame; el estado tarda un render.
+  const uniendoRef = useRef(new Set());
+  const { confirmar, dialogo } = useConfirmacion();
   const unirme = async (club) => {
-    const { error: err } = await requestToJoin(club.id);
+    if (uniendoRef.current.has(club.id)) return;
+    uniendoRef.current.add(club.id);
+    let err;
+    try {
+      ({ error: err } = await requestToJoin(club.id));
+    } finally {
+      uniendoRef.current.delete(club.id);
+    }
     // Ya la había pedido antes: no es un error para el jugador, es el estado.
     if (err && /solicitud pendiente/.test(err.message || '')) {
       setSolicitudes((s) => new Set(s).add(club.id));
@@ -143,7 +160,12 @@ export default function ClubExplorer({
    * más de 30 clubes en la base, uno real y bien escrito podía no aparecer
    * nunca al buscarlo, porque ni siquiera había llegado al teléfono.
    */
+  // Número de la consulta vigente: al escribir rápido, la respuesta de
+  // «fu» podía llegar DESPUÉS que la de «futbol» y dejar en pantalla
+  // resultados que no corresponden a lo escrito (auditoría 2026-12-20).
+  const consultaRef = useRef(0);
   const fetchClubs = useCallback(async () => {
+    const consulta = ++consultaRef.current;
     const filtros = {
       query: queryRef.current,
       region: regionRef.current || null,
@@ -154,6 +176,7 @@ export default function ClubExplorer({
         // filtro posterior: un club propio no debe llegar ni a la respuesta.
         await listRivalCandidates({ retadorClubId, ...filtros })
       : await searchClubs(filtros);
+    if (consulta !== consultaRef.current) return found || [];
     setError(Boolean(err));
     setClubs(found || []);
     if (!filtros.query.trim() && !filtros.region && !filtros.comuna) {
@@ -172,9 +195,9 @@ export default function ClubExplorer({
     setYaDesafiados(new Set(pendientes || []));
     const misIds = new Set((mine || []).map((m) => m.club?.id).filter(Boolean));
     setMisClubIds(misIds);
-    setHasMaxClubs((mine || []).length >= 3);
+    setHasMaxClubs((mine || []).length >= MAX_CLUBES_POR_JUGADOR);
     // Elegir rival no es momento de responder invitaciones a otros clubes.
-    if (!modoRival && (mine || []).length < 3) {
+    if (!modoRival && (mine || []).length < MAX_CLUBES_POR_JUGADOR) {
       const [{ data: invs }, { data: pedidas }] = await Promise.all([
         listMyInvitations(),
         // Las que pedí en otra visita: sin esto el club vuelve a decir «Unirme».
@@ -213,8 +236,16 @@ export default function ClubExplorer({
     setRefreshing(false);
   };
 
-  const handleInvitation = async (inv, accept) => {
-    const { error: err } = await respondToRequest(inv.request_id, accept);
+  const respondiendoRef = useRef(false);
+  const responderInvitacion = async (inv, accept) => {
+    if (respondiendoRef.current) return;
+    respondiendoRef.current = true;
+    let err;
+    try {
+      ({ error: err } = await respondToRequest(inv.request_id, accept));
+    } finally {
+      respondiendoRef.current = false;
+    }
     if (err) {
       setBanner({ type: 'error', title: 'No se pudo responder', message: err.message });
       return;
@@ -236,6 +267,21 @@ export default function ClubExplorer({
       });
     }
     await load();
+  };
+
+  // Aceptar va directo; rechazar se confirma: la invitación desaparece y
+  // no hay cómo recuperarla sin que el club vuelva a invitar.
+  const handleInvitation = (inv, accept) => {
+    if (accept) {
+      responderInvitacion(inv, true);
+      return;
+    }
+    confirmar(
+      `¿Rechazar la invitación de ${inv.club?.nombre || 'este club'}?`,
+      'La invitación se descarta. Para entrar, el club tendría que invitarte de nuevo o tú solicitarlo.',
+      () => responderInvitacion(inv, false),
+      { confirmar: 'Rechazar', cancelar: 'Cancelar' }
+    );
   };
 
   // Opciones de filtro derivadas de los clubes reales cargados, no de la
@@ -463,6 +509,10 @@ export default function ClubExplorer({
                       rivalClubId: item.id,
                       rivalNombre: item.nombre,
                       rivalFotoUrl: item.foto_url || null,
+                      // Con qué club se desafía y qué día: sin esto el
+                      // formulario elegía otro club propio y olvidaba el día.
+                      ...(retadorClubId ? { retadorClubId } : {}),
+                      ...(fechaPropuesta ? { fechaPropuesta } : {}),
                     })
                   }
                 />
@@ -573,6 +623,7 @@ export default function ClubExplorer({
         onClose={() => setPicker(null)}
         onSelect={(v) => setComunaSel(v || '')}
       />
+      {dialogo}
     </View>
   );
 }

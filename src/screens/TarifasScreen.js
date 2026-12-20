@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -54,6 +54,10 @@ export default function TarifasScreen({ navigation, route }) {
   // confirmación está abierta. Mismo patrón que «Cobros adicionales».
   const [porQuitar, setPorQuitar] = useState(null);
   const [quitando, setQuitando] = useState(false);
+  // El error de quitar va DENTRO de su hoja: antes se escribía en el error
+  // general, que queda detrás de la hoja abierta (y además reemplazaba la
+  // lista entera). Auditoría 2026-12-20.
+  const [errorQuitar, setErrorQuitar] = useState(null);
   const [alcance, setAlcance] = useState('todos'); // 'todos' | 'dia'
   const [dia, setDia] = useState(6);
   const [desde, setDesde] = useState('11:00');
@@ -130,23 +134,35 @@ export default function TarifasScreen({ navigation, route }) {
    * cambia lo que paga el jugador esa misma noche y nadie se entera. La
    * pantalla hermana —«Cobros adicionales»— ya preguntaba; esta no.
    */
+  const quitandoRef = useRef(false);
+  const pedirQuitar = (t) => { setErrorQuitar(null); setPorQuitar(t); };
   const confirmarQuitar = async () => {
+    if (!porQuitar || quitandoRef.current) return;
+    quitandoRef.current = true;
     setQuitando(true);
+    setErrorQuitar(null);
     const { error: err } = await eliminarTarifa(porQuitar.id);
+    quitandoRef.current = false;
     setQuitando(false);
-    if (err) { setError(err.message); return; }
+    if (err) { setErrorQuitar(err.message); return; }
     setPorQuitar(null);
     cargar();
   };
 
   const diaSemanaElegido = alcance === 'todos' ? null : dia;
   const precioNumero = Number(String(precio).replace(/\D/g, ''));
-  const precioOk = String(precio).trim() !== '' && Number.isFinite(precioNumero) && precioNumero >= 0;
+  // Mayor que cero: una tarifa de $0 regalaba la hora (auditoría 2026-12-20).
+  const precioCero = String(precio).trim() !== '' && precioNumero === 0;
+  const precioOk = String(precio).trim() !== '' && Number.isFinite(precioNumero) && precioNumero > 0;
   const rangoOk = horaAMinutos(hasta) > horaAMinutos(desde);
   const choque = choqueDeTarifa(tarifas, diaSemanaElegido, desde, hasta, editando?.id || null);
   const puedeGuardar = precioOk && rangoOk && !choque && !enviando;
 
+  // Con ref: dos toques en el mismo frame creaban dos tarifas.
+  const enviandoRef = useRef(false);
   const guardar = async () => {
+    if (!puedeGuardar || enviandoRef.current) return;
+    enviandoRef.current = true;
     setEnviando(true);
     setErrorHoja(null);
     const { error: err } = await guardarTarifa(canchaId, {
@@ -156,6 +172,7 @@ export default function TarifasScreen({ navigation, route }) {
       diaSemana: diaSemanaElegido,
       tarifaId: editando?.id || null,
     });
+    enviandoRef.current = false;
     setEnviando(false);
     if (err) { setErrorHoja(err.message); return; }
     setHoja(false);
@@ -187,7 +204,21 @@ export default function TarifasScreen({ navigation, route }) {
             {[0, 1].map((i) => <Card key={i}><Skeleton height={16} width="55%" /><Skeleton height={12} width="70%" style={{ marginTop: 9 }} /></Card>)}
           </View>
         ) : error ? (
-          <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
+          <View style={{ gap: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
+            <Button label="Reintentar" variant="secondary" onPress={cargar} />
+          </View>
+        ) : !cancha ? (
+          /* La lista de canchas sale de una RPC de administración: si esta
+             cancha no está ahí, no es de un recinto que esta persona
+             administre (o ya no existe). Sin esto se veían sus tarifas y un
+             «Agregar tarifa» que el servidor iba a rechazar. */
+          <View style={{ gap: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>
+              No encontramos esta cancha entre las de tus recintos.
+            </NoticeCard>
+            <Button label="Volver" variant="secondary" onPress={() => navigation.goBack()} />
+          </View>
         ) : (
           <View style={{ gap: 16 }}>
             {bloquesDelDia.length > 0 ? (
@@ -208,7 +239,7 @@ export default function TarifasScreen({ navigation, route }) {
                     cancha={cancha}
                     regla={reglaDelDia}
                     onPress={() => abrirEdicion(t)}
-                    onBorrar={() => setPorQuitar(t)}
+                    onBorrar={() => pedirQuitar(t)}
                   />
                 ))}
               </View>
@@ -227,7 +258,7 @@ export default function TarifasScreen({ navigation, route }) {
         )}
       </ScrollView>
 
-      {!cargando && !error ? (
+      {!cargando && !error && cancha ? (
         <StickyFooter>
           <Button
             label={tarifas.length === 0 ? 'Crear mi primera tarifa' : 'Agregar tarifa'}
@@ -279,6 +310,9 @@ export default function TarifasScreen({ navigation, route }) {
                 keyboardType="number-pad"
                 maxLength={7}
               />
+              {precioCero ? (
+                <Text style={styles.errorCampo}>El precio tiene que ser mayor que $0.</Text>
+              ) : null}
             </View>
 
             {!rangoOk ? (
@@ -339,6 +373,11 @@ export default function TarifasScreen({ navigation, route }) {
           desde ya, y quien reserve va a pagar eso. No se deshace: si la quieres de vuelta, hay que
           cargarla otra vez. Las reservas ya hechas mantienen el precio que pagaron.
         </Text>
+        {errorQuitar ? (
+          <View style={{ marginTop: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>{errorQuitar}</NoticeCard>
+          </View>
+        ) : null}
         <Button
           label="Quitar tarifa"
           variant="destructive"
@@ -554,6 +593,7 @@ function Vacio({ cancha, regla }) {
 }
 
 const styles = StyleSheet.create({
+  errorCampo: { fontFamily: F.semiBold, fontSize: 11.5, color: C.red, marginTop: 7 },
   root: { flex: 1, backgroundColor: C.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 12,

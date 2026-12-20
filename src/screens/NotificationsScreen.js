@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { CommonActions } from '@react-navigation/native';
 import { ArrowLeft, Check, Trash2, BellOff, ServerCrash } from 'lucide-react-native';
 
 import {
@@ -336,7 +337,13 @@ export default function NotificationsScreen({ navigation, route }) {
     const root = navigation.getParent() || navigation;
     try {
       await navigateToNotification(n, {
-        navigate: (screen, params) => root.navigate(screen, params),
+        // A una pestaña (`Main`) se vuelve a la que ya está abajo con
+        // `pop: true`; con `navigate` a secas React Navigation 7 apilaba otra
+        // copia de las pestañas encima de los avisos (igual que App.js en
+        // `handleNotificationTap`).
+        navigate: (screen, params) => root.dispatch(
+          CommonActions.navigate({ name: screen, params, pop: screen === 'Main' })
+        ),
         onMissing: (copy) => setBanner({ type: 'info', title: copy.title, message: copy.message }),
         onUnresolved: (copy) => setBanner({ type: 'info', title: copy.title, message: copy.message }),
         getMatchById,
