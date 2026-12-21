@@ -12,7 +12,7 @@ Los ~130 hallazgos de la auditoría de flujos (diez jugadores simulados) se corr
 - **`cargar-saldo` y `flow-retorno` desplegadas el 2026-12-20**: el rebote de Flow vuelve a la pantalla de ESE cobro (`/saldo/cargar?pagoId=…&reservaId=…`). Falta comprobar en el sandbox que Flow conserva `?pago=&reserva=` en `urlReturn`.
 - **La 223, 225, 226 y 227 se aplicaron en producción el 2026-12-20** con el sí de Vicente, tras ensayarlas juntas en `begin … rollback` (223: mismas filas en las 35 cuentas; 225 3/3, 226 4/4, 227 3/3). Mientras no se redespliegue `cargar-saldo`, pedir otro monto reutiliza el enlace anterior (no importa sin claves de Flow).
 - **Confirmar no mira si la cancha se apagó o el recinto se despublicó** después de crear la reserva.
-- **B9, a medias**: ir a buscar cancha desde una propuesta de desafío sigue cerrando la propuesta y el chat (ya no se pierde nada: el borrador se restaura y al enviar se rearma la pila). Para no cerrar nada, la búsqueda de recintos tendría que ser pantalla del stack raíz.
+- **B9, falta probarlo con sesión**: «Elegir de FutFinder» (propuesta) y la tarjeta de la cancha del chat ya no cierran nada: abren `BuscarRecinto` (la misma `ReservasScreen`, apilada, `/desafio/:challengeId/cancha`) encima, y al elegir, `irALaPropuesta` (`utils/navigation.js`) hace `popTo('ClubProposal', …, { merge: true })` o deja hilo + propuesta. Se quitó `borradorPropuesta.js` (era memoria, no sobrevivía a recargar). Falta recorrerlo en la app con una cuenta.
 - **Correo y edad del alta en `sessionStorage`** (web, sólo mientras dura el alta, en `datosParaVerificar.js`): sin eso, recargar la verificación perdía el correo. Decidir si se acepta.
 
 ## Lo que sigue abierto (2026-12-02)

@@ -77,6 +77,7 @@ import { DIRECCIONES_PROPIAS } from '../utils/direccionPublica';
 import ComplejoDetailScreen from '../screens/ComplejoDetailScreen';
 import ElegirCanchaScreen from '../screens/ElegirCanchaScreen';
 import FechaHoraScreen from '../screens/FechaHoraScreen';
+import ReservasScreen from '../screens/ReservasScreen';
 import ResumenReservaScreen from '../screens/ResumenReservaScreen';
 import MisReservasScreen from '../screens/MisReservasScreen';
 import PagoReservaScreen from '../screens/PagoReservaScreen';
@@ -189,6 +190,9 @@ const GuardedTrustScoreHistoryScreen = withAuthGuard(TrustScoreHistoryScreen, 'T
 const GuardedVerificarTelefonoScreen = withAuthGuard(VerificarTelefonoScreen, 'VerificarTelefono');
 const GuardedBlockedUsersScreen = withAuthGuard(BlockedUsersScreen, 'BlockedUsers');
 const GuardedMfaSetupScreen = withAuthGuard(MfaSetupScreen, 'MfaSetup');
+// La misma búsqueda de la pestaña Reservas, pero apilada encima de la
+// propuesta o del chat de un desafío: elegir cancha ahí no los cierra (B9).
+const GuardedBuscarRecintoScreen = withAuthGuard(ReservasScreen, 'BuscarRecinto');
 const GuardedComplejoDetailScreen = withAuthGuard(ComplejoDetailScreen, 'ComplejoDetail');
 const GuardedElegirCanchaScreen = withAuthGuard(ElegirCanchaScreen, 'ElegirCancha');
 const GuardedFechaHoraScreen = withAuthGuard(FechaHoraScreen, 'FechaHora');
@@ -537,6 +541,11 @@ export default function AppNavigator() {
         <Stack.Screen
           name="MfaSetup"
           component={GuardedMfaSetupScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="BuscarRecinto"
+          component={GuardedBuscarRecintoScreen}
           options={{ animation: 'slide_from_right' }}
         />
         <Stack.Screen

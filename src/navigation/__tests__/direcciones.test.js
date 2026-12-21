@@ -74,6 +74,7 @@ const LLEGADAS = {
   ClubChallenge: { rivalClubId: ID, rivalNombre: 'Los Papi', rivalFotoUrl: 'https://x.test/f.jpg' },
   ClubProposal: { challengeId: ID, modo: 'revisar', proposalId: ID },
   ClubResult: { challengeId: ID, matchId: ID },
+  BuscarRecinto: { challengeId: ID },
   MatchDetail: { matchId: ID },
   ManageMatch: { matchId: ID },
   MatchSpot: { matchId: ID },
@@ -181,6 +182,8 @@ test('las cadenas que importan llevan a donde se llegaría tocando', () => {
   assert.deepEqual(cadena(`/reserva/${ID}/invitar`), ['Main', 'MisReservas', 'ArmarReserva', 'InvitarJugadores']);
   assert.deepEqual(cadena(`/clubes/${ID}/invitar`), ['Main', 'ClubDetail', 'ClubMembers', 'ClubInvite']);
   assert.deepEqual(cadena(`/desafio/${ID}/propuesta`), ['Main', 'ChatThread', 'ClubProposal']);
+  // La búsqueda de cancha de un desafío cuelga de su chat, no de la pestaña.
+  assert.deepEqual(cadena(`/desafio/${ID}/cancha`), ['Main', 'ChatThread', 'BuscarRecinto']);
   assert.deepEqual(cadena(`/mis-recintos/${ID}/horarios/${ID}`), ['Main', 'MisRecintos', 'PanelRecinto', 'Canchas', 'Horarios']);
   assert.deepEqual(cadena('/perfil/ajustes/dos-pasos'), ['Main', 'Settings', 'MfaSetup']);
   // La propuesta vuelve a la conversación de ESE desafío.

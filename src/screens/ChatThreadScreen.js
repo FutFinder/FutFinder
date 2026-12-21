@@ -1543,7 +1543,9 @@ export default function ChatThreadScreen({ route, navigation }) {
       modalidad: canchaInfo.modalidad,
     });
     setAccionesOpen(false);
-    irAPestana(navigation, 'ReservasTab');
+    // La búsqueda se abre ENCIMA del chat (B9): elegir la cancha vuelve aquí
+    // con la propuesta lista para enviar, sin cerrar la conversación.
+    navigation.navigate('BuscarRecinto', { challengeId });
   }, [canchaInfo, challengeId, tituloDelPartido, navigation]);
 
   // Partido publicado: se reserva y paga entre los dos capitanes.

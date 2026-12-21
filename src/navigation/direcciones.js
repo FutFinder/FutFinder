@@ -87,6 +87,9 @@ export const DIRECCIONES = {
   ClubChallenge: { path: 'clubes/:rivalClubId/desafiar', stringify: { rivalFotoUrl: ocultar } },
   ClubProposal: 'desafio/:challengeId/propuesta',
   ClubResult: 'desafio/:challengeId/resultado',
+  // La búsqueda de recintos apilada encima del desafío (B9): la pestaña
+  // `reservas` sigue siendo la de siempre.
+  BuscarRecinto: 'desafio/:challengeId/cancha',
 
   // ─── Partidos ─────────────────────────────────────────────────────────
   // `p/<id>` es el formato del enlace público que compartimos.
@@ -193,6 +196,7 @@ export const DEBAJO = {
   // La propuesta y el resultado se abren desde la conversación del desafío.
   ClubProposal: (p) => (p.challengeId ? { name: 'ChatThread', params: { threadKey: `challenge:${p.challengeId}` } } : null),
   ClubResult: (p) => (p.challengeId ? { name: 'ChatThread', params: { threadKey: `challenge:${p.challengeId}` } } : null),
+  BuscarRecinto: (p) => (p.challengeId ? { name: 'ChatThread', params: { threadKey: `challenge:${p.challengeId}` } } : null),
 
   MatchDetail: pestana('SearchTab'),
   ManageMatch: conId('MatchDetail', 'matchId'),

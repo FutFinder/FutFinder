@@ -60,13 +60,6 @@ import { anotarCanchaDeLaPropuesta } from '../services/reservas';
 import { formatCLP } from '../services/reservasRules';
 import { referenciaDeCancha } from '../utils/reservasJugador';
 import { guardarIntencion } from '../utils/intencionDeReserva';
-import { irAPestana } from '../utils/navigation';
-import {
-  guardarBorradorPropuesta,
-  tomarBorradorPropuesta,
-  olvidarBorradorPropuesta,
-} from '../utils/borradorPropuesta';
-import { CommonActions } from '@react-navigation/native';
 import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
 import { formularioCambiado } from '../utils/salidaDePantalla';
@@ -154,31 +147,11 @@ export default function ClubProposalScreen({ navigation, route }) {
       navigation.navigate({ name: 'ChatThread', params, merge: true, pop: true });
       return;
     }
-    // Si no está —se vino por «Elegir de FutFinder», que pasa por Reservas
-    // (auditoría de flujos, B9)—, `navigate` apilaba el chat ENCIMA de la
-    // propuesta y del recorrido de Reservas: atrás volvía al formulario ya
-    // enviado. Se deja la pila en `Main` + el hilo.
-    const iMain = rutas.findIndex((r) => r.name === 'Main');
-    if (iMain >= 0) {
-      navigation.dispatch(
-        CommonActions.reset({
-          index: iMain + 1,
-          routes: [...rutas.slice(0, iMain + 1), { name: 'ChatThread', params }],
-        })
-      );
-      return;
-    }
+    // Sin hilo debajo (no debería pasar: al volver de elegir cancha,
+    // `irALaPropuesta` siempre lo deja), se cambia la propuesta por el hilo
+    // en vez de apilarlo encima del formulario ya enviado.
     navigation.replace('ChatThread', params);
   }, [challengeId, navigation]);
-
-  // Lo que se estaba llenando antes de ir a elegir cancha a Reservas (B9).
-  // Se toma una sola vez, al montar; la cancha elegida manda sobre fecha,
-  // hora, duración y lugar (efecto de `canchaFutFinder`, más abajo).
-  const previoRef = useRef(undefined);
-  if (previoRef.current === undefined) {
-    previoRef.current = modo === 'crear' ? tomarBorradorPropuesta(challengeId) : null;
-  }
-  const previo = previoRef.current || {};
 
   const [loading, setLoading] = useState(true);
   const [falloCarga, setFalloCarga] = useState(false);
@@ -202,9 +175,9 @@ export default function ClubProposalScreen({ navigation, route }) {
     return d;
   }, []);
 
-  const [fechaStr, setFechaStr] = useState(previo.fechaStr ?? formatDate(manana));
-  const [horaStr, setHoraStr] = useState(previo.horaStr ?? formatTime(manana));
-  const [duracionMin, setDuracionMin] = useState(previo.duracionMin ?? 90);
+  const [fechaStr, setFechaStr] = useState(formatDate(manana));
+  const [horaStr, setHoraStr] = useState(formatTime(manana));
+  const [duracionMin, setDuracionMin] = useState(90);
   // Dirección, cancha, comuna, región y el punto en el mapa van juntos en un
   // solo estado, y las dos transiciones viven en `utils/ubicacionPropuesta`.
   // No es preferencia de estilo: `LocationAutocomplete` dispara `onSelect` y
@@ -212,19 +185,19 @@ export default function ClubProposalScreen({ navigation, route }) {
   // sueltos y manejadores en línea el segundo callback borraba las
   // coordenadas que acababa de poner el primero. Con la forma funcional de
   // `setUbicacion` el resultado ya no depende del orden.
-  const [ubicacion, setUbicacion] = useState(previo.ubicacion ?? UBICACION_VACIA);
+  const [ubicacion, setUbicacion] = useState(UBICACION_VACIA);
   const { direccion, canchaNombre, comuna, region } = ubicacion;
   const hayUbicacion = ubicacionFijada(ubicacion);
-  const [modalidad, setModalidad] = useState(previo.modalidad ?? 'futbol7');
+  const [modalidad, setModalidad] = useState('futbol7');
   // Nace en `null` y no en 'recreativo': «no elegí» y «elegí recreativo»
   // son cosas distintas, y el servidor las guarda distintas desde la
   // migración 156. Un valor por defecto acá volvería a borrar esa
   // diferencia, que es justo el fallo que se vino a cerrar.
-  const [nivel, setNivel] = useState(previo.nivel ?? null);
-  const [cuposPorClub, setCuposPorClub] = useState(previo.cuposPorClub ?? String(CUPOS_POR_CLUB.min + 3));
-  const [metodoInscripcion, setMetodoInscripcion] = useState(previo.metodoInscripcion ?? 'orden_llegada');
-  const [cuotaPorPersona, setCuotaPorPersona] = useState(previo.cuotaPorPersona ?? '0');
-  const [instrucciones, setInstrucciones] = useState(previo.instrucciones ?? '');
+  const [nivel, setNivel] = useState(null);
+  const [cuposPorClub, setCuposPorClub] = useState(String(CUPOS_POR_CLUB.min + 3));
+  const [metodoInscripcion, setMetodoInscripcion] = useState('orden_llegada');
+  const [cuotaPorPersona, setCuotaPorPersona] = useState('0');
+  const [instrucciones, setInstrucciones] = useState('');
   const [motivo, setMotivo] = useState('');
   // Cancha de FutFinder elegida desde Reservas (migración 202, lámina 3). Con
   // ella la propuesta se llena sola; «Escribir otra» la suelta y vuelve al
@@ -260,17 +233,18 @@ export default function ClubProposalScreen({ navigation, route }) {
   // pendiente: se materializa al publicarse el partido. `meInscribo` es la de
   // quien aprueba, y se decide en el momento de aprobar. Cada una gasta un
   // cupo de SU club.
-  const [proponenteJuega, setProponenteJuega] = useState(previo.proponenteJuega ?? false);
+  const [proponenteJuega, setProponenteJuega] = useState(false);
   const [meInscribo, setMeInscribo] = useState(false);
   // El resumen final es un paso a propósito: aprobar publica el partido y no
   // se puede deshacer.
   const [confirmando, setConfirmando] = useState(false);
 
   // Formulario empezado y sin enviar: se pregunta antes de salir. Se compara
-  // con los valores de fábrica, así un borrador recuperado también cuenta.
+  // con los valores de fábrica. Ir a elegir cancha no pregunta: la búsqueda
+  // se abre encima y la propuesta no se cierra.
   const { confirmar, dialogo } = useConfirmacion();
   const [enviada, setEnviada] = useState(false);
-  const { salirSinPreguntar } = useConfirmarSalida({
+  useConfirmarSalida({
     navigation,
     sucio: !enviada && formularioCambiado(
       {
@@ -404,7 +378,6 @@ export default function ClubProposalScreen({ navigation, route }) {
       await anotarCanchaDeLaPropuesta(data.id, canchaFF.canchaId);
     }
     setEnviando(false);
-    olvidarBorradorPropuesta(challengeId);
     setPropuesta(data);
     setEnviada(true);
     setBanner({
@@ -791,25 +764,11 @@ export default function ClubProposalScreen({ navigation, route }) {
                       activa={!!canchaFF}
                       onPress={() => {
                         if (canchaFF) return;
-                        // Reservas está bajo todo: para llegar se sale de
-                        // acá. Lo llenado se guarda y vuelve con la cancha.
-                        guardarBorradorPropuesta(challengeId, {
-                          fechaStr,
-                          horaStr,
-                          duracionMin,
-                          ubicacion,
-                          modalidad,
-                          nivel,
-                          cuposPorClub,
-                          metodoInscripcion,
-                          cuotaPorPersona,
-                          instrucciones,
-                          proponenteJuega,
-                        });
+                        // La búsqueda se abre ENCIMA de la propuesta (B9): lo
+                        // llenado sigue aquí, y la cancha elegida vuelve con
+                        // `irALaPropuesta` (ResumenReservaScreen).
                         guardarIntencion({ challengeId, modalidad });
-                        // El borrador ya quedó guardado: no hay qué preguntar.
-                        salirSinPreguntar();
-                        irAPestana(navigation, 'ReservasTab');
+                        navigation.navigate('BuscarRecinto', { challengeId });
                       }}
                     />
                     <Opcion label="Escribir otra" activa={!canchaFF} onPress={() => setCanchaFF(null)} />

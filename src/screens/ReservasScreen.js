@@ -11,6 +11,7 @@ import {
   Building2,
   ChevronRight,
   Handshake,
+  ArrowLeft,
 } from 'lucide-react-native';
 
 import BrandMark from '../components/BrandMark';
@@ -18,7 +19,7 @@ import NotificationBell from '../components/NotificationBell';
 import WalletButton from '../components/WalletButton';
 import FiltrosSheet from '../components/reservas/FiltrosSheet';
 import CuandoSheet from '../components/reservas/CuandoSheet';
-import { Card, Button, Chip, Badge, Foto, NoticeCard } from '../components/reservas/ui';
+import { Card, Button, Chip, Badge, Foto, NoticeCard, IconButton } from '../components/reservas/ui';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { listComplejosCerca, listComplejosLibresEn } from '../services/reservas';
 import { etiquetaCuando } from '../utils/cuandoReservar';
@@ -64,7 +65,13 @@ const normalizar = (s) =>
  * editor de diseño; acá van fijas en `true` (son las que trae el handoff
  * por defecto) hasta que exista una razón real para apagarlas.
  */
-export default function ReservasScreen({ navigation }) {
+export default function ReservasScreen({ navigation, route }) {
+  // APILADA (`BuscarRecinto`): la misma búsqueda, abierta encima de la
+  // propuesta o del chat de un desafío para elegir cancha (auditoría de
+  // flujos, B9). Antes se iba a la pestaña, y llegar a ella cerraba la
+  // propuesta y el chat. Apilada sólo busca: lleva «volver» y no muestra lo
+  // de la pestaña (reservas pendientes, Mis reservas, el recinto propio).
+  const apilada = route?.name === 'BuscarRecinto';
   // La barra de pestañas mide 88 más el área segura del teléfono y FLOTA por
   // encima del contenido. Sin este hueco al final, la última tarjeta —la
   // invitación al recinto— queda cortada y su botón no se alcanza a tocar.
@@ -155,6 +162,8 @@ export default function ReservasScreen({ navigation }) {
 
   useFocusEffect(
     useCallback(() => {
+      // Apilada no muestra nada de esto: no se pide.
+      if (apilada) return undefined;
       let vivo = true;
       (async () => {
         // Las tres en paralelo: antes iban una tras otra y la tarjeta del
@@ -193,7 +202,7 @@ export default function ReservasScreen({ navigation }) {
         }
       })();
       return () => { vivo = false; };
-    }, []),
+    }, [apilada]),
   );
 
   // Tras pagar una pendiente con saldo, las tarjetas de arriba y el saldo
@@ -293,16 +302,24 @@ export default function ReservasScreen({ navigation }) {
         <BarraDelPartido navigation={navigation} />
       </View>
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: 112 + insets.bottom }]}
+        // Apilada no hay barra de pestañas flotando encima.
+        contentContainerStyle={[styles.scroll, { paddingBottom: (apilada ? 24 : 112) + insets.bottom }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <BrandMark />
-          <View style={styles.headerAcciones}>
-            <WalletButton />
-            <NotificationBell />
+        {apilada ? (
+          <View style={styles.headerApilada}>
+            <IconButton icon={ArrowLeft} onPress={() => navigation.goBack()} accessibilityLabel="Volver" />
+            <Text style={styles.headerTitulo}>Elige la cancha</Text>
           </View>
-        </View>
+        ) : (
+          <View style={styles.header}>
+            <BrandMark />
+            <View style={styles.headerAcciones}>
+              <WalletButton />
+              <NotificationBell />
+            </View>
+          </View>
+        )}
 
         {errorPendiente ? (
           <View style={{ marginBottom: 12 }}>
@@ -313,11 +330,11 @@ export default function ReservasScreen({ navigation }) {
             <NoticeCard tone={avisoPago.tono}>{avisoPago.texto}</NoticeCard>
           </View>
         ) : null}
-        {pendientes.map((r) => (
+        {!apilada && pendientes.map((r) => (
           <ReservaPendiente key={r.id} reserva={r} onVer={verPendiente} onCancelar={cancelarPendiente} />
         ))}
 
-        {recintos.length > 0 || autorizacion ? (
+        {!apilada && (recintos.length > 0 || autorizacion) ? (
           <Card onPress={irAlRecinto} style={styles.recintoCard}>
             <View style={styles.recintoFila}>
               <View style={styles.recintoIcono}>
@@ -350,6 +367,7 @@ export default function ReservasScreen({ navigation }) {
         {/* La forma de volver a lo que uno ya reservó. Va arriba del
             buscador porque quien entra con una reserva hecha viene a mirarla,
             no a buscar otra. */}
+        {apilada ? null : (
         <Card onPress={() => navigation.navigate('MisReservas')} style={styles.recintoCard}>
           <View style={styles.recintoFila}>
             <View style={styles.recintoIcono}>
@@ -366,8 +384,9 @@ export default function ReservasScreen({ navigation }) {
             <ChevronRight color={C.textSecondary} size={18} strokeWidth={2.2} />
           </View>
         </Card>
+        )}
 
-        <Text style={styles.h1}>Reserva una cancha</Text>
+        {apilada ? null : <Text style={styles.h1}>Reserva una cancha</Text>}
 
         {/* Aquí había una fila «Ñuñoa, Santiago · cambiar» escrita a mano para
             todos, con un «cambiar» que sólo decía «Muy pronto». Se quitó el
@@ -466,7 +485,7 @@ export default function ReservasScreen({ navigation }) {
           )}
         </View>
 
-        {recintos.length === 0 ? <InvitacionRecinto solicitud={solicitud} navigation={navigation} /> : null}
+        {!apilada && recintos.length === 0 ? <InvitacionRecinto solicitud={solicitud} navigation={navigation} /> : null}
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -634,6 +653,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   headerAcciones: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerApilada: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  headerTitulo: { fontFamily: F.extraBold, color: C.textPrimary, fontSize: 17, letterSpacing: -0.2 },
   h1: { fontFamily: F.extraBold, fontSize: 25, color: C.textPrimary, marginTop: 4, letterSpacing: -0.4 },
 
 

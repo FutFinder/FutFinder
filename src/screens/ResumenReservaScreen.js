@@ -26,7 +26,7 @@ import { calzaConElPartido, leerIntencion, olvidarIntencion } from '../utils/int
 import { minutosEntre } from '../utils/canchaDelDesafio';
 import { formatCLP, MIN_TOPUP_CLP } from '../services/reservasRules';
 import BarraDelPartido from '../components/reservas/BarraDelPartido';
-import { irAPestana } from '../utils/navigation';
+import { irAPestana, irALaPropuesta } from '../utils/navigation';
 
 /**
  * Resumen antes de pagar (pantalla 8 del handoff, más lo que sumaron las
@@ -476,7 +476,8 @@ export default function ResumenReservaScreen({ navigation, route }) {
       olvidarIntencion();
       // Viaja como texto: en la web los parámetros van en la URL, y un
       // objeto ahí queda como «[object Object]» y se pierde al recargar.
-      navigation.navigate('ClubProposal', {
+      // Vuelve a la propuesta que quedó abierta debajo (B9), no a otra nueva.
+      irALaPropuesta(navigation, challengeId, {
         challengeId,
         modo: 'crear',
         canchaFutFinder: JSON.stringify({
