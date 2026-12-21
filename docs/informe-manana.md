@@ -39,7 +39,7 @@ No toqué producción. Para que lo haga, basta con que me digas cuáles.
 2. **225** (seguir una carga hecha para reservar, deuda visible sin Premium, invitaciones con permiso delegado).
 3. **226** (doble reserva). Antes hay que correr la consulta que está en la cabecera del archivo: tiene que devolver cero cruces.
 4. **227 junto con desplegar `cargar-saldo` y `flow-retorno`** (mismo momento). La 227 también impide canchas a $0. `flow-confirmacion` y `pagar-reserva` sólo cambian un archivo compartido y pueden ir en la misma tanda.
-5. **224**: el día del lanzamiento, no antes.
+5. ~~**224**~~: aplicada el 2026-12-21 con tu sí. La 223, 225, 226, 227 y la 221 ya estaban aplicadas, y `cargar-saldo` y `flow-retorno` desplegadas, desde el 2026-12-20.
 
 ### 3. Paneles, antes de abrir (no se hace desde el código)
 

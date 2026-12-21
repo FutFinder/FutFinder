@@ -56,7 +56,7 @@ Lo que hay que cambiar ANTES de abrir, en este orden (todo es de panel o de pago
 2. **Supabase Pro**: además de respaldos, el plan gratis tiene **200 conexiones simultáneas de Realtime** (cada teléfono con la app abierta es una) y 2 millones de mensajes de Realtime al mes. 200 personas a la vez es justo el borde. Pro sube a 10.000 conexiones y 2.500 mensajes por segundo (documentación de Supabase, revisada el 2026-12-20). Costos y lista de chequeo en el documento «FutFinder: preparar la app para aguantar el lanzamiento» (Claude Docs).
 3. **Límites por IP de Auth** (Authentication → Rate Limits): 30 inicios de sesión/registros y 30 verificaciones por IP cada 5 minutos. En Chile las redes móviles comparten IP (CGNAT) y en una cancha o un evento con wifi muchos entran desde la misma: subir *sign-ins and sign-ups* y *token verifications* a ~150, y *token refresh* no bajarlo de 150.
 4. ~~Aplicar la 223~~: aplicada en producción el 2026-12-20.
-5. **Sacar `messages` de la publicación `supabase_realtime`** cuando todos los teléfonos tengan el build con el chat por Broadcast (la 175 lo dejó para después, por los builds viejos): cada mensaje deja de pasar por la decodificación de Realtime. El build de lanzamiento ya lo trae, así que la migración puede ir el día del lanzamiento, después de la limpieza.
+5. ~~Sacar `messages` de la publicación `supabase_realtime`~~: la 224 se aplicó en producción el 2026-12-21 con el sí de Vicente, antes del lanzamiento. Quien tenga un build anterior a la 175 deja de ver los mensajes en vivo y tiene que volver a entrar al hilo; la web y el build de lanzamiento usan Broadcast.
 
 ## 4. El día antes
 
