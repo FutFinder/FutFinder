@@ -247,6 +247,8 @@ export function puedeQuitar(detalle, participante) {
  */
 const MOTIVOS = {
   ocupado: 'Justo tomaron esa hora. No se te cobró nada: elige otro horario.',
+  // 228: el recinto apagó la cancha o se despublicó mientras se armaba.
+  cancha_no_disponible: 'El recinto dejó de ofrecer esa cancha. Lo que se había pagado volvió al saldo de cada uno.',
   cupos_llenos: 'Ya invitaste a todos los cupos. Saca a alguien o cambia entre cuántos se divide.',
   saldo_insuficiente: 'No te alcanza el saldo para tu parte. No se te cobró nada.',
   faltan_jugadores: 'Falta gente por sumarse.',

@@ -212,6 +212,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const pagarConSaldo = async (reservaId, monto) => {
     const motivoDe = (razon) => {
       if (razon === 'saldo_insuficiente') return 'Tu saldo no alcanza para esta reserva.';
+      if (razon === 'cancha_no_disponible') return 'El recinto ya no ofrece esa cancha. Elige otra.';
       if (razon === 'ocupado' || razon === 'Otro grupo tomó esa hora') {
         setHoraTomada(true);
         return 'Otro grupo tomó esa hora recién. Elige otra.';

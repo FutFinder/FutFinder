@@ -33,6 +33,7 @@ export default function useRetomarPago(navigation, { alTerminar } = {}) {
   const motivoDe = (razon) => {
     if (razon === 'saldo_insuficiente') return 'Tu saldo no alcanza para esta reserva.';
     if (razon === 'ocupado') return 'Otro grupo tomó esa hora.';
+    if (razon === 'cancha_no_disponible') return 'El recinto ya no ofrece esa cancha.';
     return razon || 'No pudimos pagar con tu saldo.';
   };
 

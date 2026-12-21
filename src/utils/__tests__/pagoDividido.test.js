@@ -164,6 +164,8 @@ test('«ocupado» dice primero lo único que tranquiliza', () => {
   // confirmación falla la parte de quien pagó ya está pagada.
   assert.match(motivoLegible('saldo_insuficiente'), /No se te cobró nada/);
   assert.match(motivoLegible('error_al_confirmar'), /Tu parte quedó pagada/);
+  // 228: si el recinto apagó la cancha, las partes ya pagadas se devuelven.
+  assert.match(motivoLegible('cancha_no_disponible'), /volvió al saldo/);
   // Un motivo que no está en la tabla se muestra tal cual, no se traga.
   assert.equal(motivoLegible('algo_nuevo_del_servidor'), 'algo_nuevo_del_servidor');
   assert.equal(motivoLegible(null), null);
