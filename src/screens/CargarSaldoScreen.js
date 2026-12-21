@@ -237,7 +237,9 @@ export default function CargarSaldoScreen({ navigation, route }) {
         setMensaje(error.message);
         // El saldo ya alcanza o ya está pagada: reintentar contestaría lo
         // mismo para siempre. Se ofrece ir a la reserva (segunda inspección, R4).
-        setSinReintento(data?.codigo === 'saldo_alcanza' || /ya est[aá] pagada/i.test(error.message));
+        // Igual si el recinto apagó la cancha (migración 229).
+        setSinReintento(data?.codigo === 'saldo_alcanza' || data?.codigo === 'cancha_no_disponible'
+          || /ya est[aá] pagada/i.test(error.message));
         fijarFase('error');
       } else {
         setErrorDeMonto(error.message);
