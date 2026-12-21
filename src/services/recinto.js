@@ -134,11 +134,11 @@ export async function parametrosDeComision() {
  * Las reglas de horario de una cancha, con su `id` para poder editarlas.
  *
  * ES LA ÚNICA LECTURA DEL RECINTO QUE VA DIRECTO A LA TABLA, y va así a
- * propósito: `cancha_horario_reglas_select` es `using (true)` desde la
- * migración 54 —el horario de atención es información pública, la necesita
- * cualquier jugador para ver la grilla— y la 65 no lo acotó como sí hizo con
- * `complejos` y `canchas_reservables`. Así que no hay nada que una RPC
- * pudiera autorizar mejor: quien tiene el `cancha_id` ya puede leerlas.
+ * propósito: desde la migración 231, `cancha_horario_reglas_select` deja ver
+ * el horario si quien pregunta ve la cancha (la RLS de `canchas_reservables`):
+ * cualquiera, si está encendida en un recinto publicado; el personal del
+ * recinto, siempre las suyas. Es justo lo que el panel necesita, así que no
+ * hay nada que una RPC pudiera autorizar mejor.
  *
  * Las ESCRITURAS sí pasan por RPC (`admin_upsert_horario_regla` y
  * `admin_eliminar_horario_regla`): la tabla no tiene ninguna política de
@@ -159,10 +159,11 @@ export async function horariosDeCancha(canchaId) {
 /**
  * Las tarifas por franja de una cancha, con su `id` para poder editarlas.
  *
- * Direct select por la misma razón que los horarios: `cancha_tarifas_select`
- * es `using (true)` desde la migración 64 —el precio es justo lo que el
- * jugador necesita ver antes de reservar, incluso sin sesión— así que no hay
- * nada que una RPC pudiera autorizar mejor. Las escrituras sí pasan por
+ * Direct select por la misma razón que los horarios: desde la migración 231,
+ * `cancha_tarifas_select` deja ver la tarifa si quien pregunta ve la cancha
+ * (el precio lo necesita el jugador antes de reservar, incluso sin sesión;
+ * el personal ve las de sus canchas apagadas), así que no hay nada que una
+ * RPC pudiera autorizar mejor. Las escrituras sí pasan por
  * `admin_upsert_tarifa` / `admin_eliminar_tarifa`.
  *
  * `dia_semana` en `null` es «todos los días»; 0-6 es un día concreto, y ese
