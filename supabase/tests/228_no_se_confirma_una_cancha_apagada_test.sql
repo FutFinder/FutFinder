@@ -158,21 +158,24 @@ begin
       and not exists (select 1 from public.balance_movimientos where reserva_id = v_rb), '');
 
   -- ════════════════ C. Dividida con partes pagadas ════════════════
-  v_j := pg_temp.como(u3, format('select public.autorizar_cobro_reserva(%L, %s)', v_rc, v_cuota));
-  insert into r228 values ('C1 entra el último con la cancha apagada: no se confirma',
-    coalesce((v_j->>'confirmada')::boolean, false) is false
-      and v_j->'confirmacion'->>'reason' = 'cancha_no_disponible', v_j::text);
+  -- Desde la 229 el que intenta poner su parte sobre una cancha apagada ya no
+  -- llega a confirmar (lo cubre el arnés de la 229); acá se prueba la red de
+  -- seguridad de la 228: la confirmación misma, llamada por el servidor con
+  -- una parte ya pagada (la del organizador).
+  v_j := public.confirmar_reserva_interna(v_rc);
+  insert into r228 values ('C1 confirmar con la cancha apagada: no se confirma',
+    (v_j->>'ok')::boolean is false and v_j->>'reason' = 'cancha_no_disponible', v_j::text);
   insert into r228 values ('C2 el grupo queda rechazada',
     (select estado from public.reservas where id = v_rc) = 'rechazada',
     (select estado from public.reservas where id = v_rc));
   select coalesce(sum(monto), 0)::int into v_n from public.balance_movimientos where reserva_id = v_rc;
   insert into r228 values ('C3 la reserva queda en cero: se devolvió todo lo pagado', v_n = 0, 'neto=' || v_n);
   select count(*) into v_n from public.balance_movimientos
-   where reserva_id = v_rc and tipo = 'devolucion_reserva' and monto = v_cuota and user_id in (u2, u3);
-  insert into r228 values ('C4 cada uno recibió su parte de vuelta', v_n = 2, 'n=' || v_n);
+   where reserva_id = v_rc and tipo = 'devolucion_reserva' and monto = v_cuota and user_id = u2;
+  insert into r228 values ('C4 el que había pagado recibió su parte de vuelta', v_n = 1, 'n=' || v_n);
   select count(*) into v_n from public.notifications
-   where user_id in (u2, u3) and type = 'reserva_parte_devuelta' and title = 'La cancha ya no está disponible';
-  insert into r228 values ('C5 y a cada uno se le avisó por qué', v_n = 2, 'n=' || v_n);
+   where user_id = u2 and type = 'reserva_parte_devuelta' and title = 'La cancha ya no está disponible';
+  insert into r228 values ('C5 y se le avisó por qué', v_n = 1, 'n=' || v_n);
   select coalesce(sum(monto), 0)::int into v_saldo from public.balance_movimientos where user_id = u2;
   insert into r228 values ('C6 el saldo del organizador volvió entero', v_saldo = 100000, 'saldo=' || v_saldo);
 

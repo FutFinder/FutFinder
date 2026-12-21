@@ -43,7 +43,7 @@ begin
     from unnest(array[u1, u2, u_admin]) u;
   insert into public.profiles (id, username) select u, 'r180' || substr(replace(u::text, '-', ''), 1, 10) from unnest(array[u1, u2, u_admin]) u on conflict (id) do nothing;
 
-  insert into public.complejos (nombre, comuna, latitud, longitud) values ('r180 recinto', 'Ñuñoa', -33.45, -70.6) returning id into v_comp;
+  insert into public.complejos (nombre, comuna, latitud, longitud, publicado) values ('r180 recinto', 'Ñuñoa', -33.45, -70.6, true) returning id into v_comp;
   insert into public.complejo_admins (complejo_id, user_id, rol) values (v_comp, u_admin, 'dueño');
   insert into public.canchas_reservables (complejo_id, nombre, tipo, precio_hora) values (v_comp, 'r180 cancha', 'futbol_7', 20000) returning id into v_cancha;
 

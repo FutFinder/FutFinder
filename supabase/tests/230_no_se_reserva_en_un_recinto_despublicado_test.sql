@@ -149,8 +149,7 @@ begin
   if v_n > 0 then
     raise exception E'FALLARON % de % casos de la 230:\n%', v_n, v_total, v_mal;
   end if;
-  -- Llegó al final: se revienta a propósito para que no quede nada.
-  raise exception '230: %/% casos OK', v_total, v_total;
+  raise notice '230: %/% casos OK', v_total, v_total;
 end $$;
 
 rollback;

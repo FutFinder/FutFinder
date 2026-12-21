@@ -133,8 +133,8 @@ begin
          'r205-' || u || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', ''
     from unnest(array[v_dueno, v_jugador, v_ajeno, v_org, v_cap2]) as u;
 
-  insert into public.complejos (id, nombre, comuna, latitud, longitud)
-  values (v_complejo, 'Complejo 205', 'Ñuñoa', -33.45, -70.60);
+  insert into public.complejos (id, nombre, comuna, latitud, longitud, publicado)
+  values (v_complejo, 'Complejo 205', 'Ñuñoa', -33.45, -70.60, true);
 
   insert into public.canchas_reservables (id, complejo_id, nombre, tipo, precio_hora, duracion_slot_min, activa)
   values (v_cancha, v_complejo, 'Cancha 28k', 'futbol_7', 28000, 60, true);
@@ -355,8 +355,8 @@ begin
          'r205s3-' || u || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', ''
     from unnest(array[v_dueno, v_a, v_b, v_c, v_d]) as u;
 
-  insert into public.complejos (id, nombre, comuna, latitud, longitud)
-  values (v_complejo, 'Complejo 205 s3', 'Ñuñoa', -33.45, -70.60);
+  insert into public.complejos (id, nombre, comuna, latitud, longitud, publicado)
+  values (v_complejo, 'Complejo 205 s3', 'Ñuñoa', -33.45, -70.60, true);
   insert into public.canchas_reservables (id, complejo_id, nombre, tipo, precio_hora, duracion_slot_min, activa)
   values (v_c20, v_complejo, 'Cancha 20k', 'futbol_7', 20000, 60, true),
          (v_c25, v_complejo, 'Cancha 25k', 'futbol_7', 25000, 60, true),

@@ -51,7 +51,7 @@ begin
   insert into public.profiles (id, username) select u, 'r222' || substr(replace(u::text, '-', ''), 1, 10) from unnest(array[u1, u2, u3, u4, u5, u_admin]) u on conflict (id) do nothing;
   update auth.users set created_at = now() - interval '30 days' where id in (u1, u2, u3, u4, u5, u_admin);
 
-  insert into public.complejos (nombre, comuna, latitud, longitud) values ('r222 recinto', 'Ñuñoa', -33.45, -70.6) returning id into v_comp;
+  insert into public.complejos (nombre, comuna, latitud, longitud, publicado) values ('r222 recinto', 'Ñuñoa', -33.45, -70.6, true) returning id into v_comp;
   insert into public.complejo_admins (complejo_id, user_id, rol) values (v_comp, u_admin, 'dueño');
   insert into public.canchas_reservables (complejo_id, nombre, tipo, precio_hora) values (v_comp, 'r222 cancha', 'futbol_7', 30000) returning id into v_cancha;
 

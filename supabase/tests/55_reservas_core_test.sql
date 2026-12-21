@@ -123,8 +123,8 @@ begin
     ]) u;
 
   -- ── Setup: complejo, cancha, cancha inactiva ─────────────────────
-  insert into public.complejos (id, nombre, comuna, latitud, longitud)
-  values (v_complejo, 'Complejo Prueba 55', 'Ñuñoa', -33.45, -70.60);
+  insert into public.complejos (id, nombre, comuna, latitud, longitud, publicado)
+  values (v_complejo, 'Complejo Prueba 55', 'Ñuñoa', -33.45, -70.60, true);
 
   insert into public.canchas_reservables (id, complejo_id, nombre, tipo, precio_hora, duracion_slot_min, activa)
   values
