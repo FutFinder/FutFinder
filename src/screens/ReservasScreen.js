@@ -37,6 +37,7 @@ import { resumenDelPanel } from '../utils/recintoAgenda';
 import { hoyISO } from '../utils/recintoPantallas';
 import { PROPORCION_PORTADA } from '../utils/encuadre';
 import BarraDelPartido from '../components/reservas/BarraDelPartido';
+import { guardarIntencion, leerIntencion } from '../utils/intencionDeReserva';
 import { getCurrentLocation } from '../services/location';
 import {
   FILTROS_INICIALES,
@@ -72,6 +73,20 @@ export default function ReservasScreen({ navigation, route }) {
   // propuesta y el chat. Apilada sólo busca: lleva «volver» y no muestra lo
   // de la pestaña (reservas pendientes, Mis reservas, el recinto propio).
   const apilada = route?.name === 'BuscarRecinto';
+  // Recargar (F5) o abrir el enlace en frío borra la intención, que vive en
+  // memoria, y la búsqueda dejaba de saber que era para la propuesta: se
+  // reservaba la cancha «normal» y no salía «Usar en la propuesta». La ruta
+  // sí trae el desafío, así que se reconstruye. Sin título ni modalidad
+  // (eso sólo lo sabía la propuesta): la búsqueda no filtra por modalidad y
+  // el aviso cae al texto genérico.
+  const desafioDeLaRuta = apilada ? route?.params?.challengeId : null;
+  // UNA sola vez al montar: si después la suelta («Soltar el partido»), no
+  // se la vuelve a poner en un re-render.
+  const intencionRehecha = useRef(false);
+  if (desafioDeLaRuta && !intencionRehecha.current) {
+    intencionRehecha.current = true;
+    if (leerIntencion()?.challengeId !== desafioDeLaRuta) guardarIntencion({ challengeId: desafioDeLaRuta });
+  }
   // La barra de pestañas mide 88 más el área segura del teléfono y FLOTA por
   // encima del contenido. Sin este hueco al final, la última tarjeta —la
   // invitación al recinto— queda cortada y su botón no se alcanza a tocar.
