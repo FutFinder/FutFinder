@@ -20,7 +20,7 @@ import { leerContacto, guardarContacto } from '../utils/contactoReserva';
 import { estadoPasarela } from '../services/pagos';
 import { totalDeReserva, reservaLista } from '../utils/reservasJugador';
 import { telefonoAceptable } from '../utils/recintoPantallas';
-import { MAX_JUGADORES, MIN_JUGADORES, repartoDeCuotas } from '../utils/pagoDividido';
+import { MAX_JUGADORES, MIN_JUGADORES, motivoLegible, repartoDeCuotas } from '../utils/pagoDividido';
 import { alcanzaPara } from '../utils/saldo';
 import { calzaConElPartido, leerIntencion, olvidarIntencion } from '../utils/intencionDeReserva';
 import { minutosEntre } from '../utils/canchaDelDesafio';
@@ -296,8 +296,11 @@ export default function ResumenReservaScreen({ navigation, route }) {
       });
       setCreando(false);
       if (r.error || !r.data?.ok) {
-        if (r.data?.reason === 'ocupado') setHoraTomada(true);
-        setToast(r.error?.message || r.data?.reason || 'No pudimos reservar la cancha del partido.');
+        // Los rechazos `{ ok:false, reason }` llegan en `error.message` (ver
+        // `comoResultadoRecinto`): mirar sólo `data.reason` no los veía nunca.
+        const razon = r.data?.reason || r.error?.message;
+        if (razon === 'ocupado') setHoraTomada(true);
+        setToast(motivoLegible(razon) || 'No pudimos reservar la cancha del partido.');
         return;
       }
       olvidarIntencion();
@@ -325,12 +328,13 @@ export default function ResumenReservaScreen({ navigation, route }) {
 
     if (error || !data?.ok) {
       setCreando(false);
-      if (data?.reason === 'ocupado') {
+      const razonCrear = data?.reason || error?.message;
+      if (razonCrear === 'ocupado') {
         setHoraTomada(true);
         setToast('Otro grupo tomó esa hora recién. Elige otra. No se te cobró nada.');
         return;
       }
-      setToast(error?.message || data?.reason || 'No pudimos crear la reserva.');
+      setToast(motivoLegible(razonCrear) || 'No pudimos crear la reserva.');
       return;
     }
     guardarContacto(user?.id, nombre.trim(), telefono);
@@ -357,7 +361,13 @@ export default function ResumenReservaScreen({ navigation, route }) {
         setCreando(false);
         const razon = pago.data?.reason || pago.error?.message;
         if (razon === 'ocupado') setHoraTomada(true);
-        setToast(`${razon === 'saldo_insuficiente' ? 'Tu saldo no alcanza para tu mitad.' : (razon || 'No pudimos armar la reserva.')} No se te cobró nada.`);
+        // `ocupado` y `cancha_no_disponible` ya dicen en su texto qué pasó con
+        // el dinero; el resto va con «No se te cobró nada».
+        setToast(razon === 'saldo_insuficiente'
+          ? 'Tu saldo no alcanza para tu mitad. No se te cobró nada.'
+          : razon === 'ocupado' || razon === 'cancha_no_disponible'
+            ? motivoLegible(razon)
+            : `${motivoLegible(razon) || 'No pudimos armar la reserva.'} No se te cobró nada.`);
         return;
       }
       setCreando(false);

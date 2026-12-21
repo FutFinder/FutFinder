@@ -149,7 +149,7 @@ export default function InvitarJugadoresScreen({ navigation, route }) {
         if (data?.ok) invitados.push(p);
         else {
           fallidos.push(p);
-          fallo = motivoLegible(data?.reason) || error?.message;
+          fallo = motivoLegible(data?.reason || error?.message);
         }
       }
     } finally {

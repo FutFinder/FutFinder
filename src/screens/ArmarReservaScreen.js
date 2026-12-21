@@ -107,7 +107,7 @@ export default function ArmarReservaScreen({ navigation, route }) {
         soltar();
 
         if (e || !data?.ok) {
-          setAviso({ tono: 'warning', texto: motivoLegible(data?.reason) || e?.message || 'No se pudo.' });
+          setAviso({ tono: 'warning', texto: motivoLegible(data?.reason || e?.message) || 'No se pudo.' });
           // La cuota pudo cambiar u otro grupo tomar la hora: sin recargar, el
           // botón seguía con el monto viejo y fallaba cada vez (R6).
           load();
@@ -269,6 +269,17 @@ export default function ArmarReservaScreen({ navigation, route }) {
         ) : null}
 
         {aviso ? <NoticeCard tone={aviso.tono}>{aviso.texto}</NoticeCard> : null}
+
+        {/* Cerrada (el recinto apagó la cancha, 228/229, o se canceló): sin
+            esto quedaba «0 de 2 pusieron su parte» y ningún botón. */}
+        {detalle.estado === 'rechazada' || detalle.estado === 'cancelada' ? (
+          <View style={{ gap: 10 }}>
+            <NoticeCard tone="warning">
+              Esta reserva se cerró. Si alguien había puesto su parte, el dinero volvió a su saldo.
+            </NoticeCard>
+            <Button label="Ir a Mis reservas" onPress={() => navigation.navigate('MisReservas')} />
+          </View>
+        ) : null}
 
         {/* Cargar saldo ya existe (migración 219): el aviso viejo decía que no
             estaba disponible y dejaba el botón apagado sin salida. Al volver

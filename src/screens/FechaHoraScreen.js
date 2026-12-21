@@ -122,7 +122,10 @@ export default function FechaHoraScreen({ navigation, route }) {
     refrescar();
   }, [refrescar]));
 
-  if (sinDatos) {
+  // Sin recinto tras cargar: lo despublicaron o ya no existe (la 230/231 hacen
+  // que ya no se vea). Antes quedaba la grilla vacía, sin una palabra.
+  const recintoPerdido = !sinDatos && !loading && !complejo;
+  if (sinDatos || recintoPerdido) {
     return (
       <SafeAreaView edges={['top']} style={styles.root}>
         <View style={styles.header}>
@@ -131,7 +134,9 @@ export default function FechaHoraScreen({ navigation, route }) {
         </View>
         <View style={{ padding: 20, gap: 12 }}>
           <NoticeCard tone="warning">
-            No encontramos el recinto de esta reserva. Vuelve a elegirlo desde Reservas.
+            {sinDatos
+              ? 'No encontramos el recinto de esta reserva. Vuelve a elegirlo desde Reservas.'
+              : 'Este recinto ya no está disponible. Elige otro desde Reservas.'}
           </NoticeCard>
           <Button
             label="Ir a Reservas"
