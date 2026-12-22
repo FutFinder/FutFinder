@@ -61,11 +61,13 @@ function ultimaQue(rutas, cumple) {
  *   { tipo: 'popTo' }            la propuesta de ese desafío sigue abierta
  *                                debajo: se vuelve a ELLA, con lo que ya se
  *                                había llenado, y se le suma la cancha.
- *   { tipo: 'reset', routes }    no hay propuesta abierta (se vino desde la
- *                                tarjeta del chat): se deja la pila en
- *                                … + el hilo + la propuesta, sin el recorrido
- *                                de Reservas entremedio. Sin hilo, se arma
- *                                Main + hilo + propuesta.
+ *   { tipo: 'popToHilo' }        no hay propuesta abierta pero sí el hilo (se
+ *                                vino desde la tarjeta del chat): se vuelve al
+ *                                hilo con `popTo` —que en web recorta también
+ *                                el historial— y se apila la propuesta.
+ *   { tipo: 'reset', routes }    sin hilo (o con otro chat encima): se deja la
+ *                                pila en … + el hilo + la propuesta. Sin hilo,
+ *                                se arma Main + hilo + propuesta.
  *   { tipo: 'navigate' }         no hay ni Main: se apila sin más.
  *
  * Antes la búsqueda de recintos era sólo la pestaña Reservas, y llegar a ella
@@ -88,7 +90,17 @@ export function planVolverALaPropuesta(rutas, challengeId, params) {
   const propuesta = { name: 'ClubProposal', params };
   const hilo = `challenge:${id}`;
   const iHilo = ultimaQue(lista, (r) => r?.name === 'ChatThread' && r.params?.threadKey === hilo);
-  if (iHilo >= 0) return { tipo: 'reset', routes: [...lista.slice(0, iHilo + 1), propuesta] };
+  if (iHilo >= 0) {
+    // En web, un `reset` no recorta el historial del navegador: las entradas
+    // de Horario, Recinto y Búsqueda quedaban debajo de la propuesta y el
+    // atrás pasaba por ellas (y por «¿Salir sin guardar?»). Quitar rutas con
+    // `popTo` sí hace `history.go(-n)`, así que se vuelve al hilo y se apila
+    // la propuesta encima. Sólo si el hilo es el último ChatThread de la
+    // pila: `popTo('ChatThread')` cae en el último, sea de quien sea.
+    const iUltimoHilo = ultimaQue(lista, (r) => r?.name === 'ChatThread');
+    if (iUltimoHilo === iHilo) return { tipo: 'popToHilo', threadKey: hilo, routes: [...lista.slice(0, iHilo + 1), propuesta] };
+    return { tipo: 'reset', routes: [...lista.slice(0, iHilo + 1), propuesta] };
+  }
 
   const iMain = lista.findIndex((r) => r?.name === 'Main');
   if (iMain >= 0) {
@@ -108,7 +120,12 @@ export function irALaPropuesta(navigation, challengeId, params) {
     navigation.popTo('ClubProposal', params, { merge: true });
     return;
   }
-  if (plan.tipo === 'reset') {
+  if (plan.tipo === 'popToHilo' && typeof navigation.popTo === 'function') {
+    navigation.popTo('ChatThread', { threadKey: plan.threadKey }, { merge: true });
+    navigation.navigate('ClubProposal', params);
+    return;
+  }
+  if (plan.tipo === 'reset' || plan.tipo === 'popToHilo') {
     // Es lo que arma `CommonActions.reset`, sin importar React Navigation acá
     // (este archivo se prueba con node --test).
     navigation.dispatch({ type: 'RESET', payload: { index: plan.routes.length - 1, routes: plan.routes } });

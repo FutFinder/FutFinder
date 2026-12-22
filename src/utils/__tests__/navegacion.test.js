@@ -86,17 +86,40 @@ test('B9: con la propuesta abierta debajo, se vuelve a ELLA (no se abre otra ni 
   assert.deepEqual(hechos, [['popTo', 'ClubProposal', CANCHA, { merge: true }]]);
 });
 
-test('B9: desde la tarjeta del chat (sin propuesta), queda hilo + propuesta, sin el recorrido', () => {
+test('B9: desde la tarjeta del chat (sin propuesta), se vuelve al hilo con popTo y se apila la propuesta', () => {
   const plan = planVolverALaPropuesta([MAIN, HILO, ...RECORRIDO], D, CANCHA);
+  assert.equal(plan.tipo, 'popToHilo');
+  assert.equal(plan.threadKey, `challenge:${D}`);
+
+  // `popTo` (no `reset`): en web recorta el historial del navegador y el atrás
+  // no pasa por Horario/Recinto/Búsqueda.
+  const hechos = [];
+  irALaPropuesta(
+    {
+      getState: () => ({ routes: [MAIN, HILO, ...RECORRIDO] }),
+      dispatch: (a) => hechos.push(['dispatch', a]),
+      popTo: (n, p, o) => hechos.push(['popTo', n, p, o]),
+      navigate: (n, p) => hechos.push(['navigate', n, p]),
+    },
+    D,
+    CANCHA,
+  );
+  assert.deepEqual(hechos, [
+    ['popTo', 'ChatThread', { threadKey: `challenge:${D}` }, { merge: true }],
+    ['navigate', 'ClubProposal', CANCHA],
+  ]);
+});
+
+test('B9: si otro chat quedó encima del hilo, se arma con reset (popTo caería en el otro)', () => {
+  const otroChat = { key: 'oc', name: 'ChatThread', params: { threadKey: 'otro' } };
+  const plan = planVolverALaPropuesta([MAIN, HILO, otroChat, ...RECORRIDO], D, CANCHA);
   assert.equal(plan.tipo, 'reset');
   assert.deepEqual(plan.routes.map((r) => r.name), ['Main', 'ChatThread', 'ClubProposal']);
-  // El hilo es el mismo objeto (misma `key`): no se vuelve a montar.
   assert.equal(plan.routes[1], HILO);
-  assert.deepEqual(plan.routes[2].params, CANCHA);
 
   const hechos = [];
   irALaPropuesta(
-    { getState: () => ({ routes: [MAIN, HILO, ...RECORRIDO] }), dispatch: (a) => hechos.push(a), popTo: () => hechos.push('popTo') },
+    { getState: () => ({ routes: [MAIN, HILO, otroChat, ...RECORRIDO] }), dispatch: (a) => hechos.push(a), popTo: () => hechos.push('popTo') },
     D,
     CANCHA,
   );
@@ -109,7 +132,8 @@ test('B9: la propuesta de OTRO desafío no se reutiliza', () => {
   // `popTo` caería en la última propuesta de la pila, sea cual sea.
   const otra = { key: 'o', name: 'ClubProposal', params: { challengeId: 'otro' } };
   const plan = planVolverALaPropuesta([MAIN, HILO, otra, ...RECORRIDO], D, CANCHA);
-  assert.equal(plan.tipo, 'reset');
+  // Se vuelve al hilo (sacando también la propuesta ajena) y se apila la de este desafío.
+  assert.equal(plan.tipo, 'popToHilo');
   assert.deepEqual(plan.routes.map((r) => r.name), ['Main', 'ChatThread', 'ClubProposal']);
 });
 
