@@ -4,9 +4,9 @@
 
 Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios ya versionados y requiere una comprobación explícita para cerrarse.
 
-## Escrito el 2026-12-23 y por aplicar
+## Hecho el 2026-12-23
 
-- **Migraciones 232 (categoría), 233 (invitación al club por enlace) y 234 (partido visible sin cuenta)**: ensayadas juntas en seco contra producción (arnés `233_invitacion_categoria_y_partido_publico_test.sql`, 23/23 tras corregir dos casos del propio arnés). Sin aplicar hasta el sí de Vicente. Mientras tanto el cliente no se rompe: la vista pública y la invitación muestran «No pudimos cargar…» con salida, y crear club tolera la columna que falta.
+- **Migraciones 232 (categoría), 233 (invitación al club por enlace) y 234 (partido visible sin cuenta)**: ensayadas juntas en seco contra producción (arnés `233_invitacion_categoria_y_partido_publico_test.sql`, 23/23) y **aplicadas en producción el 2026-12-23** con el sí de Vicente. Falta recorrerlas en la app con una cuenta (publicar con categoría, compartir y usar el enlace de un club).
 - **Entrar con Google (sólo web)**: el código está; falta que Vicente cree el cliente OAuth en Google Cloud y active el proveedor en Supabase (Authentication → Sign In / Providers → Google; URL Configuration con `https://www.futfinder.cl/**`). Hasta entonces el botón no aparece: la web pregunta una vez si el proveedor está encendido (`googleActivo` en `services/auth.js`) y sólo entonces lo dibuja. En la app nativa no se ofrece: obligaría a ofrecer también Apple (guía 4.8).
 
 ## Lo que dejó abierto la auditoría de flujos (2026-12-20)
