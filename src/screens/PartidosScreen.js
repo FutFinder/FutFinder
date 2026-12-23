@@ -66,7 +66,7 @@ import {
 import { getCurrentLocation, requestLocationPermission } from '../services/location';
 import { getCurrentProfile, getCurrentUser } from '../services/auth';
 import { getMyClubIds } from '../services/clubs';
-import { getMyAccountStatus, searchPlayers } from '../services/profile';
+import { getMyAccountStatus, searchPlayers, saveMyLocation } from '../services/profile';
 import { isSupabaseConfigured } from '../services/supabase';
 import {
   cacheRead,
@@ -121,6 +121,21 @@ const EDAD_JUG_OPTS = [
  * porque nadie publicó en la zona).
  */
 const NOMBRES_DE_REGION = REGIONES.map((r) => r.nombre);
+
+/*
+ * «Partidos cerca de ti» del Inicio usa la ubicación GUARDADA (`mi_ubicacion`),
+ * que sólo se escribía en el alta: quien la negó ahí y la activó después acá
+ * seguía viendo en el Inicio los partidos de todo Chile, y una guardada vieja
+ * filtraba alrededor de un punto antiguo. Se guarda una vez por sesión.
+ */
+let ubicacionGuardadaEnEstaSesion = false;
+function guardarUbicacionUnaVez(loc) {
+  if (ubicacionGuardadaEnEstaSesion) return;
+  ubicacionGuardadaEnEstaSesion = true;
+  saveMyLocation({ latitud: loc.latitude, longitud: loc.longitude }).catch(() => {
+    ubicacionGuardadaEnEstaSesion = false;
+  });
+}
 
 export default function PartidosScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
@@ -223,6 +238,7 @@ export default function PartidosScreen({ navigation, route }) {
     getCurrentLocation()
       .then((loc) => {
         if (loc?.ok) {
+          guardarUbicacionUnaVez(loc);
           setUserCoords({ lat: loc.latitude, lng: loc.longitude });
           setLocationDenied(false);
           setMapRegion((prev) =>
@@ -435,6 +451,7 @@ export default function PartidosScreen({ navigation, route }) {
     }
     const loc = await getCurrentLocation();
     if (loc?.ok) {
+      guardarUbicacionUnaVez(loc);
       setUserCoords({ lat: loc.latitude, lng: loc.longitude });
       setLocationDenied(false);
     }
@@ -507,11 +524,20 @@ export default function PartidosScreen({ navigation, route }) {
           { ...filters, sinMinimoTrust: false },
           `Incluir partidos con ${nombreTS} mínimo`,
         ],
+        // «Con cupos» viene puesto por defecto: el primer día, el único
+        // partido de la zona puede estar lleno y la lista quedaba vacía.
+        filters.disponibilidad === 'con_cupos' && [
+          { ...filters, disponibilidad: 'todos' },
+          'Incluir partidos completos (lista de espera)',
+        ],
+        // La región llega sola desde el perfil.
+        filters.region && [{ ...filters, region: null, comuna: null }, 'Ver todas las regiones'],
+        text.trim() && [filters, `Quitar la búsqueda «${text.trim()}»`, ''],
       ].filter(Boolean);
 
-      for (const [f, label] of candidatos) {
+      for (const [f, label, texto = text] of candidatos) {
         if (out.length >= 3) break;
-        const n = await contarPartidos({ filtros: f, texto: text });
+        const n = await contarPartidos({ filtros: f, texto });
         if (!vivo) return;
         if (n > 0) out.push({ label, count: n });
       }
@@ -834,7 +860,13 @@ export default function PartidosScreen({ navigation, route }) {
                   · hay partidos publicados pero los filtros los dejaron fuera
                   · no hay ningún partido publicado en la zona
                 */
-                matches.length > 0 && (activeCount > 0 || hasQuery) ? (
+                /*
+                  La consulta ya viene filtrada desde el servidor, así que
+                  `matches` vacío no dice si hay partidos en otra parte: lo
+                  dicen las sugerencias, que cuentan soltando un filtro. Antes
+                  cualquier búsqueda sin resultados decía «nadie ha publicado».
+                */
+                (activeCount > 0 || hasQuery) && (matches.length > 0 || suggestions.length > 0) ? (
                   <EmptyByFilters
                     suggestions={suggestions}
                     onClearFilters={() => {
@@ -1047,7 +1079,14 @@ export default function PartidosScreen({ navigation, route }) {
         onClose={() => setFiltersOpen(false)}
         filters={filters}
         onApply={setFilters}
-        previewCount={(f) => applyFilterSet(f).length}
+        // Contar en el teléfono sólo sirve para lo que se ACHICA o para la
+        // distancia: lo demás lo resuelve el servidor y la lista no trae lo que
+        // el filtro dejó fuera («Mostrar 0» al ampliar la región).
+        previewCount={(f) =>
+          Object.keys(f).some((k) => k !== 'maxKm' && JSON.stringify(f[k]) !== JSON.stringify(filters[k]))
+            ? null
+            : applyFilterSet(f).length
+        }
       />
       <PickerSheet
         visible={picker === 'region'}

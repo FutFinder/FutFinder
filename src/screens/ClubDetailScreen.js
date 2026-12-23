@@ -63,6 +63,7 @@ import { distanciaEntreClubesKm } from '../utils/clubMeta';
 import { seccionDeRivales } from '../utils/clubsHomeSources';
 import { limitesDelClub, esClubPremium } from '../utils/clubLimits';
 import { subtituloPremium, integrantesActivos, TEXTO_EN_PAUSA } from '../utils/premiumClub';
+import { URL_PUBLICA } from '../utils/direccionPublica';
 
 /** Máximo de rivales en el carrusel. */
 const MAX_RIVALES = 10;
@@ -328,7 +329,9 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
     if (!club) return;
     try {
       await Share.share({
-        message: `Mira el club ${club.nombre} en FutFinder${club.comuna ? ` · ${club.comuna}` : ''}`,
+        // Con el enlace: antes se mandaba sólo el nombre y quien lo recibía no
+        // tenía cómo llegar al club.
+        message: `Mira el club ${club.nombre} en FutFinder${club.comuna ? ` · ${club.comuna}` : ''}\n${URL_PUBLICA}/clubes/${club.id}`,
       });
     } catch {
       setBanner({

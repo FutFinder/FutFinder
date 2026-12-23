@@ -4,6 +4,7 @@ import { isSessionUsable } from '../services/authPolicy';
 import { nivelDesdeSesion, necesitaSegundoPaso } from '../services/mfaPolicy';
 import { elegirDestinoPendiente } from '../utils/routing';
 import { esSalidaVoluntaria, olvidarSalidaVoluntaria } from '../utils/salidaVoluntaria.js';
+import { guardarDestinoPendiente, leerDestinoPendiente, olvidarDestinoPendiente } from '../utils/destinoPendiente';
 
 /**
  * Fuente única de verdad de la sesión, usada por el guard de navegación
@@ -31,7 +32,8 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [isReady, setIsReady] = useState(!isSupabaseConfigured);
-  const pendingRef = useRef(null);
+  // Arranca con lo que haya quedado de una recarga en medio del alta (web).
+  const pendingRef = useRef(leerDestinoPendiente());
   // ¿Había alguien adentro? Lo lee el aviso de SIGNED_OUT, que vive en un
   // efecto de una sola vez.
   const autenticadoRef = useRef(false);
@@ -66,6 +68,7 @@ export function AuthProvider({ children }) {
       // de dos pasos, recuperación) sí lo conserva.
       if (evento === 'SIGNED_OUT' && esSalidaVoluntaria() && autenticadoRef.current) {
         pendingRef.current = null;
+        olvidarDestinoPendiente();
       }
       setSession(newSession ?? null);
       setIsReady(true);
@@ -81,11 +84,13 @@ export function AuthProvider({ children }) {
     // Nada de destino heredado tras un «Cerrar sesión».
     if (esSalidaVoluntaria()) return;
     pendingRef.current = elegirDestinoPendiente(pendingRef.current, destination);
+    guardarDestinoPendiente(pendingRef.current);
   };
 
   const consumePendingDestination = () => {
     const destination = pendingRef.current;
     pendingRef.current = null;
+    olvidarDestinoPendiente();
     return destination;
   };
 
@@ -108,6 +113,8 @@ export function AuthProvider({ children }) {
     mfaPendiente,
     setPendingDestination,
     consumePendingDestination,
+    // Sin consumirlo: Login lo mira para saludar a quien llega por un enlace.
+    hayDestinoPendiente: () => !!pendingRef.current,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -37,3 +37,36 @@ test('aceptar o rechazar una solicitud ya resuelta no llega en inglés', () => {
   const veces = amigos.match(/error\?\.code === 'PGRST116'[\s\S]{0,200}?ya_respondida/g) || [];
   assert.equal(veces.length, 2);
 });
+
+test('el destino de un enlace compartido sobrevive a una recarga en medio del alta (web)', () => {
+  const memoria = new Map();
+  globalThis.sessionStorage = {
+    getItem: (k) => (memoria.has(k) ? memoria.get(k) : null),
+    setItem: (k, v) => memoria.set(k, String(v)),
+    removeItem: (k) => memoria.delete(k),
+  };
+  try {
+    const { guardarDestinoPendiente, leerDestinoPendiente, olvidarDestinoPendiente } = require('../destinoPendiente.js');
+    guardarDestinoPendiente({ name: 'MatchDetail', params: { matchId: 'abc' } });
+    assert.deepEqual(leerDestinoPendiente(), { name: 'MatchDetail', params: { matchId: 'abc' } });
+    olvidarDestinoPendiente();
+    assert.equal(leerDestinoPendiente(), null);
+    guardarDestinoPendiente(null);
+    assert.equal(leerDestinoPendiente(), null);
+  } finally {
+    delete globalThis.sessionStorage;
+  }
+  const ctx = leer('contexts/AuthContext.js');
+  assert.match(ctx, /useRef\(leerDestinoPendiente\(\)\)/);
+});
+
+test('Partidos sin resultados no afirma que nadie publicó si soltar un filtro trae partidos', () => {
+  const src = leer('screens/PartidosScreen.js');
+  assert.match(src, /\(activeCount > 0 \|\| hasQuery\) && \(matches\.length > 0 \|\| suggestions\.length > 0\)/);
+  assert.match(src, /disponibilidad: 'todos' }/);
+});
+
+test('crear cuenta con un correo que ya tenía cuenta no queda en «Reintentar» para siempre', () => {
+  const src = leer('screens/VerificationScreen.js');
+  assert.match(src, /resultado\?\.error\?\.code === '42501'/);
+});

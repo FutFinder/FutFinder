@@ -25,6 +25,7 @@ import {
   signOut,
 } from '../services/auth';
 import { isSessionUsable } from '../services/authPolicy';
+import { notify } from '../utils/notify';
 import { updateMyProfile, getOnboardingState } from '../services/profile';
 import { isSupabaseConfigured } from '../services/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -179,6 +180,15 @@ export default function VerificationScreen({ navigation, route }) {
 
       if (paso === 'edad') {
         const resultado = await updateMyProfile({ edad });
+        // 42501 = «Tu edad ya quedó registrada» (migración 186): la cuenta ya
+        // existía y alguien usó «Crear cuenta» con su correo. El código del
+        // correo prueba que es suyo, así que entra con ella; antes quedaba en
+        // «Revisa tu conexión y toca Reintentar», que fallaba siempre.
+        if (resultado?.error?.code === '42501') {
+          progreso.current.edadGuardada = true;
+          notify('Ya tenías una cuenta con este correo', 'Entraste con ella.');
+          continue;
+        }
         if (resultado?.error) {
           setLoading(false);
           setError(MENSAJES_ALTA.edadNoGuardada);

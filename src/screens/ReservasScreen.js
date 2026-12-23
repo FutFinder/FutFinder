@@ -122,6 +122,9 @@ export default function ReservasScreen({ navigation, route }) {
   }, []);
 
   const [complejos, setComplejos] = useState([]);
+  const complejosRef = useRef(complejos);
+  complejosRef.current = complejos;
+  const claveListaRef = useRef(null);
   const [loading, setLoading] = useState(true);
   // Si la lista no se pudo pedir, se dice eso y se ofrece reintentar: antes
   // un corte de red se leía «Ningún complejo calza con estos filtros».
@@ -141,7 +144,12 @@ export default function ReservasScreen({ navigation, route }) {
     useCallback(() => {
       let vivo = true;
       (async () => {
-        setLoading(true);
+        // Al volver a la pestaña con la lista ya a la vista se refresca en
+        // silencio: antes cada vuelta la cambiaba por «Buscando complejos…».
+        // Con otra hora u otra posición sí: es otra lista.
+        const clave = JSON.stringify([cuando, posicion]);
+        if (complejosRef.current.length === 0 || claveListaRef.current !== clave) setLoading(true);
+        claveListaRef.current = clave;
         // Con la posición, el servidor devuelve la distancia de cada uno.
         const coords = posicion ? { lat: posicion.lat, lng: posicion.lng } : {};
         const { data: cs, error: e } = cuando
@@ -492,7 +500,10 @@ export default function ReservasScreen({ navigation, route }) {
             <Text style={styles.loadingText}>
               {cuando && complejos.length === 0
                 ? 'Ningún recinto tiene esa hora libre. Prueba otra hora u otro día.'
-                : 'Ningún complejo calza con estos filtros.'}
+                : complejos.length === 0
+                  // Sin ningún recinto no hay filtro que culpar.
+                  ? 'Todavía no hay recintos para reservar en FutFinder.'
+                  : 'Ningún complejo calza con estos filtros.'}
             </Text>
           ) : (
             <View style={{ gap: 11 }}>

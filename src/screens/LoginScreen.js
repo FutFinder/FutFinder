@@ -16,7 +16,7 @@ import FutFinderMark from '../components/FutFinderMark';
 import Banner from '../components/Banner';
 import { Card, IconButton, Button } from '../components/reservas/ui';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
-import { loginWithEmail, getCurrentProfile, signOut } from '../services/auth';
+import { loginWithEmail, getCurrentProfile, signOut, resendOtp } from '../services/auth';
 import { verificarCodigoDeEntrada } from '../services/mfa';
 import { MFA_AYUDA, necesitaSegundoPaso, nivelDesdeSesion, normalizarCodigo, codigoCompleto } from '../services/mfaPolicy';
 import { decideAuthDestination, isValidEmail, MENSAJES } from '../services/authPolicy';
@@ -56,7 +56,11 @@ export default function LoginScreen({ navigation }) {
   const [paso, setPaso] = useState('credenciales'); // 'credenciales' | 'codigo'
   const [codigo, setCodigo] = useState('');
   const [verificando, setVerificando] = useState(false);
-  const { consumePendingDestination, mfaPendiente } = useAuth();
+  const { consumePendingDestination, mfaPendiente, hayDestinoPendiente } = useAuth();
+  // Llegó por un enlace compartido (un partido, un club) y en este equipo no
+  // hay cuenta guardada: lo más probable es que no tenga cuenta. Antes lo
+  // recibía «Qué bueno verte de vuelta» con «Regístrate» chico al pie.
+  const [porEnlace] = useState(() => !!hayDestinoPendiente?.());
   const passwordRef = useRef(null);
   const codigoRef = useRef(null);
   const pasoRef = useRef(paso);
@@ -94,6 +98,9 @@ export default function LoginScreen({ navigation }) {
 
   const irAVerificar = (email) => {
     guardarDatosParaVerificar({ email });
+    // La pantalla dice «te enviamos un código»: hay que mandarlo de verdad.
+    // Antes sólo se navegaba y había que esperar 60 s para pedir uno.
+    resendOtp({ email }).catch(() => {});
     navigation.navigate('Verification');
   };
 
@@ -150,7 +157,16 @@ export default function LoginScreen({ navigation }) {
     const result = await loginWithEmail({ email, password });
 
     if (result.error) {
-      showBanner('error', 'No pudimos iniciar sesión', result.error.message || MENSAJES.inesperado);
+      // La cuenta queda sin contraseña hasta ingresar el código del alta: quien
+      // lo dejó a medias y vuelve por acá ve «incorrectos» sin saber por qué.
+      const msg = result.error.message || MENSAJES.inesperado;
+      showBanner(
+        'error',
+        'No pudimos iniciar sesión',
+        msg === MENSAJES.credencialesInvalidas
+          ? `${msg}. Si creaste tu cuenta y no ingresaste el código del correo, vuelve a «Crear cuenta» con el mismo correo.`
+          : msg
+      );
       return;
     }
 
@@ -316,7 +332,21 @@ export default function LoginScreen({ navigation }) {
             </>
           ) : (
           <>
-          <Text style={styles.title}>Qué bueno verte{'\n'}de vuelta</Text>
+          {porEnlace && !remembered ? (
+            <>
+              <Text style={styles.title}>Te compartieron{'\n'}algo en FutFinder</Text>
+              <Text style={styles.codigoAyuda}>
+                Para verlo, crea tu cuenta (es gratis) o entra si ya tienes una. Después te llevamos directo.
+              </Text>
+              <Button
+                label="Crear cuenta"
+                onPress={() => navigation.navigate('Register')}
+                style={{ marginTop: 16 }}
+              />
+            </>
+          ) : (
+            <Text style={styles.title}>Qué bueno verte{'\n'}de vuelta</Text>
+          )}
 
           {remembered && (
             <Pressable
@@ -355,6 +385,8 @@ export default function LoginScreen({ navigation }) {
               value={identifier}
               onChangeText={setIdentifier}
               keyboardType="email-address"
+              autoComplete="email"
+              textContentType="emailAddress"
               autoCapitalize="none"
               autoCorrect={false}
             />
@@ -377,6 +409,8 @@ export default function LoginScreen({ navigation }) {
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
+                autoComplete="current-password"
+                textContentType="password"
               />
               <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
                 {showPassword ? (

@@ -90,6 +90,7 @@ import {
   getDemoHistory,
   getDemoRatingSummary,
 } from '../services/playerDemo';
+import { URL_PUBLICA } from '../utils/direccionPublica';
 
 /** Participaciones visibles en la muestra. */
 const MAX_PARTICIPACIONES = 3;
@@ -330,7 +331,7 @@ export default function ProfileScreen({ navigation, route }) {
       await Share.share({
         message: `Mira el perfil de @${profile.username || 'jugador'} en FutFinder${
           profile.comuna ? ` · ${profile.comuna}` : ''
-        }`,
+        }${profile.id ? `\n${URL_PUBLICA}/jugador/${profile.id}` : ''}`,
       });
     } catch {
       showBanner('error', 'No se pudo compartir', 'Inténtalo de nuevo en unos segundos.');

@@ -231,6 +231,8 @@ export default function RegisterScreen({ navigation }) {
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
+              autoComplete="email"
+              textContentType="emailAddress"
               autoCapitalize="none"
               autoCorrect={false}
             />
@@ -244,6 +246,8 @@ export default function RegisterScreen({ navigation }) {
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
+                autoComplete="new-password"
+                textContentType="newPassword"
               />
               <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
                 {showPassword ? (

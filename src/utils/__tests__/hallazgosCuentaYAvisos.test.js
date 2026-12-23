@@ -51,7 +51,8 @@ test('el Login tapado no cierra la sesión y baja del paso del código', () => {
 test('recuperar retoma el destino pendiente y la marca de salida no se queda', () => {
   assert.match(leer('screens/RecuperarContrasenaScreen.js'), /rutasTrasEntrar\(consumePendingDestination\(\)\)/);
   const ctx = leer('contexts/AuthContext.js');
-  assert.match(ctx, /pendingRef\.current = null;\s*\n\s*}/);
+  // Al soltarlo tras un «Cerrar sesión» se olvida también la copia de la pestaña.
+  assert.match(ctx, /pendingRef\.current = null;\s*\n\s*olvidarDestinoPendiente\(\);\s*\n\s*}/);
   assert.match(ctx, /if \(!session\) olvidarSalidaVoluntaria\(\);/);
 });
 
