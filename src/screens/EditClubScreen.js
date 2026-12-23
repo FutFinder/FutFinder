@@ -34,6 +34,7 @@ import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet'
 import { correrPasos, mensajeDePaso } from '../utils/pasosDeGuardado';
 import { NOMBRES_REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 import { OPCIONES_MODALIDAD } from '../utils/clubMeta';
+import { CATEGORIAS } from '../services/matchRules';
 import { alternarModalidad, modalidadesDe } from '../utils/clubModalidad';
 import { getEditClubStatus, clubIdDeRuta, NOMBRE_MIN } from '../utils/clubEdit';
 
@@ -98,6 +99,7 @@ export default function EditClubScreen({ navigation, route }) {
   const [modalidad, setModalidad] = useState(club?.modalidad || null);
   const [tema, setTema] = useState(club?.tema || TEMA_CLUB_POR_DEFECTO);
   const [nivel, setNivel] = useState(club?.nivel || null);
+  const [categoria, setCategoria] = useState(club?.categoria || null);
   const [showRegiones, setShowRegiones] = useState(false);
   const [showComunas, setShowComunas] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -154,6 +156,7 @@ export default function EditClubScreen({ navigation, route }) {
       setModalidad(data.modalidad || null);
       setTema(data.tema || TEMA_CLUB_POR_DEFECTO);
       setNivel(data.nivel || null);
+      setCategoria(data.categoria || null);
     } else {
       setClub(null);
     }
@@ -176,6 +179,7 @@ export default function EditClubScreen({ navigation, route }) {
       modalidad !== (club.modalidad || null) ||
       tema !== (club.tema || TEMA_CLUB_POR_DEFECTO) ||
       nivel !== (club.nivel || null) ||
+      categoria !== (club.categoria || null) ||
       !!newLogoAsset ||
       !!newBannerAsset);
   const { confirmar, dialogo } = useConfirmacion();
@@ -243,7 +247,7 @@ export default function EditClubScreen({ navigation, route }) {
     }
     pasos.push({
       nombre: 'guardar los cambios',
-      fn: () => updateClub(club.id, { nombre, descripcion, region, comuna, modalidad, tema, nivel }),
+      fn: () => updateClub(club.id, { nombre, descripcion, region, comuna, modalidad, tema, nivel, categoria }),
     });
     const { error, paso, resultado } = await correrPasos(pasos);
     guardandoRef.current = false;
@@ -605,6 +609,34 @@ export default function EditClubScreen({ navigation, route }) {
                 )}
               </>
             )}
+          </View>
+
+          {/* ── Categoría (migración 232) ── */}
+          <View style={styles.card}>
+            <Text style={styles.label}>Categoría</Text>
+            <View style={styles.chipRow}>
+              {CATEGORIAS.map((c) => {
+                const activa = categoria === c.value;
+                return (
+                  <Pressable
+                    key={c.value}
+                    onPress={() => setCategoria(c.value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: activa }}
+                    accessibilityLabel={`Categoría ${c.label}`}
+                    style={({ pressed }) => [
+                      styles.chip,
+                      activa && { borderColor: t.main, backgroundColor: t.soft },
+                      pressed && { opacity: 0.8 },
+                    ]}
+                  >
+                    <Text style={[styles.chipText, activa && { color: t.main, fontFamily: F.bold }]}>
+                      {c.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
 
           {/* ── Nivel del club (migración 199) ── */}

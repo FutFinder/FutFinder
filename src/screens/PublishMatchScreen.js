@@ -105,6 +105,8 @@ import {
   MODALIDAD_INICIAL,
   NIVELES,
   modalidadLabel,
+  CATEGORIAS,
+  categoriaLabel,
   opcionesDeTrustMinimo,
   sugerenciaDeTotal,
   totalAlElegirModalidad,
@@ -147,6 +149,9 @@ function initialDraft() {
     // Paso 2 · dónde y cuándo
     titulo: '',
     modalidad: MODALIDAD_INICIAL,
+    // Sin elegir: se pide (migración 232). Un valor por defecto etiquetaría
+    // mal la mitad de los partidos.
+    categoria: null,
     cancha: '',
     direccion: '',
     // `{ lat, lng, direccion }` o `null`: el punto viaja con la dirección de
@@ -597,6 +602,7 @@ export default function PublishMatchScreen({ navigation, route }) {
       aprobacion: draft.aprobacion,
       min_trust_score: Number(draft.minTrust),
       modalidad: draft.modalidad,
+      categoria: draft.categoria,
       edad_min: edad.min,
       edad_max: edad.max,
       recordatorio_1h: draft.recordatorio1h,
@@ -812,6 +818,22 @@ export default function PublishMatchScreen({ navigation, route }) {
                     />
                   </View>
                 ) : null}
+              </Field>
+
+              <Field label="Categoría" onLayout={registerPos('categoria')}>
+                <View style={styles.row}>
+                  {CATEGORIAS.map((c) => (
+                    <OptionChip
+                      key={c.value}
+                      label={c.label}
+                      flex
+                      height={48}
+                      active={draft.categoria === c.value}
+                      onPress={() => set({ categoria: c.value })}
+                    />
+                  ))}
+                </View>
+                <ErrorHint>{errors.categoria}</ErrorHint>
               </Field>
 
               {conAsientos ? (
@@ -1186,6 +1208,7 @@ export default function PublishMatchScreen({ navigation, route }) {
                   <Text style={styles.summaryTitle}>{tituloDelPartido(draft)}</Text>
                   <View style={styles.wrap}>
                     <Tag label={MODALIDADES.find((m) => m.value === draft.modalidad)?.label} tone="green" />
+                    {categoriaLabel(draft.categoria) ? <Tag label={categoriaLabel(draft.categoria)} /> : null}
                     <Tag label={nivelLabel(draft.nivel)} />
                     <Tag label={`${draft.duracion} min`} />
                   </View>

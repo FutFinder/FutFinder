@@ -32,6 +32,7 @@ import { pickImage, uploadClubLogo, uploadClubBanner } from '../services/storage
 import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet';
 import { NOMBRES_REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 import { OPCIONES_MODALIDAD } from '../utils/clubMeta';
+import { CATEGORIAS } from '../services/matchRules';
 import { alternarModalidad, modalidadesDe } from '../utils/clubModalidad';
 
 /**
@@ -64,7 +65,9 @@ export default function CreateClubScreen({ navigation }) {
   const [porAjustar, setPorAjustar] = useState(null);
 
   const comunas = region ? getComunasOfRegion(region) : [];
-  const listo = nombre.trim().length >= 3 && !!modalidad && !!region && !!comuna;
+  // Masculino, mixto o femenino (migración 232): se pide, como la modalidad.
+  const [categoria, setCategoria] = useState(null);
+  const listo = nombre.trim().length >= 3 && !!modalidad && !!categoria && !!region && !!comuna;
 
   // «¿Salir sin guardar?»: la X, el gesto de iOS y el atrás de Android o del
   // navegador cerraban el formulario y se perdía todo (auditoría 2026-12-20).
@@ -132,7 +135,7 @@ export default function CreateClubScreen({ navigation }) {
     if (!listo || creandoRef.current) return;
     creandoRef.current = true;
     setSaving(true);
-    const { data, error } = await createClub({ nombre, descripcion, region, comuna, modalidad, tema, nivel });
+    const { data, error } = await createClub({ nombre, descripcion, region, comuna, modalidad, tema, nivel, categoria });
 
     if (error) {
       creandoRef.current = false;
@@ -293,6 +296,22 @@ export default function CreateClubScreen({ navigation }) {
           </View>
 
           <View style={styles.grupo}>
+            <FieldLabel>Categoría</FieldLabel>
+            <Text style={styles.ayudaModalidad}>Para que te encuentren quienes buscan un club como el tuyo.</Text>
+            <View style={styles.modalidadRow}>
+              {CATEGORIAS.map((c) => (
+                <Chip
+                  key={c.value}
+                  label={c.label}
+                  active={categoria === c.value}
+                  onPress={() => setCategoria(c.value)}
+                  style={styles.modalidadChip}
+                />
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.grupo}>
             <FieldLabel>Región</FieldLabel>
             <Pressable
               onPress={() => {
@@ -411,6 +430,12 @@ export default function CreateClubScreen({ navigation }) {
             disabled={!listo || enElTope}
             style={styles.submitBtn}
           />
+          {/* La categoría no tiene un valor de partida razonable: si es lo
+              único que falta, se dice, para que el botón apagado no quede
+              mudo (ver crearClubListo.test.js). */}
+          {!listo && !categoria ? (
+            <Text style={styles.faltaCategoria}>Falta elegir la categoría del club.</Text>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
       <AjustarFotoSheet
@@ -541,6 +566,7 @@ const styles = StyleSheet.create({
   optionTextActive: { fontFamily: F.extraBold, color: C.green },
 
   modalidadRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  faltaCategoria: { color: C.textSecondary, fontSize: 13, textAlign: 'center', marginTop: -8, marginBottom: 16 },
   ayudaModalidad: { color: C.textSecondary, fontSize: 12, marginBottom: 8, marginTop: -2 },
   // El kit dibuja el chip a 33 de alto porque allá son filtros; acá son la
   // única forma de elegir modalidad, así que suben al mínimo táctil.

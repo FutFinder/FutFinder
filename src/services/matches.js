@@ -356,6 +356,7 @@ function consultaDePartidos(
   if (filtros.region) q = q.eq('region', filtros.region);
   if (filtros.comuna) q = q.eq('comuna', filtros.comuna);
   if (filtros.modalidad) q = q.eq('modalidad', filtros.modalidad);
+  if (filtros.categoria) q = q.eq('categoria', filtros.categoria);
   if (filtros.nivel) q = q.eq('nivel', filtros.nivel);
   if (filtros.disponibilidad === 'con_cupos') q = q.gt('cupos_disponibles', 0);
   if (filtros.sinMinimoTrust) q = q.eq('min_trust_score', 0);
@@ -571,6 +572,7 @@ export function filterMatches(matches, f = {}, userCoords = null) {
     if (f.region && m.region !== f.region) return false;
     if (f.comuna && m.comuna !== f.comuna) return false;
     if (f.modalidad && m.modalidad !== f.modalidad) return false;
+    if (f.categoria && m.categoria !== f.categoria) return false;
     if (f.nivel && m.nivel !== f.nivel) return false;
     if (f.disponibilidad === 'con_cupos' && (m.cupos_disponibles ?? 0) <= 0) return false;
     // «Ver partidos sin mínimo» llega hasta acá con el filtro puesto, en vez
@@ -660,6 +662,7 @@ export async function createMatch({
   club_local_id = null,
   club_visitante_id = null,
   challenge_id = null,
+  categoria = null,
 }) {
   if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo mode' } };
 
@@ -693,6 +696,8 @@ export async function createMatch({
     club_visitante_id,
     challenge_id,
   };
+  // Migración 232. Sólo si viene: así no depende de la columna quien no la usa.
+  if (categoria) payload.categoria = categoria;
   if (client_token) payload.client_token = client_token;
 
   const { data, error } = await supabase
@@ -717,6 +722,17 @@ export async function createMatch({
 /**
  * Trae un partido por id (para edición o detalle).
  */
+/**
+ * Lo público de un partido compartido, para quien abre el enlace sin cuenta
+ * (migración 234). `data` null = privado (de clubes) o ya no existe.
+ */
+export async function getPartidoPublico(matchId) {
+  if (!isSupabaseConfigured || !matchId) return { data: null, error: null };
+  const { data, error } = await supabase.rpc('partido_publico', { p_match_id: matchId });
+  if (error) console.error('[FutFinder] partido_publico:', error);
+  return { data: data || null, error };
+}
+
 export async function getMatchById(matchId) {
   if (!isSupabaseConfigured) return { data: null, error: null };
   const { data, error } = await supabase
@@ -741,6 +757,7 @@ export async function updateMatch(matchId, patch) {
     'duracion_min', 'aprobacion', 'min_trust_score',
     'modalidad', 'edad_min', 'edad_max',
     'recordatorio_1h', 'pedir_asistencia', 'motivo_cancelacion',
+    'categoria',
   ];
   const payload = {};
   for (const k of allowed) {

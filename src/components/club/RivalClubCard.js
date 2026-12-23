@@ -7,6 +7,7 @@ import { temaDeClub } from '../../theme/clubThemes';
 import { modalidadInline } from '../../utils/clubModalidad';
 import { formatDistanciaKm } from '../../utils/distancia';
 import { nivelDeClub } from '../../utils/nivelClub';
+import { categoriaLabel } from '../../services/matchRules';
 import ClubLogo from './ClubLogo';
 import NivelChip from './NivelChip';
 import VerifiedBadge from './VerifiedBadge';
@@ -43,7 +44,10 @@ export default function RivalClubCard({
   ancho = ANCHO_TARJETA_RIVAL,
 }) {
   const tema = temaDeClub(club);
-  const lugar = [club.comuna, modalidadInline(club.modalidad)].filter(Boolean).join(' · ');
+  // La categoría (migración 232) va en la misma línea que comuna y modalidad.
+  const lugar = [club.comuna, modalidadInline(club.modalidad), categoriaLabel(club.categoria)]
+    .filter(Boolean)
+    .join(' · ');
   const distancia = typeof distanciaKm === 'number' ? formatDistanciaKm(distanciaKm) : null;
   // Sin nivel ni récord la fila del medio no tiene nada: si se dibujara igual,
   // dejaría un hueco entre el nombre y los botones.

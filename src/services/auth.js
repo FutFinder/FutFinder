@@ -1,8 +1,16 @@
+import { Platform } from 'react-native';
 import { supabase, isSupabaseConfigured, crearClienteEfimero } from './supabase';
 import { marcarSalidaVoluntaria, olvidarSalidaVoluntaria } from '../utils/salidaVoluntaria.js';
 import { COLUMNAS_PUBLICAS } from './perfilColumnas';
 import { misAjustes } from './profile';
-import { performLogin, performSignUp, describeAuthError, MENSAJES } from './authPolicy';
+import {
+  performLogin,
+  performSignUp,
+  describeAuthError,
+  MENSAJES,
+  MENSAJES_GOOGLE,
+  iniciarConGoogle,
+} from './authPolicy';
 import {
   pedirCodigo,
   verificarCodigo,
@@ -77,6 +85,95 @@ export async function registerWithEmail({ email, password, username, nombre }) {
     olvidarPasswordPendiente();
   }
   return result;
+}
+
+/**
+ * «Continuar con Google». SÓLO EN WEB: en el teléfono la vuelta desde Google
+ * necesita un deep link y un build que todavía no existen, y un botón que no
+ * funciona es justo lo que Apple rechaza (guía 2.1); además, ofrecer Google
+ * en la app obliga a ofrecer Apple (guía 4.8). Las pantallas muestran el
+ * botón sólo si `GOOGLE.disponible`.
+ *
+ * La etiqueta vive acá para que las tres pantallas digan lo mismo.
+ * `sesionCableado.test.js` exige que cada botón dependa de `GOOGLE.disponible`.
+ */
+export const GOOGLE = {
+  disponible: Platform.OS === 'web',
+  etiqueta: 'Continuar con Google',
+};
+
+/** Pide /authorize sin seguir la redirección: devuelve el error de Auth o null. */
+async function sondearAutorizacion(url) {
+  if (typeof fetch !== 'function') return null;
+  const techo = new Promise((resolve) => setTimeout(() => resolve(null), 4000));
+  const pedido = (async () => {
+    const r = await fetch(url, { redirect: 'manual', credentials: 'omit' });
+    // 302 hacia Google llega como `opaqueredirect` (status 0): todo bien.
+    if (r.type === 'opaqueredirect' || r.status === 0 || (r.status >= 300 && r.status < 400)) return null;
+    if (r.ok) return null;
+    const cuerpo = await r.json().catch(() => ({}));
+    return { message: cuerpo?.msg || cuerpo?.error_description || cuerpo?.message || '', code: cuerpo?.error_code };
+  })().catch(() => null);
+  return Promise.race([pedido, techo]);
+}
+
+/**
+ * Sale a Google y vuelve al mismo origen con la sesión en la URL
+ * (`detectSessionInUrl` en services/supabase.js). Splash la lee y, si el
+ * alta no está terminada, manda a «¿Dónde juegas?», que ahí pide la fecha de
+ * nacimiento y los términos que un usuario de Google nunca dio.
+ */
+export async function signInWithGoogle() {
+  if (!isSupabaseConfigured) return { error: { message: MENSAJES.faltaConfiguracion } };
+  if (!GOOGLE.disponible) return { error: { message: MENSAJES_GOOGLE.soloWeb } };
+  const origen = globalThis.location?.origin;
+  return iniciarConGoogle(supabase.auth, {
+    origen,
+    sondear: sondearAutorizacion,
+    irA: (url) => globalThis.location.assign(url),
+  });
+}
+
+/**
+ * ¿Está encendido Google en el panel de Supabase? Se pregunta UNA vez por
+ * sesión de la página (pidiendo `/authorize` sin seguir la redirección) y las
+ * pantallas muestran el botón sólo si contesta que sí: un botón que dice «no
+ * está activado» es un botón de relleno. Sin poder preguntar (red caída), se
+ * asume que no.
+ */
+let googleActivoPromesa = null;
+export function googleActivo() {
+  if (!GOOGLE.disponible || !isSupabaseConfigured) return Promise.resolve(false);
+  if (!googleActivoPromesa) {
+    googleActivoPromesa = (async () => {
+      try {
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: globalThis.location?.origin, skipBrowserRedirect: true },
+        });
+        if (error || !data?.url || typeof fetch !== 'function') return false;
+        const r = await fetch(data.url, { redirect: 'manual', credentials: 'omit' });
+        return r.type === 'opaqueredirect' || r.status === 0 || (r.status >= 300 && r.status < 400);
+      } catch {
+        return false;
+      }
+    })();
+  }
+  return googleActivoPromesa;
+}
+
+/**
+ * La edad registrada de mi perfil (`profiles.edad`), para saber si falta
+ * pedirla: quien entró con Google nunca pasó por «Crear cuenta».
+ * `{ edad: number|null, error }`; con error no se sabe (no es «falta»).
+ */
+export async function miEdadRegistrada() {
+  if (!isSupabaseConfigured) return { edad: null, error: { message: MENSAJES.faltaConfiguracion } };
+  const user = await getCurrentUser();
+  if (!user) return { edad: null, error: { message: 'Sin sesión' } };
+  const { data, error } = await supabase.from('profiles').select('edad').eq('id', user.id).maybeSingle();
+  if (error) return { edad: null, error };
+  return { edad: data?.edad ?? null, error: null };
 }
 
 /**

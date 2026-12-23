@@ -281,3 +281,63 @@ export async function performSignUp({ email, password, username, nombre } = {}, 
     email: check.email,
   };
 }
+
+/* --------------------------------------------------- Continuar con Google */
+
+export const MENSAJES_GOOGLE = {
+  noActivado: 'El ingreso con Google todavía no está activado.',
+  soloWeb: 'Por ahora el ingreso con Google funciona sólo en futfinder.cl.',
+};
+
+/** Lo que dice Auth cuando el proveedor no está encendido en el panel. */
+const GOOGLE_APAGADO = /provider is not enabled|unsupported provider/i;
+
+/** Traduce un error del inicio con Google (incluye el JSON crudo de /authorize). */
+export function describeGoogleError(error) {
+  if (!error) return null;
+  const texto = [error.message, error.msg, error.error_description].filter((t) => typeof t === 'string').join(' ');
+  if (GOOGLE_APAGADO.test(texto)) return MENSAJES_GOOGLE.noActivado;
+  return describeAuthError({ ...error, message: texto });
+}
+
+/**
+ * «Continuar con Google» (sólo web: en nativo no hay deep link de vuelta
+ * configurado todavía). Pura: el cliente de auth, el sondeo y la navegación
+ * se inyectan, como en el resto de este archivo.
+ *
+ * Por qué `skipBrowserRedirect` y un sondeo antes de salir: con el proveedor
+ * apagado, `signInWithOAuth` igual redirige, y la persona terminaba en una
+ * página de Supabase con `{"msg":"Unsupported provider: provider is not
+ * enabled"}` en inglés y sin vuelta. El sondeo pide la misma URL sin seguir
+ * la redirección: si Auth contesta un error se muestra acá; si redirige (o
+ * el sondeo no se puede hacer), se sale a Google como siempre.
+ *
+ * @param {object} auth  supabase.auth
+ * @param {{ origen: string, irA: (url: string) => void,
+ *           sondear?: (url: string) => Promise<object|null> }} deps
+ * @returns {Promise<{ error: {message: string}|null }>}
+ */
+export async function iniciarConGoogle(auth, { origen, irA, sondear } = {}) {
+  let resultado;
+  try {
+    resultado = await auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: origen, skipBrowserRedirect: true },
+    });
+  } catch (e) {
+    return { error: { message: describeGoogleError(e) } };
+  }
+  const { data, error } = resultado || {};
+  if (error) return { error: { message: describeGoogleError(error) } };
+  const url = data?.url;
+  if (!url) return { error: { message: MENSAJES.inesperado } };
+  let problema = null;
+  try {
+    problema = sondear ? await sondear(url) : null;
+  } catch {
+    problema = null;
+  }
+  if (problema) return { error: { message: describeGoogleError(problema) } };
+  irA(url);
+  return { error: null };
+}

@@ -16,6 +16,13 @@ import BannerBackdrop from '../components/ds/BannerBackdrop';
 import { Card, SectionLabel, Button } from '../components/reservas/ui';
 import { paleta as C, fuentes as F } from '../theme/colors';
 import { getOnboardingState } from '../services/profile';
+import { signInWithGoogle, GOOGLE } from '../services/auth';
+import useGoogleActivo from '../utils/useGoogleActivo';
+
+/** La «G» de Google como texto, en la paleta de la app (firma de icono de `Button`). */
+function MarcaG({ color, size }) {
+  return <Text style={{ fontFamily: F.extraBold, fontSize: size, color }}>G</Text>;
+}
 
 
 // El héroe arranca ocupando toda la pantalla (logo, titular, hint de scroll)
@@ -42,8 +49,12 @@ const SCROLL_RANGE = 296;
 // espacio muerto de por medio.
 const HERO_SPACER_HEIGHT = COLLAPSED_HERO_HEIGHT + SCROLL_RANGE;
 
-/** Alto de la barra fija de «Crear cuenta» / «Ya tengo cuenta» (sin el área segura). */
-const BARRA_ACCIONES = 132;
+/**
+ * Alto de la barra fija de «Crear cuenta» / «Ya tengo cuenta» (sin el área
+ * segura). En web suma el botón de Google (49 de alto + 9 de separación).
+ */
+const BARRA_BASE = 132;
+const ALTO_GOOGLE = 58;
 
 // Lo que se puede hacer en FutFinder. Antes eran recintos inventados
 // con nombre y comuna: para alguien nuevo se leían como canchas
@@ -173,6 +184,9 @@ function FeatureRow({ icon: Icon, title, subtitle }) {
 }
 
 export default function WelcomeScreen({ navigation }) {
+  // Sólo con Google encendido en Supabase (ver useGoogleActivo).
+  const googleActivo = useGoogleActivo();
+  const BARRA_ACCIONES = BARRA_BASE + (GOOGLE.disponible && googleActivo ? ALTO_GOOGLE : 0);
   const insets = useSafeAreaInsets();
   const [checking, setChecking] = useState(true);
   const { height: windowHeight } = useWindowDimensions();
@@ -208,6 +222,30 @@ export default function WelcomeScreen({ navigation }) {
     return () => { cancelled = true; };
   }, [navigation]);
 
+  // «Continuar con Google» (sólo web, ver services/auth.js). Guarda de doble
+  // toque con ref; `pageshow` lo suelta si el navegador restaura la página al
+  // volver desde Google con «atrás».
+  const googleRef = useRef(false);
+  const [conGoogle, setConGoogle] = useState(false);
+  const [errorGoogle, setErrorGoogle] = useState(null);
+  useEffect(() => {
+    if (!GOOGLE.disponible || typeof window === 'undefined' || !window.addEventListener) return undefined;
+    const soltar = (e) => { if (e.persisted) { googleRef.current = false; setConGoogle(false); } };
+    window.addEventListener('pageshow', soltar);
+    return () => window.removeEventListener('pageshow', soltar);
+  }, []);
+  const handleGoogle = async () => {
+    if (googleRef.current) return;
+    googleRef.current = true;
+    setErrorGoogle(null);
+    setConGoogle(true);
+    const { error } = await signInWithGoogle();
+    if (error) {
+      googleRef.current = false;
+      setConGoogle(false);
+      setErrorGoogle(error.message);
+    }
+  };
 
   if (checking) {
     return (
@@ -347,7 +385,17 @@ export default function WelcomeScreen({ navigation }) {
           y no había cómo entrar con una cuenta que ya existe. */}
       <View style={[styles.acciones, { paddingBottom: 14 + insets.bottom }]}>
         <Button label="Crear cuenta" onPress={() => navigation.navigate('Register')} />
+        {GOOGLE.disponible && googleActivo ? (
+          <Button
+            label={GOOGLE.etiqueta}
+            icon={MarcaG}
+            variant="secondary"
+            onPress={handleGoogle}
+            loading={conGoogle}
+          />
+        ) : null}
         <Button label="Ya tengo cuenta" variant="secondary" onPress={() => navigation.navigate('Login')} />
+        {errorGoogle ? <Text style={styles.errorGoogle}>{errorGoogle}</Text> : null}
       </View>
     </View>
   );
@@ -397,6 +445,7 @@ const styles = StyleSheet.create({
   featureTitle: { fontFamily: F.extraBold, fontSize: 14, color: C.textPrimary, letterSpacing: -0.1 },
   featureSubtitle: { fontFamily: F.medium, fontSize: 11.5, lineHeight: 16, color: C.textSecondary, marginTop: 4 },
 
+  errorGoogle: { fontFamily: F.medium, fontSize: 12.5, color: C.red, textAlign: 'center' },
   acciones: {
     position: 'absolute', left: 0, right: 0, bottom: 0,
     paddingHorizontal: 20, paddingTop: 12, gap: 9,

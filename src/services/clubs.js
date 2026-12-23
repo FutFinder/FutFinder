@@ -55,7 +55,7 @@ export const MAX_CLUBES_POR_JUGADOR = 3;
  * y está probado ahí. Este registro se puede borrar cuando las dos
  * migraciones estén aplicadas en todos los entornos.
  */
-const columnasClub = crearRegistroDeColumnas(['modalidad', 'tema', 'nivel']);
+const columnasClub = crearRegistroDeColumnas(['modalidad', 'tema', 'nivel', 'categoria']);
 
 async function getMe() {
   const { data: { user } } = await leerUsuarioLocal();
@@ -65,7 +65,7 @@ async function getMe() {
 /**
  * Crea un club y deja al creador como admin.
  */
-export async function createClub({ nombre, descripcion, region, comuna, modalidad, tema, nivel }) {
+export async function createClub({ nombre, descripcion, region, comuna, modalidad, tema, nivel, categoria }) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
   const me = await getMe();
   if (!me) return { error: { message: 'No autenticado' } };
@@ -129,6 +129,8 @@ export async function createClub({ nombre, descripcion, region, comuna, modalida
     // columna toma su propio default ('green') en ese caso.
     ...(tema ? { tema } : {}),
     ...(nivel ? { nivel } : {}),
+    // Migración 232. Tolerada como `tema`/`nivel` si la columna no existe aún.
+    ...(categoria ? { categoria } : {}),
   };
 
   // Mismo mecanismo que `updateClub()`: si `modalidad` (migración 29) o
@@ -377,11 +379,11 @@ export async function getClubById(clubId) {
 export async function searchClubs(args = '') {
   if (!isSupabaseConfigured) return { data: [], error: null };
 
-  const { query = '', region = null, comuna = null } =
+  const { query = '', region = null, comuna = null, categoria = null } =
     typeof args === 'string' ? { query: args } : args || {};
 
   const BASE_COLS =
-    'id, nombre, slug, descripcion, foto_url, region, comuna, verificado, modalidad, tema, nivel';
+    'id, nombre, slug, descripcion, foto_url, region, comuna, verificado, modalidad, tema, nivel, categoria';
 
   const buscar = (cols) => {
     let q = supabase
@@ -394,6 +396,7 @@ export async function searchClubs(args = '') {
     if (query.trim()) q = q.ilike('nombre', `%${query.trim()}%`);
     if (region) q = q.eq('region', region);
     if (comuna) q = q.eq('comuna', comuna);
+    if (categoria && cols.includes('categoria')) q = q.eq('categoria', categoria);
     return q;
   };
 
@@ -446,6 +449,7 @@ export async function listRivalCandidates({
   query = '',
   region = null,
   comuna = null,
+  categoria = null,
   limit = 30,
 } = {}) {
   if (!isSupabaseConfigured) return { data: [], error: null };
@@ -461,7 +465,7 @@ export async function listRivalCandidates({
   const { data, error } = await leerTolerandoColumnas({
     registro: columnasClub,
     columnas: RIVAL_CLUB_COLUMNS,
-    leer: (columns) => buildRivalClubsQuery(supabase, { excludeIds, query, region, comuna, limit, columns }),
+    leer: (columns) => buildRivalClubsQuery(supabase, { excludeIds, query, region, comuna, categoria, limit, columns }),
   });
 
   if (error) {
@@ -1189,4 +1193,51 @@ export async function updateClub(clubId, campos = {}) {
   }
 
   return { data, error: null, temaOmitido, nivelOmitido };
+}
+
+// ── Invitación por enlace (migración 233) ──────────────────────────
+
+/** La dirección pública de la invitación a un club. */
+export function enlaceDeUnirse(token) {
+  return token ? `https://www.futfinder.cl/unirse/${token}` : null;
+}
+
+/** El enlace vigente del club (lo crea si no hay). `regenerar` corta el anterior. */
+export async function obtenerEnlaceDelClub(clubId, { regenerar = false } = {}) {
+  if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo' } };
+  const { data, error } = await supabase.rpc('enlace_de_invitacion_club', {
+    p_club_id: clubId,
+    p_regenerar: regenerar,
+  });
+  if (error) {
+    console.error('[FutFinder] enlace_de_invitacion_club:', error);
+    return {
+      data: null,
+      error: { ...error, message: error.code === '42501' ? 'No tienes permiso para invitar en este club.' : 'No pudimos crear el enlace. Inténtalo de nuevo.' },
+    };
+  }
+  return { data: enlaceDeUnirse(data), error: null };
+}
+
+/** Lo público del club que invita, con o sin sesión. `data` null = el enlace no sirve. */
+export async function clubPorEnlace(token) {
+  if (!isSupabaseConfigured || !token) return { data: null, error: null };
+  const { data, error } = await supabase.rpc('club_por_enlace', { p_token: token });
+  if (error) console.error('[FutFinder] club_por_enlace:', error);
+  return { data: data || null, error };
+}
+
+/** Entra al club con el enlace. Los topes los dice el servidor tal cual. */
+export async function unirseAlClubPorEnlace(token) {
+  if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo' } };
+  const { data, error } = await supabase.rpc('unirse_al_club_por_enlace', { p_token: token });
+  if (error) {
+    console.error('[FutFinder] unirse_al_club_por_enlace:', error);
+    // Los RAISE de los disparadores (tope de clubes o de integrantes) ya
+    // vienen en español; un fallo de red no.
+    const propio = error.code === 'P0001' || /club|integrantes|máximo/i.test(error.message || '');
+    return { data: null, error: { ...error, message: propio ? error.message : 'No pudimos unirte. Revisa tu conexión e inténtalo de nuevo.' } };
+  }
+  if (data && data.ok === false) return { data: null, error: { message: data.reason } };
+  return { data, error: null };
 }

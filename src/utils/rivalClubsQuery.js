@@ -25,7 +25,7 @@
  * reintenta sin ella si todavía no está aplicada.
  */
 export const RIVAL_CLUB_COLUMNS =
-  'id, nombre, slug, foto_url, region, comuna, verificado, modalidad, tema, nivel';
+  'id, nombre, slug, foto_url, region, comuna, verificado, modalidad, tema, nivel, categoria';
 
 /**
  * @param client        cliente de Supabase (o uno falso, en pruebas)
@@ -39,7 +39,7 @@ export const RIVAL_CLUB_COLUMNS =
  */
 export function buildRivalClubsQuery(
   client,
-  { excludeIds = [], query = '', region = null, comuna = null, limit = 30, columns = RIVAL_CLUB_COLUMNS } = {}
+  { excludeIds = [], query = '', region = null, comuna = null, categoria = null, limit = 30, columns = RIVAL_CLUB_COLUMNS } = {}
 ) {
   let q = client.from('clubs').select(columns);
 
@@ -56,6 +56,8 @@ export function buildRivalClubsQuery(
   }
   if (region) q = q.eq('region', region);
   if (comuna) q = q.eq('comuna', comuna);
+  // Migración 232; sólo si la columna viene en esta consulta (tolerada).
+  if (categoria && String(columns).includes('categoria')) q = q.eq('categoria', categoria);
 
   // Mismo orden que searchClubs(): los verificados primero.
   return q

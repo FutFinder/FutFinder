@@ -73,6 +73,24 @@ export const NIVELES_DESAFIO = NIVELES.filter((n) =>
  * formulario para sugerir el total, nunca para imponerlo.
  * Los desafíos entre clubes siguen sólo en 7 y 11 (ver `ClubChallengesScreen`).
  */
+/**
+ * Categoría del partido o del club (migración 232). `null` = sin definir: lo
+ * publicado antes no se etiqueta a ciegas.
+ */
+export const CATEGORIAS = [
+  { value: 'masculino', label: 'Masculino' },
+  { value: 'mixto', label: 'Mixto' },
+  { value: 'femenino', label: 'Femenino' },
+];
+
+export function categoriaLabel(valor) {
+  return CATEGORIAS.find((c) => c.value === valor)?.label || null;
+}
+
+export function esCategoriaValida(valor) {
+  return CATEGORIAS.some((c) => c.value === valor);
+}
+
 export const MODALIDADES = [
   { value: 'futbol5', label: 'Fútbol 5', total: 10 },
   { value: 'futbol7', label: 'Fútbol 7', total: 14 },
@@ -1002,6 +1020,10 @@ export function validateDraft(draft, step = null) {
     if (!NIVELES.some((n) => n.value === draft.nivel)) {
       e.nivel = 'Elige el nivel del partido';
     }
+    // Migración 232: se pide al publicar para poder filtrar por ella.
+    if (!esCategoriaValida(draft.categoria)) {
+      e.categoria = 'Elige si es masculino, mixto o femenino';
+    }
     if (!DURACIONES.includes(Number(draft.duracion))) {
       e.duracion = 'Elige una duración';
     }
@@ -1056,6 +1078,7 @@ export function validateDraft(draft, step = null) {
 export const FIELD_ORDER = [
   'titulo',
   'modalidad',
+  'categoria',
   'cancha',
   'region',
   'comuna',

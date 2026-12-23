@@ -10,7 +10,7 @@ import {
   fuentes as F,
   alfa,
 } from '../../theme/colors';
-import { DIST_OPTS, EDAD_PRESETS, MODALIDADES, NIVELES } from '../../services/matchRules';
+import { CATEGORIAS, DIST_OPTS, EDAD_PRESETS, MODALIDADES, NIVELES } from '../../services/matchRules';
 import { REGIONES, getComunasOfRegion } from '../../data/regiones-chile';
 import { useTrueScoreAjustes } from '../../services/trueScore';
 import { nombrePuntajeDe } from '../../utils/trueScore';
@@ -51,6 +51,8 @@ export const EMPTY_FILTERS = {
   maxKm: null,
   fecha: 'todos',
   modalidad: null,
+  /** 'masculino' | 'mixto' | 'femenino' (migración 232), o null = todas. */
+  categoria: null,
   nivel: null,
   edadPreset: 0,
   edadMin: '',
@@ -70,6 +72,7 @@ export function countActiveFilters(f) {
   if (f.maxKm != null) n++;
   if (f.fecha !== 'todos') n++;
   if (f.modalidad) n++;
+  if (f.categoria) n++;
   if (f.nivel) n++;
   if (f.edadPreset !== 0) n++;
   if (f.cuota) n++;
@@ -190,6 +193,22 @@ export default function FiltersSheet({ visible, onClose, filters, onApply, previ
                 flex
                 active={temp.modalidad === m.value}
                 onPress={() => set({ modalidad: m.value })}
+              />
+            ))}
+          </View>
+        </Group>
+
+        {/* Categoría (migración 232) */}
+        <Group label="Categoría">
+          <View style={styles.row}>
+            <OptionChip label="Todas" flex active={temp.categoria == null} onPress={() => set({ categoria: null })} />
+            {CATEGORIAS.map((c) => (
+              <OptionChip
+                key={c.value}
+                label={c.label}
+                flex
+                active={temp.categoria === c.value}
+                onPress={() => set({ categoria: c.value })}
               />
             ))}
           </View>

@@ -16,7 +16,7 @@ import FutFinderMark from '../components/FutFinderMark';
 import Banner from '../components/Banner';
 import { Card, IconButton, Button } from '../components/reservas/ui';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
-import { loginWithEmail, getCurrentProfile, signOut, resendOtp } from '../services/auth';
+import { loginWithEmail, getCurrentProfile, signOut, resendOtp, signInWithGoogle, GOOGLE } from '../services/auth';
 import { verificarCodigoDeEntrada } from '../services/mfa';
 import { MFA_AYUDA, necesitaSegundoPaso, nivelDesdeSesion, normalizarCodigo, codigoCompleto } from '../services/mfaPolicy';
 import { decideAuthDestination, isValidEmail, MENSAJES } from '../services/authPolicy';
@@ -30,6 +30,12 @@ import { guardarDatosParaVerificar } from '../utils/datosParaVerificar';
 import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
 import { useIsFocused } from '@react-navigation/native';
+import useGoogleActivo from '../utils/useGoogleActivo';
+
+/** La «G» de Google como texto, en la paleta de la app (firma de icono de `Button`). */
+function MarcaG({ color, size }) {
+  return <Text style={{ fontFamily: F.extraBold, fontSize: size, color }}>G</Text>;
+}
 
 function inicialDe(texto) {
   const t = (texto || '').trim();
@@ -45,6 +51,8 @@ function inicialDe(texto) {
  * devolvió una sesión usable.
  */
 export default function LoginScreen({ navigation }) {
+  // Sólo con Google encendido en Supabase (ver useGoogleActivo).
+  const googleActivo = useGoogleActivo();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -128,6 +136,50 @@ export default function LoginScreen({ navigation }) {
   }, []);
 
   const showBanner = (type, title, message = '') => setBanner({ type, title, message });
+
+  // «Continuar con Google» (sólo web, ver services/auth.js). La guarda del
+  // doble toque es un ref: el estado no alcanza a bloquear dos toques en el
+  // mismo frame. Sin error, la página ya se fue a Google y el botón queda
+  // cargando; si la persona vuelve con «atrás», el navegador puede restaurar
+  // la página congelada (bfcache), así que `pageshow` lo suelta.
+  const googleRef = useRef(false);
+  const [conGoogle, setConGoogle] = useState(false);
+  useEffect(() => {
+    if (!GOOGLE.disponible || typeof window === 'undefined' || !window.addEventListener) return undefined;
+    const soltar = (e) => { if (e.persisted) { googleRef.current = false; setConGoogle(false); } };
+    window.addEventListener('pageshow', soltar);
+    return () => window.removeEventListener('pageshow', soltar);
+  }, []);
+  const handleGoogle = async () => {
+    if (googleRef.current) return;
+    googleRef.current = true;
+    setBanner(null);
+    setConGoogle(true);
+    // El destino de un enlace compartido ya está en sessionStorage
+    // (utils/destinoPendiente.js): sobrevive a la ida y vuelta por Google.
+    const { error } = await signInWithGoogle();
+    if (error) {
+      googleRef.current = false;
+      setConGoogle(false);
+      showBanner('error', 'No pudimos entrar con Google', error.message);
+    }
+  };
+  const bloqueGoogle = GOOGLE.disponible && googleActivo ? (
+    <View style={{ marginTop: 14, gap: 14 }}>
+      <View style={styles.separadorRow}>
+        <View style={styles.separadorLinea} />
+        <Text style={styles.separadorTexto}>o</Text>
+        <View style={styles.separadorLinea} />
+      </View>
+      <Button
+        label={GOOGLE.etiqueta}
+        icon={MarcaG}
+        variant="secondary"
+        onPress={handleGoogle}
+        loading={conGoogle}
+      />
+    </View>
+  ) : null;
 
   // El botón sigue ocupado hasta terminar de ENTRAR, no sólo hasta que
   // responde la contraseña: `terminarEntrada` hace tres viajes más a la red y
@@ -343,6 +395,7 @@ export default function LoginScreen({ navigation }) {
                 onPress={() => navigation.navigate('Register')}
                 style={{ marginTop: 16 }}
               />
+              {bloqueGoogle}
             </>
           ) : (
             <Text style={styles.title}>Qué bueno verte{'\n'}de vuelta</Text>
@@ -442,6 +495,7 @@ export default function LoginScreen({ navigation }) {
               // iguales no dicen cuál es el camino.
               variant={porEnlace && !remembered ? 'secondary' : 'primary'}
             />
+            {porEnlace && !remembered ? null : bloqueGoogle}
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>¿Aún no tienes cuenta?</Text>
               <Text style={styles.footerLink} onPress={() => navigation.navigate('Register')}> Regístrate</Text>
@@ -522,6 +576,9 @@ const styles = StyleSheet.create({
   footerText: { fontFamily: F.semiBold, fontSize: 13, color: C.textSecondary },
   footerLink: { fontFamily: F.extraBold, fontSize: 13, color: C.textPrimary },
 
+  separadorRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  separadorLinea: { flex: 1, height: 1, backgroundColor: C.border },
+  separadorTexto: { fontFamily: F.semiBold, fontSize: 12.5, color: C.textMuted },
   codigoAyuda: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 20, color: C.textSecondary, marginTop: 12 },
   codigoAyudaChica: { fontFamily: F.medium, fontSize: 11.5, lineHeight: 17, color: C.textMuted, textAlign: 'center', marginTop: 6 },
   codigoInput: { fontSize: 24, letterSpacing: 8, textAlign: 'center', height: 56 },

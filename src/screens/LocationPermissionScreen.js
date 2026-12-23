@@ -1,13 +1,14 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   Pressable,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MapPin, ChevronDown, Navigation, CheckCircle2 } from 'lucide-react-native';
+import { MapPin, ChevronDown, Navigation, CheckCircle2, Check } from 'lucide-react-native';
 
 import Logo from '../components/Logo';
 import Button from '../components/Button';
@@ -19,7 +20,8 @@ import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 import { rutasTrasEntrar } from '../utils/routing';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_VERSION } from '../utils/appVersion';
-import { signOut } from '../services/auth';
+import { signOut, miEdadRegistrada } from '../services/auth';
+import { validarFechaNacimiento } from '../utils/fechaNacimiento';
 
 /**
  * «¿Dónde juegas?»: el último paso del registro (la ruta conserva su nombre,
@@ -39,6 +41,12 @@ import { signOut } from '../services/auth';
  * en la región del perfil (`filtrosIniciales.js`). Sin región, el Inicio de
  * alguien nuevo decía «Sin partidos en tu radio» sin haber radio.
  *
+ * QUIEN ENTRÓ CON GOOGLE (2026-12-23) nunca pasó por «Crear cuenta»: no dio
+ * su fecha de nacimiento (`profiles.edad` sigue vacía, y la cuenta exige 14
+ * años) ni marcó la casilla de los términos. Si la edad falta, esta pantalla
+ * pide las dos cosas, igual que el registro, y guarda la edad antes de dar el
+ * alta. Quien se registró por correo ya tiene edad y no ve nada distinto.
+ *
  * SI NO SE PUDO GUARDAR, NO SE ENTRA (2026-10-17, ver terminosNoMiente.test):
  * con `onboarding_completed` sin marcar, la persona volvería a este paso cada
  * vez que abra la app sin saber por qué. Se queda acá con el error a la vista.
@@ -52,6 +60,24 @@ export default function LocationPermissionScreen({ navigation }) {
   const [ubicacion, setUbicacion] = useState(null); // null | 'activa' | 'negada'
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
+
+  // ¿Falta la edad? 'cargando' | 'desconocida' (no se pudo leer) | true | false.
+  const [pedirEdad, setPedirEdad] = useState('cargando');
+  const [dd, setDd] = useState('');
+  const [mm, setMm] = useState('');
+  const [yyyy, setYyyy] = useState('');
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const mmRef = useRef(null);
+  const yyyyRef = useRef(null);
+
+  useEffect(() => {
+    let vivo = true;
+    miEdadRegistrada().then(({ edad, error: errEdad }) => {
+      if (!vivo) return;
+      setPedirEdad(errEdad ? 'desconocida' : edad == null);
+    }).catch(() => { if (vivo) setPedirEdad('desconocida'); });
+    return () => { vivo = false; };
+  }, []);
 
   const comunas = region ? getComunasOfRegion(region) : [];
 
@@ -89,6 +115,44 @@ export default function LocationPermissionScreen({ navigation }) {
     if (guardando) return;
     setGuardando(true);
     setError(null);
+
+    // Si al abrir no se supo, se pregunta de nuevo antes de dar el alta: sin
+    // esto, alguien de Google entraría sin edad tocando rápido.
+    let faltaEdad = pedirEdad === true;
+    if (pedirEdad === 'cargando' || pedirEdad === 'desconocida') {
+      const { edad: edadLeida, error: errLeer } = await miEdadRegistrada().catch((e) => ({ error: e }));
+      if (!errLeer) {
+        faltaEdad = edadLeida == null;
+        setPedirEdad(faltaEdad);
+        if (faltaEdad) {
+          setGuardando(false);
+          setError('Completa tu fecha de nacimiento para entrar.');
+          return;
+        }
+      }
+    }
+    if (faltaEdad) {
+      const fecha = validarFechaNacimiento(dd, mm, yyyy);
+      if (!fecha.ok) {
+        setGuardando(false);
+        setError(fecha.reason);
+        return;
+      }
+      if (!acceptTerms) {
+        setGuardando(false);
+        setError('Acepta los Términos y la Política de Privacidad para continuar.');
+        return;
+      }
+      const { error: errEdad } = await updateMyProfile({ edad: fecha.edad });
+      // 42501 = «Tu edad ya quedó registrada» (migración 186): ya estaba.
+      if (errEdad && errEdad.code !== '42501') {
+        setGuardando(false);
+        setError('No pudimos guardar tu fecha de nacimiento. Revisa tu conexión e inténtalo de nuevo.');
+        return;
+      }
+      setPedirEdad(false);
+    }
+
     if (region) {
       const { error: errZona } = await updateMyProfile({ region, comuna: comuna || null });
       if (errZona) {
@@ -97,7 +161,8 @@ export default function LocationPermissionScreen({ navigation }) {
         return;
       }
     }
-    // Los términos se aceptaron en «Crear cuenta»; acá queda la constancia
+    // Los términos se aceptaron en «Crear cuenta» (o en la casilla de arriba,
+    // si entró con Google); acá queda la constancia
     // (qué versión y cuándo, migración 181) antes de dar el alta por hecha.
     const { error: errAceptacion } = await registrarAceptacionLegal();
     if (errAceptacion) {
@@ -218,6 +283,57 @@ export default function LocationPermissionScreen({ navigation }) {
               </View>
             )}
 
+            {pedirEdad === true ? (
+              <>
+                <Text style={styles.label}>Fecha de nacimiento</Text>
+                <View style={styles.dobRow}>
+                  <TextInput
+                    style={[styles.input, styles.dobBox]}
+                    placeholder="DD"
+                    placeholderTextColor={C.textMuted}
+                    value={dd}
+                    onChangeText={(v) => {
+                      const clean = v.replace(/\D/g, '').slice(0, 2);
+                      setDd(clean);
+                      if (clean.length === 2) mmRef.current?.focus();
+                    }}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                    textAlign="center"
+                    accessibilityLabel="Día de nacimiento"
+                  />
+                  <TextInput
+                    ref={mmRef}
+                    style={[styles.input, styles.dobBox]}
+                    placeholder="MM"
+                    placeholderTextColor={C.textMuted}
+                    value={mm}
+                    onChangeText={(v) => {
+                      const clean = v.replace(/\D/g, '').slice(0, 2);
+                      setMm(clean);
+                      if (clean.length === 2) yyyyRef.current?.focus();
+                    }}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                    textAlign="center"
+                    accessibilityLabel="Mes de nacimiento"
+                  />
+                  <TextInput
+                    ref={yyyyRef}
+                    style={[styles.input, styles.dobYear]}
+                    placeholder="AAAA"
+                    placeholderTextColor={C.textMuted}
+                    value={yyyy}
+                    onChangeText={(v) => setYyyy(v.replace(/\D/g, '').slice(0, 4))}
+                    keyboardType="number-pad"
+                    maxLength={4}
+                    textAlign="center"
+                    accessibilityLabel="Año de nacimiento"
+                  />
+                </View>
+              </>
+            ) : null}
+
             <Pressable
               onPress={activarUbicacion}
               disabled={ubicacion === 'activa'}
@@ -251,13 +367,33 @@ export default function LocationPermissionScreen({ navigation }) {
             />
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
-            <Text style={styles.legal}>
-              Al entrar quedan registrados los{' '}
-              <Text style={styles.legalLink} onPress={() => navigation.navigate('Terminos')}>Términos</Text>
-              {' '}y la{' '}
-              <Text style={styles.legalLink} onPress={() => navigation.navigate('Privacidad')}>Política de privacidad</Text>
-              {' '}que aceptaste al crear tu cuenta.
-            </Text>
+            {pedirEdad === true ? (
+              <Pressable
+                onPress={() => setAcceptTerms((v) => !v)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: acceptTerms }}
+                style={styles.termsRow}
+              >
+                <View style={[styles.checkbox, acceptTerms && styles.checkboxOn]}>
+                  {acceptTerms ? <Check color={C.textOnGreen} size={13} strokeWidth={3} /> : null}
+                </View>
+                <Text style={styles.termsText}>
+                  Acepto los{' '}
+                  <Text style={styles.legalLink} onPress={() => navigation.navigate('Terminos')}>Términos</Text>
+                  {' '}y la{' '}
+                  <Text style={styles.legalLink} onPress={() => navigation.navigate('Privacidad')}>Política de Privacidad</Text>
+                  {' '}de FutFinder.
+                </Text>
+              </Pressable>
+            ) : (
+              <Text style={styles.legal}>
+                Al entrar quedan registrados los{' '}
+                <Text style={styles.legalLink} onPress={() => navigation.navigate('Terminos')}>Términos</Text>
+                {' '}y la{' '}
+                <Text style={styles.legalLink} onPress={() => navigation.navigate('Privacidad')}>Política de privacidad</Text>
+                {' '}que aceptaste al crear tu cuenta.
+              </Text>
+            )}
 
             <Text
               style={styles.salir}
@@ -313,6 +449,25 @@ const styles = StyleSheet.create({
   error: { color: C.red, fontFamily: F.medium, fontSize: 13, marginTop: 10 },
   legal: { color: C.textMuted, fontSize: 11.5, lineHeight: 17, marginTop: 14, textAlign: 'center' },
   legalLink: { color: C.green, fontFamily: F.semiBold },
+  dobRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  input: {
+    height: 48, paddingHorizontal: 14, borderRadius: R.iconBtn,
+    backgroundColor: C.bg, borderWidth: 1, borderColor: C.border,
+    color: C.textPrimary, fontFamily: F.bold, fontSize: 14.5,
+  },
+  dobBox: { width: 66, flexShrink: 0 },
+  dobYear: { flex: 1, minWidth: 0 },
+  termsRow: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: 11,
+    borderWidth: 1, borderStyle: 'dashed', borderColor: C.dashedBorder, borderRadius: R.row,
+    paddingHorizontal: 14, paddingVertical: 13, marginTop: 14,
+  },
+  checkbox: {
+    width: 20, height: 20, borderRadius: 6, flexShrink: 0, marginTop: 1,
+    borderWidth: 1.5, borderColor: C.border, alignItems: 'center', justifyContent: 'center',
+  },
+  checkboxOn: { backgroundColor: C.green, borderColor: C.green },
+  termsText: { flex: 1, fontFamily: F.medium, fontSize: 11.5, lineHeight: 17, color: C.textSecondary },
   salir: { color: C.textSecondary, fontFamily: F.semiBold, fontSize: 12.5, marginTop: 16, textAlign: 'center' },
   footer: { textAlign: 'center', color: C.textMuted, fontSize: 11, marginTop: 24, letterSpacing: 0.5 },
 });

@@ -9,12 +9,14 @@ import {
   Image,
   ActivityIndicator,
   Platform,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   Search as SearchIcon,
   User,
+  Link2,
 } from 'lucide-react-native';
 
 import {
@@ -26,7 +28,8 @@ import {
 import Banner from '../components/Banner';
 import { IconButton } from '../components/reservas/ui';
 import { searchPlayers } from '../services/profile';
-import { inviteToClub, listMembers, listPendingInvitations } from '../services/clubs';
+import { inviteToClub, listMembers, listPendingInvitations, obtenerEnlaceDelClub } from '../services/clubs';
+import useConfirmacion from '../components/useConfirmacion';
 
 /**
  * Invitar jugadores al club (vista de admin).
@@ -44,6 +47,60 @@ export default function ClubInviteScreen({ navigation, route }) {
   const [sendingId, setSendingId] = useState(null);
   const [banner, setBanner] = useState(null);
   const [falloBusqueda, setFalloBusqueda] = useState(false);
+
+  // ── Invitar con un enlace (migración 233) ──
+  // Un plantel entero no se invita de a uno por @usuario: el enlace va al
+  // grupo de WhatsApp y cada uno entra con un toque (crea su cuenta si no
+  // tiene). Se pide al abrir; si no hay permiso, la tarjeta no aparece.
+  const [enlace, setEnlace] = useState(null);
+  const [enlaceError, setEnlaceError] = useState(null);
+  const [regenerando, setRegenerando] = useState(false);
+  const { confirmar, dialogo } = useConfirmacion();
+  useEffect(() => {
+    let vivo = true;
+    obtenerEnlaceDelClub(clubId).then(({ data, error }) => {
+      if (!vivo) return;
+      setEnlace(data);
+      setEnlaceError(error?.code === '42501' ? 'sin-permiso' : error ? error.message : null);
+    });
+    return () => { vivo = false; };
+  }, [clubId]);
+
+  const compartirEnlace = async () => {
+    if (!enlace) return;
+    const mensaje = `Únete a ${clubNombre || 'nuestro club'} en FutFinder: ${enlace}`;
+    try {
+      await Share.share({ message: mensaje });
+      return;
+    } catch {
+      // En un navegador de escritorio no hay hoja de compartir: se copia.
+    }
+    try {
+      await globalThis.navigator?.clipboard?.writeText(enlace);
+      setBanner({ type: 'success', title: 'Enlace copiado', message: 'Pégalo en el grupo del club.' });
+    } catch {
+      setBanner({ type: 'error', title: 'No se pudo compartir', message: 'Mantén apretado el enlace para copiarlo.' });
+    }
+  };
+
+  const regenerarEnlace = () => {
+    confirmar(
+      '¿Crear un enlace nuevo?',
+      'El enlace anterior deja de servir. Úsalo si se compartió donde no debía.',
+      async () => {
+        setRegenerando(true);
+        const { data, error } = await obtenerEnlaceDelClub(clubId, { regenerar: true });
+        setRegenerando(false);
+        if (error) {
+          setBanner({ type: 'error', title: 'No se pudo crear', message: error.message });
+          return;
+        }
+        setEnlace(data);
+        setBanner({ type: 'success', title: 'Enlace nuevo listo', message: 'El anterior ya no sirve.' });
+      },
+      { confirmar: 'Crear uno nuevo', cancelar: 'Cancelar' }
+    );
+  };
 
   // Ignora una respuesta vieja que llegue después que una más nueva: sin
   // esto, buscar "j" y de inmediato "juan" podía mostrar los resultados de
@@ -149,6 +206,38 @@ export default function ClubInviteScreen({ navigation, route }) {
         </View>
       </View>
 
+      {enlaceError !== 'sin-permiso' ? (
+        <View style={styles.enlaceCard}>
+          <View style={styles.enlaceTitulo}>
+            <Link2 color={C.green} size={16} strokeWidth={2.2} />
+            <Text style={styles.enlaceTituloTexto}>Invitar con un enlace</Text>
+          </View>
+          <Text style={styles.enlaceTexto}>
+            Mándalo al grupo del club. Quien lo abra entra como jugador (si no tiene cuenta, la crea ahí mismo).
+          </Text>
+          {enlace ? (
+            <Text style={styles.enlaceUrl} selectable numberOfLines={1}>{enlace}</Text>
+          ) : enlaceError ? (
+            <Text style={styles.enlaceTexto}>{enlaceError}</Text>
+          ) : (
+            <ActivityIndicator color={C.green} />
+          )}
+          <View style={styles.enlaceBotones}>
+            <Pressable
+              onPress={compartirEnlace}
+              disabled={!enlace}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.inviteBtn, styles.enlaceBtn, (!enlace || pressed) && { opacity: 0.7 }]}
+            >
+              <Text style={styles.inviteBtnText}>Compartir enlace</Text>
+            </Pressable>
+            <Pressable onPress={regenerarEnlace} disabled={!enlace || regenerando} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.enlaceRegenerar}>{regenerando ? 'Creando…' : 'Crear uno nuevo'}</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
       <Text style={styles.label}>Nombre de usuario</Text>
       <View style={styles.searchBox}>
         <SearchIcon color={C.textSecondary} size={18} strokeWidth={2} />
@@ -159,7 +248,6 @@ export default function ClubInviteScreen({ navigation, route }) {
           value={query}
           onChangeText={onSearch}
           autoCapitalize="none"
-          autoFocus
         />
       </View>
 
@@ -253,6 +341,7 @@ export default function ClubInviteScreen({ navigation, route }) {
           }
         />
       )}
+      {dialogo}
     </SafeAreaView>
   );
 }
@@ -337,6 +426,23 @@ const styles = StyleSheet.create({
   },
   chipNeutroText: { fontFamily: F.bold, fontSize: 12.5, color: C.textSoft },
   separador: { height: 1, backgroundColor: C.borderSoft, marginLeft: 55 },
+  enlaceCard: {
+    marginHorizontal: S.screenPadding,
+    marginBottom: 18,
+    padding: 14,
+    gap: 9,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.greenBorderStrong,
+    backgroundColor: C.greenSoft,
+  },
+  enlaceTitulo: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  enlaceTituloTexto: { fontFamily: F.extraBold, fontSize: 14.5, color: C.textPrimary },
+  enlaceTexto: { fontFamily: F.medium, fontSize: 12.5, color: C.textSecondary, lineHeight: 17.5 },
+  enlaceUrl: { fontFamily: F.semiBold, fontSize: 12.5, color: C.green },
+  enlaceBotones: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
+  enlaceBtn: { height: 36, paddingHorizontal: 16 },
+  enlaceRegenerar: { fontFamily: F.semiBold, fontSize: 12.5, color: C.textSecondary },
   footNote: { fontFamily: F.medium, fontSize: 12, color: C.textSecondary, lineHeight: 17, marginTop: 14 },
   label: {
     fontFamily: F.semiBold,

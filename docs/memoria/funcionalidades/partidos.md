@@ -87,6 +87,11 @@ Se muestran estados de carga, vacío, sin red, sin ubicación y bloqueos acciona
 
 **Revisión como jugador, prioridad media (2026-12-01).** El Inicio abre con «Lo próximo» (el partido o la reserva que pasa primero, `utils/loProximo.js`); salió la tarjeta grande de TrueScore y «Acceso rápido» es Reservar cancha · Publicar partido · Desafiar a un club · Mis reservas. El «+» de la barra abre una hoja con esas tres cosas (`utils/botonCrear.js`) en vez de ir directo a publicar. Publicar: la modalidad va primero y fija el total típico (`totalAlElegirModalidad`); el título es opcional y se arma con modalidad y comuna (`tituloDelPartido`). La lista de jugadores muestra la posición y dice «TrueScore», no «Trust».
 
+## Categoría y partido compartido sin cuenta (2026-12-23, migraciones 232 y 234)
+
+- **Categoría** (`matches.categoria`: masculino / mixto / femenino, o NULL para lo publicado antes): se pide en el paso 1 de «Publicar partido» (sin valor por defecto), se edita en «Editar partido», sale como etiqueta en la tarjeta y el detalle, y es un filtro de Partidos (resuelto en el servidor).
+- **El enlace `/p/<id>` se ve sin cuenta**: `withAuthGuard(…, { VistaSinSesion })` muestra `PartidoPublicoView` (de `partido_publico`, sólo partidos abiertos que no son de clubes) con «Crear cuenta para unirme» y «Ya tengo cuenta»; el destino pendiente devuelve al partido al terminar. La guarda de `Main`, que va debajo, espera mientras haya una vista pública encima (`navigation/pantallasPublicas.js`).
+
 ## Notas relacionadas
 
 - [Reglas de negocio](../producto/reglas-de-negocio.md)

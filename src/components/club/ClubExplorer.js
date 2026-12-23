@@ -49,6 +49,7 @@ import useConfirmacion from '../useConfirmacion';
 import { idsConDesafioPendiente } from '../../services/clubChallenges';
 import { estadoDelExplorador } from '../../utils/rivalClubsQuery';
 import { NOMBRES_REGIONES } from '../../data/regiones-chile';
+import { CATEGORIAS } from '../../services/matchRules';
 
 /**
  * Explorador de clubes (handoff `Clubes.dc.html`): buscador + filtros por
@@ -132,6 +133,8 @@ export default function ClubExplorer({
   const [filterOpen, setFilterOpen] = useState(false);
   const [regionSel, setRegionSel] = useState('');
   const [comunaSel, setComunaSel] = useState('');
+  // Masculino, mixto o femenino (migración 232); '' = todas.
+  const [categoriaSel, setCategoriaSel] = useState('');
   const [picker, setPicker] = useState(null); // null | 'region' | 'comuna'
   // Si alguna vez, SIN filtros, hubo al menos un club — para distinguir «no
   // hay ningún club en FutFinder» de «no hay resultados para esta búsqueda».
@@ -140,6 +143,7 @@ export default function ClubExplorer({
   // está vacío. Se llamaba `hasAnyClub` y ese nombre equivocado se filtró al
   // texto que ve la gente — ver el estado vacío de más abajo.
   const [catalogoConClubes, setCatalogoConClubes] = useState(true);
+  const [catalogo, setCatalogo] = useState([]);
 
   // `fetchClubs` lee el texto/región/comuna vigentes por referencia, igual
   // que `PartidosScreen`: así no se reconstruye (ni dispara el efecto de
@@ -148,6 +152,8 @@ export default function ClubExplorer({
   const queryRef = useRef(query);
   const regionRef = useRef(regionSel);
   const comunaRef = useRef(comunaSel);
+  const categoriaRef = useRef(categoriaSel);
+  categoriaRef.current = categoriaSel;
   queryRef.current = query;
   regionRef.current = regionSel;
   comunaRef.current = comunaSel;
@@ -170,6 +176,7 @@ export default function ClubExplorer({
       query: queryRef.current,
       region: regionRef.current || null,
       comuna: comunaRef.current || null,
+      categoria: categoriaRef.current || null,
     };
     const { data: found, error: err } = modoRival
       ? // En modo rival la exclusión viaja dentro de la consulta, no como un
@@ -179,8 +186,11 @@ export default function ClubExplorer({
     if (consulta !== consultaRef.current) return found || [];
     setError(Boolean(err));
     setClubs(found || []);
-    if (!filtros.query.trim() && !filtros.region && !filtros.comuna) {
+    if (!filtros.query.trim() && !filtros.region && !filtros.comuna && !filtros.categoria) {
       setCatalogoConClubes((found || []).length > 0);
+      // Las opciones de región y comuna salen del catálogo SIN filtros: con
+      // la lista ya filtrada, elegir una región dejaba sólo esa en el selector.
+      setCatalogo(found || []);
     }
     return found || [];
   }, [modoRival, retadorClubId]);
@@ -228,7 +238,7 @@ export default function ClubExplorer({
     }
     const t = setTimeout(() => fetchClubs(), query.trim() ? 350 : 0);
     return () => clearTimeout(t);
-  }, [query, regionSel, comunaSel, fetchClubs]);
+  }, [query, regionSel, comunaSel, categoriaSel, fetchClubs]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -287,22 +297,23 @@ export default function ClubExplorer({
   // Opciones de filtro derivadas de los clubes reales cargados, no de la
   // lista completa de regiones/comunas de Chile: así nunca se ofrece un
   // filtro que garantizadamente deja la lista vacía.
+  const baseOpciones = catalogo.length ? catalogo : clubs;
   const regionOptions = useMemo(() => {
-    const set = new Set(clubs.map((c) => c.region).filter(Boolean));
+    const set = new Set(baseOpciones.map((c) => c.region).filter(Boolean));
     return NOMBRES_REGIONES.filter((r) => set.has(r));
-  }, [clubs]);
+  }, [baseOpciones]);
 
   const comunaOptions = useMemo(() => {
-    const pool = regionSel ? clubs.filter((c) => c.region === regionSel) : clubs;
+    const pool = regionSel ? baseOpciones.filter((c) => c.region === regionSel) : baseOpciones;
     const set = new Set(pool.map((c) => c.comuna).filter(Boolean));
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'es-CL'));
-  }, [clubs, regionSel]);
+  }, [baseOpciones, regionSel]);
 
   // `clubs` ya viene filtrado por el servidor (texto + región + comuna): no
   // hace falta volver a filtrarlo acá encima.
   const filteredClubs = clubs;
 
-  const filtersActive = Boolean(regionSel || comunaSel);
+  const filtersActive = Boolean(regionSel || comunaSel || categoriaSel);
   const hasQuery = query.length > 0;
   // La decisión vive en `utils/rivalClubsQuery.js`, no acá: ya se equivocó
   // una vez y el componente no es el lugar donde eso se puede probar.
@@ -322,6 +333,7 @@ export default function ClubExplorer({
   const clearFilters = () => {
     setRegionSel('');
     setComunaSel('');
+    setCategoriaSel('');
   };
   const clearAll = () => {
     setQuery('');
@@ -464,6 +476,23 @@ export default function ClubExplorer({
                     placeholder="Todas las comunas"
                     onPress={() => setPicker('comuna')}
                   />
+                  <Text style={styles.categoriaLabel}>Categoría</Text>
+                  <View style={styles.categoriaRow}>
+                    {[{ value: '', label: 'Todas' }, ...CATEGORIAS].map((c) => {
+                      const activa = categoriaSel === c.value;
+                      return (
+                        <Pressable
+                          key={c.value || 'todas'}
+                          onPress={() => setCategoriaSel(c.value)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: activa }}
+                          style={[styles.categoriaChip, activa && styles.categoriaChipOn]}
+                        >
+                          <Text style={[styles.categoriaChipText, activa && styles.categoriaChipTextOn]}>{c.label}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                   {filtersActive && (
                     <Pressable onPress={clearFilters} hitSlop={6}>
                       <Text style={styles.clearFiltersText}>Limpiar filtros</Text>
@@ -836,6 +865,20 @@ const styles = StyleSheet.create({
   filterValue: { color: C.textPrimary, fontSize: 14, fontFamily: F.medium, flex: 1 },
   filterPlaceholder: { color: C.textSecondary, fontSize: 14, fontFamily: F.medium, flex: 1 },
   clearFiltersText: { color: C.green, fontSize: 13, fontFamily: F.semiBold },
+  categoriaLabel: { color: C.textSecondary, fontSize: 12, fontFamily: F.semiBold },
+  categoriaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  categoriaChip: {
+    minHeight: 36,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  categoriaChipOn: { borderColor: C.green, backgroundColor: C.green },
+  categoriaChipText: { color: C.textPrimary, fontSize: 13, fontFamily: F.semiBold },
+  categoriaChipTextOn: { color: C.textOnGreen },
 
   tarjetaFila: { paddingHorizontal: 0, marginBottom: 10 },
   desafiarBtn: {

@@ -67,6 +67,8 @@ import EditClubScreen from '../screens/EditClubScreen';
 import PermisosClubScreen from '../screens/PermisosClubScreen';
 import ModeracionScreen from '../screens/ModeracionScreen';
 import ClubInviteScreen from '../screens/ClubInviteScreen';
+import UnirseClubScreen from '../screens/UnirseClubScreen';
+import PartidoPublicoView from '../screens/PartidoPublicoView';
 import SettingsScreen from '../screens/SettingsScreen';
 import TrustScoreHistoryScreen from '../screens/TrustScoreHistoryScreen';
 import VerificarTelefonoScreen from '../screens/VerificarTelefonoScreen';
@@ -131,6 +133,8 @@ const SafeTerminosScreen = withErrorBoundary(LegalScreen, 'Terminos');
 const SafePrivacidadScreen = withErrorBoundary(LegalScreen, 'Privacidad');
 const SafeCookiesScreen = withErrorBoundary(LegalScreen, 'Cookies');
 const SafeEliminarCuentaScreen = withErrorBoundary(LegalScreen, 'EliminarCuenta');
+// Invitación a un club por enlace (233): se ve con o sin sesión.
+const SafeUnirseClubScreen = withErrorBoundary(UnirseClubScreen, 'UnirseClub');
 // Galería interna de QA (Fase 1 del handoff de Reservas): no muestra datos
 // de usuario, así que no pasa por withAuthGuard — es la misma razón por la
 // que Welcome/Login tampoco lo hacen.
@@ -155,7 +159,8 @@ const GuardedChatThreadScreen = withAuthGuard(ChatThreadPorHilo, 'ChatThread');
 const GuardedChatDetailsScreen = withAuthGuard(ChatDetailsScreen, 'ChatDetails');
 const GuardedFriendsScreen = withAuthGuard(FriendsScreen, 'Friends');
 const GuardedProfileScreen = withAuthGuard(ProfileScreen, 'UserProfile');
-const GuardedMatchDetailScreen = withAuthGuard(MatchDetailScreen, 'MatchDetail');
+// Sin sesión muestra lo público del partido (migración 234) en vez de mandar a Login.
+const GuardedMatchDetailScreen = withAuthGuard(MatchDetailScreen, 'MatchDetail', { VistaSinSesion: PartidoPublicoView });
 const GuardedNotificationsScreen = withAuthGuard(NotificationsScreen, 'Notifications');
 const GuardedRateMatchScreen = withAuthGuard(RateMatchScreen, 'RateMatch');
 const GuardedCreateClubScreen = withAuthGuard(CreateClubScreen, 'CreateClub');
@@ -323,6 +328,7 @@ export default function AppNavigator() {
         <Stack.Screen name="Privacidad" component={SafePrivacidadScreen} options={{ title: 'Política de privacidad' }} />
         <Stack.Screen name="Cookies" component={SafeCookiesScreen} options={{ title: 'Política de cookies' }} />
         <Stack.Screen name="EliminarCuenta" component={SafeEliminarCuentaScreen} options={{ title: 'Eliminar tu cuenta' }} />
+        <Stack.Screen name="UnirseClub" component={SafeUnirseClubScreen} options={{ title: 'Invitación a un club' }} />
 
         {/* Una vez logueado, el usuario vive dentro de Main (tabs) */}
         <Stack.Screen name="Main" component={GuardedMainTabs} options={{ animation: 'fade' }} />

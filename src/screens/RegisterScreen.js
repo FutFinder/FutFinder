@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -16,7 +16,7 @@ import FutFinderMark from '../components/FutFinderMark';
 import Banner from '../components/Banner';
 import { Card, IconButton, Button } from '../components/reservas/ui';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
-import { registerWithEmail } from '../services/auth';
+import { registerWithEmail, signInWithGoogle, GOOGLE } from '../services/auth';
 import { validarFechaNacimiento, usernameDesdeNombre } from '../utils/fechaNacimiento';
 import {
   passwordStrength,
@@ -30,13 +30,21 @@ import { useIsFocused } from '@react-navigation/native';
 import { guardarDatosParaVerificar } from '../utils/datosParaVerificar';
 import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
+import useGoogleActivo from '../utils/useGoogleActivo';
 
+
+/** La «G» de Google como texto, en la paleta de la app (firma de icono de `Button`). */
+function MarcaG({ color, size }) {
+  return <Text style={{ fontFamily: F.extraBold, fontSize: size, color }}>G</Text>;
+}
 
 function FieldLabel({ children, style }) {
   return <Text style={[styles.fieldLabel, style]}>{children}</Text>;
 }
 
 export default function RegisterScreen({ navigation }) {
+  // Sólo con Google encendido en Supabase (ver useGoogleActivo).
+  const googleActivo = useGoogleActivo();
   const [nombre, setNombre] = useState('');
   const [dd, setDd] = useState('');
   const [mm, setMm] = useState('');
@@ -65,6 +73,31 @@ export default function RegisterScreen({ navigation }) {
   });
 
   const showBanner = (type, title, message = '') => setBanner({ type, title, message });
+
+  // «Continuar con Google» (sólo web, ver services/auth.js). Quien entra así
+  // no pasa por este formulario: «¿Dónde juegas?» le pide después la fecha de
+  // nacimiento y los términos. Guarda de doble toque con ref; `pageshow`
+  // suelta el botón si el navegador restaura la página al volver con «atrás».
+  const googleRef = useRef(false);
+  const [conGoogle, setConGoogle] = useState(false);
+  useEffect(() => {
+    if (!GOOGLE.disponible || typeof window === 'undefined' || !window.addEventListener) return undefined;
+    const soltar = (e) => { if (e.persisted) { googleRef.current = false; setConGoogle(false); } };
+    window.addEventListener('pageshow', soltar);
+    return () => window.removeEventListener('pageshow', soltar);
+  }, []);
+  const handleGoogle = async () => {
+    if (googleRef.current || enviandoRef.current) return;
+    googleRef.current = true;
+    setBanner(null);
+    setConGoogle(true);
+    const { error } = await signInWithGoogle();
+    if (error) {
+      googleRef.current = false;
+      setConGoogle(false);
+      showBanner('error', 'No pudimos entrar con Google', error.message);
+    }
+  };
 
   // Abierta directo (web, /registro) no hay historial y la flecha quedaba
   // muerta: lleva a la bienvenida. El `reset` también pasa por la pregunta
@@ -161,11 +194,25 @@ export default function RegisterScreen({ navigation }) {
           <Text style={styles.title}>Crea tu cuenta</Text>
           <Text style={styles.subtitle}>En un minuto estás dentro. Después completas tu perfil de jugador.</Text>
 
-          {/* SIN «Continuar con Google / Apple»: eran botones de relleno que
-              sólo decían «Muy pronto», y Apple rechaza funciones que no
-              funcionan (guía 2.1). Si algún día se agrega un inicio con
-              Google, Apple exige ofrecer también «Iniciar sesión con Apple»
-              (guía 4.8). */}
+          {/* Google sólo en web (GOOGLE.disponible): en la app no hay vuelta
+              configurada, un botón que no funciona lo rechaza Apple (guía
+              2.1) y ofrecer Google allá obliga a ofrecer Apple (guía 4.8). */}
+          {GOOGLE.disponible && googleActivo ? (
+            <View style={{ marginTop: 22, gap: 14 }}>
+              <Button
+                label={GOOGLE.etiqueta}
+                icon={MarcaG}
+                variant="secondary"
+                onPress={handleGoogle}
+                loading={conGoogle}
+              />
+              <View style={styles.separadorRow}>
+                <View style={styles.separadorLinea} />
+                <Text style={styles.separadorTexto}>o con tu correo</Text>
+                <View style={styles.separadorLinea} />
+              </View>
+            </View>
+          ) : null}
           <View style={styles.espacio} />
 
           <Card>
@@ -322,6 +369,9 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 20, color: C.textSecondary, marginTop: 9 },
 
   espacio: { height: 22 },
+  separadorRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  separadorLinea: { flex: 1, height: 1, backgroundColor: C.border },
+  separadorTexto: { fontFamily: F.semiBold, fontSize: 12.5, color: C.textMuted },
 
   fieldLabel: { fontFamily: F.bold, color: C.textSecondary, fontSize: 12 },
   input: {

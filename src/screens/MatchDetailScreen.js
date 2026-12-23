@@ -130,8 +130,7 @@ import {
   puedeCalificar,
   textoConfirmacionGps,
   timeUntilLabel,
-  trustLabel,
-} from '../services/matchRules';
+  trustLabel, categoriaLabel } from '../services/matchRules';
 import { getMyClubIds } from '../services/clubs';
 import { canchaDelPartido } from '../services/reservas';
 import { guardarIntencion } from '../utils/intencionDeReserva';
@@ -899,6 +898,7 @@ export default function MatchDetailScreen({ route, navigation }) {
             <View style={styles.heroBody}>
               <View style={styles.badgeRow}>
                 {modalidad ? <Tag label={modalidad} tone="green" /> : null}
+                {categoriaLabel(match.categoria) ? <Tag label={categoriaLabel(match.categoria)} tone="green" /> : null}
                 {match.nivel ? <Tag label={nivelLabel(match.nivel)} tone="solid" /> : null}
                 <View style={{ flex: 1 }} />
                 <Tag

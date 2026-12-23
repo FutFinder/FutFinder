@@ -69,7 +69,9 @@ test('conserva el contrato de navegación hacia Main/LocationPermission/Welcome'
   const src = readSplashSrc();
   assert.match(src, /getOnboardingState/);
   assert.match(src, /getInitialRouteName/);
-  assert.match(src, /navigation\.reset\(\{ index: 0, routes: \[\{ name: 'Main' \}\] \}\)/);
+  // A Main pasando por el destino pendiente: sin uno, `rutasTrasEntrar`
+  // devuelve el mismo `[{ name: 'Main' }]` de siempre.
+  assert.match(src, /navigation\.reset\(rutasTrasEntrar\(consumePendingDestination\(\)\)\)/);
   assert.match(src, /navigation\.reset\(\{ index: 0, routes: \[\{ name: 'LocationPermission' \}\] \}\)/);
   assert.match(src, /navigation\.replace\('Welcome'\)/);
 });

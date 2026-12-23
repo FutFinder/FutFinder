@@ -234,12 +234,16 @@ test('las credenciales del cliente vienen de variables de entorno EXPO_PUBLIC, n
 
 test('ni el registro ni el login ofrecen un inicio con terceros que no funciona', () => {
   // Eran «Continuar con Google / Apple» que sólo decían «Muy pronto»: Apple
-  // rechaza funciones de relleno (guía 2.1). Si algún día vuelven, tienen
-  // que funcionar, y con Google viene la obligación de ofrecer Apple (4.8).
+  // rechaza funciones de relleno (guía 2.1). Desde el 2026-12-23 Google
+  // funciona, pero SÓLO en la web: en la app nativa ofrecer Google obliga a
+  // ofrecer también Apple (guía 4.8), y no hay ni lo uno ni lo otro. Así que
+  // el botón tiene que depender de `GOOGLE.disponible`, que es «es web».
   for (const pantalla of ['screens/RegisterScreen.js', 'screens/LoginScreen.js']) {
     const fuente = leer(pantalla).replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\/[^\n]*/g, '');
-    assert.doesNotMatch(fuente, /Continuar con (Google|Apple)|Muy pronto/, `${pantalla} volvió a mostrar un botón de relleno`);
+    assert.doesNotMatch(fuente, /Continuar con Apple|Muy pronto/, `${pantalla} volvió a mostrar un botón de relleno`);
+    assert.match(fuente, /GOOGLE\.disponible/, `${pantalla} muestra Google sin mirar si es web`);
   }
+  assert.match(leer('services/auth.js'), /disponible: Platform\.OS === 'web'/);
 });
 
 test('ninguna pantalla de reservas ofrece algo que sólo dice «Muy pronto»', () => {

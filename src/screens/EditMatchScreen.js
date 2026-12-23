@@ -82,6 +82,7 @@ import {
   DURACIONES,
   EDAD_PRESETS,
   MODALIDADES,
+  CATEGORIAS,
   NIVELES,
   opcionesDeTrustMinimo,
   combineDateTime,
@@ -345,6 +346,8 @@ export default function EditMatchScreen({ route, navigation }) {
     const { error } = await updateMatch(matchId, {
       titulo: form.titulo.trim(),
       modalidad: form.modalidad,
+      // Un partido de antes de la 232 puede seguir sin categoría: no se manda.
+      ...(form.categoria ? { categoria: form.categoria } : {}),
       cancha_nombre: form.cancha.trim(),
       direccion: form.direccion.trim() || null,
       // `validate` no deja llegar acá sin un punto que corresponda a la
@@ -615,6 +618,21 @@ export default function EditMatchScreen({ route, navigation }) {
                 ))}
               </View>
               <ErrorHint>{errors.modalidad}</ErrorHint>
+            </Field>
+
+            <Field label="Categoría">
+              <View style={styles.row}>
+                {CATEGORIAS.map((c) => (
+                  <OptionChip
+                    key={c.value}
+                    label={c.label}
+                    flex
+                    height={48}
+                    active={form.categoria === c.value}
+                    onPress={() => set({ categoria: c.value })}
+                  />
+                ))}
+              </View>
             </Field>
 
             <Field label="Nivel">
@@ -1008,6 +1026,7 @@ function toForm(m) {
   return {
     titulo: m.titulo || '',
     modalidad: m.modalidad || 'futbol7',
+    categoria: m.categoria || null,
     nivel: m.nivel || 'recreativo',
     duracion: m.duracion_min ?? 90,
     cupos: m.cupos_totales ?? 1,

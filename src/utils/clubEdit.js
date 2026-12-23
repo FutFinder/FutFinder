@@ -54,6 +54,7 @@ export function buildClubPatch({
   modalidad,
   tema,
   nivel,
+  categoria,
 } = {}) {
   const patch = {};
 
@@ -116,6 +117,14 @@ export function buildClubPatch({
       return { patch: null, error: { message: 'Nivel del club no válido' } };
     }
     patch.nivel = nivel || null;
+  }
+
+  if (categoria !== undefined) {
+    // Masculino, mixto o femenino (migración 232); `null` = sin definir.
+    if (categoria != null && !['masculino', 'mixto', 'femenino'].includes(categoria)) {
+      return { patch: null, error: { message: 'Categoría del club no válida' } };
+    }
+    patch.categoria = categoria || null;
   }
 
   return { patch, error: null };

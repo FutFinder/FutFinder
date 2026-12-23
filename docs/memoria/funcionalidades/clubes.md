@@ -711,6 +711,11 @@ La tab mantiene un loader hasta resolver membresía y refresca al aceptar invita
 
 **«Unirme» probado de punta a punta en el stack local** (2026-12-01, dos cuentas). El aviso le llega al admin con Aceptar/Rechazar y, al aceptar, el jugador entra y recibe «Tu solicitud … fue aceptada». Se corrigieron dos fallas del lado de quien pide: al volver a entrar el club decía otra vez «Unirme» (ahora `ClubExplorer` carga `listMyRequests()` y parte con «Solicitud enviada»), y pedirla de nuevo mostraba «No se pudo enviar» (ahora es un aviso informativo con el estado).
 
+## Invitación por enlace y categoría (2026-12-23, migraciones 232 y 233)
+
+- **Enlace de invitación** (`club_enlaces`, uno vigente por club): quien puede invitar (`invite`) lo ve en «Invitar jugadores» y lo comparte; «Crear uno nuevo» corta el anterior. `futfinder.cl/unirse/<token>` abre `UnirseClubScreen`, que se ve con o sin sesión (`club_por_enlace`, también para `anon`); sin cuenta deja el enlace como destino pendiente y manda a crearla. `unirse_al_club_por_enlace` entra como jugador; los topes (3 clubes, 15/26 integrantes) los ponen los disparadores de `club_members` y su mensaje sube tal cual; borra la solicitud pendiente de esa persona en ese club.
+- **Categoría** (`clubs.categoria`: masculino / mixto / femenino, o NULL = sin definir): obligatoria al crear (el formulario dice «Falta elegir la categoría» si es lo único que falta), editable, y filtro en Explorar clubes. Las opciones de región y comuna del explorador salen ahora del catálogo sin filtros.
+
 ## Notas relacionadas
 
 - [El ciclo de desafíos entre clubes, de la invitación al historial](../decisiones/2026-08-17-ciclo-desafios-clubes.md) — **empieza por acá** para entender el ciclo completo

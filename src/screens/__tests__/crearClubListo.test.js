@@ -42,11 +42,18 @@ test('tocar la modalidad activa no la deselecciona', () => {
   );
 });
 
-test('los cuatro datos que exige el botón siguen siendo los mismos', () => {
-  // Si alguien agrega un quinto requisito, que se entere de esta prueba y
-  // decida si también necesita un valor de partida.
+test('los cinco datos que exige el botón siguen siendo los mismos', () => {
+  // Si alguien agrega un sexto requisito, que se entere de esta prueba y
+  // decida si también necesita un valor de partida. El quinto (categoría,
+  // migración 232) no tiene uno razonable: en su lugar el formulario dice
+  // que falta (prueba de abajo).
   const m = SRC.match(/const listo = ([^;]+);/);
   assert.ok(m, 'no se encontró la condición del botón');
   const requisitos = (m[1].match(/!!\w+|\w+\.trim\(\)/g) || []).length;
-  assert.equal(requisitos, 4, `la condición cambió: ${m[1].trim()}`);
+  assert.equal(requisitos, 5, `la condición cambió: ${m[1].trim()}`);
+});
+
+test('sin categoría, el formulario dice que falta en vez de apagar el botón mudo', () => {
+  assert.match(SRC, /\{!listo && !categoria \? \(/);
+  assert.match(SRC, /Falta elegir la categoría del club\./);
 });

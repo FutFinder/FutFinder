@@ -14,8 +14,7 @@ import {
   edadLabel,
   estadoLabel,
   modalidadLabel,
-  nivelLabel,
-} from '../../services/matchRules';
+  nivelLabel, categoriaLabel } from '../../services/matchRules';
 import { contadorDeJugadores } from '../../utils/asientos.js';
 import { useTrueScoreAjustes } from '../../services/trueScore';
 import { nombrePuntajeDe } from '../../utils/trueScore';
@@ -103,6 +102,7 @@ export default function PartidoCard({ match, onPress, isMine, distanceKm }) {
       {/* Fila 3 · metadatos */}
       <View style={styles.tags}>
         {modalidad ? <Tag label={modalidad} /> : null}
+        {categoriaLabel(match.categoria) ? <Tag label={categoriaLabel(match.categoria)} /> : null}
         {match.nivel ? <Tag label={nivelLabel(match.nivel)} /> : null}
         {match.duracion_min ? <Tag label={`${match.duracion_min}'`} /> : null}
         {edad ? <Tag label={edad} /> : null}

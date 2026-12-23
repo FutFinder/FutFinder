@@ -1,0 +1,154 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import FutFinderMark from '../components/FutFinderMark';
+import ClubLogo from '../components/club/ClubLogo';
+import { Card, Button, NoticeCard } from '../components/reservas/ui';
+import { paleta as C, fuentes as F } from '../theme/colors';
+import { clubPorEnlace, unirseAlClubPorEnlace } from '../services/clubs';
+import { categoriaLabel } from '../services/matchRules';
+import { modalidadInline } from '../utils/clubModalidad';
+import { useAuth } from '../contexts/AuthContext';
+
+/**
+ * «Te invitaron a <club>»: lo que abre `futfinder.cl/unirse/<token>`
+ * (migración 233). Se ve CON o SIN sesión:
+ *   · con sesión, «Unirme al club» entra como jugador y lleva al club;
+ *   · sin sesión, deja este mismo enlace como destino pendiente y manda a
+ *     crear la cuenta (o entrar); al terminar se vuelve acá.
+ * Va en `SIN_SESION` (direcciones.js): no lleva Main debajo, que pide sesión.
+ */
+export default function UnirseClubScreen({ navigation, route }) {
+  const token = route?.params?.token;
+  const { isAuthenticated, setPendingDestination } = useAuth();
+  const [club, setClub] = useState(undefined); // undefined = cargando
+  const [errorCarga, setErrorCarga] = useState(false);
+  const [intento, setIntento] = useState(0);
+  const [uniendo, setUniendo] = useState(false);
+  const [error, setError] = useState(null);
+  const uniendoRef = useRef(false);
+
+  useEffect(() => {
+    let vivo = true;
+    clubPorEnlace(token).then(({ data, error: e }) => {
+      if (!vivo) return;
+      setErrorCarga(!!e);
+      setClub(data || null);
+    });
+    return () => { vivo = false; };
+  }, [token, intento, isAuthenticated]);
+
+  const irAlClub = (clubId) => {
+    navigation.reset({
+      index: 1,
+      routes: [{ name: 'Main', params: { screen: 'ClubsTab' } }, { name: 'ClubDetail', params: { clubId } }],
+    });
+  };
+
+  const unirme = async () => {
+    if (uniendoRef.current) return;
+    if (!isAuthenticated) {
+      setPendingDestination({ name: 'UnirseClub', params: { token } });
+      navigation.navigate('Register');
+      return;
+    }
+    uniendoRef.current = true;
+    setUniendo(true);
+    setError(null);
+    const { data, error: e } = await unirseAlClubPorEnlace(token);
+    uniendoRef.current = false;
+    setUniendo(false);
+    if (e) {
+      setError(e.message);
+      return;
+    }
+    irAlClub(data.club_id);
+  };
+
+  const entrar = () => {
+    setPendingDestination({ name: 'UnirseClub', params: { token } });
+    navigation.navigate('Login');
+  };
+
+  const detalle = club
+    ? [club.comuna, modalidadInline(club.modalidad), categoriaLabel(club.categoria)].filter(Boolean).join(' · ')
+    : '';
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.root}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.marca}>
+          <FutFinderMark size={26} />
+        </View>
+
+        {club === undefined ? (
+          <ActivityIndicator color={C.green} style={{ marginTop: 40 }} />
+        ) : errorCarga ? (
+          <View style={{ gap: 12 }}>
+            <NoticeCard tone="warning">No pudimos cargar la invitación. Revisa tu conexión.</NoticeCard>
+            <Button label="Reintentar" onPress={() => { setClub(undefined); setIntento((n) => n + 1); }} />
+          </View>
+        ) : !club ? (
+          <View style={{ gap: 12 }}>
+            <Text style={styles.titulo}>Este enlace ya no sirve</Text>
+            <Text style={styles.texto}>
+              Puede que el club haya creado uno nuevo. Pídele el enlace actualizado a quien te invitó.
+            </Text>
+            <Button
+              label="Ir a FutFinder"
+              variant="secondary"
+              onPress={() => navigation.reset({ index: 0, routes: [{ name: isAuthenticated ? 'Main' : 'Welcome' }] })}
+            />
+          </View>
+        ) : (
+          <>
+            <Text style={styles.kicker}>Te invitaron a un club</Text>
+            <Card style={styles.clubCard}>
+              <ClubLogo uri={club.foto_url} size={56} borderRadius={28} />
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={styles.clubNombre} numberOfLines={2}>{club.nombre}</Text>
+                {detalle ? <Text style={styles.texto}>{detalle}</Text> : null}
+                <Text style={styles.texto}>
+                  {club.integrantes} {Number(club.integrantes) === 1 ? 'integrante' : 'integrantes'}
+                </Text>
+              </View>
+            </Card>
+
+            {error ? <NoticeCard tone="warning">{error}</NoticeCard> : null}
+
+            <View style={{ gap: 10, marginTop: 18 }}>
+              {club.ya_soy_integrante ? (
+                <Button label="Ya eres parte · Ver el club" onPress={() => irAlClub(club.id)} />
+              ) : (
+                <Button
+                  label={isAuthenticated ? (uniendo ? 'Uniéndote…' : 'Unirme al club') : 'Crear cuenta para unirme'}
+                  onPress={unirme}
+                  loading={uniendo}
+                />
+              )}
+              {!isAuthenticated ? (
+                <>
+                  <Button label="Ya tengo cuenta" variant="secondary" onPress={entrar} />
+                  <Text style={styles.pie}>Es gratis. Al terminar te traemos de vuelta a esta invitación.</Text>
+                </>
+              ) : null}
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  scroll: { padding: 20, paddingBottom: 40, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  marca: { alignItems: 'center', marginBottom: 22 },
+  kicker: { fontFamily: F.semiBold, fontSize: 13, color: C.green, marginBottom: 10 },
+  titulo: { fontFamily: F.extraBold, fontSize: 22, color: C.textPrimary },
+  texto: { fontFamily: F.medium, fontSize: 13.5, color: C.textSecondary, lineHeight: 19 },
+  clubCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
+  clubNombre: { fontFamily: F.extraBold, fontSize: 19, color: C.textPrimary },
+  pie: { fontFamily: F.medium, fontSize: 12.5, color: C.textSecondary, textAlign: 'center', marginTop: 4 },
+});

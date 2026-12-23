@@ -4,6 +4,7 @@ import { paleta as C } from '../theme/colors';
 import { useAuth } from '../contexts/AuthContext';
 import withErrorBoundary from './withErrorBoundary';
 import { esSalidaVoluntaria } from '../utils/salidaVoluntaria.js';
+import { hayVistaPublicaEncima } from './pantallasPublicas';
 
 /**
  * Envuelve una pantalla privada: si no hay sesión, nunca llega a montarse el
@@ -17,7 +18,7 @@ import { esSalidaVoluntaria } from '../utils/salidaVoluntaria.js';
  * una ruta privada: el contexto cambia, este componente se vuelve a
  * renderizar, deja de mostrar la pantalla y dispara la redirección.
  */
-export default function withAuthGuard(ScreenComponent, routeName) {
+export default function withAuthGuard(ScreenComponent, routeName, { VistaSinSesion = null } = {}) {
   // Toda ruta privada lleva además su propio boundary: se envuelve acá una
   // sola vez en vez de repetirlo en las ~25 pantallas del stack. Va por
   // DENTRO del guard, así una pantalla que revienta no arrastra consigo la
@@ -37,12 +38,28 @@ export default function withAuthGuard(ScreenComponent, routeName) {
         rootNav.reset({ index: 0, routes: [{ name: 'Welcome' }] });
         return;
       }
+      // `Main` debajo de un partido compartido: espera, la vista pública de
+      // arriba es la que habla (ver pantallasPublicas.js). Si después se
+      // vuelve a `Main` (atrás desde el partido), ahí sí se va a entrar: sin
+      // esto quedaba una pantalla en blanco.
+      if (routeName === 'Main' && hayVistaPublicaEncima(rootNav.getState?.())) {
+        const quitar = navigation.addListener?.('focus', () => {
+          quitar?.();
+          rootNav.reset({ index: 0, routes: [{ name: 'Login' }] });
+        });
+        return quitar;
+      }
       setPendingDestination({ name: routeName, params: route?.params });
+      // Con vista sin sesión (el partido compartido) se queda acá: se muestra
+      // lo público y desde ahí se crea la cuenta o se entra. Al terminar, el
+      // destino pendiente devuelve a esta misma pantalla.
+      if (VistaSinSesion) return;
       rootNav.reset({ index: 0, routes: [{ name: 'Login' }] });
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAuthenticated]);
 
     if (!isAuthenticated) {
+      if (VistaSinSesion && !esSalidaVoluntaria()) return <VistaSinSesion {...props} />;
       return <View style={styles.fallback} />;
     }
 

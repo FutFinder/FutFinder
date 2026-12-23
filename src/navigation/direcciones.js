@@ -146,6 +146,7 @@ export const DIRECCIONES = {
   Cookies: 'cookies',
   // La exige Google Play: borrar la cuenta sin tener la app.
   EliminarCuenta: 'eliminar-cuenta',
+  UnirseClub: 'unirse/:token',
 };
 
 /** Las pestañas de Main, para dejar una debajo. */
@@ -245,7 +246,7 @@ export const DEBAJO = {
  * Las que se leen sin sesión: nunca llevan Main debajo, porque Main pide
  * sesión y mandaría a Login a quien sólo quería leer los términos.
  */
-export const SIN_SESION = new Set(['Terminos', 'Privacidad', 'Cookies', 'EliminarCuenta', 'ReservasUiGallery']);
+export const SIN_SESION = new Set(['Terminos', 'Privacidad', 'Cookies', 'EliminarCuenta', 'ReservasUiGallery', 'UnirseClub']);
 
 /**
  * Recibe el estado que arma React Navigation al abrir una dirección y, si

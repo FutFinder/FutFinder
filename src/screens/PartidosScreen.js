@@ -515,6 +515,7 @@ export default function PartidosScreen({ navigation, route }) {
       const candidatos = [
         filters.nivel && [{ ...filters, nivel: null }, `Quitar «${nivelLabel(filters.nivel)}»`],
         filters.modalidad && [{ ...filters, modalidad: null }, 'Aceptar todas las modalidades'],
+        filters.categoria && [{ ...filters, categoria: null }, 'Ver todas las categorías'],
         filters.fecha !== 'todos' && [{ ...filters, fecha: 'todos' }, 'Incluir otros días'],
         filters.comuna && [
           { ...filters, comuna: null },

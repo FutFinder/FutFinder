@@ -15,7 +15,8 @@ import {
   fuentes as F,
 } from '../theme/colors';
 import { getOnboardingState } from '../services/profile';
-import { getInitialRouteName } from '../utils/routing';
+import { getInitialRouteName, rutasTrasEntrar } from '../utils/routing';
+import { useAuth } from '../contexts/AuthContext';
 import { conTecho } from '../utils/conTecho';
 
 function clamp(value, min, max) {
@@ -33,6 +34,7 @@ const ICON_SIZE = 26;
 
 export default function SplashScreen({ navigation }) {
   const { width } = useWindowDimensions();
+  const { consumePendingDestination } = useAuth();
 
   // Escala del conjunto hero: cabe con margen entre 320px (teléfono chico)
   // y pantallas anchas de tablet/web, sin desbordar ni verse minúsculo.
@@ -146,7 +148,9 @@ export default function SplashScreen({ navigation }) {
         if (!isMounted) return;
         const dest = destRef.current || 'Welcome';
         if (dest === 'Main') {
-          navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+          // Volviendo de Google (la página se recarga) con un enlace pendiente
+          // guardado en la pestaña: se va al enlace, no al Inicio.
+          navigation.reset(rutasTrasEntrar(consumePendingDestination()));
         } else if (dest === 'LocationPermission') {
           navigation.reset({ index: 0, routes: [{ name: 'LocationPermission' }] });
         } else {

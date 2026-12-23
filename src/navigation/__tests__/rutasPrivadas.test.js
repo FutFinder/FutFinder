@@ -51,12 +51,18 @@ const PUBLICAS = new Set([
   // servicio ni el cliente de Supabase, no lee datos de nadie y no está en la
   // config de deep links. Excepción a propósito, documentada en la pantalla.
   'ReservasUiGallery',
+  // La invitación a un club por enlace (migración 233): muestra sólo lo
+  // público del club (lo mismo que ya se lee sin sesión en `clubs`) y para
+  // unirse pide cuenta en el servidor (`unirse_al_club_por_enlace`).
+  'UnirseClub',
 ]);
 
 /** Nombres de ruta envueltos con `withAuthGuard(Pantalla, 'Ruta')`. */
 function rutasGuardadas() {
   const guardadas = new Map(); // componente -> nombre de ruta
-  const re = /const\s+(\w+)\s*=\s*withAuthGuard\(\s*\w+\s*,\s*'([^']+)'\s*\)/g;
+  // El tercer argumento opcional (`{ VistaSinSesion }`, 234) sigue siendo
+  // una guarda: sin sesión muestra la vista pública, nunca la pantalla real.
+  const re = /const\s+(\w+)\s*=\s*withAuthGuard\(\s*\w+\s*,\s*'([^']+)'\s*(?:,\s*\{[^}]*\}\s*)?\)/g;
   let m;
   while ((m = re.exec(FUENTE)) !== null) {
     guardadas.set(m[1], m[2]);
