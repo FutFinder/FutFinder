@@ -39,6 +39,7 @@ import {
   ubicacionFijada,
 } from '../utils/ubicacionPropuesta';
 import { leerUsuarioLocal } from '../services/sesionLocal';
+import { parseFechaHora } from '../utils/openChallengeBoard';
 
 /**
  * Pedir un cambio de un partido de clubes ya publicado.
@@ -75,18 +76,9 @@ function formatTime(d) {
   return `${dosDigitos(d.getHours())}:${dosDigitos(d.getMinutes())}`;
 }
 
-/** "DD/MM/AAAA" + "HH:MM" → Date, o null si no es válida. */
-function parseDateTime(dateStr, timeStr) {
-  const dParts = (dateStr || '').split('/');
-  const tParts = (timeStr || '').split(':');
-  if (dParts.length !== 3 || tParts.length !== 2) return null;
-  const [dd, mm, yyyy] = dParts.map((s) => parseInt(s.trim(), 10));
-  const [hh, mi] = tParts.map((s) => parseInt(s.trim(), 10));
-  if ([dd, mm, yyyy, hh, mi].some(Number.isNaN)) return null;
-  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59) return null;
-  const d = new Date(yyyy, mm - 1, dd, hh, mi, 0, 0);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
+// Fechas: `parseFechaHora` (utils/openChallengeBoard) rechaza las imposibles
+// como 31/02; la copia local las corría al día siguiente sin avisar.
+const parseDateTime = parseFechaHora;
 
 /** Un número de PostgREST puede llegar como texto; comparar texto con número siempre difiere. */
 function aNumero(v) {

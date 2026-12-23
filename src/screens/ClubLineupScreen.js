@@ -38,6 +38,7 @@ import {
   zoneLabel,
 } from '../utils/formacionClub';
 import useConfirmacion from '../components/useConfirmacion';
+import EmptyStateCard from '../components/ds/EmptyStateCard';
 import { getCurrentUser } from '../services/auth';
 import { getClubById, listMembers } from '../services/clubs';
 import { getClubLineup, saveClubLineup } from '../services/clubLineup';
@@ -107,16 +108,26 @@ export default function ClubLineupScreen({ navigation, route }) {
   }, []);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
+  const [errorCarga, setErrorCarga] = useState(false);
   const load = useCallback(async () => {
     const user = await getCurrentUser();
     const myId = user?.id || null;
     setMe(myId);
 
-    const [{ data: c }, { data: ms }, { data: lu }] = await Promise.all([
+    const [{ data: c, error: eClub }, { data: ms }, { data: lu, error: eLu }] = await Promise.all([
       getClubById(clubId),
       listMembers(clubId),
       getClubLineup(clubId),
     ]);
+    // Sin el club (o sin saber qué alineación hay) no se dibuja nada: antes el
+    // spinner quedaba para siempre, o salía la formación por defecto como si
+    // no hubiera alineación y guardar fallaba con «Alguien más guardó…».
+    if (eClub || !c || eLu) {
+      setErrorCarga(true);
+      setLoading(false);
+      return;
+    }
+    setErrorCarga(false);
     setClub(c);
     setMembers(ms || []);
     setLineup(lu);
@@ -508,9 +519,23 @@ export default function ClubLineupScreen({ navigation, route }) {
             <ArrowLeft color={C.textPrimary} size={18} strokeWidth={2.2} />
           </Pressable>
         </View>
-        <View style={styles.loadingBox}>
-          <ActivityIndicator color={C.green} />
-        </View>
+        {errorCarga && !loading ? (
+          <View style={{ padding: 20 }}>
+            <EmptyStateCard
+              title="No pudimos cargar la alineación"
+              subtitle="Revisa tu conexión y vuelve a intentarlo"
+              actionLabel="Reintentar"
+              onAction={() => {
+                setLoading(true);
+                load();
+              }}
+            />
+          </View>
+        ) : (
+          <View style={styles.loadingBox}>
+            <ActivityIndicator color={C.green} />
+          </View>
+        )}
       </SafeAreaView>
     );
   }

@@ -53,6 +53,7 @@ import useConfirmarSalida from '../components/useConfirmarSalida';
 import { useAuth } from '../contexts/AuthContext';
 import { guardarMiNombre } from '../services/auth';
 import { limpiarNombre } from '../utils/saludo';
+import { textoDeFalloDeCarga } from '../utils/errorDeCarga';
 
 const POSICIONES = [
   { value: 'arquero', label: 'Arquero' },
@@ -498,7 +499,7 @@ export default function EditProfileScreen({ navigation }) {
               <AlertTriangle color={C.red} size={30} strokeWidth={1.8} />
               <Text style={styles.errorTitle}>No pudimos cargar tu perfil</Text>
               <Text style={styles.errorMsg}>
-                {loadError?.message || 'Revisa tu conexión e intenta de nuevo.'}
+                {textoDeFalloDeCarga(loadError)}
               </Text>
               <Pressable
                 onPress={loadProfile}

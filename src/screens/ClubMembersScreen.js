@@ -133,14 +133,16 @@ export default function ClubMembersScreen({ navigation, route }) {
     if (token !== loadTokenRef.current) return;
     setMe(myId);
 
-    const [{ data: c, error: errClub }, { data: ms }, { data: mine }] = await Promise.all([
+    const [{ data: c, error: errClub }, { data: ms, error: errMiembros }, { data: mine }] = await Promise.all([
       getClubById(clubId),
       listMembers(clubId),
       getMyClubs(),
     ]);
     if (token !== loadTokenRef.current) return;
-    if (!c) {
-      setClubError(errClub || { message: 'No encontrado' });
+    // Sin la nómina la pantalla no tiene nada que mostrar: es un fallo, no un
+    // club vacío.
+    if (!c || errMiembros) {
+      setClubError(errClub || errMiembros || { message: 'No encontrado' });
       setLoading(false);
       return;
     }

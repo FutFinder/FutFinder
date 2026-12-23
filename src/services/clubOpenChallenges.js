@@ -84,19 +84,29 @@ export async function updateOpenChallenge(openChallengeId, { modalidad, fechaPro
     .single();
 
   if (error) console.error('[FutFinder] updateOpenChallenge:', error);
+  // Ninguna fila: venció o ya se aceptó una respuesta mientras se editaba.
+  if (error?.code === 'PGRST116') {
+    return { data: null, error: { code: 'ya_no_abierta', message: 'Esta publicación ya no está abierta: venció o ya aceptaron una respuesta.' } };
+  }
   return { data, error };
 }
 
 /** Retira (cancela) una publicación propia. */
 export async function cancelOpenChallenge(openChallengeId) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('club_open_challenges')
     .update({ estado: 'cancelado' })
     .eq('id', openChallengeId)
-    .eq('estado', 'abierto');
+    .eq('estado', 'abierto')
+    .select('id');
   if (error) console.error('[FutFinder] cancelOpenChallenge:', error);
-  return { error };
+  if (error) return { error };
+  // Cero filas no es «retirada»: ya estaba cerrada (vencida o con rival).
+  if (!data || data.length === 0) {
+    return { error: { code: 'ya_no_abierta', message: 'Esta publicación ya no estaba abierta.' } };
+  }
+  return { error: null };
 }
 
 /**

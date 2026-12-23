@@ -121,6 +121,12 @@ export async function acceptFriendRequest(friendshipId) {
     .select()
     .single();
   if (error) console.error('[FutFinder] acceptFriendRequest:', error);
+  // PGRST116 = ninguna fila cambió: la cancelaron o ya se respondió desde
+  // otro dispositivo. Antes llegaba «Cannot coerce…» en inglés y los botones
+  // seguían ahí.
+  if (error?.code === 'PGRST116') {
+    return { data: null, error: { code: 'ya_respondida', message: 'La solicitud ya no está pendiente.' } };
+  }
   return { data, error };
 }
 
@@ -140,6 +146,12 @@ export async function rejectFriendRequest(friendshipId) {
     .select()
     .single();
   if (error) console.error('[FutFinder] rejectFriendRequest:', error);
+  // PGRST116 = ninguna fila cambió: la cancelaron o ya se respondió desde
+  // otro dispositivo. Antes llegaba «Cannot coerce…» en inglés y los botones
+  // seguían ahí.
+  if (error?.code === 'PGRST116') {
+    return { data: null, error: { code: 'ya_respondida', message: 'La solicitud ya no está pendiente.' } };
+  }
   return { data, error };
 }
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -149,6 +149,8 @@ export default function ProfileScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  // De quién es el perfil que ya se cargó bien (ver `falloDeRed` en `load`).
+  const perfilCargadoRef = useRef(null);
   const [banner, setBanner] = useState(null);
   const [friendBusy, setFriendBusy] = useState(false);
   const { confirmar, dialogo } = useConfirmacion();
@@ -213,17 +215,31 @@ export default function ProfileScreen({ navigation, route }) {
       const p = propio ? pRes : pRes?.data || null;
       const errorPerfil = propio ? null : pRes?.error || null;
 
-      if (errorPerfil) {
-        setLoadError('perfil');
+      // Recargar al volver a la pestaña no puede cambiar un perfil ya a la
+      // vista por la pantalla de error porque falló la red una vez.
+      const falloDeRed = () => {
+        if (perfilCargadoRef.current === targetId) {
+          showBanner('error', 'No pudimos actualizar', 'Revisa tu conexión. Te mostramos lo último que cargamos.');
+        } else {
+          setLoadError('perfil');
+        }
         setLoading(false);
+      };
+
+      if (errorPerfil) {
+        falloDeRed();
         return;
       }
 
       if (!p) {
-        setLoadError(propio ? 'perfil' : 'no-disponible');
-        setLoading(false);
+        if (propio) falloDeRed();
+        else {
+          setLoadError('no-disponible');
+          setLoading(false);
+        }
         return;
       }
+      perfilCargadoRef.current = targetId;
 
       // Fixtures de desarrollo: solo rellenan lo que está vacío y solo con el
       // interruptor activado. Los datos reales siempre ganan.
@@ -260,7 +276,7 @@ export default function ProfileScreen({ navigation, route }) {
       }
     } catch (e) {
       console.error('[FutFinder] ProfileScreen load:', e?.message || e);
-      setLoadError('perfil');
+      if (!perfilCargadoRef.current) setLoadError('perfil');
     } finally {
       setLoading(false);
     }

@@ -23,6 +23,7 @@ import { getMisClubesConPermiso } from '../services/clubPermissions';
 import { modalidadInline } from '../utils/clubModalidad';
 import NivelChip from '../components/club/NivelChip';
 import { createChallenge } from '../services/clubChallenges';
+import { parseFechaHora } from '../utils/openChallengeBoard';
 
 function formatDate(d) {
   const dd = String(d.getDate()).padStart(2, '0');
@@ -35,18 +36,9 @@ function formatTime(d) {
   return `${hh}:${mi}`;
 }
 // Parsea "DD/MM/YYYY" + "HH:MM" → Date (o null si inválido)
-function parseDateTime(dateStr, timeStr) {
-  const dParts = (dateStr || '').split('/');
-  const tParts = (timeStr || '').split(':');
-  if (dParts.length !== 3 || tParts.length !== 2) return null;
-  const [dd, mm, yyyy] = dParts.map((s) => parseInt(s.trim(), 10));
-  const [hh, mi] = tParts.map((s) => parseInt(s.trim(), 10));
-  if ([dd, mm, yyyy, hh, mi].some(Number.isNaN)) return null;
-  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59) return null;
-  const d = new Date(yyyy, mm - 1, dd, hh, mi, 0, 0);
-  if (Number.isNaN(d.getTime())) return null;
-  return d;
-}
+// Fechas: `parseFechaHora` (utils/openChallengeBoard) rechaza las imposibles
+// como 31/02; la copia local las corría al día siguiente sin avisar.
+const parseDateTime = parseFechaHora;
 
 /** «2026-12-24» → Date de ese día a las 20:00 (o null si no sirve). */
 function fechaDesdeIso(iso) {

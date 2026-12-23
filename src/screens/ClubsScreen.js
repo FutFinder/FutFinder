@@ -139,13 +139,22 @@ export default function ClubsScreen({ navigation, route }) {
    * acá lo escondería.
    */
   const [respondiendo, setRespondiendo] = useState(null);
+  // El estado llega tarde a un segundo toque rápido: sin el ref, «Aceptar»
+  // dos veces mostraba «Ya eres parte del club» y lo tapaba «ya no está vigente».
+  const respondiendoTareaRef = useRef(false);
   const onAccionTarea = useCallback(
     async (tarea, clave) => {
-      if (tarea.type !== 'invitacion' || respondiendo) return;
+      if (tarea.type !== 'invitacion' || respondiendoTareaRef.current) return;
+      respondiendoTareaRef.current = true;
       const aceptar = clave === 'aceptar';
       setRespondiendo(tarea.id);
-      const { error: err } = await respondToRequest(tarea.requestId, aceptar);
-      setRespondiendo(null);
+      let err;
+      try {
+        ({ error: err } = await respondToRequest(tarea.requestId, aceptar));
+      } finally {
+        respondiendoTareaRef.current = false;
+        setRespondiendo(null);
+      }
       setBanner(
         err
           ? { type: 'error', title: 'No se pudo responder', message: err.message || '' }
@@ -157,7 +166,7 @@ export default function ClubsScreen({ navigation, route }) {
       );
       reload();
     },
-    [respondiendo, reload]
+    [reload]
   );
 
   /**

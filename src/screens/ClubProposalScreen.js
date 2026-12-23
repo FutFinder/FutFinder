@@ -65,6 +65,7 @@ import useConfirmarSalida from '../components/useConfirmarSalida';
 import { formularioCambiado } from '../utils/salidaDePantalla';
 import { noSePudoCargar } from '../utils/errorDeCarga';
 import { leerUsuarioLocal } from '../services/sesionLocal';
+import { parseFechaHora } from '../utils/openChallengeBoard';
 
 /**
  * Propuesta oficial de un desafío: crearla o revisar la que mandó el rival.
@@ -96,18 +97,9 @@ function formatTime(d) {
   return `${hh}:${mi}`;
 }
 
-/** "DD/MM/AAAA" + "HH:MM" → Date, o null si no es válida. */
-function parseDateTime(dateStr, timeStr) {
-  const dParts = (dateStr || '').split('/');
-  const tParts = (timeStr || '').split(':');
-  if (dParts.length !== 3 || tParts.length !== 2) return null;
-  const [dd, mm, yyyy] = dParts.map((s) => parseInt(s.trim(), 10));
-  const [hh, mi] = tParts.map((s) => parseInt(s.trim(), 10));
-  if ([dd, mm, yyyy, hh, mi].some(Number.isNaN)) return null;
-  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59) return null;
-  const d = new Date(yyyy, mm - 1, dd, hh, mi, 0, 0);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
+// Fechas: `parseFechaHora` (utils/openChallengeBoard) rechaza las imposibles
+// como 31/02; la copia local las corría al día siguiente sin avisar.
+const parseDateTime = parseFechaHora;
 
 /** Fecha legible de una propuesta ya creada. */
 function fechaLarga(iso) {
@@ -768,7 +760,7 @@ export default function ClubProposalScreen({ navigation, route }) {
                         // llenado sigue aquí, y la cancha elegida vuelve con
                         // `irALaPropuesta` (ResumenReservaScreen).
                         guardarIntencion({ challengeId, modalidad });
-                        navigation.navigate('BuscarRecinto', { challengeId });
+                        navigation.navigate('BuscarRecinto', { challengeId, modalidad });
                       }}
                     />
                     <Opcion label="Escribir otra" activa={!canchaFF} onPress={() => setCanchaFF(null)} />

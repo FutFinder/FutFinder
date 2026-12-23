@@ -66,8 +66,11 @@ test('un fallo de carga lleva a Reintentar, no a Volver', () => {
   // El estado 'perfil' es el de error y conserva el reintento; el de
   // 'no-disponible' ofrece volver. Si los dos cayeran en el mismo estado,
   // un corte de red dejaría al usuario sin forma de reintentar.
-  assert.match(screenSrc, /if \(errorPerfil\) \{\s*setLoadError\('perfil'\);/);
-  assert.match(screenSrc, /setLoadError\(propio \? 'perfil' : 'no-disponible'\);/);
+  // Un fallo de red va a `falloDeRed`, que sin perfil a la vista deja el
+  // estado 'perfil' (Reintentar); sólo un ajeno que no llega es 'no-disponible'.
+  assert.match(screenSrc, /if \(errorPerfil\) \{\s*falloDeRed\(\);/);
+  assert.match(screenSrc, /const falloDeRed = \(\) => \{[\s\S]*?setLoadError\('perfil'\);/);
+  assert.match(screenSrc, /if \(propio\) falloDeRed\(\);\s*else \{\s*setLoadError\('no-disponible'\);/);
   assert.doesNotMatch(screenSrc, /'no-existe'/, 'el estado viejo no puede quedar suelto');
 });
 

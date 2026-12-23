@@ -165,6 +165,10 @@ export default function ManageMatchScreen({ route, navigation }) {
     mensaje: 'Si sales ahora, se pierde lo que marcaste o escribiste.',
   });
 
+  // Lo último que se cargó bien. `load` corre al enfocar y cada 15 s (la
+  // nómina en vivo): un fallo puntual de red no puede tirar la pantalla a
+  // error y cerrar la hoja de asistencia o de cancelar que está abierta.
+  const matchRef = useRef(null);
   const load = useCallback(async () => {
     const [attRes, reqRes, wlRes, user] = await Promise.all([
       getMatchAttendees(matchId).catch((e) => ({ data: [], match: null, error: e })),
@@ -172,6 +176,19 @@ export default function ManageMatchScreen({ route, navigation }) {
       getWaitlist(matchId).catch(() => ({ data: [] })),
       getCurrentUser(),
     ]);
+    if (!attRes.match && attRes.error && matchRef.current) {
+      setFeedback({
+        tone: 'error',
+        title: 'No pudimos actualizar',
+        text: 'Revisa tu conexión. Te mostramos lo último que cargamos.',
+      });
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    matchRef.current = attRes.match || null;
+    // Ya se pudo leer: el aviso de la carga fallida no se queda pegado.
+    setFeedback((f) => (f?.title === 'No pudimos actualizar' ? null : f));
     setMyId(user?.id || null);
     setMatch(attRes.match || null);
     setAttendees(attRes.data || []);
@@ -272,7 +289,7 @@ export default function ManageMatchScreen({ route, navigation }) {
     const res = await rejectJoinRequest(matchId, playerId);
     setBusyId(null);
     if (!res?.ok) {
-      say('error', 'No pudimos rechazar la solicitud', res?.error?.message || '');
+      say('error', 'No pudimos rechazar la solicitud', res?.reason || res?.error?.message || 'Intenta de nuevo.');
       return;
     }
     say('info', 'Solicitud rechazada', 'Le avisamos al jugador.');

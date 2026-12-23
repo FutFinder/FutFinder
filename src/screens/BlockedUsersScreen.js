@@ -14,6 +14,7 @@ import { ArrowLeft, ShieldOff, AlertTriangle } from 'lucide-react-native';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { listBlockedUsers, unblockUser } from '../services/blockedUsers';
 import { notify } from '../utils/notify';
+import { textoDeFalloDeCarga } from '../utils/errorDeCarga';
 
 function inicialDe(profile) {
   const base = profile?.nombre || profile?.username || '';
@@ -115,7 +116,7 @@ export default function BlockedUsersScreen({ navigation }) {
         <View style={styles.loadingBox}>
           <AlertTriangle color={C.red} size={30} strokeWidth={1.8} />
           <Text style={styles.errorTitle}>No pudimos cargar tu lista</Text>
-          <Text style={styles.errorMsg}>{error?.message || 'Revisa tu conexión e intenta de nuevo.'}</Text>
+          <Text style={styles.errorMsg}>{textoDeFalloDeCarga(error)}</Text>
           <Pressable
             onPress={load}
             style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.85 }]}

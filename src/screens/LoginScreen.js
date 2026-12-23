@@ -122,7 +122,23 @@ export default function LoginScreen({ navigation }) {
 
   const showBanner = (type, title, message = '') => setBanner({ type, title, message });
 
+  // El botón sigue ocupado hasta terminar de ENTRAR, no sólo hasta que
+  // responde la contraseña: `terminarEntrada` hace tres viajes más a la red y
+  // en ese rato un segundo toque iniciaba sesión y navegaba otra vez.
+  const entrandoRef = useRef(false);
   const handleLogin = async () => {
+    if (entrandoRef.current) return;
+    entrandoRef.current = true;
+    setLoading(true);
+    try {
+      await handleLoginSinGuarda();
+    } finally {
+      entrandoRef.current = false;
+      setLoading(false);
+    }
+  };
+
+  const handleLoginSinGuarda = async () => {
     setBanner(null);
 
     const email = identifier.trim();
@@ -131,9 +147,7 @@ export default function LoginScreen({ navigation }) {
       return;
     }
 
-    setLoading(true);
     const result = await loginWithEmail({ email, password });
-    setLoading(false);
 
     if (result.error) {
       showBanner('error', 'No pudimos iniciar sesión', result.error.message || MENSAJES.inesperado);

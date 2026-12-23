@@ -600,7 +600,7 @@ export default function MatchDetailScreen({ route, navigation }) {
     guard(async () => {
       const res = await cancelMyJoinRequest(matchId);
       if (!res?.ok) {
-        say('error', 'No pudimos cancelar la solicitud', res?.error?.message || '');
+        say('error', 'No pudimos cancelar la solicitud', res?.reason || res?.error?.message || 'Intenta de nuevo.');
         return;
       }
       say('success', 'Solicitud cancelada', 'Puedes volver a pedir cupo si te decides.');
@@ -628,7 +628,7 @@ export default function MatchDetailScreen({ route, navigation }) {
     guard(async () => {
       const res = await leaveWaitlist(matchId);
       if (!res?.ok) {
-        say('error', 'No pudimos sacarte de la lista', res?.error?.message || '');
+        say('error', 'No pudimos sacarte de la lista', res?.reason || res?.error?.message || 'Intenta de nuevo.');
         return;
       }
       say('success', 'Saliste de la lista de espera', `Esto no afecta tu ${nombreTS}.`);

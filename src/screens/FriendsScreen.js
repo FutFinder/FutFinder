@@ -72,20 +72,33 @@ export default function FriendsScreen({ navigation }) {
    * caída. Ahora devuelven `{ data, error }` y basta con que uno falle para
    * mostrar el estado de error, que además se puede reintentar.
    */
+  // ¿Ya se cargó bien alguna vez? Entonces un fallo de una recarga (al
+  // volver a la pantalla, o tras aceptar) no cambia la lista por la pantalla
+  // de error: se avisa y se deja lo que había, con el «Ahora son amigos».
+  const cargadaRef = useRef(false);
   const load = useCallback(async () => {
+    const fallo = () => {
+      if (cargadaRef.current) notify('No pudimos actualizar', 'Revisa tu conexión. Te mostramos lo último que cargamos.');
+      else setError(true);
+    };
     try {
       const [inc, out, frs] = await Promise.all([
         listIncomingRequests(),
         listOutgoingRequests(),
         listMyFriends(),
       ]);
+      if (inc.error || out.error || frs.error) {
+        fallo();
+        return;
+      }
       setIncoming(inc.data || []);
       setOutgoing(out.data || []);
       setFriends(frs.data || []);
-      setError(Boolean(inc.error || out.error || frs.error));
+      setError(false);
+      cargadaRef.current = true;
     } catch (e) {
       console.error('[FutFinder] FriendsScreen.load:', e);
-      setError(true);
+      fallo();
     } finally {
       setLoading(false);
       setRefreshing(false);

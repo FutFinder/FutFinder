@@ -150,6 +150,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [banner, setBanner] = useState(null);
+  const [errorTablero, setErrorTablero] = useState(false);
   const [working, setWorking] = useState(false);
   // `working` deshabilita en el render siguiente; el ref corta el doble
   // toque en el mismo instante (dos aceptar/rechazar seguidos).
@@ -288,10 +289,19 @@ export default function ClubChallengesScreen({ navigation, route }) {
     if (miClub?.nombre) setNombreDeMiClub(miClub.nombre);
     setClubActual(miClub || null);
 
-    const [{ data: mias }, { data: browse }] = await Promise.all([
+    const [{ data: mias, error: eMias }, { data: browse, error: eBrowse }] = await Promise.all([
       listMyOpenChallenges(clubId),
       listOpenChallenges({ myClub: miClub, excludeClubId: clubId }),
     ]);
+    // Un fallo de red no es «no hay desafíos»: antes el tablero decía «Publica
+    // el tuyo» y se perdían de vista las publicaciones propias, lo que
+    // invitaba a publicar dos veces. Se deja lo último que cargó bien.
+    if (eMias || eBrowse) {
+      setErrorTablero(true);
+      setLoading(false);
+      return;
+    }
+    setErrorTablero(false);
     setMisPublicaciones(mias || []);
     setBrowsing(browse || []);
 
@@ -419,10 +429,18 @@ export default function ClubChallengesScreen({ navigation, route }) {
     await load();
   };
 
+  // La publicación cuyas respuestas se están mirando, para descartar una
+  // respuesta lenta de la que se miró antes.
+  const respuestasDeRef = useRef(null);
   const abrirRespuestas = async (pub) => {
+    // Vaciar ANTES de pedir: si no, B mostraba un rato las respuestas de A, y
+    // «Aceptar» ahí aceptaba una respuesta de A y cerraba A.
+    respuestasDeRef.current = pub.id;
+    setRespuestas([]);
     setRespuestasDe(pub.id);
     setSubScreen('respuestas');
     const { data } = await listResponsesForOpenChallenge(pub.id);
+    if (respuestasDeRef.current !== pub.id) return;
     setRespuestas(data || []);
   };
 
@@ -688,10 +706,17 @@ export default function ClubChallengesScreen({ navigation, route }) {
                 con tus filtros» a quien no puso ninguno lo mandaba a buscar un
                 criterio que no existe. */}
             <Text style={styles.emptyText}>
-              {browsing.length === 0
+              {errorTablero
+                ? 'No pudimos cargar los desafíos.\nRevisa tu conexión.'
+                : browsing.length === 0
                 ? 'Todavía no hay desafíos abiertos de otros clubes.\nPublica el tuyo para que te encuentren.'
                 : 'Ningún desafío calza con tus filtros.\nAmplía la distancia o quita algún criterio.'}
             </Text>
+            {errorTablero && (
+              <Pressable onPress={load} accessibilityRole="button" hitSlop={8}>
+                <Text style={[styles.emptyText, { color: tema.main, fontWeight: '700' }]}>Reintentar</Text>
+              </Pressable>
+            )}
           </View>
         ) : (
           listaOrdenada.map((pub) => (

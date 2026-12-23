@@ -70,7 +70,7 @@ export function ThreadEmpty({ title, message }) {
 }
 
 /** Acceso denegado a una conversación (no eres miembro / no estás inscrito). */
-export function ThreadDenied({ title, message, onBack }) {
+export function ThreadDenied({ title, message, onBack, onRetry }) {
   return (
     <View style={styles.empty}>
       <View style={[styles.emptyIcon, styles.emptyIconMuted]}>
@@ -78,6 +78,16 @@ export function ThreadDenied({ title, message, onBack }) {
       </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       {!!message && <Text style={styles.emptyText}>{message}</Text>}
+      {!!onRetry && (
+        <Pressable
+          onPress={onRetry}
+          accessibilityRole="button"
+          accessibilityLabel="Reintentar"
+          style={({ pressed }) => [styles.deniedBtn, pressed && { opacity: 0.8 }]}
+        >
+          <Text style={styles.deniedBtnText}>Reintentar</Text>
+        </Pressable>
+      )}
       <Pressable
         onPress={onBack}
         accessibilityRole="button"

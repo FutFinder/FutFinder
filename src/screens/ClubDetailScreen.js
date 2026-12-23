@@ -52,7 +52,7 @@ import {
 } from '../services/clubs';
 import { getClubUnreadCount } from '../services/messages';
 import { getClubPhotos } from '../services/clubGallery';
-import { getMisPermisosEnClub } from '../services/clubPermissions';
+import { getMisPermisosEnClub, getMisClubesConPermiso } from '../services/clubPermissions';
 import {
   getClubMatchHistory,
   getClubEstadisticas,
@@ -108,6 +108,9 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   const [members, setMembers] = useState([]);
   const [me, setMe] = useState(null);
   const [myClubs, setMyClubs] = useState([]);
+  // Clubes donde puedo publicar desafíos: admin o con `pubChallenge` delegado
+  // (migración 119), como pide `ClubChallengeScreen` y el servidor.
+  const [clubesQueDesafian, setClubesQueDesafian] = useState([]);
   const [myRequest, setMyRequest] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [rivals, setRivals] = useState([]);
@@ -148,9 +151,10 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   const tengoMaxClubs = myClubs.length >= MAX_CLUBES_POR_JUGADOR;
   // Puedo desafiar a este club si soy admin de OTRO club distinto.
   const puedoDesafiar =
-    !soyMiembro && (myClubs || []).some((c) => c.miRol === 'admin' && c.club?.id !== clubId);
-  // Soy admin de algún club → puedo desafiar a los rivales del carrusel.
-  const puedoDesafiarRivales = (myClubs || []).some((c) => c.miRol === 'admin');
+    !soyMiembro && clubesQueDesafian.some((id) => id !== clubId);
+  // Los rivales del carrusel se calcularon para ESTE club: se los desafía
+  // desde él, así que hace falta poder publicar desafíos acá.
+  const puedoDesafiarRivales = puedePublicarDesafios;
 
   // Token de la carga vigente: si el usuario navega adentro/afuera rápido,
   // `useFocusEffect` dispara varios `load()` seguidos, y sin esto la
@@ -166,12 +170,13 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
 
     const [
       { data: c, error: errClub },
-      { data: ms },
+      { data: ms, error: errMiembros },
       { data: mine },
       { data: ph },
       { data: candidatos },
       { data: partidos, error: errHistorial },
       { data: stats },
+      { data: conPermisoDesafio },
     ] = await Promise.all([
       getClubById(clubId),
       listMembers(clubId),
@@ -180,13 +185,16 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
       listRivalCandidates({ retadorClubId: clubId }),
       getClubMatchHistory(clubId),
       getClubEstadisticas(clubId),
+      getMisClubesConPermiso(['pubChallenge']),
     ]);
     if (token !== loadTokenRef.current) return;
 
     // Sin club no se sigue: se muestra «No encontramos este club» (o, si ya
     // había una ficha, se deja la que estaba y se avisa del fallo).
-    if (!c) {
-      setClubError(errClub || { message: 'No encontrado' });
+    // Sin la nómina no se sabe si soy integrante: seguir con `[]` mostraba
+    // «Solicitar unirme» a un miembro y le escondía chat, calendario y desafíos.
+    if (!c || errMiembros) {
+      setClubError(errClub || errMiembros || { message: 'No encontrado' });
       setLoading(false);
       return;
     }
@@ -194,6 +202,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
     setClub(c);
     setMembers(ms || []);
     setMyClubs(mine || []);
+    setClubesQueDesafian(conPermisoDesafio || []);
     setPhotos(ph || []);
 
     const yo = (ms || []).find((m) => m.user_id === myId);
@@ -330,11 +339,14 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
     }
   };
 
-  const goToChallenge = (rival) => {
+  // `desdeEsteClub`: desde el carrusel de rivales el desafío sale de este club
+  // (sin eso, quien administra dos clubes caía con el primero preseleccionado).
+  const goToChallenge = (rival, desdeEsteClub = false) => {
     navigation.navigate('ClubChallenge', {
       rivalClubId: rival.id,
       rivalNombre: rival.nombre,
       rivalFotoUrl: rival.foto_url || null,
+      ...(desdeEsteClub ? { retadorClubId: clubId } : {}),
     });
   };
 
@@ -536,7 +548,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
                       distanciaKm={r.distanciaKm}
                       puedeDesafiar={puedoDesafiarRivales}
                       onPress={() => navigation.navigate('ClubDetail', { clubId: r.id })}
-                      onChallenge={() => goToChallenge(r)}
+                      onChallenge={() => goToChallenge(r, true)}
                     />
                   ))}
                 </ScrollView>

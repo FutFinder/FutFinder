@@ -122,7 +122,7 @@ export default function MatchRequestStatusScreen({ route, navigation }) {
       setBusy(false);
     }
     if (!res?.ok) {
-      setFeedback({ tone: 'error', title: 'No pudimos cancelar la solicitud', text: res?.error?.message || '' });
+      setFeedback({ tone: 'error', title: 'No pudimos cancelar la solicitud', text: res?.reason || res?.error?.message || 'Intenta de nuevo.' });
       return;
     }
     // Antes se cerraba sin decir nada. Se deja constancia en el detalle, como

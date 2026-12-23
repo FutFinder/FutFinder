@@ -469,6 +469,17 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
     };
   }
 
+  // Un fallo de red NO es «no eres del club» ni «este desafío ya no existe»:
+  // con mala señal se le decía a un integrante que se uniera a su propio club.
+  const sinConexion = {
+    ...ok,
+    canRead: false,
+    canWrite: false,
+    reason: 'network',
+    title: 'No pudimos abrir el chat',
+    message: 'Revisa tu conexión e inténtalo de nuevo.',
+  };
+
   if (t.type === 'club') {
     const { data, error } = await supabase
       .from('club_members')
@@ -477,6 +488,7 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
       .eq('user_id', me)
       .maybeSingle();
     if (error) console.error('[FutFinder] getThreadAccess(club):', error);
+    if (error) return sinConexion;
     if (!data) {
       return {
         ...ok,
@@ -523,6 +535,7 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
     ]);
     if (error) console.error('[FutFinder] getThreadAccess(match):', error);
     if (errorPartido) console.error('[FutFinder] getThreadAccess(match/partido):', errorPartido);
+    if (error || errorPartido) return sinConexion;
 
     return { ...ok, ...accesoAlChatDelPartido(data, partido) };
   }
@@ -547,6 +560,7 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
       .eq('id', t.id)
       .maybeSingle();
     if (error) console.error('[FutFinder] getThreadAccess(challenge):', error);
+    if (error) return sinConexion;
 
     if (!challenge) {
       return {

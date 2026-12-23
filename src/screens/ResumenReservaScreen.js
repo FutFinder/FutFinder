@@ -102,6 +102,8 @@ export default function ResumenReservaScreen({ navigation, route }) {
   // recarga sin parámetros): antes salía «undefined» y un botón de pagar.
   const sinDatos = !complejoId || !canchaId || !fecha || !horaInicio;
   const [complejo, setComplejo] = useState(null);
+  // Un fallo al leer el recinto no es lo mismo que un recinto que ya no se ve.
+  const [errorCarga, setErrorCarga] = useState(null);
   const [cobros, setCobros] = useState([]);
   const [elegidos, setElegidos] = useState([]);
   const [nombre, setNombre] = useState('');
@@ -147,13 +149,14 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const load = useCallback(async () => {
     if (sinDatos) { setLoading(false); return; }
     setLoading(true);
-    const [{ data }, { data: cs }, { data: ps }, { data: sal }] = await Promise.all([
+    const [{ data, error: eComplejo }, { data: cs }, { data: ps }, { data: sal }] = await Promise.all([
       getComplejoById(complejoId),
       cobrosDelComplejo(complejoId),
       estadoPasarela(),
       getMiBalance(),
     ]);
     setComplejo(data);
+    setErrorCarga(eComplejo ? (eComplejo.message || 'No pudimos cargar el recinto.') : null);
     setSaldo(sal?.saldo ?? null);
     setCobros(cs || []);
     // `null` si no se pudo comprobar: no es lo mismo que «no hay». Con `null`
@@ -437,6 +440,37 @@ export default function ResumenReservaScreen({ navigation, route }) {
   }
 
   const cancha = (complejo?.canchas || []).find((k) => k.id === canchaId) || null;
+
+  // SIN RECINTO O SIN CANCHA TRAS CARGAR (abierto por enlace o desde una
+  // pestaña vieja): lo despublicaron o apagaron la cancha, y desde la 230/231
+  // ya no se ven. Antes salía el resumen con «—», sin precio y sin una palabra.
+  if (errorCarga || !complejo || !cancha) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.root}>
+        <View style={styles.header}>
+          <IconButton icon={ArrowLeft} onPress={() => navigation.goBack()} accessibilityLabel="Volver" />
+          <Text style={styles.headerTitle}>Resumen de la reserva</Text>
+        </View>
+        <View style={{ padding: 20, gap: 12 }}>
+          <NoticeCard tone="warning">
+            {errorCarga
+              ? 'No pudimos cargar el recinto. Revisa tu conexión e inténtalo de nuevo.'
+              : !complejo
+                ? 'Este recinto ya no está disponible. Elige otro desde Reservas.'
+                : 'Esta cancha ya no está disponible. Elige otra del recinto.'}
+          </NoticeCard>
+          {errorCarga ? (
+            <Button label="Reintentar" onPress={load} />
+          ) : complejo ? (
+            <Button label="Elegir otra cancha" onPress={() => navigation.replace('FechaHora', { complejoId, fecha })} />
+          ) : (
+            <Button label="Ir a Reservas" onPress={() => irAPestana(navigation, 'ReservasTab')} />
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   const detalle = [
     { k: 'Cancha', v: cancha ? `${cancha.nombre} · ${cancha.tipo}` : '—' },
     { k: 'Fecha', v: fechaLabel },

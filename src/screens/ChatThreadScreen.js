@@ -508,10 +508,13 @@ export default function ChatThreadScreen({ route, navigation }) {
         ]);
         if (!alive) return;
         const filas = attendees?.data || [];
-        const confirmados = filas.filter((a) => a.estado !== 'cancelado').length;
+        // Como el detalle del partido: una solicitud pendiente no es un confirmado.
+        const confirmados = filas.filter((a) => a.estado !== 'cancelado' && a.estado !== 'pendiente').length;
         // MI fila de `attendees`, que es lo que deciden las reglas de GPS y
         // de calificación. Ya venía en la consulta; sólo no se guardaba.
-        const miAsistencia = myId ? filas.find((a) => a.id_jugador === myId) || null : null;
+        // `getMatchAttendees` la entrega como `user_id`, no `id_jugador`: con ese
+        // nombre no se encontraba nunca y el hilo no ofrecía GPS ni calificar.
+        const miAsistencia = myId ? filas.find((a) => a.user_id === myId) || null : null;
         setContext({ kind: 'match', match, confirmados, miAsistencia });
       }
     })();
@@ -1545,7 +1548,10 @@ export default function ChatThreadScreen({ route, navigation }) {
     setAccionesOpen(false);
     // La búsqueda se abre ENCIMA del chat (B9): elegir la cancha vuelve aquí
     // con la propuesta lista para enviar, sin cerrar la conversación.
-    navigation.navigate('BuscarRecinto', { challengeId });
+    navigation.navigate('BuscarRecinto', {
+      challengeId,
+      ...(canchaInfo.modalidad ? { modalidad: canchaInfo.modalidad } : {}),
+    });
   }, [canchaInfo, challengeId, tituloDelPartido, navigation]);
 
   // Partido publicado: se reserva y paga entre los dos capitanes.
@@ -1847,6 +1853,11 @@ export default function ChatThreadScreen({ route, navigation }) {
             title={access.title || 'No puedes ver esta conversación'}
             message={access.message}
             onBack={() => navigation.goBack()}
+            onRetry={access.reason === 'network' ? () => {
+              setAccess(null);
+              setLoading(true);
+              setRecargaHilo((n) => n + 1);
+            } : undefined}
           />
         </SafeAreaView>
       </View>

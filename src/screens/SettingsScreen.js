@@ -68,6 +68,7 @@ import { forgetRememberedAccount } from '../utils/rememberedAccount';
 import { descargarArchivo, nombreArchivoExport } from '../utils/descargaWeb';
 import { confirmaBorrado, PALABRA_PARA_BORRAR } from '../utils/seguridadDeLaCuenta';
 import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
+import { textoDeFalloDeCarga } from '../utils/errorDeCarga';
 
 
 // ── Custom slider (no deps externos) ─────────────────────────────
@@ -567,16 +568,22 @@ export default function SettingsScreen({ navigation }) {
       showBanner('error', 'Falta la contraseña actual', 'Ingrésala para confirmar el cambio.');
       return;
     }
+    // «‹ Volver» desde el código no reinicia la espera: pedir otro al tiro
+    // chocaba con el límite de envíos del servidor.
+    if (emailOtpCooldown > 0) {
+      showBanner('error', 'Espera un momento', `Puedes pedir otro código en ${emailOtpCooldown} s.`);
+      return;
+    }
     setSaving(true);
     const { error: verifyErr } = await verifyPassword(profile?.email, currentPwdForEmail);
     if (verifyErr) {
       setSaving(false);
-      showBanner('error', 'Contraseña incorrecta', verifyErr.message);
+      showBanner('error', 'Contraseña incorrecta', describeAuthError(verifyErr));
       return;
     }
     const { error } = await requestEmailChangeOtp(profile?.email);
     setSaving(false);
-    if (error) { showBanner('error', 'No se pudo enviar el código', error.message); return; }
+    if (error) { showBanner('error', 'No se pudo enviar el código', describeAuthError(error)); return; }
     setEmailStep('code');
     setEmailOtpDigits(Array(OTP_LENGTH).fill(''));
     setEmailOtpError(false);
@@ -597,13 +604,13 @@ export default function SettingsScreen({ navigation }) {
     if (otpErr) {
       setSaving(false);
       setEmailOtpError(true);
-      showBanner('error', 'Código incorrecto', otpErr.message);
+      showBanner('error', 'Código incorrecto', describeAuthError(otpErr));
       return;
     }
     const { error } = await changeEmail(emailInput.trim());
     setSaving(false);
     if (error) {
-      showBanner('error', 'No se pudo cambiar', error.message);
+      showBanner('error', 'No se pudo cambiar', describeAuthError(error));
       // El código ya se consumió: hay que pedir uno nuevo para reintentar.
       setEmailStep('input');
       setEmailOtpDigits(Array(OTP_LENGTH).fill(''));
@@ -619,7 +626,7 @@ export default function SettingsScreen({ navigation }) {
     setSaving(true);
     const { error } = await requestEmailChangeOtp(profile?.email);
     setSaving(false);
-    if (error) { showBanner('error', 'No se pudo reenviar', error.message); return; }
+    if (error) { showBanner('error', 'No se pudo reenviar', describeAuthError(error)); return; }
     setEmailOtpDigits(Array(OTP_LENGTH).fill(''));
     setEmailOtpError(false);
     startEmailOtpCooldown();
@@ -831,7 +838,7 @@ export default function SettingsScreen({ navigation }) {
           <AlertTriangle color={C.red} size={30} strokeWidth={1.8} />
           <Text style={styles.errorTitle}>No pudimos cargar tus ajustes</Text>
           <Text style={styles.errorMsg}>
-            {loadError?.message || 'Revisa tu conexión e intenta de nuevo.'}
+            {textoDeFalloDeCarga(loadError)}
           </Text>
           <Pressable
             onPress={load}

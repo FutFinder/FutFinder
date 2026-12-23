@@ -59,6 +59,7 @@ import {
   textoResolucion,
 } from '../utils/notificationInbox';
 import useConfirmacion from '../components/useConfirmacion';
+import { textoDeFalloDeCarga } from '../utils/errorDeCarga';
 
 /**
  * Pantalla de inbox de notificaciones — "Avisos".
@@ -464,7 +465,8 @@ export default function NotificationsScreen({ navigation, route }) {
       // «Ninguna fila» (PGRST116) es que ya no estaba pendiente: se respondió
       // antes, desde otra pantalla u otro dispositivo. No es un fallo que
       // haya que mostrar en inglés: se averigua cómo terminó y se dice eso.
-      if (error.code === 'PGRST116') {
+      // Los servicios ya lo traducen a `ya_respondida` / `ya_respondido`.
+      if (['PGRST116', 'ya_respondida', 'ya_respondido'].includes(error.code)) {
         const [cerrada] = conResoluciones([n], await getEstadosDeOrigen([n]));
         if (cerrada?._actionsResolved) {
           setItems((prev) => withActionsResolved(prev, id, cerrada._resolucion));
@@ -595,7 +597,7 @@ export default function NotificationsScreen({ navigation, route }) {
             </View>
             <Text className="text-[16px] font-bold text-white">No pudimos cargar tus avisos</Text>
             <Text className="text-center text-[13.5px] leading-5 text-white/45">
-              {loadError?.message || 'El servidor no respondió. Revisa tu conexión e intenta de nuevo.'}
+              {textoDeFalloDeCarga(loadError, 'El servidor no respondió. Revisa tu conexión e intenta de nuevo.')}
             </Text>
             <Pressable
               onPress={handleRetry}

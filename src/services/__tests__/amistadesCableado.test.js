@@ -102,7 +102,10 @@ test('las tres listas devuelven { data, error }, no un arreglo pelado', () => {
 });
 
 test('la pantalla de Amigos pinta ese error en vez del vacío feliz', () => {
-  assert.match(PANTALLA, /setError\(Boolean\(inc\.error \|\| out\.error \|\| frs\.error\)\)/);
+  // Sin nada cargado todavía, cualquiera de las tres que falle pinta el error
+  // (con lista ya a la vista, avisa y la deja: ver `cargadaRef`).
+  assert.match(PANTALLA, /if \(inc\.error \|\| out\.error \|\| frs\.error\) \{\s*fallo\(\);/);
+  assert.match(PANTALLA, /if \(cargadaRef\.current\) notify\([^)]*\);\s*else setError\(true\);/);
   assert.match(PANTALLA, /setIncoming\(inc\.data \|\| \[\]\)/);
 });
 

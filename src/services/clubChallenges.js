@@ -89,6 +89,10 @@ export async function createChallenge({
     if (error.code === '23505') {
       return { error: { message: 'Ya tienes un desafío pendiente con este club' } };
     }
+    // RLS: el permiso de desafiar se quitó (o nunca estuvo) en ese club.
+    if (error.code === '42501') {
+      return { error: { message: 'No tienes permiso para desafiar desde este club. Pídeselo a un administrador.' } };
+    }
   }
   return { data, error };
 }
@@ -237,6 +241,9 @@ export async function respondChallenge(challengeId, accept) {
     .select()
     .single();
   if (error) console.error('[FutFinder] respondChallenge:', error);
+  if (error?.code === 'PGRST116') {
+    return { data: null, error: { code: 'ya_respondido', message: 'Este desafío ya fue respondido.' } };
+  }
   return { data, error };
 }
 
