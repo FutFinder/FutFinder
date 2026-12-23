@@ -438,6 +438,9 @@ export default function LoginScreen({ navigation }) {
               label={loading ? 'Ingresando…' : 'Iniciar sesión'}
               onPress={handleLogin}
               loading={loading}
+              // Por un enlace, el botón principal es «Crear cuenta»: dos verdes
+              // iguales no dicen cuál es el camino.
+              variant={porEnlace && !remembered ? 'secondary' : 'primary'}
             />
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>¿Aún no tienes cuenta?</Text>
