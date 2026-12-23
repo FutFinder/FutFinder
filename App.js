@@ -128,7 +128,7 @@ export default function App() {
   // Manrope es la tipografía de toda la app (theme/colors.js: `fuentes`).
   // Se espera a que cargue antes de pintar nada: ver `if (!fontsLoaded)`
   // más abajo.
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontsError] = useFonts({
     Manrope_500Medium,
     Manrope_600SemiBold,
     Manrope_700Bold,
@@ -199,7 +199,10 @@ export default function App() {
   // siguiente re-render. La espera es breve (son 4 pesos, ya cacheados tras
   // la primera carga) y el splash animado de la app cubre visualmente esta
   // ventana igual.
-  if (!fontsLoaded) return null;
+  // Si la fuente no llega (en web, expo-font se rinde a los 6 s; con 3G pasa
+  // apenas termina de bajar el bundle), se sigue con la del sistema: antes
+  // `loaded` quedaba en false para siempre y la página en blanco.
+  if (!fontsLoaded && !fontsError) return null;
 
   // Cada pantalla ya trae su propio boundary (ver `withErrorBoundary`), que
   // es el que mantiene la app usable. Éste es la última red: cubre lo que

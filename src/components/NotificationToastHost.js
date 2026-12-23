@@ -12,8 +12,7 @@ import { getMatchById } from '../services/matches';
 import { getClubById } from '../services/clubs';
 import { ICON, TAG, FALLBACK_TAG } from './notifications/NotificationCard';
 import {
-  empujarToast, quitarToast, limpiarToasts, suscribirseAToasts, toastsDelUsuario, avisoSilenciado, DURACION_TOAST_MS,
-} from '../utils/notificationToasts';
+  empujarToast, quitarToast, limpiarToasts, suscribirseAToasts, toastsDelUsuario, avisoSilenciado, DURACION_TOAST_MS, avisoDelChatAbierto } from '../utils/notificationToasts';
 import { navigationRef } from '../navigation/AppNavigator';
 
 /**
@@ -52,7 +51,9 @@ export default function NotificationToastHost() {
         return;
       }
       if (notif._eventType !== 'INSERT') return;
-      if (navigationRef.getCurrentRoute?.()?.name === 'Notifications') return;
+      const rutaActual = navigationRef.getCurrentRoute?.();
+      if (rutaActual?.name === 'Notifications') return;
+      if (avisoDelChatAbierto(notif, rutaActual)) return;
       // Un hilo silenciado no abre popups (C05). Se pregunta en el momento
       // —es raro y barato— para no depender de una caché que quede vieja
       // cuando alguien silencia o reactiva desde Detalles del chat.

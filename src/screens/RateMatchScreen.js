@@ -24,7 +24,7 @@ import {
 
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { getMatchById } from '../services/matches';
-import { partidoAdmiteEvaluaciones } from '../services/matchRules';
+import { partidoAdmiteEvaluaciones, hasFinished } from '../services/matchRules';
 import {
   getRatableAttendees,
   submitRatings,
@@ -173,6 +173,14 @@ export default function RateMatchScreen({ route, navigation }) {
     // cancelación. El servidor también la exige (migración 124).
     if (!partidoAdmiteEvaluaciones(partido.data)) {
       setBloqueo('cancelado');
+      setLoading(false);
+      return;
+    }
+
+    // Antes de que termine no se califica: el servidor sólo exige la hora más
+    // 90 minutos, y en un partido de 120 se podía evaluar a mitad del juego.
+    if (!hasFinished(partido.data)) {
+      setBloqueo('en_juego');
       setLoading(false);
       return;
     }
@@ -366,6 +374,14 @@ export default function RateMatchScreen({ route, navigation }) {
               height={46}
               style={{ alignSelf: 'stretch', marginTop: 6 }}
             />
+          </View>
+        ) : bloqueo === 'en_juego' ? (
+          <View style={styles.emptyBox}>
+            <Star color={C.textMuted} size={42} strokeWidth={1.5} />
+            <Text style={styles.emptyTitle}>El partido todavía no termina</Text>
+            <Text style={styles.emptyText}>
+              Podrás calificar a tus compañeros cuando termine.
+            </Text>
           </View>
         ) : bloqueo === 'cancelado' ? (
           <View style={styles.emptyBox}>

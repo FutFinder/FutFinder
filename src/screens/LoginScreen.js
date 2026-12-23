@@ -50,7 +50,7 @@ function inicialDe(texto) {
  * login solo inicia sesión, y solo se navega a una ruta privada si Supabase
  * devolvió una sesión usable.
  */
-export default function LoginScreen({ navigation }) {
+export default function LoginScreen({ navigation, route }) {
   // Sólo con Google encendido en Supabase (ver useGoogleActivo).
   const googleActivo = useGoogleActivo();
   const [identifier, setIdentifier] = useState('');
@@ -68,7 +68,9 @@ export default function LoginScreen({ navigation }) {
   // Llegó por un enlace compartido (un partido, un club) y en este equipo no
   // hay cuenta guardada: lo más probable es que no tenga cuenta. Antes lo
   // recibía «Qué bueno verte de vuelta» con «Regístrate» chico al pie.
-  const [porEnlace] = useState(() => !!hayDestinoPendiente?.());
+  // «Ya tengo cuenta» desde la vista pública manda `porEnlace: false`: quien
+  // dice que tiene cuenta no tiene por qué ver «crea tu cuenta».
+  const [porEnlace] = useState(() => route?.params?.porEnlace !== false && !!hayDestinoPendiente?.());
   const passwordRef = useRef(null);
   const codigoRef = useRef(null);
   const pasoRef = useRef(paso);

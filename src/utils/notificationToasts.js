@@ -98,3 +98,16 @@ export function avisoSilenciado(notif, silenciados) {
 
 /** Cuánto dura en pantalla antes de irse solo. */
 export const DURACION_TOAST_MS = 5000;
+
+/**
+ * ¿El aviso es del chat que la persona tiene abierto? Chateando con alguien,
+ * cada mensaje entrante abría «X te envió un mensaje» encima de la misma
+ * conversación (el hilo lo marca leído al llegar, y el servidor vuelve a
+ * avisar con el siguiente).
+ */
+export function avisoDelChatAbierto(notif, rutaActual) {
+  if (!notif || !AVISOS_DE_CHAT.has(notif.type)) return false;
+  if (rutaActual?.name !== 'ChatThread') return false;
+  const threadKey = notif.data?.threadKey || notif.data?.threadId;
+  return !!threadKey && rutaActual?.params?.threadKey === threadKey;
+}

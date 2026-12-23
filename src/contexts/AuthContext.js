@@ -114,7 +114,8 @@ export function AuthProvider({ children }) {
     setPendingDestination,
     consumePendingDestination,
     // Sin consumirlo: Login lo mira para saludar a quien llega por un enlace.
-    hayDestinoPendiente: () => !!pendingRef.current,
+    // `Main` no cuenta: abrir /inicio sin sesión no es «te compartieron algo».
+    hayDestinoPendiente: () => !!pendingRef.current && pendingRef.current.name !== 'Main',
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

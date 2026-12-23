@@ -9,6 +9,10 @@
  * basta la memoria.
  */
 const CLAVE = 'futfinder.destinoPendiente';
+// Media hora alcanza para crear la cuenta e ir al correo por el código. Más
+// que eso, y quien entra después en la misma pestaña (otra persona, otro día)
+// caía en el partido que abrió alguien más.
+const VIGENCIA_MS = 30 * 60 * 1000;
 
 function almacen() {
   try {
@@ -22,7 +26,7 @@ function almacen() {
 export function guardarDestinoPendiente(destino) {
   try {
     if (destino && typeof destino.name === 'string') {
-      almacen()?.setItem(CLAVE, JSON.stringify({ name: destino.name, params: destino.params ?? undefined }));
+      almacen()?.setItem(CLAVE, JSON.stringify({ name: destino.name, params: destino.params ?? undefined, ts: Date.now() }));
     } else {
       almacen()?.removeItem(CLAVE);
     }
@@ -36,7 +40,12 @@ export function leerDestinoPendiente() {
     const crudo = almacen()?.getItem(CLAVE);
     if (!crudo) return null;
     const d = JSON.parse(crudo);
-    return d && typeof d.name === 'string' ? d : null;
+    if (!d || typeof d.name !== 'string') return null;
+    if (typeof d.ts !== 'number' || Date.now() - d.ts > VIGENCIA_MS) {
+      almacen()?.removeItem(CLAVE);
+      return null;
+    }
+    return { name: d.name, params: d.params };
   } catch {
     return null;
   }

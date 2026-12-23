@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, ActivityIndicator, AppState, Linking,
+  View, Text, StyleSheet, ScrollView, ActivityIndicator, AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, CheckCircle2, Clock, AlertTriangle, CreditCard } from 'lucide-react-native';
@@ -13,6 +13,7 @@ import {
   faseAlFallarElInicio,
 } from '../utils/pagosCliente';
 import { formatCLP } from '../services/reservasRules';
+import { abrirPago } from '../utils/abrirPago';
 
 /**
  * El pago de la reserva con tarjeta.
@@ -126,12 +127,11 @@ export function PagoReservaDirecto({ navigation, route }) {
         return;
       }
       fijarFase('pagando');
-      try {
-        await Linking.openURL(data.url);
-      } catch {
-        // No se pudo abrir la ventana. El cobro EXISTE en el proveedor, así
-        // que no se declara fallido: se deja el enlace a mano.
-        setPago({ url: data.url, reason: 'No pudimos abrir la ventana de pago.' });
+      // Safari en iPhone bloquea la ventana (no sale directo de un toque):
+      // con `abrirPago` eso se sabe, y se ofrece el botón para abrirla. El
+      // cobro EXISTE en el proveedor, así que no se declara fallido.
+      if (!(await abrirPago(data.url))) {
+        setPago({ url: data.url, reason: 'Tu navegador no dejó abrir la ventana de pago. Tócala abajo.' });
       }
       programar();
     })();
@@ -200,6 +200,10 @@ export function PagoReservaDirecto({ navigation, route }) {
             <Text style={styles.estadoDetalle}>{pago.reason}</Text>
           ) : null}
         </Card>
+
+        {pago?.url && esperando ? (
+          <Button label="Abrir la ventana de pago" onPress={() => abrirPago(pago.url)} />
+        ) : null}
 
         {resumen ? (
           <Card style={{ paddingVertical: 6, paddingHorizontal: 16 }}>

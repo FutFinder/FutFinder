@@ -69,12 +69,17 @@ export default function ClubInviteScreen({ navigation, route }) {
   const compartirEnlace = async () => {
     if (!enlace) return;
     const mensaje = `Únete a ${clubNombre || 'nuestro club'} en FutFinder: ${enlace}`;
-    try {
-      await Share.share({ message: mensaje });
+    const hayHojaDeCompartir = Platform.OS !== 'web' || typeof globalThis.navigator?.share === 'function';
+    if (hayHojaDeCompartir) {
+      try {
+        await Share.share({ message: mensaje });
+      } catch {
+        // Cerró la hoja sin compartir (AbortError en Safari): no es un error,
+        // y copiar ahí ya no tiene el permiso del toque.
+      }
       return;
-    } catch {
-      // En un navegador de escritorio no hay hoja de compartir: se copia.
     }
+    // Navegador de escritorio, sin hoja de compartir: se copia.
     try {
       await globalThis.navigator?.clipboard?.writeText(enlace);
       setBanner({ type: 'success', title: 'Enlace copiado', message: 'Pégalo en el grupo del club.' });

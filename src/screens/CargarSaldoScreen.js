@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, ActivityIndicator, AppState, Linking, TextInput, Pressable, Platform,
+  View, Text, StyleSheet, ScrollView, ActivityIndicator, AppState, TextInput, Pressable,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CommonActions, useFocusEffect } from '@react-navigation/native';
@@ -17,31 +17,9 @@ import {
 } from '../utils/cargaSaldo';
 import { formatCLP } from '../services/reservasRules';
 import { irAPestana } from '../utils/navigation';
+import { abrirPago } from '../utils/abrirPago';
 
-/**
- * Abre la ventana de Flow. Devuelve `false` si no se pudo.
- *
- * EN LA WEB SE ABRE A MANO. `Linking.openURL` de react-native-web llama a
- * `window.open(…, 'noopener')`, que devuelve `null` SIEMPRE, y nunca falla:
- * un popup bloqueado (Safari en iPhone bloquea todo `window.open` que no sale
- * directo de un toque, y acá va después de esperar al servidor) pasaba por
- * abierto y la persona quedaba esperando una ventana que no existía. Sin
- * `noopener` el `null` sí significa «bloqueado», y se corta el `opener` a mano.
- */
-async function abrirPago(url) {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    const ventana = window.open(url, '_blank');
-    if (!ventana) return false;
-    try { ventana.opener = null; } catch { /* da lo mismo */ }
-    return true;
-  }
-  try {
-    await Linking.openURL(url);
-    return true;
-  } catch {
-    return false;
-  }
-}
+// `abrirPago` vive en utils/abrirPago.js (lo usa también el pago de reservas).
 
 /** Un id de pago que vino en la ruta (de «Mi saldo» o de `flow-retorno`). */
 function pagoDeLaRuta(params) {

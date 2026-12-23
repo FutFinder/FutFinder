@@ -447,7 +447,16 @@ export default function MatchDetailScreen({ route, navigation }) {
   // NOT NULL; no lo convierte en organizador ni le abre la gestión normal.
   const isOrganizer = !!(match && myId && match.id_organizador === myId && !usaNominaClub);
   const ctx = { match, myId, myProfile, myAttendee, myWaitlist, conflict, online, ahora };
-  const ctaNormal = match ? getCtaState(ctx) : null;
+  const ctaBase = match ? getCtaState(ctx) : null;
+  // CON EL LINK DE ASIENTO RESERVADO (`?inv=`) el botón de abajo toma ESE
+  // asiento: decía «Unirme al partido», y tocarlo daba un cupo público y
+  // dejaba la reserva sin dueño (el partido perdía un cupo).
+  const ofreceAsiento = !!(invToken && match && !isOrganizer && !usaNominaClub
+    && !['cancelado', 'finalizado'].includes(match.estado) && !hasFinished(match)
+    && (!myAttendee || myAttendee.estado === 'pendiente'));
+  const ctaNormal = ofreceAsiento && ['unirme', 'solicitar', 'espera'].includes(ctaBase?.kind)
+    ? { ...ctaBase, kind: 'unirme', label: 'Tomar mi asiento', asiento: true }
+    : ctaBase;
   const cta = usaNominaClub
     ? {
         kind: 'nomina_club',
@@ -772,6 +781,10 @@ export default function MatchDetailScreen({ route, navigation }) {
         navigation.navigate('ClubMatchRoster', { matchId });
         break;
       case 'unirme':
+        if (cta.asiento) {
+          doTomarAsiento();
+          return;
+        }
         if (conflict) {
           pedirCambio();
           return;
@@ -1763,12 +1776,11 @@ export default function MatchDetailScreen({ route, navigation }) {
         visible={sheet === 'share'}
         onClose={() => setSheet(null)}
         match={match}
-        onShareInApp={() =>
+        onShareInApp={chatOpen ? () =>
           navigation.navigate('ChatThread', {
             threadKey: 'match:' + matchId,
             title: match.titulo,
-          })
-        }
+          }) : undefined}
       />
 
       {/* Confirmación de inscripción inmediata */}

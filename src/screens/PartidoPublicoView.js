@@ -21,6 +21,9 @@ import { modalidadLabel, nivelLabel, cuotaLabel, categoriaLabel } from '../servi
  */
 export default function PartidoPublicoView({ navigation, route }) {
   const matchId = route?.params?.matchId;
+  // Link de asiento reservado (`?inv=`): los cupos públicos ya descuentan las
+  // reservas, así que sin esto el invitado leía «Completo».
+  const conAsiento = !!route?.params?.inv;
   const [partido, setPartido] = useState(undefined); // undefined = cargando
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
@@ -37,7 +40,7 @@ export default function PartidoPublicoView({ navigation, route }) {
   }, [matchId, intento]);
 
   const crearCuenta = () => navigation.navigate('Register');
-  const entrar = () => navigation.navigate('Login');
+  const entrar = () => navigation.navigate('Login', { porEnlace: false });
 
   const d = partido?.hora ? new Date(partido.hora) : null;
   const cuando = d && !Number.isNaN(d.getTime())
@@ -86,7 +89,7 @@ export default function PartidoPublicoView({ navigation, route }) {
               />
               <Fila
                 icono={Users}
-                texto={cerrado ? 'Este partido ya terminó o se canceló' : libres > 0 ? `${libres} ${libres === 1 ? 'cupo libre' : 'cupos libres'}` : 'Completo · hay lista de espera'}
+                texto={cerrado ? 'Este partido ya terminó o se canceló' : conAsiento ? 'Te guardaron un asiento' : libres > 0 ? `${libres} ${libres === 1 ? 'cupo libre' : 'cupos libres'}` : 'Completo · hay lista de espera'}
               />
               <Fila icono={Wallet} texto={`Cuota: ${cuotaLabel(partido.precio_cuota)}`} />
             </Card>

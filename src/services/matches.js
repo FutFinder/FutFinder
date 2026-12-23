@@ -790,11 +790,22 @@ export async function deleteMatch(matchId) {
  * El usuario actual se inscribe a un partido.
  * Usa la función RPC join_match (atómica, decrementa cupo).
  */
+/**
+ * Los rechazos de `request_join` (128) y `join_waitlist` (135) dicen «Trust
+ * Score», y el resto de la app lo llama como diga `nombrePuntaje()`.
+ */
+function conNombreDelPuntaje(res) {
+  if (res && typeof res.reason === 'string') {
+    return { ...res, reason: res.reason.replace(/Trust\s*Score/gi, nombrePuntaje()) };
+  }
+  return res;
+}
+
 export async function joinMatch(matchId) {
   if (!isSupabaseConfigured) return { ok: true, demo: true };
   const { data, error } = await supabase.rpc('join_match', { p_match_id: matchId });
   if (error) return { ok: false, reason: translateJoinError(error.message), error };
-  return data; // { ok: true } o { ok: false, reason }
+  return conNombreDelPuntaje(data); // { ok: true } o { ok: false, reason }
 }
 
 /**
@@ -941,7 +952,7 @@ export async function requestJoinMatch(matchId) {
   if (!isSupabaseConfigured) return { ok: true, demo: true };
   const { data, error } = await supabase.rpc('request_join', { p_match_id: matchId });
   if (error) return { ok: false, reason: translateJoinError(error.message), error };
-  return data; // { ok, reason? }
+  return conNombreDelPuntaje(data); // { ok, reason? }
 }
 
 /**
@@ -1232,7 +1243,7 @@ export async function joinWaitlist(matchId) {
       error,
     };
   }
-  return data;
+  return conNombreDelPuntaje(data);
 }
 
 /** Sale de la lista de espera. No afecta el Trust Score. */

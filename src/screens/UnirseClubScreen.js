@@ -68,7 +68,7 @@ export default function UnirseClubScreen({ navigation, route }) {
 
   const entrar = () => {
     setPendingDestination({ name: 'UnirseClub', params: { token } });
-    navigation.navigate('Login');
+    navigation.navigate('Login', { porEnlace: false });
   };
 
   const detalle = club
@@ -127,6 +127,15 @@ export default function UnirseClubScreen({ navigation, route }) {
                   loading={uniendo}
                 />
               )}
+              {isAuthenticated && !club.ya_soy_integrante ? (
+                // Sin Main debajo (SIN_SESION) y sin encabezado: sin esto no
+                // había cómo salir si decide no unirse.
+                <Button
+                  label="Ahora no"
+                  variant="secondary"
+                  onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main' }] })}
+                />
+              ) : null}
               {!isAuthenticated ? (
                 <>
                   <Button label="Ya tengo cuenta" variant="secondary" onPress={entrar} />

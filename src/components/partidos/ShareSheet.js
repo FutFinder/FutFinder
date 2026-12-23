@@ -4,7 +4,6 @@ import {
   MessageCircle,
   Instagram,
   Link2,
-  Users,
   Share2,
   Send,
   Check,
@@ -119,9 +118,12 @@ export default function ShareSheet({ visible, onClose, match, onShareInApp }) {
       icon: copied ? Check : Link2,
       onPress: copy,
     },
-    {
+    // Abre el chat del partido para pegar el enlace ahí: sólo si quien
+    // comparte está en el partido (si no, `onShareInApp` no llega y no se
+    // ofrece). Antes «En FutFinder» y «Amigos» llevaban a «No estás inscrito».
+    onShareInApp && {
       key: 'app',
-      label: 'En FutFinder',
+      label: 'Chat del partido',
       icon: Trophy,
       onPress: () => {
         onClose();
@@ -134,17 +136,8 @@ export default function ShareSheet({ visible, onClose, match, onShareInApp }) {
       icon: Send,
       onPress: () => openUrl(`sms:?body=${encodeURIComponent(text)}`),
     },
-    {
-      key: 'friends',
-      label: 'Amigos',
-      icon: Users,
-      onPress: () => {
-        onClose();
-        onShareInApp?.();
-      },
-    },
     { key: 'more', label: 'Más apps', icon: Share2, onPress: nativeShare },
-  ];
+  ].filter(Boolean);
 
   return (
     <Sheet

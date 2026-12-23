@@ -49,3 +49,70 @@ test('la categoría se pide al publicar y al crear un club, y filtra en el servi
   assert.match(leer('screens/PublishMatchScreen.js'), /categoria: draft\.categoria,/);
   assert.match(leer('screens/CreateClubScreen.js'), /createClub\(\{[^}]*categoria \}\)/);
 });
+
+test('Google no se ofrece dentro del navegador de Instagram o Facebook', () => {
+  const src = leer('utils/useGoogleActivo.js');
+  assert.match(src, /if \(!GOOGLE\.disponible \|\| esNavegadorIntegrado\(\)\) return undefined;/);
+  const re = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Snapchat/i;
+  assert.ok(src.includes(String(re)), 'la expresión del archivo cambió');
+  assert.ok(re.test('Mozilla/5.0 (iPhone) Instagram 300.0'));
+  assert.ok(re.test('Mozilla/5.0 [FBAN/FBIOS;FBAV/400.0]'));
+  assert.ok(!re.test('Mozilla/5.0 (iPhone) Version/17.0 Mobile Safari/604.1'));
+});
+
+test('la web tiene plantilla propia: idioma, vista previa al compartir y manifiesto', () => {
+  const html = leer('../public/index.html');
+  assert.match(html, /<html lang="es-CL">/);
+  assert.match(html, /property="og:image" content="https:\/\/www\.futfinder\.cl\/og-futfinder\.png"/);
+  assert.match(html, /maximum-scale=1/);
+  assert.match(html, /rel="manifest"/);
+  assert.ok(fs.existsSync(path.join(__dirname, '../../../public/og-futfinder.png')));
+});
+
+test('si la fuente no llega, la app se pinta igual (no queda en blanco)', () => {
+  assert.match(leer('../App.js'), /if \(!fontsLoaded && !fontsError\) return null;/);
+});
+
+test('un enlace directo con sesión pero sin el alta terminada manda a «¿Dónde juegas?»', () => {
+  const guarda = leer('navigation/withAuthGuard.js');
+  assert.match(guarda, /altaTerminada\(user\.id\)\.then\(\(hecha\) => \{/);
+  assert.match(guarda, /if \(hecha === false\) \{[\s\S]*?routes: \[\{ name: 'LocationPermission' \}\]/);
+});
+
+test('«Ya tengo cuenta» no saluda «te compartieron algo», ni /inicio cuenta como enlace', () => {
+  assert.match(leer('screens/LoginScreen.js'), /route\?\.params\?\.porEnlace !== false/);
+  assert.match(leer('contexts/AuthContext.js'), /pendingRef\.current\.name !== 'Main'/);
+  assert.match(leer('screens/PartidoPublicoView.js'), /navigate\('Login', \{ porEnlace: false \}\)/);
+});
+
+test('el destino pendiente de la pestaña caduca a la media hora', () => {
+  const memoria = new Map();
+  globalThis.sessionStorage = {
+    getItem: (k) => (memoria.has(k) ? memoria.get(k) : null),
+    setItem: (k, v) => memoria.set(k, String(v)),
+    removeItem: (k) => memoria.delete(k),
+  };
+  try {
+    const { leerDestinoPendiente } = require('../../utils/destinoPendiente.js');
+    memoria.set('futfinder.destinoPendiente', JSON.stringify({ name: 'MatchDetail', params: {}, ts: Date.now() - 31 * 60 * 1000 }));
+    assert.equal(leerDestinoPendiente(), null);
+    memoria.set('futfinder.destinoPendiente', JSON.stringify({ name: 'MatchDetail', params: { matchId: 'x' }, ts: Date.now() }));
+    assert.deepEqual(leerDestinoPendiente(), { name: 'MatchDetail', params: { matchId: 'x' } });
+  } finally {
+    delete globalThis.sessionStorage;
+  }
+});
+
+test('el popup de un mensaje no aparece encima de ese mismo chat', () => {
+  const { avisoDelChatAbierto } = require('../../utils/notificationToasts.js');
+  const n = { type: 'message_new', data: { threadKey: 'dm:a' } };
+  assert.equal(avisoDelChatAbierto(n, { name: 'ChatThread', params: { threadKey: 'dm:a' } }), true);
+  assert.equal(avisoDelChatAbierto(n, { name: 'ChatThread', params: { threadKey: 'dm:b' } }), false);
+  assert.equal(avisoDelChatAbierto(n, { name: 'Home' }), false);
+});
+
+test('con el link de asiento, el botón de abajo toma el asiento', () => {
+  const src = leer('screens/MatchDetailScreen.js');
+  assert.match(src, /label: 'Tomar mi asiento', asiento: true/);
+  assert.match(src, /if \(cta\.asiento\) \{\s*doTomarAsiento\(\);/);
+});

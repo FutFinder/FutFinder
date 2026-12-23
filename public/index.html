@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!--
+      maximum-scale=1: iOS hace zoom al enfocar un campo con letra menor a
+      16px y no vuelve; con el body sin scroll, quedaba la pantalla recortada
+      en el login, el registro y el chat. iOS igual deja hacer zoom con los
+      dedos. viewport-fit=cover: para las áreas seguras del iPhone.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <title>FutFinder · Fútbol amateur en Chile</title>
+    <meta name="description" content="Encuentra o completa tu partido, arma tu club y desafía a otros equipos. Fútbol 5, 7 y 11 en Chile." />
+
+    <!-- Vista previa al compartir por WhatsApp, Instagram o Facebook. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FutFinder" />
+    <meta property="og:locale" content="es_CL" />
+    <meta property="og:title" content="FutFinder · Fútbol amateur en Chile" />
+    <meta property="og:description" content="Te invitaron a jugar. Encuentra partidos, arma tu club y desafía a otros equipos." />
+    <meta property="og:image" content="https://www.futfinder.cl/og-futfinder.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:url" content="https://www.futfinder.cl/" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="FutFinder" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        /* El fondo de la app desde el primer instante: con 3G el bundle
+           tarda y antes se veía una página en blanco. */
+        background-color: #0a0c0a;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* Mientras carga el JS: el logo sobre el fondo oscuro. React lo
+         reemplaza al montar. */
+      .ff-cargando {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ff-cargando img {
+        width: 96px;
+        height: 96px;
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Para usar FutFinder necesitas activar JavaScript.</noscript>
+    <div id="root"><div class="ff-cargando"><img src="/apple-touch-icon.png" alt="FutFinder" /></div></div>
+  </body>
+</html>

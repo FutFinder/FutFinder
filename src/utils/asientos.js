@@ -362,7 +362,8 @@ export function mensajeDelLink(respuesta) {
       ? { tono: 'ok', texto: 'Ya tienes tu asiento en este partido.' }
       : { tono: 'ok', texto: '¡Listo! Tomaste tu asiento en el partido.' };
   }
-  switch (respuesta.reason) {
+  // El motivo puede venir con detalle tras «:» (como en `traducirErrorDeAsiento`).
+  switch (String(respuesta.reason || '').split(':')[0].trim()) {
     case 'SIN_RESERVAS':
       return {
         tono: 'aviso',
@@ -374,6 +375,14 @@ export function mensajeDelLink(respuesta) {
       return { tono: 'error', texto: 'Este partido ya no recibe jugadores.' };
     case 'NO_AUTENTICADO':
       return { tono: 'aviso', texto: 'Inicia sesión para tomar tu asiento.' };
+    // Los de `ERRORES` hablan al organizador («Ese jugador…»); acá lee el
+    // propio invitado.
+    case 'CHOQUE_HORARIO':
+      return { tono: 'error', texto: 'Ya tienes otro partido a esa hora.' };
+    case 'SUSPENDIDO':
+      return { tono: 'error', texto: 'Tu cuenta está suspendida y no puede unirse a partidos por ahora.' };
+    case 'EXPULSADO':
+      return { tono: 'error', texto: 'El organizador te sacó de este partido, así que no puedes volver con este link.' };
     default:
       return { tono: 'error', texto: traducirErrorDeAsiento(respuesta.reason, 'No pudimos darte el asiento. Inténtalo de nuevo.') };
   }
