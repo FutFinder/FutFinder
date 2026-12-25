@@ -6,9 +6,9 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 ## Los 100 errores del jugador casual (2026-12-25)
 
-La lista vive en [errores-jugador-casual.md](../../errores-jugador-casual.md). Las altas y 57 de las 58 medias están hechas; quedan las 17 bajas y la 59.
+La lista vive en [errores-jugador-casual.md](../../errores-jugador-casual.md). Las altas y las 58 medias están hechas; quedan las 17 bajas.
 
-- **La 59 (la edad no cambia) está lista en la rama `fecha-de-nacimiento`, sin aplicar ni publicar (2026-12-25).** Migración 238 + app: se guarda la fecha de nacimiento (privada) y la edad se pone al día cada madrugada. Arnés 29/29 en la base local. **Orden para activarla, con el sí de Vicente:** ensayar la 238 en `begin … rollback` contra producción, aplicarla, y recién entonces unir la rama a `main` (Vercel la publica sola; al revés, nadie podría registrarse). Si se une otro día, cambiar la fecha de `ACTUALIZADO`, `VERSION_LEGAL` y `CAMBIOS_DE_ESTA_VERSION` en `legal.js`: todas las cuentas verán «Actualizamos los términos» una vez. En producción sólo 7 de 35 cuentas tienen edad; una es menor de 14 (anterior al mínimo).
+- **Migración 238 aplicada en producción el 2026-12-25** con el sí de Vicente, tras ensayarla en una transacción que se deshizo (29/29): se guarda la fecha de nacimiento (privada, `perfil_nacimientos`) y el cron `futfinder-edades` pone la edad al día cada madrugada. Con la app publicada, todas las cuentas ven «Actualizamos los términos» una vez. Al aplicarla, 7 de 35 cuentas tenían edad y ninguna fecha: la agregan en Editar perfil. **Por revisar:** una de esas 7 es menor de 14 (anterior al mínimo); decidir si es de prueba o hay que eliminarla.
 
 - **Migración 237 aplicada en producción el 2026-12-25** con el sí de Vicente, tras ensayarla en `begin … rollback` (9/9): cambiarse desde un asiento asignado no cuesta, «no pedir asistencia» deja de cobrarle al organizador, y el recordatorio de 1 hora respeta su interruptor. «Gestionar partido» ya lo dice así cuando `pedir_asistencia = false`.
 

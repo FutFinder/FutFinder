@@ -3,7 +3,7 @@
 Lista de trabajo: 25 altas, 58 medias y 17 bajas.
 
 - **Las 25 altas están arregladas (2026-12-25)**, y la 53, que salía del mismo lugar. La 2, la 34 y la 35 las arregló la migración 237, aplicada en producción ese día.
-- **57 de las 58 medias están arregladas (2026-12-25)**, sólo en la app: no hubo migración. Queda la **59** (la edad no cambia nunca): el servidor la bloquea desde la 177 y la arregla la migración 238 (fecha de nacimiento), lista en la rama `fecha-de-nacimiento` y sin aplicar.
+- **Las 58 medias están arregladas (2026-12-25)**: 57 sólo en la app y la **59** (la edad no cambiaba nunca) con la migración 238, aplicada en producción ese día.
 - Quedan las 17 bajas.
 - Los números de línea son los del día en que se hizo la lista.
 
@@ -84,7 +84,7 @@ Lista de trabajo: 25 altas, 58 medias y 17 bajas.
 | 56 | Arreglado · Media ✔ | El perfil nunca pasa de «20 partidos» | [ProfileScreen.js:98](../src/screens/ProfileScreen.js#L98) |
 | 57 | Arreglado · Media | «Confirmadas por ubicación» también cuenta asistencias marcadas a mano por el organizador | [AccountStatusCard.js:82](../src/components/player/AccountStatusCard.js#L82) |
 | 58 | Arreglado · Media ✔ | «Futbol2026» llena las tres barras verdes y después la rechaza por falta de símbolo | [passwordStrength.js:100](../src/utils/passwordStrength.js#L100) |
-| 59 | Media ✔ | La edad no cambia nunca: quien se registró con 17 sigue con 17 al cumplir 18 | [EditProfileScreen.js:616](../src/screens/EditProfileScreen.js#L616) |
+| 59 | Arreglado · Media ✔ | La edad no cambia nunca: quien se registró con 17 sigue con 17 al cumplir 18 | [EditProfileScreen.js:616](../src/screens/EditProfileScreen.js#L616) |
 | 60 | Arreglado · Media ✔ | «Si está mal, escríbenos» sin correo ni enlace | [EditProfileScreen.js:619](../src/screens/EditProfileScreen.js#L619) |
 | 61 | Arreglado · Media ✔ | «Más opciones» en un perfil no abre opciones: abre directo el reporte | [ProfileScreen.js:584](../src/screens/ProfileScreen.js#L584) |
 | 62 | Arreglado · Media | Eliminar cuenta dice que las reservas se cancelan solas; con una reserva pagada lo rechaza | [SettingsScreen.js:1238](../src/screens/SettingsScreen.js#L1238) |

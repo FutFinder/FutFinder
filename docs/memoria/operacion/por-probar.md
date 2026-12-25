@@ -301,7 +301,7 @@ carga de saldo.
 
 *Comprobado* con la app abierta contra la base local: choque de horario (aprobación manual, partido propio y menos de 2 horas), tomar un asiento reservado con el puntaje fuera de rango, solicitud de un partido cancelado, e invitación de club. También los dos diálogos de cambio, y cancelar el propio para entrar a otro. *Falta abrir*: filtros sin ubicación y con más de 50 partidos, Inicio sin ubicación, calificar «muy pronto», registro de un correo que ya tenía cuenta, contraseña y correo sin red, aceptar la invitación de verdad, y las pantallas de reservas (desafío, dividida, armar, pasadas).
 
-## Fecha de nacimiento (2026-12-25, rama `fecha-de-nacimiento`)
+## Fecha de nacimiento (2026-12-25)
 
 *Comprobado* con la app abierta contra la base local con la 238: registro por correo con su código, «¿Dónde juegas?» sin edad (como entra Google), Editar perfil con la fecha puesta, con una que no calza (aviso a la vista) y con una que sí. *Falta abrir*: crear cuenta con un correo que ya existía, y «Exportar mis datos» con la fecha.
 
