@@ -237,7 +237,7 @@ export default function VerificationScreen({ navigation, route }) {
     // perfil donde guardar la edad.
     if (!isSupabaseConfigured) {
       if (code !== '472000') {
-        setError('Código incorrecto. Intente de nuevo');
+        setError('Código incorrecto. Inténtalo de nuevo');
         return;
       }
       await entrar();
@@ -250,14 +250,14 @@ export default function VerificationScreen({ navigation, route }) {
 
     if (err) {
       setLoading(false);
-      setError(err.message || 'Código incorrecto. Intente de nuevo');
+      setError(err.message || 'Código incorrecto. Inténtalo de nuevo');
       return;
     }
 
     // Sin sesión no se avanza: el código lo valida Supabase, no esta pantalla.
     if (!isSessionUsable(session)) {
       setLoading(false);
-      setError('Código incorrecto. Intente de nuevo');
+      setError('Código incorrecto. Inténtalo de nuevo');
       return;
     }
 

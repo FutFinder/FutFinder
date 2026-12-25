@@ -29,6 +29,7 @@ import {
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import MatchMap from './MatchMap';
 import { nivelLabel } from '../services/matchRules';
+import { etiquetaPosiciones } from '../utils/playerMeta';
 import { getMatchById, getMatchAttendees } from '../services/matches';
 import { idsQueBloquee } from '../services/blockedUsers';
 import { bloqueadosDentro, avisoDeBloqueados } from '../utils/bloqueadosEnPartido';
@@ -410,7 +411,7 @@ export default function MatchPreviewSheet({
                             ) : null}
                           </Text>
                           <Text style={styles.playerPos}>
-                            {a.posicion_preferida?.filter((p) => p !== 'sin_definir').join(', ') || 'Sin posición'}
+                            {etiquetaPosiciones(a.posicion_preferida) || 'Sin posición'}
                           </Text>
                         </View>
                         <View style={styles.playerTrustPill}>
@@ -452,7 +453,7 @@ export default function MatchPreviewSheet({
                       : isFull
                       ? 'Partido lleno'
                       : match.aprobacion === 'manual'
-                      ? 'Solicitar entrada'
+                      ? 'Solicitar cupo'
                       : 'Unirme al partido'}
                   </Text>
                 </Pressable>

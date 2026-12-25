@@ -203,8 +203,12 @@ export default function LoginScreen({ navigation, route }) {
     setBanner(null);
 
     const email = identifier.trim();
-    if (!email.includes('@') || !password) {
+    if (!email || !password) {
       showBanner('error', 'Datos incompletos', 'Ingresa tu correo y tu contraseña.');
+      return;
+    }
+    if (!email.includes('@')) {
+      showBanner('error', 'Correo inválido', 'Revisa el correo: le falta el @.');
       return;
     }
 

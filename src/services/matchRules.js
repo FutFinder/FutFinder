@@ -1177,6 +1177,12 @@ export function getCtaState(ctx) {
   };
 }
 
+/** ¿Esa hora ('19:00') de ese día ya pasó? Sin día o sin hora, no. */
+export function horaYaPaso(fecha, hora, ahora = Date.now()) {
+  const dt = fecha && hora ? combineDateTime(fecha, hora) : null;
+  return !!dt && dt.getTime() <= ahora;
+}
+
 /**
  * Validación campo por campo del borrador de publicación.
  * Devuelve un objeto `{ campo: mensaje }` — vacío si todo está bien.

@@ -51,7 +51,7 @@ export default function PartidoCard({ match, onPress, isMine, distanceKm }) {
     : full
     ? 'Lista de espera'
     : manual
-    ? 'Solicitar'
+    ? 'Solicitar cupo'
     : 'Ver partido';
 
   return (

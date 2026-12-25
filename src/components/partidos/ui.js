@@ -202,15 +202,17 @@ export function Pill({ label, active, onPress, icon: Icon, style, flex }) {
 }
 
 /** Chip cuadrado de opción (filtros, duraciones, presets). */
-export function OptionChip({ label, active, onPress, flex, height = 40, style }) {
+export function OptionChip({ label, active, onPress, disabled = false, flex, height = 40, style }) {
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ selected: !!active }}
+      accessibilityState={{ selected: !!active, disabled }}
       style={({ pressed }) => [
         {
           height,
+          opacity: disabled ? 0.4 : 1,
           paddingHorizontal: 13,
           borderRadius: R.iconBtn,
           alignItems: 'center',

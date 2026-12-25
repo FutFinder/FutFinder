@@ -1,5 +1,5 @@
 /**
- * Las medias de `docs/errores-jugador-casual.md` (2026-12-25): lo que una
+ * Las medias del jugador casual (2026-12-25): lo que una
  * pantalla decía y otra desmentía. El número de cada prueba es el de la lista.
  */
 const test = require('node:test');

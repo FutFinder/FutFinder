@@ -557,11 +557,11 @@ export default function SettingsScreen({ navigation }) {
     setErrorHoja(null);
     const email = emailInput.trim();
     if (!email.includes('@')) {
-      showBanner('error', 'Email inválido', 'Introduce un email válido.');
+      showBanner('error', 'Correo inválido', 'Ingresa un correo válido.');
       return;
     }
     if (email.toLowerCase() === (profile?.email || '').toLowerCase()) {
-      showBanner('error', 'Es el mismo email', 'Ingresa un email distinto al actual.');
+      showBanner('error', 'Es el mismo correo', 'Ingresa un correo distinto al actual.');
       return;
     }
     if (!currentPwdForEmail) {
@@ -618,7 +618,7 @@ export default function SettingsScreen({ navigation }) {
       return;
     }
     closeEmailModal();
-    showBanner('success', 'Revisa tu bandeja', 'Te enviamos un link de confirmación al nuevo email para terminar el cambio.');
+    showBanner('success', 'Revisa tu bandeja', 'Te enviamos un enlace de confirmación al correo nuevo para terminar el cambio.');
   });
 
   const handleResendEmailOtp = () => unaVez(async () => {
@@ -1017,7 +1017,7 @@ export default function SettingsScreen({ navigation }) {
         {/* ── CUENTA ──────────────────────────────────────── */}
         <SectionLabel>Cuenta</SectionLabel>
         <Card padded={false} style={styles.card}>
-          <Row icon={Mail} title="Cambiar email" showChevron onPress={() => abrirHoja('email')} />
+          <Row icon={Mail} title="Cambiar correo" showChevron onPress={() => abrirHoja('email')} />
           <Row icon={Lock} title="Cambiar contraseña" showChevron onPress={() => abrirHoja('password')} />
           <Row
             icon={ShieldCheck}
@@ -1073,7 +1073,7 @@ export default function SettingsScreen({ navigation }) {
       {/* ── Modal: Cambiar email ─────────────────────────── */}
       <HojaAjustes
         visible={modal === 'email'}
-        title={emailStep === 'code' ? 'Confirma tu identidad' : 'Cambiar email'}
+        title={emailStep === 'code' ? 'Confirma tu identidad' : 'Cambiar correo'}
         onClose={pedirCierreDeHoja}
         error={errorHoja}
         onCerrarError={() => setErrorHoja(null)}
@@ -1095,7 +1095,7 @@ export default function SettingsScreen({ navigation }) {
             />
             <Input
               style={[styles.input, { marginTop: 10 }]}
-              placeholder="Nuevo email"
+              placeholder="Correo nuevo"
               value={emailInput}
               onChangeText={setEmailInput}
               keyboardType="email-address"

@@ -6,7 +6,7 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 ## Los 100 errores del jugador casual (2026-12-25)
 
-La lista vive en [errores-jugador-casual.md](../../errores-jugador-casual.md). Las altas y las 58 medias están hechas; quedan las 17 bajas.
+**Los 100 están arreglados** (25 altas, 58 medias y 17 bajas). La lista se retiró; está en el historial de git (`docs/errores-jugador-casual.md`, commit `3e020c7`). Lo que falta abrir en la app está en [por-probar](por-probar.md).
 
 - **Migración 238 aplicada en producción el 2026-12-25** con el sí de Vicente, tras ensayarla en una transacción que se deshizo (29/29): se guarda la fecha de nacimiento (privada, `perfil_nacimientos`) y el cron `futfinder-edades` pone la edad al día cada madrugada. Con la app publicada, todas las cuentas ven «Actualizamos los términos» una vez. Al aplicarla, 7 de 35 cuentas tenían edad y ninguna fecha: la agregan en Editar perfil. **Por revisar:** una de esas 7 es menor de 14 (anterior al mínimo); decidir si es de prueba o hay que eliminarla.
 

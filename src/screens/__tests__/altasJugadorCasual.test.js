@@ -1,7 +1,7 @@
 /**
  * Las contradicciones graves que veía un jugador casual (2026-12-24).
  *
- * La lista completa está en `docs/errores-jugador-casual.md`. Acá se fija lo
+ * La lista completa está en el historial de git (`docs/errores-jugador-casual.md`). Acá se fija lo
  * que cada pantalla decía mal y el servidor desmentía.
  *
  * Se ejecutan con: npm test

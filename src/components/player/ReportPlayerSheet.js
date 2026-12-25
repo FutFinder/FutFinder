@@ -100,7 +100,7 @@ export default function ReportPlayerSheet({
                 <Text style={styles.title}>{titulo}</Text>
               </View>
               <Text style={styles.subtitle} numberOfLines={2}>
-                Cuéntanos qué ocurre con {nombre}. Tu reporte es anónimo para quien lo publicó.
+                Cuéntanos qué ocurre con {nombre}. {queSeReporta ? 'Quien lo publicó no sabrá que fuiste tú.' : 'No sabrá que fuiste tú.'}
               </Text>
 
               <ScrollView

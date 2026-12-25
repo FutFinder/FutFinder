@@ -1304,19 +1304,20 @@ export default function MatchDetailScreen({ route, navigation }) {
                     ) : null}
                   </View>
                 </View>
-                <Pressable
-                  onPress={() =>
-                    organizer.user_id !== myId &&
-                    navigation.navigate('UserProfile', { userId: organizer.user_id })
-                  }
-                  style={({ pressed }) => [styles.smallBtn, pressed && { opacity: 0.8 }]}
-                >
-                  <Text style={styles.smallBtnText}>Ver perfil</Text>
-                </Pressable>
+                {organizer.user_id !== myId ? (
+                  <Pressable
+                    onPress={() => navigation.navigate('UserProfile', { userId: organizer.user_id })}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.smallBtn, pressed && { opacity: 0.8 }]}
+                  >
+                    <Text style={styles.smallBtnText}>Ver perfil</Text>
+                  </Pressable>
+                ) : null}
                 {chatOpen ? (
                   <Pressable
                     onPress={openChat}
-                    accessibilityLabel="Escribir al organizador"
+                    accessibilityRole="button"
+                    accessibilityLabel="Abrir el chat del partido"
                     style={({ pressed }) => [styles.chatBtn, pressed && { opacity: 0.8 }]}
                   >
                     <MessageSquare color={C.green} size={16} strokeWidth={2} />
@@ -1343,7 +1344,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                 version={version}
                 onVerPerfil={(userId) => navigation.navigate('UserProfile', { userId })}
                 onUnirme={!closed && (cta?.kind === 'unirme' || cta?.kind === 'solicitar') ? onCta : undefined}
-                etiquetaUnirme={cta?.kind === 'solicitar' ? 'Solicitar' : 'Unirme'}
+                etiquetaUnirme={cta?.kind === 'solicitar' ? 'Solicitar cupo' : 'Unirme'}
               />
               {chatOpen || isOrganizer || pendingRequests.length > 0 ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

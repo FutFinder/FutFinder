@@ -117,6 +117,7 @@ import {
   isFreshPublishEntry,
   nivelLabel,
   trustLabel,
+  horaYaPaso,
   validateDraft,
 } from '../services/matchRules';
 import { shorten } from '../components/partidos/FiltersSheet';
@@ -160,7 +161,8 @@ function initialDraft() {
     region: REGION_DEFAULT,
     comuna: '',
     fecha: d,
-    hora: '20:00',
+    // Desde las 20:00 esa hora de hoy ya pasó: se pide.
+    hora: horaYaPaso(d, '20:00') ? null : '20:00',
     // Paso 3 · acceso
     aprobacion: 'inmediata',
     recordatorio1h: true,
@@ -384,6 +386,10 @@ export default function PublishMatchScreen({ navigation, route }) {
     },
     [conAsientos, nombresActivos]
   );
+
+  // Cambiar el día puede dejar en el pasado la hora ya elegida: se vuelve a pedir.
+  const elegirFecha = (fecha) =>
+    set({ fecha, hora: horaYaPaso(fecha, draft.hora) ? null : draft.hora });
 
   const set = useCallback((patch) => {
     setDraft((d) => ({ ...d, ...patch }));
@@ -1141,19 +1147,19 @@ export default function PublishMatchScreen({ navigation, route }) {
                   label="Hoy"
                   height={36}
                   active={sameDay(draft.fecha, startOfDay(new Date()))}
-                  onPress={() => set({ fecha: startOfDay(new Date()) })}
+                  onPress={() => elegirFecha(startOfDay(new Date()))}
                 />
                 <OptionChip
                   label="Mañana"
                   height={36}
                   active={sameDay(draft.fecha, addDays(startOfDay(new Date()), 1))}
-                  onPress={() => set({ fecha: addDays(startOfDay(new Date()), 1) })}
+                  onPress={() => elegirFecha(addDays(startOfDay(new Date()), 1))}
                 />
                 <OptionChip
                   label="Sábado"
                   height={36}
                   active={sameDay(draft.fecha, nextWeekday(6))}
-                  onPress={() => set({ fecha: nextWeekday(6) })}
+                  onPress={() => elegirFecha(nextWeekday(6))}
                 />
                 {['19:00', '20:00', '21:00'].map((h) => (
                   <OptionChip
@@ -1161,6 +1167,7 @@ export default function PublishMatchScreen({ navigation, route }) {
                     label={h}
                     height={36}
                     active={draft.hora === h}
+                    disabled={horaYaPaso(draft.fecha, h)}
                     onPress={() => set({ hora: h })}
                   />
                 ))}
@@ -1362,7 +1369,7 @@ export default function PublishMatchScreen({ navigation, route }) {
         visible={sheet === 'fecha'}
         onClose={() => setSheet(null)}
         value={draft.fecha}
-        onSelect={(v) => set({ fecha: v })}
+        onSelect={elegirFecha}
       />
       <TimeSheet
         visible={sheet === 'hora'}

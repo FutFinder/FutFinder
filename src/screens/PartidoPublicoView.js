@@ -44,7 +44,7 @@ export default function PartidoPublicoView({ navigation, route }) {
 
   const d = partido?.hora ? new Date(partido.hora) : null;
   const cuando = d && !Number.isNaN(d.getTime())
-    ? `${d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })} · ${d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}`
+    ? `${d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })} · ${d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false })}`
     : null;
   const libres = Math.max(Number(partido?.cupos_disponibles ?? 0), 0);
   const cierre = partido ? motivoDeCierre(partido) : null;

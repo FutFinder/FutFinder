@@ -35,7 +35,7 @@ export const CATEGORIAS_TICKET = [
   {
     value: 'comportamiento_jugador',
     label: 'Comportamiento de un jugador',
-    sub: 'Agresiones, no-show, actitud en el partido',
+    sub: 'Agresiones, no llegar, actitud en el partido',
   },
   {
     value: 'sugerencia',

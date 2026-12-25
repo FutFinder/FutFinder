@@ -58,7 +58,7 @@ export default function MatchCard({ match: m, onJoin, onPress, width = 238 }) {
   const manual = m.aprobacion === 'manual';
 
   const status = full ? 'COMPLETO' : joined ? 'INSCRITO' : 'ABIERTO';
-  const cta = full ? 'Lista de espera' : joined ? 'Inscrito ✓' : manual ? 'Solicitar unirme' : 'Unirme al partido';
+  const cta = full ? 'Lista de espera' : joined ? 'Inscrito ✓' : manual ? 'Solicitar cupo' : 'Unirme al partido';
   const ctaClass = full
     ? 'border-white/12 bg-white/5'
     : joined

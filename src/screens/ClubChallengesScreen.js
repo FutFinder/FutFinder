@@ -1091,7 +1091,7 @@ function DetailSheet({ visible, pub, tema, puedoResponder, miRespuesta, mensaje,
                     <TextInput
                       value={mensaje}
                       onChangeText={setMensaje}
-                      placeholder="Contales por qué les sirve (opcional)"
+                      placeholder="Cuéntales por qué les sirve (opcional)"
                       placeholderTextColor={C.textMuted}
                       multiline
                       maxLength={300}

@@ -305,6 +305,10 @@ carga de saldo.
 
 *Comprobado* con la app abierta contra la base local con la 238: registro por correo con su código, «¿Dónde juegas?» sin edad (como entra Google), Editar perfil con la fecha puesta, con una que no calza (aviso a la vista) y con una que sí. *Falta abrir*: crear cuenta con un correo que ya existía, y «Exportar mis datos» con la fecha.
 
+## Bajas del jugador casual (2026-12-25)
+
+*Comprobado* con la app abierta contra la base local: entrar con un correo sin arroba, «Solicitar cupo» en Inicio, vista previa y ficha (también en ancho de teléfono), posiciones en español, y publicar con el reloj en las 22:05 (horas pasadas apagadas y la hora se vuelve a pedir al cambiar a «Hoy»). *Falta abrir*: los cambios que son sólo de texto (Ajustes, reportar, calificar, Gestionar partido, historial de TrueScore, chat, desafíos).
+
 ## Medias del jugador casual (2026-12-25)
 
 *Comprobado* con la app abierta contra la base local: iniciar sesión y horarios de un recinto sin red (con «Reintentar»), cupo guardado para la lista de espera, puntaje mínimo sin cumplir, qué falta al crear un club, días del horario, buscador de Reservas, títulos de la pestaña y «Mi cupo» de un partido cancelado. *Falta abrir*: mapa y vista previa del partido, partido compartido sin cuenta ya cerrado, gestionar con un solo inscrito, respuestas de un desafío abierto con y sin red, enlace del club sin red, agregar a quien ya pidió amistad, pedir la cancelación de la cancha de un desafío, y el chat con alguien que ya no es amigo.

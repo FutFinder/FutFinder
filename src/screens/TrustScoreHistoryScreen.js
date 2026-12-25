@@ -222,7 +222,7 @@ export default function TrustScoreHistoryScreen({ navigation }) {
     }
     setAviso({
       tono: 'ok',
-      texto: `Reclamo enviado. Avisamos a tus compañeros: si ${ajustes?.reclamo_confirmaciones ?? 2} confirman que estuviste, se corrige tu TrueScore.`,
+      texto: `Reclamo enviado. Avisamos a tus compañeros: si ${ajustes?.reclamo_confirmaciones ?? 2} confirman que estuviste a tiempo, se corrige tu TrueScore.`,
     });
     await load();
   };

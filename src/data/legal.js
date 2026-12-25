@@ -68,7 +68,7 @@ const privacidad = {
         'Aceptación de estos textos: la versión de los términos y de esta política que aceptaste al crear tu cuenta, y la fecha.',
         'Perfil: nombre de usuario, foto, portada, fecha de nacimiento, edad, biografía, región y comuna, posición, nivel y modalidad que prefieres.',
         'Ubicación: tu posición aproximada, solo si das permiso, para mostrarte partidos cercanos. Puedes usar la app eligiendo una comuna a mano.',
-        'Actividad: partidos que publicas o a los que te unes, asistencia, clubes, amistades, bloqueos, reservas de canchas y las calificaciones que das y recibes, con las que se calcula tu Trust Score.',
+        'Actividad: partidos que publicas o a los que te unes, asistencia, clubes, amistades, bloqueos, reservas de canchas y las calificaciones que das y recibes, con las que se calcula tu TrueScore.',
         'Mensajes del chat, fotos de galerías y los reportes que envías a soporte, con su captura si la adjuntas.',
         'Pagos de reservas: el monto y su estado. Los datos de tu tarjeta los ingresas directamente en Flow; FutFinder no los recibe ni los guarda.',
         'Datos técnicos: el token para enviarte notificaciones push y, si la app falla, un informe de error sin tu correo, tu IP ni el contenido de tus mensajes.',
@@ -91,7 +91,7 @@ const privacidad = {
     {
       titulo: 'Qué ven los demás',
       parrafos: [
-        'Tu perfil público (nombre de usuario, foto, portada, edad, comuna, posición, nivel, estadísticas y Trust Score) lo pueden ver otros jugadores dentro de clubes, partidos y chats. En Ajustes → Privacidad decides si apareces en la búsqueda de jugadores y quién puede enviarte solicitudes de amistad. Tu fecha de nacimiento no la ve ningún otro jugador: solo se muestra tu edad.',
+        'Tu perfil público (nombre de usuario, foto, portada, edad, comuna, posición, nivel, estadísticas y TrueScore) lo pueden ver otros jugadores dentro de clubes, partidos y chats. En Ajustes → Privacidad decides si apareces en la búsqueda de jugadores y quién puede enviarte solicitudes de amistad. Tu fecha de nacimiento no la ve ningún otro jugador: solo se muestra tu edad.',
         'Las fotos que subes a tu perfil, tu portada y las galerías (tuyas o de tus clubes) se guardan con un enlace público: quien tenga el enlace puede verlas. No subas imágenes con información confidencial.',
         'La captura que adjuntas a un reporte a soporte no es pública: se guarda en un espacio privado y solo la ve el equipo de FutFinder, a través de un enlace temporal.',
         'El resultado de un partido entre clubes ya finalizado es público. La hora exacta y la cancha solo las ven los integrantes de esos clubes.',
@@ -242,7 +242,7 @@ const terminos = {
     {
       titulo: 'Reputación',
       parrafos: [
-        'Tu puntaje de reputación (Trust Score o TrueScore) y las calificaciones de tus compañeros reflejan tu asistencia, puntualidad y juego limpio. Los calcula el sistema a partir de lo que ocurre en los partidos; nadie puede editar el suyo. Un organizador puede exigir un puntaje mínimo para entrar a su partido.',
+        'Tu puntaje de reputación (TrueScore) y las calificaciones de tus compañeros reflejan tu asistencia, puntualidad y juego limpio. Los calcula el sistema a partir de lo que ocurre en los partidos; nadie puede editar el suyo. Un organizador puede exigir un puntaje mínimo para entrar a su partido.',
       ],
     },
     {
@@ -260,9 +260,9 @@ const terminos = {
         'Las canchas las administra cada recinto. FutFinder te permite ver su disponibilidad, reservar y pagar, pero no es dueño de las canchas ni responde por su estado o por lo que ocurra en ellas.',
         'Los pagos con tarjeta los procesa Flow. Los montos se muestran en pesos chilenos antes de pagar.',
         'Al reservar una cancha y pagar en FutFinder, el jugador paga además un cargo por servicio. Se te muestra antes de pagar, forma parte del total que pagas y se te devuelve si la reserva se cancela o no alcanza a confirmarse. El recinto recibe el precio completo de su cancha.',
-        'Puedes cancelar una reserva confirmada hasta 12 horas antes de su inicio; lo pagado vuelve a tu Balance FutFinder. Después de ese plazo no se puede cancelar desde la app.',
+        'Puedes cancelar una reserva confirmada hasta 12 horas antes de su inicio; lo pagado vuelve a tu saldo en FutFinder («Mi saldo»). Después de ese plazo no se puede cancelar desde la app.',
         'Si pagaste y la reserva no alcanzó a confirmarse, por ejemplo porque otro grupo tomó el horario antes, te devolvemos el monto completo.',
-        'Lo que tengas en tu Balance solo se usa para pagar reservas dentro de FutFinder.',
+        'Lo que tengas en tu saldo solo se usa para pagar reservas dentro de FutFinder.',
       ],
     },
     {

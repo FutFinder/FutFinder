@@ -448,8 +448,7 @@ export default function RateMatchScreen({ route, navigation }) {
                         </Text>
                         {p.rating_count > 0 ? (
                           <Text style={styles.meta}>
-                            {p.rating_count} evaluación
-                            {p.rating_count === 1 ? '' : 'es'} ·{' '}
+                            {p.rating_count} {p.rating_count === 1 ? 'evaluación' : 'evaluaciones'} ·{' '}
                             ★ {Number(p.rating_nivel_avg || 0).toFixed(1)}
                           </Text>
                         ) : (

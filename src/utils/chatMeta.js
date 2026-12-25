@@ -17,6 +17,7 @@
 // El hilo de desafío tiene su propio módulo puro (título, acento, cuenta
 // atrás) para no engordar éste con reglas del ciclo de clubes. Extensión
 // explícita: `node --test` resuelve ESM sin las implícitas de Metro.
+import { nombrePuntaje } from './trueScore.js';
 import { challengeThreadTitle, challengeThreadSubtitle } from './challengeThread.js';
 
 // ============================================================
@@ -876,7 +877,7 @@ export function trustLabel(profile) {
 }
 
 /**
- * Línea secundaria de un jugador: 'Delantero · Ñuñoa · Trust 92'.
+ * Línea secundaria de un jugador: 'Delantero · Ñuñoa · TrueScore 92'.
  * Cada tramo sin dato se escribe como 'N.A.' en vez de omitirse, porque el
  * diseño muestra explícitamente los huecos.
  */
@@ -889,7 +890,7 @@ export function playerLine(profile) {
   return [
     pos || 'Posición N.A.',
     lugar || 'Comuna N.A.',
-    `Trust ${trustLabel(profile)}`,
+    `${nombrePuntaje()} ${trustLabel(profile)}`,
   ].join(' · ');
 }
 

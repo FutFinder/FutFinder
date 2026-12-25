@@ -148,6 +148,10 @@ export function TimeSheet({ visible, onClose, value, onSelect, minDate = null })
   const isToday =
     minDate && startOfDay(new Date(minDate)).getTime() === startOfDay(new Date()).getTime();
   const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+  const yaPaso = (t) => {
+    const [hh, mi] = t.split(':').map(Number);
+    return isToday && hh * 60 + mi <= nowMinutes;
+  };
 
   return (
     <Sheet
@@ -162,6 +166,7 @@ export function TimeSheet({ visible, onClose, value, onSelect, minDate = null })
             label="Aplicar"
             height={46}
             style={{ flex: 1.4 }}
+            disabled={yaPaso(temp)}
             onPress={() => {
               onSelect(temp);
               onClose();
@@ -172,9 +177,8 @@ export function TimeSheet({ visible, onClose, value, onSelect, minDate = null })
     >
       <View style={styles.grid}>
         {slots.map((t) => {
-          const [hh, mi] = t.split(':').map(Number);
-          const past = isToday && hh * 60 + mi <= nowMinutes;
-          const on = temp === t;
+          const past = yaPaso(t);
+          const on = temp === t && !past;
           return (
             <Pressable
               key={t}

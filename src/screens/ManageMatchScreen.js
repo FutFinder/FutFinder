@@ -945,8 +945,8 @@ export default function ManageMatchScreen({ route, navigation }) {
 
               {nominaTS.length === 0 ? (
                 <InlineEmpty
-                  title="No hubo jugadores en la nómina"
-                  text="Sin jugadores no hay asistencia que confirmar."
+                  title={finished ? 'No hubo jugadores en la nómina' : 'Todavía no hay jugadores en la nómina'}
+                  text={finished ? 'Sin jugadores no hay asistencia que confirmar.' : 'Cuando se unan aparecerán aquí para que confirmes su asistencia.'}
                 />
               ) : (
                 <>
