@@ -9,6 +9,7 @@ import {
   RefreshControl,
   ActivityIndicator,
   Image,
+  Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { espacioBajoLaBarra } from '../navigation/barraDePestanas';
@@ -271,6 +272,9 @@ export default function PartidosScreen({ navigation, route }) {
   // el mapa (auditoría de flujos, 2026-12-20). `zonaRef` es la región de
   // «Buscar en esta zona» vigente; `cuantosRef`, cuántos partidos hay a la vista.
   const zonaRef = useRef(null);
+  // Con una zona del mapa a la vista, la región y la comuna no filtran: se
+  // movía el mapa a otra región y la lista quedaba vacía.
+  const [porZona, setPorZona] = useState(false);
   const cuantosRef = useRef(0);
 
   const load = useCallback(async ({ silent = false, limite = PAGINA } = {}) => {
@@ -314,6 +318,7 @@ export default function PartidosScreen({ navigation, route }) {
       return;
     }
 
+    setPorZona(false);
     setMyUserId(user?.id || null);
     setMisClubIds(misClubes?.data || []);
     setSuspended(status?.suspended ? status : null);
@@ -418,6 +423,7 @@ export default function PartidosScreen({ navigation, route }) {
       return false;
     }
     zonaRef.current = r;
+    setPorZona(true);
     setMatches(data || []);
     // Este resultado es por zona del mapa, no por la búsqueda general
     // paginada: sin esto, «Ver más partidos» seguía ofreciendo la página
@@ -447,6 +453,15 @@ export default function PartidosScreen({ navigation, route }) {
     const { granted } = await requestLocationPermission();
     if (!granted) {
       setLocationDenied(true);
+      // Con el permiso ya negado el sistema no vuelve a preguntar: tocar acá
+      // no hacía nada a la vista.
+      notify(
+        'No pudimos usar tu ubicación',
+        Platform.OS === 'web'
+          ? 'Actívala en los permisos de este sitio, en tu navegador, y vuelve a intentarlo.'
+          : 'Actívala para FutFinder en los ajustes del teléfono y vuelve a intentarlo.',
+        'error'
+      );
       return;
     }
     const loc = await getCurrentLocation();
@@ -470,8 +485,8 @@ export default function PartidosScreen({ navigation, route }) {
   // ------------------------------------------------------------ filtros
 
   const applyFilterSet = useCallback(
-    (f) => filterMatches(matches, { ...f, text }, userCoords),
-    [matches, text, userCoords]
+    (f) => filterMatches(matches, { ...f, text, ...(porZona ? { region: null, comuna: null } : {}) }, userCoords),
+    [matches, text, userCoords, porZona]
   );
 
   const filtered = useMemo(() => applyFilterSet(filters), [applyFilterSet, filters]);
@@ -585,13 +600,22 @@ export default function PartidosScreen({ navigation, route }) {
   const openMatch = (id) => navigation.getParent()?.navigate('MatchDetail', { matchId: id });
   const openPublish = () => navigation.getParent()?.navigate('CreateMatch');
 
-  const zoneLabel = filters.comuna
+  const zoneLabel = porZona
+    ? 'En la zona del mapa'
+    : filters.comuna
     ? `${filters.comuna} · ${shorten(filters.region)}`
     : filters.region
     ? shorten(filters.region)
     : userCoords
     ? 'Partidos abiertos cerca de ti'
     : 'Elige tu zona para ver partidos cerca';
+
+  // Qué está achicando la búsqueda de jugadores, además del texto.
+  const filtrosDeJugadores = [
+    filters.comuna || (filters.region ? shorten(filters.region) : null),
+    POS_OPTS[posIdx].value !== null ? POS_OPTS[posIdx].label.toLowerCase() : null,
+    EDAD_JUG_OPTS[edadIdx].value !== null ? `${EDAD_JUG_OPTS[edadIdx].label} años` : null,
+  ].filter(Boolean).join(' · ');
 
   // Va bajo la lista y también en el vacío por filtros: sin él ahí, con un
   // filtro de distancia sólo se revisaba la primera página.
@@ -735,11 +759,11 @@ export default function PartidosScreen({ navigation, route }) {
               >
                 <Pill
                   icon={MapPin}
-                  label={filters.region ? shorten(filters.region) : 'Región'}
-                  active={!!filters.region}
+                  label={porZona ? 'Zona del mapa' : filters.region ? shorten(filters.region) : 'Región'}
+                  active={porZona || !!filters.region}
                   onPress={() => setPicker('region')}
                 />
-                {filters.region ? (
+                {filters.region && !porZona ? (
                   <Pill
                     label={filters.comuna || 'Comuna'}
                     active={!!filters.comuna}
@@ -1031,6 +1055,7 @@ export default function PartidosScreen({ navigation, route }) {
                 </View>
               ) : playersError ? (
                 <ErrorState
+                  title="No pudimos buscar jugadores"
                   onRetry={() => setIntentoJugadores((n) => n + 1)}
                   detail={playersError.message}
                 />
@@ -1038,10 +1063,26 @@ export default function PartidosScreen({ navigation, route }) {
                 <View style={{ paddingVertical: 30, paddingHorizontal: 20, alignItems: 'center' }}>
                   <Text style={styles.emptyTitle}>Sin resultados</Text>
                   <Text style={styles.emptyText}>
-                    {hasQuery
+                    {filtrosDeJugadores
+                      ? `No encontramos jugadores${hasQuery ? ` con «${text.trim()}»` : ''} en ${filtrosDeJugadores}.`
+                      : hasQuery
                       ? `No encontramos jugadores con «${text.trim()}». Revisa el nombre de usuario.`
                       : 'Escribe el nombre de usuario de un jugador para encontrarlo.'}
                   </Text>
+                  {/* La región llega sola desde el perfil: sin decirlo, un amigo
+                      de otra región bien escrito «no existía». */}
+                  {filtrosDeJugadores ? (
+                    <SurfaceButton
+                      label="Buscar en todo Chile"
+                      onPress={() => {
+                        setFilters((f) => ({ ...f, region: null, comuna: null }));
+                        setPosIdx(0);
+                        setEdadIdx(0);
+                      }}
+                      height={44}
+                      style={{ marginTop: 14, paddingHorizontal: 18 }}
+                    />
+                  ) : null}
                 </View>
               ) : (
                 <View style={{ gap: 9 }}>

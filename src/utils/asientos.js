@@ -264,7 +264,7 @@ export function asientosDelBorrador(total, ocupados = [], creador = null) {
  * de `match_asientos`. El orden es fijo —creador, cuentas, invitados por
  * nombre, reservados, libres— para que la lista no salte al recargar.
  */
-export function asientosDelPartido(match, nomina = [], sinCuenta = []) {
+export function asientosDelPartido(match, nomina = [], sinCuenta = [], guardados = 0) {
   const c = contadorDeJugadores(match);
   if (!c) return [];
   const conCupo = nomina.filter((a) => OCUPAN.includes(a.estado));
@@ -280,7 +280,11 @@ export function asientosDelPartido(match, nomina = [], sinCuenta = []) {
   sinCuenta
     .filter((s) => s.tipo === 'reservado')
     .forEach((s) => lista.push({ key: `a${s.id}`, tipo: 'reservado', asiento_id: s.id }));
-  for (let i = 0; i < c.libres; i += 1) lista.push({ key: `l${i}`, tipo: 'libre' });
+  // Los últimos `guardados` están reservados unos minutos para la lista de
+  // espera: nadie más puede tomarlos.
+  for (let i = 0; i < c.libres; i += 1) {
+    lista.push({ key: `l${i}`, tipo: 'libre', ...(i >= c.libres - guardados ? { guardado: true } : {}) });
+  }
   return lista;
 }
 

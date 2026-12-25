@@ -6,7 +6,9 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 ## Los 100 errores del jugador casual (2026-12-25)
 
-La lista vive en [errores-jugador-casual.md](../../errores-jugador-casual.md). Las altas están hechas en la app; quedan las medias y las bajas.
+La lista vive en [errores-jugador-casual.md](../../errores-jugador-casual.md). Las altas y 57 de las 58 medias están hechas; quedan las 17 bajas y la 59.
+
+- **Falta la decisión de Vicente sobre la 59**: la edad se guarda como un número y la 177 impide cambiarla, así que quien se registró con 17 sigue con 17. La salida limpia es pedir la fecha de nacimiento y calcular la edad; necesita migración y qué hacer con las cuentas que ya existen.
 
 - **Migración 237 aplicada en producción el 2026-12-25** con el sí de Vicente, tras ensayarla en `begin … rollback` (9/9): cambiarse desde un asiento asignado no cuesta, «no pedir asistencia» deja de cobrarle al organizador, y el recordatorio de 1 hora respeta su interruptor. «Gestionar partido» ya lo dice así cuando `pedir_asistencia = false`.
 

@@ -156,6 +156,31 @@ function reclamoFallido(error) {
   return { ok: false, reason: 'No pudimos completar el reclamo. Intenta de nuevo.', error };
 }
 
+/**
+ * Cuántos compañeros podrían confirmar un reclamo en cada partido:
+ * `{ [match_id]: n }`. Es la misma cuenta que hace `truescore_reclamar`
+ * (asistieron, sin mí ni el organizador). Si falla, `{}`: el botón se ofrece
+ * igual y decide el servidor.
+ */
+export async function companerosPorPartido(matchIds = []) {
+  const ids = [...new Set(matchIds.filter(Boolean))];
+  if (!isSupabaseConfigured || !ids.length) return {};
+  const [{ data: { user } }, { data, error }] = await Promise.all([
+    leerUsuarioLocal(),
+    supabase
+      .from('attendees')
+      .select('id_partido, id_jugador, match:matches!inner(id_organizador)')
+      .in('id_partido', ids)
+      .in('asistencia', ['asistio', 'tarde']),
+  ]);
+  if (error || !user) return {};
+  const cuenta = Object.fromEntries(ids.map((id) => [id, 0]));
+  (data || []).forEach((a) => {
+    if (a.id_jugador !== user.id && a.id_jugador !== a.match?.id_organizador) cuenta[a.id_partido] += 1;
+  });
+  return cuenta;
+}
+
 /** Reclamo mi marca de tardanza o ausencia en este partido (fase 2). */
 export async function reclamarMarca(matchId) {
   if (!isSupabaseConfigured) return { ok: false, reason: 'Sin conexión con el servidor' };

@@ -53,6 +53,11 @@ export async function sendFriendRequest(addresseeId) {
 
   const existing = await getFriendshipWith(addresseeId);
 
+  // Esa persona ya me lo había pedido: agregarla es aceptar.
+  if (existing?.status === 'pending' && existing.requester_id === addresseeId) {
+    return acceptFriendRequest(existing.id);
+  }
+
   if (existing && (existing.status === 'pending' || existing.status === 'accepted')) {
     return { data: existing, error: null, existed: true };
   }

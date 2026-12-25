@@ -178,7 +178,8 @@ function kindText(thread) {
   if (thread.type === 'match') {
     return thread.subtitle ? `Chat del partido · ${thread.subtitle}` : 'Chat del partido';
   }
-  return 'Amigos';
+  // `friend_status` lo manda la bandeja (migración 131).
+  return thread.friend_status === undefined || thread.friend_status === 'accepted' ? 'Amigos' : 'Ya no son amigos';
 }
 
 const styles = StyleSheet.create({

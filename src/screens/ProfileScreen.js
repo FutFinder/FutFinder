@@ -342,14 +342,17 @@ export default function ProfileScreen({ navigation, route }) {
   const runFriendAction = async (fn, okTitle, okMsg, errTitle) => {
     if (friendBusy) return;
     setFriendBusy(true);
-    const { error } = (await fn()) || {};
+    const { data, error } = (await fn()) || {};
     setFriendBusy(false);
     if (error) {
       showBanner('error', errTitle, error.message || '');
       if (error.code === 'ya_respondida') load();
       return;
     }
-    if (okTitle) showBanner('success', okTitle, okMsg || '');
+    // Agregar a quien ya me había pedido amistad la acepta en el acto.
+    const yaSonAmigos = okTitle === 'Solicitud enviada' && data?.status === 'accepted';
+    if (yaSonAmigos) showBanner('success', 'Ya son amigos', `Tú y @${profile?.username || 'jugador'} quedaron como amigos.`);
+    else if (okTitle) showBanner('success', okTitle, okMsg || '');
     load();
   };
 
@@ -482,7 +485,6 @@ export default function ProfileScreen({ navigation, route }) {
           onShare={() => {}}
           onEdit={canManageOwnProfile ? goEdit : undefined}
           onSettings={canManageOwnProfile ? goSettings : undefined}
-          onMore={() => {}}
         />
         <ProfileSkeleton />
       </SafeAreaView>
@@ -500,7 +502,6 @@ export default function ProfileScreen({ navigation, route }) {
           onShare={() => {}}
           onEdit={canManageOwnProfile ? goEdit : undefined}
           onSettings={canManageOwnProfile ? goSettings : undefined}
-          onMore={() => {}}
         />
         <View style={styles.errorWrap}>
           <EmptyStateCard
@@ -581,7 +582,7 @@ export default function ProfileScreen({ navigation, route }) {
         onShare={handleShare}
         onEdit={goEdit}
         onSettings={goSettings}
-        onMore={() => setReportOpen(true)}
+        onReport={() => setReportOpen(true)}
       />
 
       <ScrollView

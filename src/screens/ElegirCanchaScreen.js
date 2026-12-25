@@ -14,14 +14,16 @@ import { leerIntencion } from '../utils/intencionDeReserva';
 
 /** Pantalla 6 del handoff `Reservas.dc.html`: elegir cancha dentro del complejo. */
 export default function ElegirCanchaScreen({ navigation, route }) {
-  const { complejoId, canchaId } = route.params || {};
+  const { complejoId, canchaId, fecha } = route.params || {};
   const [complejo, setComplejo] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState(false);
   const [selectedId, setSelectedId] = useState(canchaId || null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data } = await getComplejoById(complejoId);
+    const { data, error } = await getComplejoById(complejoId);
+    setErrorCarga(!!error);
     setComplejo(data);
     if (data?.canchas?.length) {
       // Reservando para un partido de clubes, parte en una cancha de SU
@@ -66,7 +68,12 @@ export default function ElegirCanchaScreen({ navigation, route }) {
       <BarraDelPartido navigation={navigation} />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {canchas.length === 0 ? (
+        {errorCarga ? (
+          <View style={{ marginTop: 12, gap: 12 }}>
+            <NoticeCard tone="warning">No pudimos cargar las canchas. Revisa tu conexión e inténtalo de nuevo.</NoticeCard>
+            <Button label="Reintentar" onPress={load} />
+          </View>
+        ) : canchas.length === 0 ? (
           <View style={{ marginTop: 12 }}>
             <NoticeCard tone="info" icon={AlertTriangle}>
               Este complejo todavía no tiene canchas cargadas.
@@ -115,7 +122,7 @@ export default function ElegirCanchaScreen({ navigation, route }) {
         <StickyFooter>
           <Button
             label={`Ver horarios de ${selected.nombre}`}
-            onPress={() => navigation.navigate('FechaHora', { complejoId, canchaId: selected.id })}
+            onPress={() => navigation.navigate('FechaHora', { complejoId, canchaId: selected.id, ...(fecha ? { fecha } : {}) })}
           />
         </StickyFooter>
       ) : null}

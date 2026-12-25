@@ -232,7 +232,8 @@ export function textoDeCancelacion(reserva, ahora = new Date()) {
       : 'Pediste cancelar: falta que el otro club responda.';
   }
   if (reserva.cancelacionEstado === 'rechazada') {
-    return 'El otro club no quiso cancelar, así que la cancha sigue reservada.';
+    // Lo leen los dos clubes, también el que dijo que no.
+    return 'No hubo acuerdo para cancelar, así que la cancha sigue reservada.';
   }
   if (reserva.estado !== 'confirmada') {
     if (reserva.puedeCancelar && yaHayPartesPagadas(reserva)) {

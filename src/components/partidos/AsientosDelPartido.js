@@ -47,6 +47,7 @@ export default function AsientosDelPartido({
   editable = false,
   miId = null,
   version = 0,
+  guardados = 0,
   onCambio,
   onVerPerfil,
   onUnirme,
@@ -87,7 +88,7 @@ export default function AsientosDelPartido({
   }, [version]);
 
   const contador = contadorDeJugadores(match);
-  const asientos = useMemo(() => asientosDelPartido(match, nomina, sinCuenta), [match, nomina, sinCuenta]);
+  const asientos = useMemo(() => asientosDelPartido(match, nomina, sinCuenta, guardados), [match, nomina, sinCuenta, guardados]);
   const avisoBloqueados = avisoDeBloqueados(bloqueadosDentro(asientos, bloqueados));
   const conAsiento = useMemo(
     () => nomina.filter((a) => ['inscrito', 'confirmado_gps', 'no_asistio'].includes(a.estado)).map((a) => a.user_id),
@@ -196,7 +197,9 @@ export default function AsientosDelPartido({
             }
             icon={Link2}
             onPress={compartirLink}
-            disabled={ocupado}
+            // Sin asientos reservados el link no sirve: el invitado leía «Te
+            // guardé un cupo» y después «Ya no quedan asientos».
+            disabled={ocupado || reservas === 0}
             height={46}
           />
           <Note>

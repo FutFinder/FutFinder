@@ -188,6 +188,8 @@ export default function ClubChallengesScreen({ navigation, route }) {
   const entradaDirectaRef = useRef(subScreen !== 'lista');
   const [respuestasDe, setRespuestasDe] = useState(null);
   const [respuestas, setRespuestas] = useState([]);
+  // null = se pueden leer; 'cargando' | 'error' mientras no hay nada que afirmar.
+  const [estadoRespuestas, setEstadoRespuestas] = useState(null);
   const [detalle, setDetalle] = useState(null);
   const [mensajeRespuesta, setMensajeRespuesta] = useState('');
   const [filtroSheetOpen, setFiltroSheetOpen] = useState(false);
@@ -438,9 +440,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
     respuestasDeRef.current = pub.id;
     setRespuestas([]);
     setRespuestasDe(pub.id);
+    setEstadoRespuestas('cargando');
     setSubScreen('respuestas');
-    const { data } = await listResponsesForOpenChallenge(pub.id);
+    const { data, error } = await listResponsesForOpenChallenge(pub.id);
     if (respuestasDeRef.current !== pub.id) return;
+    setEstadoRespuestas(error ? 'error' : null);
     setRespuestas(data || []);
   };
 
@@ -454,7 +458,9 @@ export default function ClubChallengesScreen({ navigation, route }) {
 
   const recargarRespuestas = async () => {
     if (!respuestasDe) return;
-    const { data } = await listResponsesForOpenChallenge(respuestasDe);
+    const { data, error } = await listResponsesForOpenChallenge(respuestasDe);
+    // Si falla la recarga se queda lo que había a la vista.
+    if (error) return;
     setRespuestas(data || []);
   };
 
@@ -649,6 +655,8 @@ export default function ClubChallengesScreen({ navigation, route }) {
             if (pub) handleCancelPublicacion(pub);
           }}
           respuestas={respuestas}
+          estadoRespuestas={estadoRespuestas}
+          onReintentarRespuestas={() => abrirRespuestas({ id: respuestasDe })}
           onAceptar={handleAceptarRespuesta}
           onRechazar={handleRechazarRespuesta}
           onReconsiderar={handleReconsiderarRespuesta}
@@ -699,7 +707,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
           </Pressable>
         </View>
 
-        <Text style={styles.sectionTitle}>{filtrosActivos ? 'Resultados' : 'Cerca de ti'} ({listaOrdenada.length})</Text>
+        <Text style={styles.sectionTitle}>{filtrosActivos ? 'Resultados' : 'Desafíos abiertos'} ({listaOrdenada.length})</Text>
         {listaOrdenada.length === 0 ? (
           <View style={styles.emptyBoxDashed}>
             {/* Sin publicaciones de nadie no hay filtro que culpar: decir «calza
@@ -710,7 +718,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
                 ? 'No pudimos cargar los desafíos.\nRevisa tu conexión.'
                 : browsing.length === 0
                 ? 'Todavía no hay desafíos abiertos de otros clubes.\nPublica el tuyo para que te encuentren.'
-                : 'Ningún desafío calza con tus filtros.\nAmplía la distancia o quita algún criterio.'}
+                : 'Ningún desafío calza con tus filtros.\nPrueba con otra región u horario, o quita algún criterio.'}
             </Text>
             {errorTablero && (
               <Pressable onPress={load} accessibilityRole="button" hitSlop={8}>
@@ -1258,6 +1266,8 @@ function TableroSubScreen({
   nombreDeMiClub,
   onCancelPublicacion,
   respuestas,
+  estadoRespuestas,
+  onReintentarRespuestas,
   onAceptar,
   onRechazar,
   onReconsiderar,
@@ -1365,7 +1375,18 @@ function TableroSubScreen({
       {subScreen === 'respuestas' && (
         respuestas.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyText}>Todavía nadie respondió.</Text>
+            <Text style={styles.emptyText}>
+              {estadoRespuestas === 'cargando'
+                ? 'Cargando las respuestas…'
+                : estadoRespuestas === 'error'
+                ? 'No pudimos cargar las respuestas.\nRevisa tu conexión.'
+                : 'Todavía nadie respondió.'}
+            </Text>
+            {estadoRespuestas === 'error' ? (
+              <Pressable onPress={onReintentarRespuestas} accessibilityRole="button" hitSlop={8}>
+                <Text style={[styles.emptyText, { color: C.green, fontFamily: F.bold }]}>Reintentar</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : (
           respuestas.map((r) => (

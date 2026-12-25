@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { MapPin, ArrowLeft, Share2, Pencil, Settings, MoreVertical } from 'lucide-react-native';
+import { MapPin, ArrowLeft, Share2, Pencil, Settings, Flag } from 'lucide-react-native';
 
 import {
   paleta as C,
@@ -18,7 +18,7 @@ import NotificationBell from '../NotificationBell';
  *                  `UserProfile`: p. ej. tocarte en un partido) → volver en
  *                  vez del pin, y sin la campana, que vive en las pestañas.
  *                  Así no se pierde espacio a 375 px y siempre hay salida.
- * Perfil ajeno   → volver · @username · compartir · menú (reportar)
+ * Perfil ajeno   → volver · @username · compartir · reportar
  *
  * Los botones miden 44 px, así que ya cumplen el mínimo táctil sin hitSlop.
  */
@@ -30,7 +30,7 @@ export default function PlayerProfileTopBar({
   onShare,
   onEdit,
   onSettings,
-  onMore,
+  onReport,
 }) {
   return (
     <View style={styles.bar}>
@@ -112,14 +112,14 @@ export default function PlayerProfileTopBar({
           )}
           {showBack ? null : <NotificationBell />}
         </>
-      ) : (
+      ) : !onReport ? null : (
         <Pressable
-          onPress={onMore}
+          onPress={onReport}
           accessibilityRole="button"
-          accessibilityLabel="Más opciones"
+          accessibilityLabel={`Reportar a ${title}`}
           style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
         >
-          <MoreVertical color={C.textPrimary} size={17} strokeWidth={2} />
+          <Flag color={C.textPrimary} size={17} strokeWidth={2} />
         </Pressable>
       )}
     </View>

@@ -53,7 +53,9 @@ test('los cinco datos que exige el botón siguen siendo los mismos', () => {
   assert.equal(requisitos, 5, `la condición cambió: ${m[1].trim()}`);
 });
 
-test('sin categoría, el formulario dice que falta en vez de apagar el botón mudo', () => {
-  assert.match(SRC, /\{!listo && !categoria \? \(/);
-  assert.match(SRC, /Falta elegir la categoría del club\./);
+test('el formulario dice todo lo que falta en vez de apagar el botón mudo', () => {
+  assert.match(SRC, /Falta \{enumerar\(falta\)\}\./);
+  for (const dato of ['nombre', 'modalidad', 'categoría', 'región', 'comuna']) {
+    assert.match(SRC, new RegExp(`null : '(el|la) ${dato}`));
+  }
 });

@@ -21,10 +21,12 @@ export default function ComplejoDetailScreen({ navigation, route }) {
   const { complejoId } = route.params || {};
   const [complejo, setComplejo] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data } = await getComplejoById(complejoId);
+    const { data, error } = await getComplejoById(complejoId);
+    setErrorCarga(!!error);
     setComplejo(data);
     setLoading(false);
   }, [complejoId]);
@@ -73,7 +75,10 @@ export default function ComplejoDetailScreen({ navigation, route }) {
         </View>
         <View style={styles.center}>
           <AlertTriangle color={C.red} size={28} strokeWidth={1.8} />
-          <Text style={styles.errorText}>No encontramos este complejo.</Text>
+          <Text style={styles.errorText}>
+            {errorCarga ? 'No pudimos cargar este recinto. Revisa tu conexión.' : 'No encontramos este recinto.'}
+          </Text>
+          {errorCarga ? <Button label="Reintentar" onPress={load} style={{ marginTop: 14, paddingHorizontal: 24 }} /> : null}
         </View>
       </SafeAreaView>
     );

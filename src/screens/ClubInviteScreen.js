@@ -56,15 +56,17 @@ export default function ClubInviteScreen({ navigation, route }) {
   const [enlaceError, setEnlaceError] = useState(null);
   const [regenerando, setRegenerando] = useState(false);
   const { confirmar, dialogo } = useConfirmacion();
+  const [intentoEnlace, setIntentoEnlace] = useState(0);
   useEffect(() => {
     let vivo = true;
+    setEnlaceError(null);
     obtenerEnlaceDelClub(clubId).then(({ data, error }) => {
       if (!vivo) return;
       setEnlace(data);
       setEnlaceError(error?.code === '42501' ? 'sin-permiso' : error ? error.message : null);
     });
     return () => { vivo = false; };
-  }, [clubId]);
+  }, [clubId, intentoEnlace]);
 
   const compartirEnlace = async () => {
     if (!enlace) return;
@@ -229,16 +231,18 @@ export default function ClubInviteScreen({ navigation, route }) {
           )}
           <View style={styles.enlaceBotones}>
             <Pressable
-              onPress={compartirEnlace}
-              disabled={!enlace}
+              onPress={enlaceError ? () => setIntentoEnlace((n) => n + 1) : compartirEnlace}
+              disabled={!enlace && !enlaceError}
               accessibilityRole="button"
-              style={({ pressed }) => [styles.inviteBtn, styles.enlaceBtn, (!enlace || pressed) && { opacity: 0.7 }]}
+              style={({ pressed }) => [styles.inviteBtn, styles.enlaceBtn, ((!enlace && !enlaceError) || pressed) && { opacity: 0.7 }]}
             >
-              <Text style={styles.inviteBtnText}>Compartir enlace</Text>
+              <Text style={styles.inviteBtnText}>{enlaceError ? 'Reintentar' : 'Compartir enlace'}</Text>
             </Pressable>
-            <Pressable onPress={regenerarEnlace} disabled={!enlace || regenerando} accessibilityRole="button" hitSlop={8}>
-              <Text style={styles.enlaceRegenerar}>{regenerando ? 'Creando…' : 'Crear uno nuevo'}</Text>
-            </Pressable>
+            {enlace ? (
+              <Pressable onPress={regenerarEnlace} disabled={regenerando} accessibilityRole="button" hitSlop={8}>
+                <Text style={styles.enlaceRegenerar}>{regenerando ? 'Creando…' : 'Crear uno nuevo'}</Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
       ) : null}

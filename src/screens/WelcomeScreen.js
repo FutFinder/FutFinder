@@ -85,7 +85,7 @@ const FEATURES = [
   {
     icon: Star,
     title: 'Reputación confiable',
-    subtitle: 'Jugadores verificados y puntuados partido a partido',
+    subtitle: 'Jugadores puntuados partido a partido por quienes jugaron con ellos',
   },
 ];
 
@@ -394,7 +394,7 @@ export default function WelcomeScreen({ navigation }) {
             loading={conGoogle}
           />
         ) : null}
-        <Button label="Ya tengo cuenta" variant="secondary" onPress={() => navigation.navigate('Login')} />
+        <Button label="Ya tengo cuenta" variant="secondary" onPress={() => navigation.navigate('Login', { porEnlace: false })} />
         {errorGoogle ? <Text style={styles.errorGoogle}>{errorGoogle}</Text> : null}
       </View>
     </View>

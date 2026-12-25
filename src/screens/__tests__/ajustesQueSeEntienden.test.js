@@ -23,6 +23,6 @@ test('se explica que los avisos de reservas y pagos siempre llegan', () => {
 });
 
 test('la región sola cuenta como definida, y se dice para qué sirve', () => {
-  assert.match(fuente, /const regionDefinida = Boolean\(profile\?\.pref_region \|\| profile\?\.region \|\| profile\?\.pref_comuna \|\| profile\?\.comuna\)/);
+  assert.match(fuente, /const regionDefinida = Boolean\(ubicacion\.region\)/);
   assert.match(fuente, /Elige dónde buscar partidos/);
 });

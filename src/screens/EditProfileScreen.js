@@ -295,6 +295,8 @@ export default function EditProfileScreen({ navigation }) {
   const comunasOfRegion = region ? getComunasOfRegion(region) : [];
 
   const togglePosicion = (val) => {
+    // «Sin definir» y una posición real se excluyen.
+    if (val === 'sin_definir') { setPosiciones(['sin_definir']); return; }
     setPosiciones((prev) => {
       // Si solo queda 1 y la deseleccionan, dejamos 'sin_definir'
       if (prev.includes(val)) {
@@ -368,6 +370,12 @@ export default function EditProfileScreen({ navigation }) {
         // columna existente cuando el usuario no cambió esa imagen.
         if (foto_url !== undefined) patch.foto_url = foto_url;
         if (banner_url !== undefined) patch.banner_url = banner_url;
+        // Cambió de región: la preferencia de búsqueda guardada en Ajustes era
+        // de la anterior y Partidos seguía abriendo allá.
+        if (region && initialProfile?.region && region !== initialProfile.region && initialProfile.pref_region) {
+          patch.pref_region = null;
+          patch.pref_comuna = null;
+        }
         return updateMyProfile(patch);
       },
       removeFile: removeAvatarBucketFile,
@@ -616,7 +624,15 @@ export default function EditProfileScreen({ navigation }) {
                       editable={!edadFija}
                       accessibilityHint={edadFija ? 'Tu edad ya quedó registrada. Si está mal, escríbenos.' : undefined}
                     />
-                    {edadFija ? <Text style={styles.fieldHint}>Si está mal, escríbenos.</Text> : null}
+                    {edadFija ? (
+                      <Text
+                        style={styles.fieldHint}
+                        accessibilityRole="link"
+                        onPress={() => navigation.navigate('ReportarProblema')}
+                      >
+                        ¿Está mal? <Text style={{ color: C.green }}>Escríbenos</Text>
+                      </Text>
+                    ) : null}
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <FieldLabel>Flanco preferido</FieldLabel>

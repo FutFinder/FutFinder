@@ -8,6 +8,11 @@ import { paleta as C, radios as R, fuentes as F } from '../../theme/colors';
 import { listMyFriends } from '../../services/friends';
 import { errorDeNombre, limpiarNombre, NOMBRE_MAX } from '../../utils/asientos.js';
 
+// Vale con el partido ya publicado. Al publicar no: un asiento «Reservado»
+// no deja terminar, y quien abre la hoja desde ahí manda su propio consejo.
+const CONSEJO_SIN_AMIGOS =
+  'Reserva el asiento y comparte el link de invitación: cada uno entra con su cuenta y lo toma.';
+
 /**
  * Hoja para elegir a UN amigo y sentarlo en un asiento.
  *
@@ -15,7 +20,7 @@ import { errorDeNombre, limpiarNombre, NOMBRE_MAX } from '../../utils/asientos.j
  * muestran apagados, con su motivo, en vez de esconderse —esconderlos hace
  * pensar que el amigo desapareció de la lista—.
  */
-export function SelectorDeAmigos({ visible, onClose, onElegir, excluidos = [], titulo = 'Agregar a un amigo' }) {
+export function SelectorDeAmigos({ visible, onClose, onElegir, excluidos = [], titulo = 'Agregar a un amigo', consejoSinAmigos = CONSEJO_SIN_AMIGOS }) {
   const [estado, setEstado] = useState({ cargando: true, error: false, amigos: [] });
   const [busqueda, setBusqueda] = useState('');
 
@@ -61,7 +66,7 @@ export function SelectorDeAmigos({ visible, onClose, onElegir, excluidos = [], t
           <Users color={C.textGhost} size={26} strokeWidth={1.8} />
           <Text style={styles.vacioTitulo}>Todavía no tienes amigos en FutFinder</Text>
           <Text style={styles.vacioTexto}>
-            Reserva el asiento y comparte el link de invitación: cada uno entra con su cuenta y lo toma.
+            {consejoSinAmigos}
           </Text>
         </View>
       ) : (

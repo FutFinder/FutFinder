@@ -7,7 +7,7 @@ import FutFinderMark from '../components/FutFinderMark';
 import { Card, Button, NoticeCard } from '../components/reservas/ui';
 import { paleta as C, fuentes as F } from '../theme/colors';
 import { getPartidoPublico } from '../services/matches';
-import { modalidadLabel, nivelLabel, cuotaLabel, categoriaLabel } from '../services/matchRules';
+import { modalidadLabel, nivelLabel, cuotaLabel, categoriaLabel, motivoDeCierre } from '../services/matchRules';
 
 /**
  * El partido compartido, para quien abre `futfinder.cl/p/<id>` SIN cuenta
@@ -47,7 +47,8 @@ export default function PartidoPublicoView({ navigation, route }) {
     ? `${d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })} · ${d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}`
     : null;
   const libres = Math.max(Number(partido?.cupos_disponibles ?? 0), 0);
-  const cerrado = partido && (['cancelado', 'finalizado'].includes(partido.estado) || (d && d < new Date()));
+  const cierre = partido ? motivoDeCierre(partido) : null;
+  const cerrado = !!cierre;
   const etiquetas = partido
     ? [modalidadLabel(partido), categoriaLabel(partido.categoria), partido.nivel ? nivelLabel(partido.nivel) : null].filter(Boolean)
     : [];
@@ -76,7 +77,9 @@ export default function PartidoPublicoView({ navigation, route }) {
         ) : (
           <>
             <Text style={styles.kicker}>
-              {partido.organizador ? `@${partido.organizador} te invita a jugar` : 'Te invitaron a jugar'}
+              {cerrado
+                ? partido.organizador ? `Partido de @${partido.organizador}` : 'Te compartieron un partido'
+                : partido.organizador ? `@${partido.organizador} te invita a jugar` : 'Te invitaron a jugar'}
             </Text>
             <Text style={styles.titulo}>{partido.titulo || 'Partido'}</Text>
             {etiquetas.length ? <Text style={styles.etiquetas}>{etiquetas.join(' · ')}</Text> : null}
@@ -89,7 +92,7 @@ export default function PartidoPublicoView({ navigation, route }) {
               />
               <Fila
                 icono={Users}
-                texto={cerrado ? 'Este partido ya terminó o se canceló' : conAsiento ? 'Te guardaron un asiento' : libres > 0 ? `${libres} ${libres === 1 ? 'cupo libre' : 'cupos libres'}` : 'Completo · hay lista de espera'}
+                texto={cerrado ? cierre : conAsiento ? 'Te guardaron un asiento' : libres > 0 ? `${libres} ${libres === 1 ? 'cupo libre' : 'cupos libres'}` : 'Completo · hay lista de espera'}
               />
               <Fila icono={Wallet} texto={`Cuota: ${cuotaLabel(partido.precio_cuota)}`} />
             </Card>

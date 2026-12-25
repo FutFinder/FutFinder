@@ -462,7 +462,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
           {errorCarga ? (
             <Button label="Reintentar" onPress={load} />
           ) : complejo ? (
-            <Button label="Elegir otra cancha" onPress={() => navigation.replace('FechaHora', { complejoId, fecha })} />
+            <Button label="Elegir otra cancha" onPress={() => navigation.replace('ElegirCancha', { complejoId, fecha })} />
           ) : (
             <Button label="Ir a Reservas" onPress={() => irAPestana(navigation, 'ReservasTab')} />
           )}

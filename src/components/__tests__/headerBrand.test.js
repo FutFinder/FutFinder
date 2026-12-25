@@ -57,7 +57,8 @@ test('Perfil (PlayerProfileTopBar) tiene el bell solo en la rama de perfil propi
     /<NotificationBell\s*\/>/,
     'el bell debe estar después del botón de Configuración, dentro de la rama isOwnProfile'
   );
-  const otherProfileBranch = src.split(') : (').pop();
+  const otherProfileBranch = src.split('!onReport ? null : (')[1];
+  assert.ok(otherProfileBranch, 'no se encontró la rama de perfil ajeno');
   assert.doesNotMatch(
     otherProfileBranch,
     /<NotificationBell/,

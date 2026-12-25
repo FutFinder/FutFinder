@@ -327,16 +327,20 @@ export async function getAttendanceHistoryFor(userId, limit = 8) {
  */
 export async function getConteoDeAsistencias(userId) {
   if (!isSupabaseConfigured || !userId) return null;
-  const contar = (estado) =>
+  const contar = (...estados) =>
     supabase
       .from('attendees')
       .select('id', { count: 'exact', head: true })
       .eq('id_jugador', userId)
-      .eq('estado', estado);
+      .in('estado', estados);
   try {
-    const [c, a] = await Promise.all([contar('confirmado_gps'), contar('no_asistio')]);
+    const [c, a, t] = await Promise.all([
+      contar('confirmado_gps'),
+      contar('no_asistio'),
+      contar('inscrito', 'confirmado_gps', 'no_asistio'),
+    ]);
     if (c.error || a.error) return null;
-    return { confirmadas: c.count ?? 0, ausencias: a.count ?? 0 };
+    return { confirmadas: c.count ?? 0, ausencias: a.count ?? 0, total: t.error ? null : t.count ?? 0 };
   } catch {
     return null;
   }
@@ -410,7 +414,8 @@ export function deriveStats(profile, history, conteo = null) {
     trust_score: profile.trust_score ?? null,
     // null = todavía no calculable. La vista lo traduce a "N.A.".
     tasa_asistencia: cerrados > 0 ? Math.round((confirmados / cerrados) * 100) : null,
-    total_historial: rows.length,
+    // Del servidor: el historial cargado son sólo las últimas 20 filas.
+    total_historial: Number.isFinite(conteo?.total) ? conteo.total : rows.length,
     confirmados_historial: confirmados,
     ausencias_historial: ausencias,
   };

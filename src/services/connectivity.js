@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { MENSAJE_SIN_RED } from '../utils/fetchEnEspanol.js';
+
 /**
  * Conectividad y caché de lectura para Partidos.
  *
@@ -74,6 +76,7 @@ export function isNetworkError(error) {
   if (!error) return false;
   const msg = String(error.message || error).toLowerCase();
   return (
+    msg.includes(MENSAJE_SIN_RED) ||
     msg.includes('failed to fetch') ||
     msg.includes('network request failed') ||
     msg.includes('networkerror') ||

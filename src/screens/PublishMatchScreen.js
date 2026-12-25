@@ -375,6 +375,11 @@ export default function PublishMatchScreen({ navigation, route }) {
         if (m) e.asientos = m;
         else delete e.asientos;
       }
+      // El punto exacto se exige para publicar: se dice acá, donde se escribe,
+      // y no recién con «Publicar» en el último paso.
+      if ((s == null || s === 2) && !ubicacionFijada(ubicacionDelFormulario(d))) {
+        e.ubicacion = 'Elige una sugerencia del buscador o toca «Usar mi ubicación»: necesitamos el punto exacto.';
+      }
       return e;
     },
     [conAsientos, nombresActivos]
@@ -417,7 +422,7 @@ export default function PublishMatchScreen({ navigation, route }) {
     setErrors((prev) => {
       if (!Object.keys(prev).length) return prev;
       const next = { ...prev };
-      ['direccion', 'cancha', 'comuna', 'region'].forEach((k) => delete next[k]);
+      ['ubicacion', 'direccion', 'cancha', 'comuna', 'region'].forEach((k) => delete next[k]);
       return next;
     });
   }, []);
@@ -1048,7 +1053,7 @@ export default function PublishMatchScreen({ navigation, route }) {
                 <ErrorHint>{errors.cancha}</ErrorHint>
               </Field>
 
-              <Field label="Dirección o sector">
+              <Field label="Dirección o sector" onLayout={registerPos('ubicacion')}>
                 <LocationAutocomplete
                   value={draft.direccion}
                   placeholder="Busca por dirección o sector"
@@ -1075,6 +1080,7 @@ export default function PublishMatchScreen({ navigation, route }) {
                     {locBusy ? 'Leyendo tu ubicación…' : 'Usar mi ubicación'}
                   </Text>
                 </Pressable>
+                <ErrorHint>{errors.ubicacion}</ErrorHint>
                 <Note>
                   Solo la usamos para ubicar la cancha. No publicamos tu ubicación personal.
                 </Note>
@@ -1368,6 +1374,11 @@ export default function PublishMatchScreen({ navigation, route }) {
       <SelectorDeAmigos
         visible={!!paraAmigo}
         onClose={() => setParaAmigo(null)}
+        consejoSinAmigos={
+          nombresActivos
+            ? 'Escribe su nombre en el asiento o, si todavía no sabes quién viene, súmalo en «¿Cuántos te faltan?».'
+            : 'Si todavía no sabes quién viene, súmalo en «¿Cuántos te faltan?».'
+        }
         excluidos={amigosSentados}
         onElegir={(f) => {
           ponerAsiento(paraAmigo, { tipo: 'amigo', user_id: f.user_id, username: f.username, foto_url: f.foto_url });

@@ -432,10 +432,18 @@ export default function ManageMatchScreen({ route, navigation }) {
     setSheet(null);
     // Cancelado: ya no queda nada escrito que cuidar antes de salir.
     salirSinPreguntar();
-    const avisoTexto =
-      confirmed.length === 1
-        ? 'Avisamos al jugador confirmado y a quienes tenían solicitud.'
-        : `Avisamos a los ${confirmed.length} confirmados y a quienes tenían solicitud.`;
+    // Sin contar al organizador, que es quien canceló.
+    const avisados =
+      [
+        nominaTS.length === 0
+          ? null
+          : nominaTS.length === 1
+          ? 'al jugador confirmado'
+          : `a los ${nominaTS.length} confirmados`,
+        requests.length === 0 ? null : requests.length === 1 ? 'a quien tenía solicitud' : 'a quienes tenían solicitud',
+      ]
+        .filter(Boolean)
+        .join(' y ');
     if (res.survived === false) {
       // El registro no quedó en el historial: cerramos con un mensaje honesto.
       setCanceledGone(true);
@@ -443,7 +451,7 @@ export default function ManageMatchScreen({ route, navigation }) {
     }
     // Ya no hay nada que gestionar: se vuelve al detalle, que muestra el
     // partido cancelado y este aviso (antes se quedaba en Gestionar).
-    const aviso = { tone: 'success', title: 'Partido cancelado', text: avisoTexto };
+    const aviso = { tone: 'success', title: 'Partido cancelado', text: avisados ? `Avisamos ${avisados}.` : 'Ya no aparece en Partidos.' };
     const rutas = navigation.getState?.()?.routes || [];
     const previa = rutas[rutas.length - 2];
     if (
@@ -593,11 +601,11 @@ export default function ManageMatchScreen({ route, navigation }) {
 
           {/* Resumen */}
           <View style={styles.summary}>
-            <SummaryCell value={libres} label="CUPOS LIBRES" tone="green" />
+            <SummaryCell value={libres} label={libres === 1 ? 'CUPO LIBRE' : 'CUPOS LIBRES'} tone="green" />
             <View style={styles.summaryDivider} />
             <SummaryCell value={confirmed.length} label="EN EL PLANTEL" />
             <View style={styles.summaryDivider} />
-            <SummaryCell value={requests.length} label="SOLICITUDES" tone="gold" />
+            <SummaryCell value={requests.length} label={requests.length === 1 ? 'SOLICITUD' : 'SOLICITUDES'} tone="gold" />
           </View>
 
           {/* Acciones rápidas */}
@@ -1183,9 +1191,11 @@ export default function ManageMatchScreen({ route, navigation }) {
           <Bullet
             tone="gold"
             text={
-              (confirmed.length === 1
+              (nominaTS.length === 0
+                ? 'No hay otros jugadores confirmados a quienes avisar'
+                : nominaTS.length === 1
                 ? 'Avisamos al jugador confirmado'
-                : `Avisamos a los ${confirmed.length} jugadores confirmados`) +
+                : `Avisamos a los ${nominaTS.length} jugadores confirmados`) +
               (requests.length === 0
                 ? ''
                 : requests.length === 1

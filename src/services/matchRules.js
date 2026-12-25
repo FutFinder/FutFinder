@@ -412,6 +412,19 @@ export function timeUntilLabel(hora) {
   return d === 1 ? '1 día' : `${d} días`;
 }
 
+/**
+ * «Falta 1 día», «Faltan 45 min», «Ya empezó»: la frase entera.
+ *
+ * Pegar «Falta» delante de `timeUntilLabel` daba «Falta 3 días» y, con el
+ * partido en juego, «Falta ya empezó».
+ */
+export function faltaLabel(hora) {
+  const cuanto = timeUntilLabel(hora);
+  if (!cuanto) return '';
+  if (cuanto === 'ya empezó') return 'Ya empezó';
+  return `${/^1 (min|h|día)$/.test(cuanto) ? 'Falta' : 'Faltan'} ${cuanto}`;
+}
+
 /** Frase reutilizable sobre la penalización por salir. */
 export function leaveRuleText(hora) {
   const free = isPenaltyFree(hora);
@@ -434,6 +447,11 @@ export function turnoDeLaLista(entrada, ahora = new Date()) {
   const restanMs = new Date(hasta).getTime() - ahora.getTime();
   if (!(restanMs > 0)) return null;
   return { hasta: new Date(hasta), minutos: Math.max(1, Math.ceil(restanMs / 60000)) };
+}
+
+/** Cuántos cupos están guardados ahora mismo para otros de la lista de espera. */
+export function cuposGuardados(waitlist = [], myId = null, ahora = new Date()) {
+  return (waitlist || []).filter((w) => w.user_id !== myId && turnoDeLaLista(w, ahora || new Date())).length;
 }
 
 /**
@@ -737,6 +755,35 @@ export function getBlockReason(ctx) {
 }
 
 /**
+ * Por qué ya no se puede entrar a un partido compartido, o `null`.
+ * Al empezar decía «ya terminó o se canceló», que no era cierto.
+ */
+export function motivoDeCierre(match, ahora = new Date()) {
+  if (match?.estado === 'cancelado') return 'Este partido se canceló';
+  if (match?.estado === 'finalizado' || hasFinished(match, ahora)) return 'Este partido ya terminó';
+  if (match?.estado === 'en_curso' || hasStarted(match, ahora)) return 'Este partido ya empezó';
+  return null;
+}
+
+/**
+ * ¿Cumplo lo que pide el partido? `true`, `false` o `null` si no se sabe.
+ *
+ * La lista de requisitos los mostraba siempre con visto verde.
+ */
+export function cumpleRequisitos(match, perfil) {
+  const min = Number(match?.min_trust_score) || 0;
+  const ts = perfil?.trust_score;
+  const { edad_min: eMin = null, edad_max: eMax = null } = match || {};
+  const edad = perfil?.edad ?? null;
+  return {
+    trust: min <= 0 ? true : typeof ts === 'number' ? ts >= min : null,
+    edad: eMin == null && eMax == null
+      ? true
+      : edad == null ? null : (eMin == null || edad >= eMin) && (eMax == null || edad <= eMax),
+  };
+}
+
+/**
  * ¿Por qué NO se puede cambiar de partido? `null` si se puede.
  *
  * Es el espejo de los rechazos de `swap_match` y `cancel_match_and_join`: a
@@ -924,8 +971,13 @@ export function estadoDeMiCupo({ match, mine, ahora = new Date() } = {}) {
   if (mine.estado === 'pendiente') {
     return {
       code: 'pendiente',
-      titulo: 'Tu solicitud está pendiente',
-      texto: 'El organizador todavía no responde. Tu cupo no está reservado.',
+      // Cancelado o jugado, ya no hay respuesta que esperar.
+      titulo: cancelado || terminado ? 'Tu solicitud quedó sin respuesta' : 'Tu solicitud está pendiente',
+      texto: cancelado
+        ? 'El organizador canceló el partido antes de responderla. No tenías cupo reservado.'
+        : terminado
+        ? 'El partido ya terminó. No tenías cupo reservado.'
+        : 'El organizador todavía no responde. Tu cupo no está reservado.',
       puedeSalir: false,
       puedeConfirmarGps: false,
       puedeChat: false,
@@ -947,7 +999,7 @@ export function estadoDeMiCupo({ match, mine, ahora = new Date() } = {}) {
 
   if (mine.estado === 'no_asistio') {
     return {
-      code: 'finalizado',
+      code: 'ausente',
       titulo: 'Quedaste como ausente',
       texto: 'El organizador registró que no llegaste a este partido.',
       puedeSalir: false,
@@ -1076,7 +1128,23 @@ export function getCtaState(ctx) {
     };
   }
 
-  const full = (match.cupos_disponibles ?? 0) <= 0;
+  // Un cupo recién liberado se guarda unos minutos para quien venía en la
+  // lista: el servidor rechaza a cualquier otro. Una solicitud (aprobación
+  // manual) no ocupa cupo, así que esa sí se puede mandar.
+  const libres = match.cupos_disponibles ?? 0;
+  if (libres > 0 && match.aprobacion !== 'manual' && cuposGuardados(ctx?.waitlist, myId, ahora) >= libres) {
+    return {
+      kind: 'espera',
+      guardado: true,
+      label: 'Entrar a la lista de espera',
+      hint: 'El cupo que se liberó está guardado unos minutos para quien venía esperando.',
+      tone: 'outline',
+      block,
+      disabled: online === false,
+    };
+  }
+
+  const full = libres <= 0;
   if (full) {
     return {
       kind: 'espera',
@@ -1201,6 +1269,7 @@ export const FIELD_ORDER = [
   'modalidad',
   'categoria',
   'cancha',
+  'ubicacion',
   'region',
   'comuna',
   'fecha',

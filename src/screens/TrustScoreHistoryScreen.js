@@ -14,6 +14,7 @@ import { paleta as C, radios as R, fuentes as F, alfa } from '../theme/colors';
 import { getTrustScoreHistory } from '../services/settings';
 import { getMyProfile } from '../services/profile';
 import {
+  companerosPorPartido,
   getTrueScoreAjustes,
   listMisEventosTrueScore,
   misReclamos,
@@ -108,6 +109,7 @@ export default function TrustScoreHistoryScreen({ navigation }) {
   const [errorMas, setErrorMas] = useState(null);
   // Fase 2: reclamos por evento y el que se está enviando.
   const [reclamos, setReclamos] = useState({});
+  const [companeros, setCompaneros] = useState({});
   const [reclamando, setReclamando] = useState(null);
   const [aviso, setAviso] = useState(null);
   const ts = !!ajustes?.fase1;
@@ -191,6 +193,22 @@ export default function TrustScoreHistoryScreen({ navigation }) {
   }, [ajustes, cargandoMas, hayMas, history, loading]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Con cuántos compañeros se podría reclamar cada marca que todavía está en plazo.
+  const porReclamar = history
+    .filter((h) => h.raw && puedeReclamar(h.raw, {
+      fase2: !!ajustes?.fase2,
+      plazoHoras: ajustes?.reclamo_plazo_horas ?? 48,
+      reclamo: reclamos[h.raw.id],
+    }))
+    .map((h) => h.raw.match_id)
+    .join(',');
+  useEffect(() => {
+    if (!porReclamar) return undefined;
+    let vivo = true;
+    companerosPorPartido(porReclamar.split(',')).then((c) => { if (vivo) setCompaneros(c); });
+    return () => { vivo = false; };
+  }, [porReclamar]);
 
   const reclamar = async (evento) => {
     if (reclamando) return;
@@ -286,6 +304,8 @@ export default function TrustScoreHistoryScreen({ navigation }) {
                     fase2: !!ajustes?.fase2,
                     plazoHoras: ajustes?.reclamo_plazo_horas ?? 48,
                     reclamo,
+                    companeros: companeros[item.raw.match_id],
+                    necesarias: ajustes?.reclamo_confirmaciones,
                   })
                 }
                 reclamando={reclamando === item.id}

@@ -58,7 +58,8 @@ export const PISTA_PASSWORD =
 /** La misma regla, cortita, para un marcador de posición. */
 export const PISTA_PASSWORD_CORTA = `${MIN_PASSWORD}+ con mayúscula, número y símbolo`;
 
-function enumerar(cosas) {
+/** «a, b y c». */
+export function enumerar(cosas) {
   if (cosas.length === 1) return cosas[0];
   return `${cosas.slice(0, -1).join(', ')} y ${cosas[cosas.length - 1]}`;
 }
@@ -101,8 +102,9 @@ export function passwordStrength(password) {
   const p = password || '';
   if (p.length < MIN_PASSWORD) return 0;
 
-  let puntos = 1;
-  if (/[A-Z]/.test(p) && /[a-z]/.test(p)) puntos += 1;
-  if (/[0-9]/.test(p) || /[^A-Za-z0-9]/.test(p)) puntos += 1;
-  return puntos;
+  // Las tres barras sólo si de verdad sirve: «Futbol2026» las llenaba y
+  // después se rechazaba por falta de símbolo.
+  if (validarPassword(p).valid) return 3;
+  const tipos = [/[a-z]/, /[A-Z]/, /[0-9]/, SIMBOLOS].filter((r) => r.test(p)).length;
+  return tipos >= 2 ? 2 : 1;
 }

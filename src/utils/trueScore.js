@@ -227,12 +227,15 @@ function puntos(n) {
  * el servidor al abrir la confirmación (`truescore_costo_salida`).
  */
 export const TEXTO_REGLA_SALIDA_TS =
-  'Salirte siempre cuesta, y mientras antes avises, menos: la penalización baja a medida que falta más para el partido.';
+  'Salirte de un cupo que tomaste te resta puntos, y mientras antes avises, menos: la penalización baja a medida que falta más para el partido.';
 
 /** Qué decirle a un jugador antes de salirse, con el costo del servidor. */
 export function textoCostoSalida(costo) {
   if (!costo?.ok) return null;
   const n = Number(costo.puntos) || 0;
+  if (n === 0) {
+    return `Salirte ahora no te resta puntos de TrueScore.${costo.rompe_racha ? ' Eso sí, pierdes tu racha de asistencias.' : ' Otro jugador podrá tomar tu cupo.'}`;
+  }
   const base = `Salirte ahora te resta ${puntos(n)} de TrueScore.`;
   const extra = costo.rompe_racha
     ? ' Además pierdes tu racha de asistencias.'
@@ -276,10 +279,13 @@ const RECLAMABLES = ['tarde', 'planton'];
  * partido, dentro del plazo que manda el servidor, y si todavía no hay un
  * reclamo por él. El servidor vuelve a comprobarlo todo.
  */
-export function puedeReclamar(evento, { fase2, plazoHoras, reclamo, ahora = Date.now() } = {}) {
+export function puedeReclamar(evento, { fase2, plazoHoras, reclamo, companeros, necesarias, ahora = Date.now() } = {}) {
   if (!fase2 || !evento || !evento.match_id) return false;
   if (!RECLAMABLES.includes(evento.tipo)) return false;
   if (reclamo) return false;
+  // El servidor exige compañeros que hayan asistido; si se sabe que no
+  // alcanzan, el botón sólo llevaría a un error.
+  if (Number.isFinite(companeros) && companeros < (Number(necesarias) || 2)) return false;
   const creado = new Date(evento.created_at).getTime();
   if (!Number.isFinite(creado)) return false;
   return ahora <= creado + Number(plazoHoras) * 3600000;

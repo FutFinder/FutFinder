@@ -308,7 +308,7 @@ export default function ReservasScreen({ navigation, route }) {
   const complejosFiltrados = useMemo(() => {
     const q = normalizar(query);
     const rapidos = complejos.filter((c) => {
-      if (q && !normalizar(c.nombre).includes(q)) return false;
+      if (q && !normalizar(`${c.nombre} ${c.sector || ''}`).includes(q)) return false;
       if (soloFutbol7 && !c.tipos.includes('Fútbol 7')) return false;
       if (hasta30k && (c.desde == null || c.desde > 30000)) return false;
       return true;
@@ -424,7 +424,7 @@ export default function ReservasScreen({ navigation, route }) {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Buscar complejo o cancha…"
+            placeholder="Buscar recinto o comuna…"
             placeholderTextColor={C.textMuted}
             style={styles.searchInput}
           />

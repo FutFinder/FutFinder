@@ -21,10 +21,11 @@ test('passwordStrength: 8+ con número (sin mayúscula) es 2', () => {
   assert.equal(passwordStrength('abcdefg1'), 2);
 });
 
-test('passwordStrength: mayúscula + minúscula + número es 3', () => {
-  assert.equal(passwordStrength('Abcdefg1'), 3);
+test('passwordStrength: sin símbolo no llega a 3, porque se va a rechazar', () => {
+  assert.equal(passwordStrength('Abcdefg1'), 2);
 });
 
-test('passwordStrength: mayúscula + minúscula + símbolo también llega a 3', () => {
-  assert.equal(passwordStrength('Abcdefg!'), 3);
+test('passwordStrength: los cuatro tipos llenan las tres barras', () => {
+  assert.equal(passwordStrength('Abcdefg!'), 2);
+  assert.equal(passwordStrength('Abcdef1!'), 3);
 });

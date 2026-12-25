@@ -11,6 +11,7 @@ import { formatCLP, buildFechaOptions, fechaLabel, addMinutesToHora } from '../s
 import BarraDelPartido from '../components/reservas/BarraDelPartido';
 import { horaLibreMasCercana } from '../utils/canchaDelDesafio';
 import { irAPestana } from '../utils/navigation';
+import { DIAS_A_OFRECER } from '../utils/cuandoReservar';
 
 
 /** Pantalla 7 del handoff `Reservas.dc.html`: elegir fecha y horario. */
@@ -29,15 +30,17 @@ export default function FechaHoraScreen({ navigation, route }) {
   // pantallas vacías por motivos muy distintos.
   const [todasPasaron, setTodasPasaron] = useState(false);
   const [loading, setLoading] = useState(true);
+  // Sin red no se puede afirmar que el recinto desapareció ni que no tiene horas.
+  const [errorCarga, setErrorCarga] = useState(false);
 
-  // Si el día del partido queda fuera de los 6 días desde hoy, la lista
+  // Si el día del partido queda fuera de los días desde hoy, la lista
   // parte dos días antes de él (nunca antes de hoy) para que aparezca.
   const fechas = useMemo(() => {
-    const desdeHoy = buildFechaOptions();
+    const desdeHoy = buildFechaOptions(new Date(), DIAS_A_OFRECER);
     if (!fechaInicial || desdeHoy.some((f) => f.iso === fechaInicial)) return desdeHoy;
     const [a, m, d] = String(fechaInicial).split('-').map(Number);
     const inicio = new Date(a, m - 1, d - 2);
-    return Number.isNaN(inicio.getTime()) || inicio < new Date() ? desdeHoy : buildFechaOptions(inicio, 6, { primeraEsHoy: false });
+    return Number.isNaN(inicio.getTime()) || inicio < new Date() ? desdeHoy : buildFechaOptions(inicio, DIAS_A_OFRECER, { primeraEsHoy: false });
   }, [fechaInicial]);
   const [fechaIdx, setFechaIdx] = useState(() => {
     const i = fechaInicial ? fechas.findIndex((f) => f.iso === fechaInicial) : -1;
@@ -63,17 +66,20 @@ export default function FechaHoraScreen({ navigation, route }) {
     // disponibilidad de `undefined` y la grilla salía vacía.
     let c;
     let disp;
+    let eRecinto;
+    let eHoras;
     if (canchaId) {
-      [{ data: c }, { data: disp }] = await Promise.all([
+      [{ data: c, error: eRecinto }, { data: disp, error: eHoras }] = await Promise.all([
         getComplejoById(complejoId),
         getDisponibilidad(canchaId, fechas[fechaIdx].iso),
       ]);
     } else {
-      ({ data: c } = await getComplejoById(complejoId));
+      ({ data: c, error: eRecinto } = await getComplejoById(complejoId));
       const primera = c?.canchas?.[0]?.id;
-      if (primera) ({ data: disp } = await getDisponibilidad(primera, fechas[fechaIdx].iso));
+      if (primera) ({ data: disp, error: eHoras } = await getDisponibilidad(primera, fechas[fechaIdx].iso));
     }
     if (token !== loadTokenRef.current) return;
+    setErrorCarga(!!(eRecinto || eHoras));
     setComplejo(c);
     // LAS HORAS QUE YA PASARON NO SE MUESTRAN. Mostrarlas tachadas sería
     // media pantalla de ruido sobre algo que nadie puede elegir, y con la
@@ -125,7 +131,7 @@ export default function FechaHoraScreen({ navigation, route }) {
   // Sin recinto tras cargar: lo despublicaron o ya no existe (la 230/231 hacen
   // que ya no se vea). Antes quedaba la grilla vacía, sin una palabra.
   const recintoPerdido = !sinDatos && !loading && !complejo;
-  if (sinDatos || recintoPerdido) {
+  if (sinDatos || recintoPerdido || (errorCarga && !loading)) {
     return (
       <SafeAreaView edges={['top']} style={styles.root}>
         <View style={styles.header}>
@@ -134,12 +140,16 @@ export default function FechaHoraScreen({ navigation, route }) {
         </View>
         <View style={{ padding: 20, gap: 12 }}>
           <NoticeCard tone="warning">
-            {sinDatos
+            {errorCarga
+              ? 'No pudimos cargar los horarios. Revisa tu conexión e inténtalo de nuevo.'
+              : sinDatos
               ? 'No encontramos el recinto de esta reserva. Vuelve a elegirlo desde Reservas.'
               : 'Este recinto ya no está disponible. Elige otro desde Reservas.'}
           </NoticeCard>
+          {errorCarga ? <Button label="Reintentar" onPress={load} /> : null}
           <Button
             label="Ir a Reservas"
+            variant={errorCarga ? 'secondary' : 'primary'}
             onPress={() => irAPestana(navigation, 'ReservasTab')}
           />
         </View>

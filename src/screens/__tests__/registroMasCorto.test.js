@@ -29,7 +29,7 @@ test('bienvenida: «Crear cuenta» y «Ya tengo cuenta» a la vista, sin recinto
   assert.match(src, /label="Crear cuenta"/);
   assert.match(src, /label="Ya tengo cuenta"/);
   assert.match(src, /navigation\.navigate\('Register'\)/);
-  assert.match(src, /navigation\.navigate\('Login'\)/);
+  assert.match(src, /navigation\.navigate\('Login', \{ porEnlace: false \}\)/);
   assert.doesNotMatch(src, /Estadio Central|Cancha Los Álamos|Complejo Norte/);
 });
 

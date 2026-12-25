@@ -13,6 +13,7 @@
  * así lo usa `react-native-maps`, y confundirlo deja el mapa al doble o a
  * la mitad del zoom sin que nada falle.
  */
+import { contadorDeJugadores } from './asientos.js';
 
 /** Un número utilizable, o null. Nunca lanza. */
 function num(v) {
@@ -77,10 +78,12 @@ export function regionDesdeMapa({ centro, bounds } = {}) {
  * que las dos no se separen.
  */
 export function etiquetaDelPartido(m, fmtHora) {
+  // El mismo contador de la tarjeta (suma al organizador): el mapa decía
+  // «12/13» y la tarjeta del mismo partido «13/14». Uno de clubes no tiene.
   const total = m?.cupos_totales ?? 0;
-  const disponibles = m?.cupos_disponibles ?? 0;
-  const ocupados = Math.max(0, total - disponibles);
-  return `${ocupados}/${total} · ${fmtHora ? fmtHora(m?.hora) : ''}`.trim();
+  const ocupados = Math.max(0, total - (m?.cupos_disponibles ?? 0));
+  const cuenta = contadorDeJugadores(m)?.texto ?? `${ocupados}/${total}`;
+  return `${cuenta} · ${fmtHora ? fmtHora(m?.hora) : ''}`.trim();
 }
 
 /**

@@ -92,9 +92,9 @@ test('el centro que manda es el del mapa, no el del rectángulo', () => {
   assert.equal(r.longitude, -70.60);
 });
 
-test('la etiqueta de la chapita dice cupos ocupados y hora', () => {
+test('la etiqueta de la chapita cuenta igual que la tarjeta (con el organizador)', () => {
   const m = { cupos_totales: 10, cupos_disponibles: 2, hora: '2026-10-01T23:30:00Z' };
-  assert.equal(etiquetaDelPartido(m, () => '20:30'), '8/10 · 20:30');
+  assert.equal(etiquetaDelPartido(m, () => '20:30'), '9/11 · 20:30');
 });
 
 test('un partido sin cupos declarados no muestra números negativos', () => {

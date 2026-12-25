@@ -206,6 +206,9 @@ export default function MatchPreviewSheet({
   const isAnotado = attendees.some(
     (a) => a.user_id === myUserId && ['inscrito', 'confirmado_gps'].includes(a.estado)
   );
+  const conSolicitud = attendees.some((a) => a.user_id === myUserId && a.estado === 'pendiente');
+  // Una solicitud todavía no es un jugador anotado.
+  const anotados = attendees.filter((a) => !['pendiente', 'cancelado'].includes(a.estado));
   const isFull = (match?.cupos_disponibles ?? 1) === 0;
   const isBusy = busyMatchId === matchId;
   const organizer = attendees.find((a) => a.is_organizer);
@@ -381,11 +384,11 @@ export default function MatchPreviewSheet({
                 ) : null}
 
                 {/* Attendees list */}
-                {attendees.length > 0 ? (
+                {anotados.length > 0 ? (
                   <>
                     <View style={styles.sep} />
                     <Text style={styles.sectionLabel}>
-                      Jugadores anotados ({attendees.length})
+                      Jugadores anotados ({anotados.length})
                     </Text>
                     {avisoBloqueados ? (
                       <View style={styles.bloqueadoAviso}>
@@ -393,7 +396,7 @@ export default function MatchPreviewSheet({
                         <Text style={styles.bloqueadoAvisoTexto}>{avisoBloqueados}</Text>
                       </View>
                     ) : null}
-                    {attendees.map((a) => (
+                    {anotados.map((a) => (
                       <View key={a.user_id} style={styles.playerRow}>
                         <Avatar uri={a.foto_url} name={a.username} size={36} />
                         <View style={styles.playerInfo}>
@@ -430,20 +433,22 @@ export default function MatchPreviewSheet({
               {!isMine ? (
                 <Pressable
                   onPress={handleJoinPress}
-                  disabled={isBusy || isAnotado || isFull}
+                  disabled={isBusy || isAnotado || conSolicitud || isFull}
                   style={({ pressed }) => [
                     styles.joinBtn,
                     isAnotado && styles.joinBtnDone,
-                    isFull && !isAnotado && styles.joinBtnFull,
-                    (isBusy || isAnotado || isFull) && { opacity: 0.65 },
+                    (isFull || conSolicitud) && !isAnotado && styles.joinBtnFull,
+                    (isBusy || isAnotado || conSolicitud || isFull) && { opacity: 0.65 },
                     pressed && { opacity: 0.85 },
                   ]}
                 >
-                  <Text style={[styles.joinLabel, (isAnotado || isFull) && styles.joinLabelMuted]}>
+                  <Text style={[styles.joinLabel, (isAnotado || conSolicitud || isFull) && styles.joinLabelMuted]}>
                     {isBusy
                       ? 'Procesando…'
                       : isAnotado
                       ? '✓  Ya estás anotado'
+                      : conSolicitud
+                      ? 'Solicitud enviada'
                       : isFull
                       ? 'Partido lleno'
                       : match.aprobacion === 'manual'

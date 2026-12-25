@@ -299,7 +299,7 @@ test('un rechazo se cuenta, no se traga', () => {
   // Sin esto, quien pidió cancelar no se entera nunca de que le dijeron que no.
   assert.match(
     textoDeCancelacion(desafio({ cancelacionEstado: 'rechazada' })),
-    /no quiso cancelar/,
+    /No hubo acuerdo para cancelar/,
   );
 });
 

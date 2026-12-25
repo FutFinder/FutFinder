@@ -374,10 +374,7 @@ export default function LocationAutocomplete({
       {open && !loading && results.length === 0 && (value || '').trim().length >= 3 && (
         <Text style={styles.noResults}>
           Sin sugerencias. Prueba con la dirección (ej. "Av. Las Condes 12000")
-          o el sector.{' '}
-          <Text style={{ opacity: 0.6 }}>
-            ({USE_MAPBOX ? 'Mapbox activo' : 'sin token Mapbox'})
-          </Text>
+          o el sector.
         </Text>
       )}
     </View>

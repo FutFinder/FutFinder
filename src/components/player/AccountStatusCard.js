@@ -13,7 +13,8 @@ import { encabezadoEstadoDeCuenta } from '../../utils/playerMeta';
 
 /**
  * "Estado de la cuenta": cabecera verde (buen estado) o coral (sanción activa),
- * dos contadores de asistencia y un detalle desplegable.
+ * las asistencias confirmadas (por ubicación o por el organizador: la base no
+ * las distingue) y un detalle desplegable.
  *
  * En el perfil AJENO el detalle no se ofrece: las ausencias, los reportes
  * recibidos y el estado de apelaciones son información privada del dueño.
@@ -22,7 +23,7 @@ import { encabezadoEstadoDeCuenta } from '../../utils/playerMeta';
  *
  * @param {boolean} suspended         Sanción activa.
  * @param {string|null} suspendedUntil ISO hasta cuándo.
- * @param {object} stats  { confirmados_historial, asistencias_confirmadas, ausencias_historial }
+ * @param {object} stats  { asistencias_confirmadas, ausencias_historial }
  * @param {number} reportesRecibidos  Conteo real (RPC count_reports_against).
  */
 export default function AccountStatusCard({
@@ -78,13 +79,8 @@ export default function AccountStatusCard({
 
       <View style={styles.counters}>
         <Counter
-          value={stats?.confirmados_historial ?? 0}
-          label="Confirmadas por ubicación"
-          dim={(stats?.confirmados_historial ?? 0) === 0}
-        />
-        <Counter
           value={stats?.asistencias_confirmadas ?? 0}
-          label="Confirmadas totales"
+          label="Asistencias confirmadas"
           dim={(stats?.asistencias_confirmadas ?? 0) === 0}
         />
       </View>

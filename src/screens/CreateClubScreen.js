@@ -34,6 +34,7 @@ import { NOMBRES_REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 import { OPCIONES_MODALIDAD } from '../utils/clubMeta';
 import { CATEGORIAS } from '../services/matchRules';
 import { alternarModalidad, modalidadesDe } from '../utils/clubModalidad';
+import { enumerar } from '../utils/passwordStrength';
 
 /**
  * Crear un club nuevo (modal sobre las tabs, como CreateMatch).
@@ -68,6 +69,13 @@ export default function CreateClubScreen({ navigation }) {
   // Masculino, mixto o femenino (migración 232): se pide, como la modalidad.
   const [categoria, setCategoria] = useState(null);
   const listo = nombre.trim().length >= 3 && !!modalidad && !!categoria && !!region && !!comuna;
+  const falta = [
+    nombre.trim().length >= 3 ? null : 'el nombre (3 letras o más)',
+    modalidad ? null : 'la modalidad',
+    categoria ? null : 'la categoría',
+    region ? null : 'la región',
+    comuna ? null : 'la comuna',
+  ].filter(Boolean);
 
   // «¿Salir sin guardar?»: la X, el gesto de iOS y el atrás de Android o del
   // navegador cerraban el formulario y se perdía todo (auditoría 2026-12-20).
@@ -430,11 +438,10 @@ export default function CreateClubScreen({ navigation }) {
             disabled={!listo || enElTope}
             style={styles.submitBtn}
           />
-          {/* La categoría no tiene un valor de partida razonable: si es lo
-              único que falta, se dice, para que el botón apagado no quede
-              mudo (ver crearClubListo.test.js). */}
-          {!listo && !categoria ? (
-            <Text style={styles.faltaCategoria}>Falta elegir la categoría del club.</Text>
+          {/* Todo lo que falta, para que el botón apagado no quede mudo ni
+              nombre sólo una de las cosas (ver crearClubListo.test.js). */}
+          {falta.length ? (
+            <Text style={styles.faltaCategoria}>Falta {enumerar(falta)}.</Text>
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>

@@ -132,7 +132,9 @@ import {
   nivelLabel,
   puedeCalificar,
   textoConfirmacionGps,
-  timeUntilLabel,
+  faltaLabel,
+  cumpleRequisitos,
+  cuposGuardados,
   trustLabel, categoriaLabel } from '../services/matchRules';
 import { getMyClubIds } from '../services/clubs';
 import { canchaDelPartido } from '../services/reservas';
@@ -449,7 +451,7 @@ export default function MatchDetailScreen({ route, navigation }) {
   // En el flujo formal `id_organizador` es quien aprobó porque la columna es
   // NOT NULL; no lo convierte en organizador ni le abre la gestión normal.
   const isOrganizer = !!(match && myId && match.id_organizador === myId && !usaNominaClub);
-  const ctx = { match, myId, myProfile, myAttendee, myWaitlist, conflict, online, ahora };
+  const ctx = { match, myId, myProfile, myAttendee, myWaitlist, waitlist, conflict, online, ahora };
   const ctaBase = match ? getCtaState(ctx) : null;
   // CON EL LINK DE ASIENTO RESERVADO (`?inv=`) el botón de abajo toma ESE
   // asiento: decía «Unirme al partido», y tocarlo daba un cupo público y
@@ -466,6 +468,7 @@ export default function MatchDetailScreen({ route, navigation }) {
       }
     : ctaNormal;
   const block = match ? getBlockReason(ctx) : null;
+  const { trust: cumpleTS, edad: cumpleEdad } = cumpleRequisitos(match, isOrganizer ? null : myProfile);
   // Quien ya está dentro (o ya pidió cupo) no necesita que le expliquen por
   // qué no puede unirse: le salía al empezar el partido o al perder la señal.
   const yaEstoy = !!myAttendee && myAttendee.estado !== 'cancelado';
@@ -1058,7 +1061,9 @@ export default function MatchDetailScreen({ route, navigation }) {
               icon={Clock}
               title="Ya tienes un partido a esta hora"
               text={
-                sinCambio
+                cta?.kind === 'espera'
+                  ? `Estás en «${conflict.titulo}». Anotarte en la lista no te saca de ese; si te toca un cupo acá, tendrás que elegir uno.`
+                  : sinCambio
                   || (cta?.asiento
                     ? `Estás en «${conflict.titulo}». Para tomar este asiento, primero tienes que salirte de ese.`
                     : isOrganizerOf(conflict)
@@ -1334,6 +1339,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                 match={match}
                 nomina={attendees}
                 miId={myId}
+                guardados={cuposGuardados(waitlist, myId, ahora)}
                 version={version}
                 onVerPerfil={(userId) => navigation.navigate('UserProfile', { userId })}
                 onUnirme={!closed && (cta?.kind === 'unirme' || cta?.kind === 'solicitar') ? onCta : undefined}
@@ -1429,7 +1435,7 @@ export default function MatchDetailScreen({ route, navigation }) {
           <Section label="Requisitos">
             <Card style={{ gap: 10 }}>
               <Requisito
-                ok
+                {...marcaDeRequisito(cumpleTS)}
                 text={
                   (match.min_trust_score ?? 0) > 0
                     ? `${nombreTS} ${match.min_trust_score} o más`
@@ -1437,7 +1443,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                 }
               />
               <Requisito
-                ok
+                {...marcaDeRequisito(cumpleEdad)}
                 text={
                   match.edad_min != null || match.edad_max != null
                     ? `Jugadores de ${edadLabel(match).toLowerCase()}`
@@ -1723,7 +1729,7 @@ export default function MatchDetailScreen({ route, navigation }) {
           </View>
         ) : cta?.kind === 'espera' ? (
           <View style={{ gap: 9 }}>
-            <StatusButton label="Partido completo" tone="muted" />
+            <StatusButton label={cta.guardado ? 'Cupo guardado para la lista de espera' : 'Partido completo'} tone="muted" />
             <GhostButton
               label="Entrar a la lista de espera"
               icon={Users}
@@ -1923,7 +1929,7 @@ export default function MatchDetailScreen({ route, navigation }) {
           <Requisito ok text={`Si se libera un cupo avisamos al primero de la lista`} />
           <Requisito ok text={`Tienes ${WAITLIST_CONFIRM_MINUTES} min para confirmar cuando te toque`} />
           <Requisito ok text={`Salir de la lista no afecta tu ${nombreTS}`} />
-          <Requisito text="Si te aceptan en otro partido a esta hora, te sacamos de esta lista" />
+          <Requisito text="Si te toca y ya tienes otro partido a esa hora, tendrás que elegir uno" />
         </Card>
       </Sheet>
 
@@ -1932,7 +1938,7 @@ export default function MatchDetailScreen({ route, navigation }) {
         visible={sheet === 'leave'}
         onClose={() => setSheet(null)}
         title="¿Salir de este partido?"
-        subtitle={`${match.titulo} · falta ${timeUntilLabel(match.hora)}`}
+        subtitle={`${match.titulo} · ${faltaLabel(match.hora).toLowerCase()}`}
         footer={
           <View style={{ flex: 1, gap: 9 }}>
             <GhostButton
@@ -2029,6 +2035,12 @@ function ClubLado({ club, etiqueta }) {
       </Text>
     </View>
   );
+}
+
+// Cumple → visto; no cumple → rojo; no se sabe (sin perfil) → sin marca.
+function marcaDeRequisito(cumple) {
+  if (cumple === true) return { ok: true };
+  return cumple === false ? { tone: 'danger' } : {};
 }
 
 function Requisito({ text, ok, tone }) {

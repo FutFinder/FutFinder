@@ -76,6 +76,7 @@ export default function InvitarJugadoresScreen({ navigation, route }) {
   const textos = textosDeModalidad(modalidad);
   const [pestana, setPestana] = useState('amigos');
   const [amigos, setAmigos] = useState([]);
+  const [errorAmigos, setErrorAmigos] = useState(false);
   const [busca, setBusca] = useState('');
   const [hallados, setHallados] = useState([]);
   const [buscando, setBuscando] = useState(false);
@@ -89,7 +90,8 @@ export default function InvitarJugadoresScreen({ navigation, route }) {
   const cargarAmigos = useCallback(async () => {
     // Sin saber quiénes ya están, se ofrecería invitar a alguien del grupo.
     if (!grupo) return;
-    const { data: lista } = await listMyFriends();
+    const { data: lista, error } = await listMyFriends();
+    setErrorAmigos(!!error);
     setAmigos((lista || []).filter((a) => !yaEstan.includes(a.user_id)));
     setLoading(false);
   }, [grupo, yaEstan]);
@@ -266,7 +268,12 @@ export default function InvitarJugadoresScreen({ navigation, route }) {
           <View style={{ paddingVertical: 20 }}><ActivityIndicator color={C.green} /></View>
         ) : null}
 
-        {enAmigos && amigos.length === 0 ? (
+        {enAmigos && errorAmigos ? (
+          <View style={{ gap: 10 }}>
+            <NoticeCard tone="warning">No pudimos cargar tus amigos. Revisa tu conexión.</NoticeCard>
+            <Button label="Reintentar" variant="secondary" onPress={cargarAmigos} />
+          </View>
+        ) : enAmigos && amigos.length === 0 ? (
           <NoticeCard tone="info" icon={Users}>
             Todavía no tienes amigos agregados, o ya están todos en esta reserva. Puedes invitar a
             cualquiera desde «Buscar».

@@ -4,6 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import { createClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 import { crearAlmacenSeguro } from '../utils/almacenSeguro';
+import { fetchEnEspanol } from '../utils/fetchEnEspanol.js';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -51,6 +52,7 @@ export const supabase = createClient(
       persistSession: true,
       detectSessionInUrl: Platform.OS === 'web',
     },
+    global: { fetch: fetchEnEspanol },
   }
 );
 
@@ -76,6 +78,7 @@ export function crearClienteEfimero() {
         detectSessionInUrl: false,
         storageKey: 'futfinder-comprobar-password',
       },
+      global: { fetch: fetchEnEspanol },
     }
   );
 }

@@ -7,6 +7,7 @@ import {
   getStateFromPath,
 } from '@react-navigation/native';
 import { DIRECCIONES, conPantallaDeAbajo } from './direcciones';
+import { tituloDeLaPestana } from './titulos';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 // Ref global para poder navegar desde fuera de las pantallas
@@ -306,6 +307,7 @@ export default function AppNavigator() {
       ref={navigationRef}
       theme={navTheme}
       linking={linking}
+      documentTitle={{ formatter: tituloDeLaPestana }}
       onReady={resolveNavigationReady}
     >
       <Stack.Navigator

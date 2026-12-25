@@ -57,7 +57,7 @@ import {
   isPenaltyFree,
   leavePenaltyFor,
   leaveRuleText,
-  timeUntilLabel,
+  faltaLabel,
   textoConfirmacionGps,
 } from '../services/matchRules';
 
@@ -264,6 +264,7 @@ export default function MatchSpotScreen({ route, navigation }) {
 
   const canceled = match.estado === 'cancelado';
   const finished = hasFinished(match);
+  const ausente = miCupo?.code === 'ausente';
   const sinCupo = miCupo?.code === 'sin_cupo' || miCupo?.code === 'pendiente';
 
   return (
@@ -301,8 +302,8 @@ export default function MatchSpotScreen({ route, navigation }) {
           ) : null}
 
           <View style={{ alignItems: 'center', gap: 12, paddingVertical: 14 }}>
-            <View style={[styles.bigIcon, sinCupo && styles.bigIconMuted]}>
-              {sinCupo ? (
+            <View style={[styles.bigIcon, (sinCupo || ausente || canceled) && styles.bigIconMuted]}>
+              {sinCupo || ausente || canceled ? (
                 <AlertCircle color={C.textSecondary} size={28} strokeWidth={2} />
               ) : (
                 <CheckCircle2 color={C.green} size={28} strokeWidth={2} />
@@ -327,8 +328,8 @@ export default function MatchSpotScreen({ route, navigation }) {
               </Text>
               {sinCupo ? null : (
                 <Tag
-                  label={mine?.estado === 'confirmado_gps' ? 'Asistencia OK' : 'Confirmado'}
-                  tone="green"
+                  label={canceled ? 'Cancelado' : ausente ? 'Ausente' : mine?.estado === 'confirmado_gps' ? 'Asistencia OK' : 'Confirmado'}
+                  tone={canceled || ausente ? 'neutral' : 'green'}
                 />
               )}
             </View>
@@ -338,8 +339,8 @@ export default function MatchSpotScreen({ route, navigation }) {
             <Row icon={MapPin}>
               {[match.cancha_nombre, match.direccion || match.comuna].filter(Boolean).join(', ')}
             </Row>
-            {!finished ? (
-              <Row icon={Clock}>Falta {timeUntilLabel(match.hora)}</Row>
+            {!finished && !canceled ? (
+              <Row icon={Clock}>{faltaLabel(match.hora)}</Row>
             ) : null}
             <Divider />
             <View style={styles.rowBetween}>
@@ -439,7 +440,7 @@ export default function MatchSpotScreen({ route, navigation }) {
         visible={sheet === 'leave'}
         onClose={() => setSheet(null)}
         title="¿Salir de este partido?"
-        subtitle={`${match.titulo} · falta ${timeUntilLabel(match.hora)}`}
+        subtitle={`${match.titulo} · ${faltaLabel(match.hora).toLowerCase()}`}
         footer={
           <View style={{ flex: 1, gap: 9 }}>
             <GhostButton

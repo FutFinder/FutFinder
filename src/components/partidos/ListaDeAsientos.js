@@ -98,6 +98,8 @@ function Fila({
     ? a.nombre
     : a.tipo === 'reservado'
     ? 'Asiento reservado'
+    : a.guardado
+    ? 'Cupo guardado para la lista de espera'
     : 'Cupo libre';
 
   const etiqueta = a.falta
@@ -111,7 +113,7 @@ function Fila({
       : a.tipo === 'reservado'
       ? { label: 'Reservado', tone: 'gold' }
       : a.tipo === 'libre'
-      ? { label: 'Libre', tone: 'neutral' }
+      ? { label: a.guardado ? 'En espera' : 'Libre', tone: a.guardado ? 'gold' : 'neutral' }
       : a.user_id && a.user_id === miId
       ? { label: 'Tú', tone: 'green' }
       : null;
@@ -191,7 +193,7 @@ function Fila({
         <Accion icon={X} label="Liberar este asiento" onPress={() => onLiberar(a)} disabled={ocupado} tono="rojo" />
       ) : null}
 
-      {!editable && !libresFijos && a.tipo === 'libre' && onUnirme ? (
+      {!editable && !libresFijos && a.tipo === 'libre' && !a.guardado && onUnirme ? (
         <Pressable
           onPress={onUnirme}
           disabled={ocupado}

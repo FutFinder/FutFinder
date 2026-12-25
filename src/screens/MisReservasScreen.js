@@ -71,6 +71,8 @@ export default function MisReservasScreen({ navigation, route }) {
     navigation.setParams({ pagada: undefined });
   }, [pagada, navigation]);
 
+  // La cancha de un desafío no la cancela uno solo: decide el otro club.
+  const pideAlOtroClub = !!porCancelar?.esDesafioClub;
   const { proximas, historial } = separaReservas(lista);
 
   const confirmarCancelar = async () => {
@@ -182,17 +184,19 @@ export default function MisReservasScreen({ navigation, route }) {
       <Sheet
         visible={!!porCancelar}
         onClose={() => setPorCancelar(null)}
-        title="¿Cancelar la reserva?"
+        title={pideAlOtroClub ? '¿Pedir la cancelación?' : '¿Cancelar la reserva?'}
       >
         <Text style={styles.hojaTexto}>
-          {porCancelar?.estado === 'confirmada'
+          {pideAlOtroClub
+            ? 'Es la cancha de un desafío: le pedimos la cancelación al otro club. La reserva sigue en pie hasta que acepte, y ahí se devuelve lo pagado.'
+            : porCancelar?.estado === 'confirmada'
             ? 'Te devolvemos lo que pagaste y la hora vuelve a quedar disponible para otros grupos.'
             : yaHayPartesPagadas(porCancelar)
               ? 'Lo que se pagó vuelve al saldo de cada uno en el momento, y le avisamos al resto.'
               : 'Todavía no pagaste nada, así que no se devuelve ni se cobra nada.'}
         </Text>
         <Button
-          label="Sí, cancelar"
+          label={pideAlOtroClub ? 'Sí, pedirla' : 'Sí, cancelar'}
           variant="destructive"
           style={{ marginTop: 16 }}
           loading={cancelando}

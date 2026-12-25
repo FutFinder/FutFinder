@@ -344,7 +344,8 @@ function EntradaDetalle({ entrada, tema, onVerPartido }) {
         <Text style={styles.tarjetaRival} numberOfLines={1}>vs {entrada.rivalNombre}</Text>
         <Text style={[styles.tarjetaEstado, { color: colorEstado }]}>
           {estado}
-          {entrada.jugado ? ` · ${entrada.esLocal ? entrada.miMarcador : entrada.suMarcador}-${entrada.esLocal ? entrada.suMarcador : entrada.miMarcador}` : ''}
+          {/* Mi club primero, de local o de visita, como en el historial. */}
+          {entrada.jugado ? ` · ${entrada.miMarcador}-${entrada.suMarcador}` : ''}
         </Text>
         {entrada.horaLabel || entrada.lugar ? (
           <View style={{ gap: 4, marginTop: 8 }}>

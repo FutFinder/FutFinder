@@ -452,11 +452,15 @@ export default function ClubMembersScreen({ navigation, route }) {
       });
       return next;
     });
-    setBanner({
-      type: 'success',
-      title: 'Solicitud enviada',
-      message: `Le enviaste una solicitud de amistad a ${member.username}.`,
-    });
+    setBanner(
+      data?.status === 'accepted'
+        ? { type: 'success', title: 'Ya son amigos', message: `Tú y ${member.username} quedaron como amigos.` }
+        : {
+            type: 'success',
+            title: 'Solicitud enviada',
+            message: `Le enviaste una solicitud de amistad a ${member.username}.`,
+          }
+    );
   };
 
   const handleAcceptFriend = async (member, friendshipId) => {

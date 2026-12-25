@@ -117,7 +117,7 @@ export default function ClubPhotoGallery({
         <View style={[styles.cell, styles.empty, { height: size, width: size * 2 + GAP }]}>
           <ImageIcon color={C.textMuted} size={18} strokeWidth={2} />
           <Text style={styles.emptyTitle}>Aún no hay fotos</Text>
-          <Text style={styles.emptySub}>Sube la primera imagen del club</Text>
+          {puedeAñadir ? <Text style={styles.emptySub}>Sube la primera imagen del club</Text> : null}
         </View>
       )}
     </View>

@@ -69,7 +69,7 @@ const POR_CODIGO = {
   otp_expired: MENSAJES.codigoInvalido,
 };
 
-const PARECE_DE_RED = /network|fetch|load failed|timeout|econn|offline/i;
+const PARECE_DE_RED = /network|fetch|load failed|timeout|econn|offline|revisa tu internet/i;
 
 export function normalizeEmail(email) {
   if (typeof email !== 'string') return '';

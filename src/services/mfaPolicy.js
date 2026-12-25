@@ -55,7 +55,7 @@ const POR_CODIGO = {
   mfa_factor_name_conflict: MFA_MENSAJES.inesperado,
 };
 
-const PARECE_DE_RED = /network|fetch|failed to fetch|timeout|offline/i;
+const PARECE_DE_RED = /network|fetch|failed to fetch|timeout|offline|revisa tu internet/i;
 
 /** Traduce un error de `supabase.auth.mfa.*` a un texto en español para la persona. */
 export function describeMfaError(error) {

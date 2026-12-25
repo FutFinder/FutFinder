@@ -329,6 +329,8 @@ export async function listResponsesForOpenChallenge(openChallengeId) {
     .from('club_open_challenge_responses')
     .select(`*, clubs(${CLUB_COLUMNAS})`)
     .eq('open_challenge_id', openChallengeId)
+    // Las mismas que cuenta `respuestasCount`: «Ver 1 respuesta» abría dos.
+    .neq('estado', 'retirada')
     .order('created_at', { ascending: true });
   if (error) {
     console.error('[FutFinder] listResponsesForOpenChallenge:', error);

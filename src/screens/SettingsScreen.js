@@ -750,7 +750,8 @@ export default function SettingsScreen({ navigation }) {
       // de esperar al servidor (ver utils/descargaWeb.js).
       const nombre = nombreArchivoExport();
       if (descargarArchivo(json, nombre)) {
-        showBanner('success', 'Descargamos tus datos', `Quedaron en el archivo ${nombre}, en tus descargas.`);
+        if (data.incompleto) showBanner('error', 'Descargamos sólo una parte de tus datos', data.incompleto);
+        else showBanner('success', 'Descargamos tus datos', `Quedaron en el archivo ${nombre}, en tus descargas.`);
       } else {
         showBanner('error', 'No se pudo descargar', 'Inténtalo de nuevo en unos segundos.');
       }
@@ -758,6 +759,7 @@ export default function SettingsScreen({ navigation }) {
     }
     try {
       await Share.share({ message: json, title: 'Mis datos — FutFinder' });
+      if (data.incompleto) showBanner('error', 'Exportamos sólo una parte de tus datos', data.incompleto);
     } catch {
       showBanner('error', 'No se pudo compartir', 'Inténtalo de nuevo en unos segundos.');
     }
@@ -859,9 +861,13 @@ export default function SettingsScreen({ navigation }) {
 
   // Con región sola ya está definida: decía «No definida» si faltaba la
   // comuna. Y sin nada se dice para qué sirve (Partidos parte ahí).
-  const regionDefinida = Boolean(profile?.pref_region || profile?.region || profile?.pref_comuna || profile?.comuna);
+  // La comuna sólo si es de esa región y se eligió acá: mezclar la del perfil
+  // con la región elegida daba «Ñuñoa, Valparaíso», y Partidos no filtra por
+  // la comuna donde vive.
+  const ubicacion = ubicacionElegible(profile);
+  const regionDefinida = Boolean(ubicacion.region);
   const regionValue = regionDefinida
-    ? [profile.pref_comuna || profile.comuna, profile.pref_region || profile.region].filter(Boolean).join(', ')
+    ? [profile?.pref_comuna ? ubicacion.comuna : null, ubicacion.region].filter(Boolean).join(', ')
     : 'Elige dónde buscar partidos';
 
   return (
@@ -1235,7 +1241,10 @@ export default function SettingsScreen({ navigation }) {
             no se borra es lo de otros, y el registro de pagos, que la
             política de privacidad ya dice que se conserva. */}
         <Text style={styles.modalHint}>
-          Es permanente. Se borrarán tu perfil, tus fotos, tus mensajes, tus amistades y tu lugar en tus clubes. Los partidos y reservas que organizabas por jugar se cancelarán con aviso. Los partidos ya jugados, los clubes que fundaste y los registros de pagos se conservan sin tu nombre.
+          Es permanente. Se borrarán tu perfil, tus fotos, tus mensajes, tus amistades y tu lugar en tus clubes. Los partidos y las reservas sin pagar que organizabas se cancelarán con aviso. Los partidos ya jugados, los clubes que fundaste y los registros de pagos se conservan sin tu nombre.
+        </Text>
+        <Text style={styles.modalHint}>
+          Si tienes una reserva por jugar ya pagada, saldo a favor o eres el único administrador de un recinto, primero hay que resolver eso: te diremos qué hacer.
         </Text>
         <Text style={styles.modalHint}>
           Para confirmar, escribe {PALABRA_PARA_BORRAR}.

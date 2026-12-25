@@ -315,7 +315,8 @@ export default function EditMatchScreen({ route, navigation }) {
       });
       return;
     }
-    if (notifyChanges.length > 0) {
+    // Sin confirmados no hay a quién avisar ni qué advertir.
+    if (notifyChanges.length > 0 && confirmedCount > 0) {
       setSheet('confirmar');
       return;
     }
@@ -397,7 +398,7 @@ export default function EditMatchScreen({ route, navigation }) {
       tone: 'success',
       title: 'Cambios guardados',
       text:
-        notifyChanges.length === 0
+        notifyChanges.length === 0 || confirmedCount === 0
           ? 'El partido ya está actualizado.'
           : confirmedCount === 1
           ? 'Avisamos al jugador confirmado del cambio.'
@@ -520,7 +521,7 @@ export default function EditMatchScreen({ route, navigation }) {
         <TopBar
           onBack={discard}
           title="Editar partido"
-          subtitle={`${confirmedCount} ${confirmedCount === 1 ? 'confirmado' : 'confirmados'}${requestCount ? ` · ${requestCount} solicitudes` : ''}`}
+          subtitle={`${confirmedCount} ${confirmedCount === 1 ? 'confirmado' : 'confirmados'}${requestCount ? ` · ${requestCount} ${requestCount === 1 ? 'solicitud' : 'solicitudes'}` : ''}`}
         />
 
         <ScrollView

@@ -36,6 +36,12 @@ export async function buildMyDataExport() {
     supabase.rpc('exportar_mis_datos'),
   ]);
   if (servidor.error) console.error('[FutFinder] exportar_mis_datos:', servidor.error.code);
+  const faltan = [
+    amigos.error ? 'tus amigos' : null,
+    clubes.error ? 'tus clubes' : null,
+    aceptaciones.error ? 'los términos que aceptaste' : null,
+    servidor.error ? 'reservas, pagos, mensajes y el resto de tus datos del servidor' : null,
+  ].filter(Boolean);
   const delServidor = servidor.data && typeof servidor.data === 'object' ? servidor.data : {};
 
   return {
@@ -47,8 +53,8 @@ export async function buildMyDataExport() {
       clubes: clubes.data || [],
       terminos_aceptados: aceptaciones.data || [],
       ...delServidor,
-      ...(servidor.error
-        ? { incompleto: 'No pudimos traer reservas, pagos, mensajes y el resto de tus datos del servidor. Vuelve a intentarlo.' }
+      ...(faltan.length
+        ? { incompleto: `No pudimos traer ${faltan.join('; ')}. Vuelve a intentarlo.` }
         : {}),
     },
     error: null,
