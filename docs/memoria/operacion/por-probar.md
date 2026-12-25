@@ -307,7 +307,7 @@ carga de saldo.
 
 ## Bajas del jugador casual (2026-12-25)
 
-*Comprobado* con la app abierta contra la base local: entrar con un correo sin arroba, «Solicitar cupo» en Inicio, vista previa y ficha (también en ancho de teléfono), posiciones en español, y publicar con el reloj en las 22:05 (horas pasadas apagadas y la hora se vuelve a pedir al cambiar a «Hoy»). *Falta abrir*: los cambios que son sólo de texto (Ajustes, reportar, calificar, Gestionar partido, historial de TrueScore, chat, desafíos).
+*Comprobado* con la app abierta contra la base local: entrar con un correo sin arroba, «Solicitar cupo» en Inicio, vista previa y ficha (también en ancho de teléfono), posiciones en español, y publicar con el reloj en las 22:05 (horas pasadas apagadas y la hora se vuelve a pedir al cambiar a «Hoy»). Los cambios de texto también se abrieron todos (Ajustes, reportar, calificar, Gestionar partido, historial de TrueScore, chat, desafíos, términos y partido compartido).
 
 ## Medias del jugador casual (2026-12-25)
 

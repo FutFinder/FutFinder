@@ -25,12 +25,13 @@
  * puras de `matchRules.js` y `matches.js` pueden escribir el nombre correcto
  * sin importar React ni Supabase y sin cambiar sus firmas.
  *
- * Antes de la primera respuesta vale «Trust Score», que es lo que la app ya
- * mostraba mientras los ajustes cargaban.
+ * Antes de la primera respuesta vale «TrueScore», que es el de producción: una
+ * pantalla que se dibuja antes y no vuelve a pintarse (los detalles del chat
+ * abiertos por su dirección) se quedaba con el nombre antiguo.
  */
 const NOMBRE_ANTIGUO = 'Trust Score';
 const NOMBRE_NUEVO = 'TrueScore';
-let nombreActivo = NOMBRE_ANTIGUO;
+let nombreActivo = NOMBRE_NUEVO;
 
 /** Lo llama el servicio con la respuesta de `truescore_ajustes`. */
 export function fijarNombrePuntaje(fase1) {

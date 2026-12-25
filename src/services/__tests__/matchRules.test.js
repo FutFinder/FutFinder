@@ -467,7 +467,7 @@ test('textoConfirmacionGps: con el puntaje en el tope no promete el punto', () =
 
 test('textoConfirmacionGps: cuando el punto SÍ se dio, lo dice', () => {
   const t = R.textoConfirmacionGps({ ok: true, distance: 10, trust_delta: 1, trust_score: 81 });
-  assert.match(t.detalle, /\+1 de Trust Score/);
+  assert.match(t.detalle, /\+1 de TrueScore/);
 });
 
 test('textoConfirmacionGps: «ya estaba confirmado» no se anuncia como recién hecho', () => {

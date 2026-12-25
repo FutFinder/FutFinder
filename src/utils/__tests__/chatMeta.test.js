@@ -842,9 +842,9 @@ test('con asistencias confirmadas se muestra el Trust Score real', () => {
 test('la línea del jugador escribe N.A. en los tramos sin dato', () => {
   assert.equal(
     playerLine({ posicion_preferida: ['delantero'], comuna: 'Ñuñoa', trust_score: 92, asistencias_confirmadas: 4 }),
-    'Delantero · Ñuñoa · Trust Score 92'
+    'Delantero · Ñuñoa · TrueScore 92'
   );
-  assert.equal(playerLine({}), 'Posición N.A. · Comuna N.A. · Trust Score N.A.');
+  assert.equal(playerLine({}), 'Posición N.A. · Comuna N.A. · TrueScore N.A.');
 });
 
 test('la posición centinela «sin_definir» no cuenta como posición', () => {

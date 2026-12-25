@@ -367,17 +367,17 @@ test('T05: ninguna pantalla vuelve a culpar al puntaje de una restricción', () 
 // mismo número. El nombre pasa a salir de un solo sitio.
 
 const { fijarNombrePuntaje, nombrePuntaje, nombrePuntajeDe } = require('../trueScore.js');
+const NOMBRE_AL_CARGAR = nombrePuntaje();
 
 test('el nombre sale del flag, en sus dos épocas', () => {
   assert.equal(nombrePuntajeDe(true), 'TrueScore');
   assert.equal(nombrePuntajeDe(false), 'Trust Score');
 });
 
-test('antes de la primera respuesta del servidor vale el nombre antiguo', () => {
-  // Es lo que la app ya mostraba mientras los ajustes cargaban: el hook
-  // devuelve APAGADO hasta que `truescore_ajustes` contesta.
-  fijarNombrePuntaje(false);
-  assert.equal(nombrePuntaje(), 'Trust Score');
+test('antes de la primera respuesta del servidor vale el nombre de producción', () => {
+  // Los detalles del chat se dibujan antes de esa respuesta y no se repintan:
+  // decían «Trust Score» para siempre (visto en la app el 2026-12-25).
+  assert.equal(NOMBRE_AL_CARGAR, 'TrueScore');
 });
 
 test('cuando el servidor dice fase 1, el nombre recordado cambia para todos', () => {
