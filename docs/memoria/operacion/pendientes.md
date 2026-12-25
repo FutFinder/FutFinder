@@ -8,6 +8,8 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 **Los 100 están arreglados** (25 altas, 58 medias y 17 bajas). La lista se retiró; está en el historial de git (`docs/errores-jugador-casual.md`, commit `3e020c7`). Lo que falta abrir en la app está en [por-probar](por-probar.md).
 
+- **Migración 239 preparada, SIN aplicar** (pide el sí de Vicente): el aviso de un reclamo decía «dice que sí estuvo» también cuando la marca era un atraso; ahora dice «dice que llegó a tiempo». Sólo cambia textos de `truescore_reclamar`; arnés 7/7 en la base local (sin ella fallan 3). La app no depende de ella.
+
 - **Migración 238 aplicada en producción el 2026-12-25** con el sí de Vicente, tras ensayarla en una transacción que se deshizo (29/29): se guarda la fecha de nacimiento (privada, `perfil_nacimientos`) y el cron `futfinder-edades` pone la edad al día cada madrugada. Con la app publicada, todas las cuentas ven «Actualizamos los términos» una vez. Al aplicarla, 7 de 35 cuentas tenían edad y ninguna fecha: la agregan en Editar perfil. **Por revisar:** una de esas 7 es menor de 14 (anterior al mínimo); decidir si es de prueba o hay que eliminarla.
 
 - **Migración 237 aplicada en producción el 2026-12-25** con el sí de Vicente, tras ensayarla en `begin … rollback` (9/9): cambiarse desde un asiento asignado no cuesta, «no pedir asistencia» deja de cobrarle al organizador, y el recordatorio de 1 hora respeta su interruptor. «Gestionar partido» ya lo dice así cuando `pedir_asistencia = false`.
