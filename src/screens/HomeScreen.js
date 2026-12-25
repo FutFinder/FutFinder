@@ -100,6 +100,10 @@ export default function HomeScreen({ navigation }) {
   // «Buscar rival» / «Desafío abierto»; `null` la mantiene cerrada.
   const [crearPartidoClubId, setCrearPartidoClubId] = useState(null);
 
+  // Sin ubicación guardada la lista trae los próximos de todo el país:
+  // titularla «cerca de ti» era falso.
+  const [hayUbicacion, setHayUbicacion] = useState(true);
+
   // Una carga por turno (I04): load corre al enfocar, al refrescar y tras
   // inscribirse, y una respuesta vieja que llega tarde no pisa a la nueva.
   const secuenciaCarga = useRef(crearSecuencia()).current;
@@ -113,6 +117,7 @@ export default function HomeScreen({ navigation }) {
       getMyLocation().catch(() => null),
     ]);
     if (!secuenciaCarga.vigente(turno)) return;
+    setHayUbicacion(!!userCoords);
     const userId = user?.id || null;
     const radiusKm = prof?.search_radius_km ?? 10;
     // Con ubicación, la consulta ya trae sólo lo que cae cerca: pedir 20 del
@@ -426,7 +431,7 @@ export default function HomeScreen({ navigation }) {
 
             <View>
               <SectionHeader
-                title="Partidos cerca de ti"
+                title={hayUbicacion ? 'Partidos cerca de ti' : 'Próximos partidos'}
                 actionLabel="Ver todos"
                 onAction={() => navigation.navigate('Main', { screen: 'SearchTab' })}
               />
@@ -458,6 +463,7 @@ export default function HomeScreen({ navigation }) {
               ) : (
                 <EmptyMatchesCard
                   comuna={profile?.comuna}
+                  conUbicacion={hayUbicacion}
                   soloDestacados={vistaCerca === 'vacio-con-destacados'}
                   onCreate={() => navigation.navigate('CreateMatch', club ? { clubId: club.id } : {})}
                 />

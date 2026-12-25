@@ -81,7 +81,9 @@ export function countActiveFilters(f) {
   return n;
 }
 
-export default function FiltersSheet({ visible, onClose, filters, onApply, previewCount }) {
+export default function FiltersSheet({
+  visible, onClose, filters, onApply, previewCount, tieneUbicacion = true, onActivarUbicacion,
+}) {
   // Cómo se llama el puntaje, según el flag que responde el servidor.
   const nombreTS = nombrePuntajeDe(!!useTrueScoreAjustes().fase1);
 
@@ -150,21 +152,33 @@ export default function FiltersSheet({ visible, onClose, filters, onApply, previ
               {DIST_OPTS.find((d) => d.value === temp.maxKm)?.label || 'Cualquiera'}
             </Text>
           </View>
-          <View style={styles.row}>
-            {DIST_OPTS.map((d) => (
-              <OptionChip
-                key={String(d.value)}
-                label={d.label}
-                flex
-                height={38}
-                active={temp.maxKm === d.value}
-                onPress={() => set({ maxKm: d.value })}
-              />
-            ))}
-          </View>
+          {/* Sin ubicación no hay distancia que medir: el filtro se podía elegir
+              y no filtraba nada, sin decirlo. */}
+          {tieneUbicacion ? (
+            <View style={styles.row}>
+              {DIST_OPTS.map((d) => (
+                <OptionChip
+                  key={String(d.value)}
+                  label={d.label}
+                  flex
+                  height={38}
+                  active={temp.maxKm === d.value}
+                  onPress={() => set({ maxKm: d.value })}
+                />
+              ))}
+            </View>
+          ) : (
+            <GhostButton
+              label="Activar ubicación"
+              icon={MapPin}
+              height={42}
+              onPress={onActivarUbicacion}
+            />
+          )}
           <Note>
-            La distancia se calcula en tu dispositivo. Nunca compartimos tu ubicación
-            con otros usuarios.
+            {tieneUbicacion
+              ? 'La distancia se calcula en tu dispositivo. Nunca compartimos tu ubicación con otros usuarios.'
+              : 'Para filtrar por distancia necesitamos tu ubicación. Si no aparece el permiso, actívalo en los ajustes de tu teléfono o navegador.'}
           </Note>
         </Group>
 

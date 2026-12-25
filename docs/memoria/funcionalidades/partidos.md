@@ -32,7 +32,9 @@ Editar un partido no es sólo guardar campos. Cambiar la dirección o el punto d
 
 El buscador pagina por el par `(hora, id)`, no sólo por la hora: dos partidos con la misma hora exacta en el corte entre dos páginas hacían desaparecer al segundo. Un fallo al pedir la página siguiente conserva la lista, el cursor y el botón —ahora dice «Reintentar»— en vez de parecerse a «no hay más partidos», y sólo la búsqueda vigente puede escribir el listado y la caché, para que una respuesta lenta de los filtros anteriores no pise a la actual. Las tres reglas viven en `src/utils/paginacionPartidos.js`, probadas en `src/utils/__tests__/paginacionPartidos.test.js`.
 
-«Calificar a los jugadores» no se ofrece en un partido cancelado (`puedeCalificar`), y `RateMatchScreen` distingue tres estados que antes eran uno solo: no se pudo cargar (con reintento), el partido no se jugó, y no hay compañeros elegibles.
+«Calificar a los jugadores» no se ofrece en un partido cancelado (`puedeCalificar`), y `RateMatchScreen` distingue tres estados que antes eran uno solo: no se pudo cargar (con reintento), el partido no se jugó, y no hay compañeros elegibles. Un cuarto, «muy pronto»: el servidor acepta calificar desde 90 minutos después de la HORA (`MINUTOS_PARA_CALIFICAR`), así que la app espera a eso y a que el partido termine (`evaluacionesAbiertas`).
+
+Cambiarse de partido no se ofrece cuando `swap_match` lo va a rechazar (`motivoSinCambio`: faltan menos de 2 horas para el otro, o es de clubes); el organizador del otro lee «cancelar», no «salir» (`iAmHost` del conflicto). Con link de asiento, el botón de abajo toma ESE asiento (`ctaDelAsiento`). «Mi solicitud» también mira el estado del partido (`estadoDeMiSolicitud`).
 
 ## Asientos: «10/14» en vez de «faltan 4» (migración 182, 2026-11-14)
 

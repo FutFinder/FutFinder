@@ -337,8 +337,7 @@ export default function ClubExplorer({
   };
   const clearAll = () => {
     setQuery('');
-    setRegionSel('');
-    setComunaSel('');
+    clearFilters();
   };
 
   const fabBottom = extraBottomClearance + insets.bottom + 20;

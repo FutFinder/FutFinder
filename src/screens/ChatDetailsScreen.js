@@ -192,7 +192,11 @@ export default function ChatDetailsScreen({ route, navigation }) {
                   <Text style={styles.settingHint}>
                     {muted
                       ? 'Silenciado hasta que lo reactives'
-                      : 'Recibes aviso de los mensajes nuevos'}
+                      // En los grupos el servidor sólo avisa con «/todos»
+                      // (migración 169).
+                      : t?.type === 'dm'
+                        ? 'Recibes aviso de los mensajes nuevos'
+                        : 'Te avisamos sólo cuando alguien escribe /todos'}
                   </Text>
                 </View>
               </View>

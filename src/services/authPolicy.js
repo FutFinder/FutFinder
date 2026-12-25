@@ -133,6 +133,31 @@ export function describeAuthError(error) {
   return MENSAJES.inesperado;
 }
 
+/**
+ * Al confirmar la contraseña ACTUAL desde Ajustes. Sólo dice «incorrecta»
+ * cuando el servidor dijo eso: antes un corte de red o demasiados intentos
+ * también salían como contraseña mala.
+ * Devuelve `{ titulo, message }`.
+ */
+export function describirContrasenaActual(error) {
+  if (!error) return null;
+  const message = describeAuthError(error);
+  if (message === MENSAJES.credencialesInvalidas) {
+    return { titulo: 'Contraseña incorrecta', message: 'La contraseña actual no es la que escribiste.' };
+  }
+  return { titulo: 'No pudimos comprobar tu contraseña', message };
+}
+
+/** Lo mismo para el código que se manda al correo actual. */
+export function describirCodigoDeCorreo(error) {
+  if (!error) return null;
+  const message = describeAuthError(error);
+  return {
+    titulo: message === MENSAJES.codigoInvalido ? 'Código incorrecto' : 'No pudimos comprobar el código',
+    message,
+  };
+}
+
 /** Un usuario cuenta como verificado solo si el proveedor marcó la fecha. */
 export function isEmailConfirmed(user) {
   return Boolean(user && (user.email_confirmed_at || user.confirmed_at));

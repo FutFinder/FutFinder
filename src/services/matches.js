@@ -873,7 +873,11 @@ function translateJoinError(msg = '') {
 
 /**
  * Devuelve si el partido choca con otro en el que el usuario ya está inscrito.
- *   { conflict: false } | { conflict: true, matchId, titulo, hora, canSwap }
+ *   { conflict: false }
+ *   | { conflict: true, matchId, titulo, hora, canSwap, iAmHost, esDeClubes }
+ *
+ * `esDeClubes` se lee aparte: la función no lo trae, y de un encuentro entre
+ * clubes no se sale por acá (el servidor rechaza el cambio).
  */
 export async function getScheduleConflict(matchId) {
   if (!isSupabaseConfigured) return { conflict: false };
@@ -884,7 +888,13 @@ export async function getScheduleConflict(matchId) {
     console.warn('[FutFinder] getScheduleConflict:', error);
     return { conflict: false };
   }
-  return data || { conflict: false };
+  if (!data?.conflict || !data.matchId) return data || { conflict: false };
+  const { data: otro } = await supabase
+    .from('matches')
+    .select('challenge_proposal_id')
+    .eq('id', data.matchId)
+    .maybeSingle();
+  return { ...data, esDeClubes: !!otro?.challenge_proposal_id };
 }
 
 /**

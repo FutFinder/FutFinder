@@ -251,7 +251,7 @@ const MOTIVOS = {
   // Llega al confirmar (228) o al poner una parte (229, ya no se cobra): en
   // los dos casos el grupo se cerró y se devolvió todo.
   cancha_no_disponible: 'El recinto dejó de ofrecer esa cancha y la reserva se cerró. Lo que se había pagado volvió al saldo de cada uno.',
-  cupos_llenos: 'Ya invitaste a todos los cupos. Saca a alguien o cambia entre cuántos se divide.',
+  cupos_llenos: 'Ya invitaste a todos los cupos. Para sumar a otra persona, primero saca a alguien.',
   saldo_insuficiente: 'No te alcanza el saldo para tu parte. No se te cobró nada.',
   faltan_jugadores: 'Falta gente por sumarse.',
   falta_capitan: 'Falta el segundo capitán.',

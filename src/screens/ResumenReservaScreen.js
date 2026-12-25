@@ -655,12 +655,16 @@ export default function ResumenReservaScreen({ navigation, route }) {
         <Card>
           <Text style={styles.seccion}>¿Cómo se paga?</Text>
           <View style={{ gap: 9, marginTop: 12 }}>
-            <ChoiceCard
-              titulo="Pago yo todo"
-              descripcion={`${cargoListo ? formatCLP(dinero.total) : '—'}. La hora queda tuya apenas se completa el pago.`}
-              seleccionado={!divide}
-              onPress={() => setModalidad('completa')}
-            />
+            {/* La cancha de un desafío siempre se divide entre los dos
+                capitanes: elegir otra forma no cambiaba nada al reservar. */}
+            {desafio ? null : (
+              <ChoiceCard
+                titulo="Pago yo todo"
+                descripcion={`${cargoListo ? formatCLP(dinero.total) : '—'}. La hora queda tuya apenas se completa el pago.`}
+                seleccionado={!divide}
+                onPress={() => setModalidad('completa')}
+              />
+            )}
             {!divide ? (
               <Text style={styles.seccionAyuda}>
                 {saldo == null
@@ -670,15 +674,19 @@ export default function ResumenReservaScreen({ navigation, route }) {
                     : `Tienes ${formatCLP(saldo)} de saldo. Pagas ${faltante != null ? formatCLP(faltante) : 'lo que falta'} con tarjeta y la reserva queda pagada en el mismo paso.`}
               </Text>
             ) : null}
-            <ChoiceCard
-              titulo="Lo dividimos entre todos"
-              descripcion="Cada uno paga su parte al unirse, con su saldo FutFinder. Si el grupo no se completa, se le devuelve."
-              seleccionado={modalidad === 'jugadores'}
-              onPress={() => setModalidad('jugadores')}
-            />
+            {desafio ? null : (
+              <ChoiceCard
+                titulo="Lo dividimos entre todos"
+                descripcion="Cada uno paga su parte al unirse, con su saldo FutFinder. Si el grupo no se completa, se le devuelve."
+                seleccionado={modalidad === 'jugadores'}
+                onPress={() => setModalidad('jugadores')}
+              />
+            )}
             <ChoiceCard
               titulo="Entre 2 capitanes"
-              descripcion="Cada equipo paga el 50%. Eliges a un capitán y él pone la otra mitad."
+              descripcion={desafio
+                ? 'Cada club paga el 50%. El otro capitán queda invitado solo.'
+                : 'Cada equipo paga el 50%. Eliges a un capitán y él pone la otra mitad.'}
               seleccionado={entreCapitanes}
               onPress={() => setModalidad('capitanes')}
             />
@@ -722,9 +730,11 @@ export default function ResumenReservaScreen({ navigation, route }) {
                 )
               ) : null}
               <Text style={styles.seccionAyuda}>
-                {entreCapitanes
+                {desafio
+                  ? 'Cada capitán paga su mitad desde su saldo. Cuando estén las dos, la cancha queda tomada.'
+                  : entreCapitanes
                   ? 'Eliges al otro capitán y pagas tu mitad. Cuando él pague la suya, la cancha queda tomada. Mientras no pague, puedes cancelar cuando quieras y tu mitad vuelve a tu saldo.'
-                  : 'Creas la reserva, invitas a los demás y cada uno pone su parte. Puedes cambiar entre cuántos se divide después, mientras nadie haya puesto lo suyo.'}
+                  : 'Creas la reserva, invitas a los demás y cada uno pone su parte. Revisa bien entre cuántos se divide: después no se puede cambiar.'}
               </Text>
             </View>
           ) : null}
@@ -818,7 +828,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
 
         <NoticeCard tone="info" icon={Info}>
           {divide
-            ? 'Reservar no toma la hora todavía: sigue disponible para otros grupos hasta que TODOS pongan su parte. Si el grupo no se completa, no se le cobra nada a nadie. Y puedes cancelar con devolución hasta 12 horas antes del partido.'
+            ? 'Reservar no toma la hora todavía: sigue disponible para otros grupos hasta que TODOS pongan su parte. Si el grupo no se completa, a quien ya pagó le vuelve su parte al saldo. Y puedes cancelar con devolución hasta 12 horas antes del partido.'
             : medio === 'saldo'
               ? 'Con saldo la hora queda tuya en el momento: se descuenta de tu saldo FutFinder y la reserva queda confirmada. Puedes cancelar con devolución a tu saldo hasta 12 horas antes del partido.'
               : 'La tarjeta carga lo que falta a tu saldo y la reserva se paga desde ahí, en el mismo paso. Si otro grupo se lleva la hora justo antes, no pierdes nada: el dinero queda en tu saldo. Puedes cancelar con devolución a tu saldo hasta 12 horas antes del partido.'}

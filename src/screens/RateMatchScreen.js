@@ -24,7 +24,7 @@ import {
 
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { getMatchById } from '../services/matches';
-import { partidoAdmiteEvaluaciones, hasFinished } from '../services/matchRules';
+import { partidoAdmiteEvaluaciones, evaluacionesAbiertas, hasFinished } from '../services/matchRules';
 import {
   getRatableAttendees,
   submitRatings,
@@ -177,10 +177,11 @@ export default function RateMatchScreen({ route, navigation }) {
       return;
     }
 
-    // Antes de que termine no se califica: el servidor sólo exige la hora más
-    // 90 minutos, y en un partido de 120 se podía evaluar a mitad del juego.
-    if (!hasFinished(partido.data)) {
-      setBloqueo('en_juego');
+    // Antes de que termine no se califica, y el servidor además exige 90
+    // minutos desde el inicio: uno de 60 terminaba, dejaba poner las estrellas
+    // y las rechazaba todas al enviar.
+    if (!evaluacionesAbiertas(partido.data)) {
+      setBloqueo(hasFinished(partido.data) ? 'muy_pronto' : 'en_juego');
       setLoading(false);
       return;
     }
@@ -381,6 +382,14 @@ export default function RateMatchScreen({ route, navigation }) {
             <Text style={styles.emptyTitle}>El partido todavía no termina</Text>
             <Text style={styles.emptyText}>
               Podrás calificar a tus compañeros cuando termine.
+            </Text>
+          </View>
+        ) : bloqueo === 'muy_pronto' ? (
+          <View style={styles.emptyBox}>
+            <Star color={C.textMuted} size={42} strokeWidth={1.5} />
+            <Text style={styles.emptyTitle}>Falta un poco</Text>
+            <Text style={styles.emptyText}>
+              Las calificaciones se abren una hora y media después del inicio del partido.
             </Text>
           </View>
         ) : bloqueo === 'cancelado' ? (

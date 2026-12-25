@@ -512,9 +512,25 @@ export function partidoAdmiteEvaluaciones(match) {
  * `ratings` (migración 124): esto es el espejo, no la autoridad.
  */
 export function puedeCalificar(match, miAsistencia, ahora = new Date()) {
-  if (!partidoAdmiteEvaluaciones(match)) return false;
   if (miAsistencia?.estado !== 'confirmado_gps') return false;
-  return hasFinished(match, ahora);
+  return evaluacionesAbiertas(match, ahora);
+}
+
+/**
+ * Minutos desde el inicio antes de los cuales el servidor no acepta notas: la
+ * política de `ratings` (migración 124) exige 90 fijos, dure lo que dure.
+ */
+export const MINUTOS_PARA_CALIFICAR = 90;
+
+/**
+ * ¿Ya se puede calificar? Cuando el partido terminó Y pasaron los 90 minutos
+ * que pide el servidor. Mirar sólo el término dejaba enviar las notas de un
+ * partido de 60 minutos, y el servidor las rechazaba todas.
+ */
+export function evaluacionesAbiertas(match, ahora = new Date()) {
+  if (!partidoAdmiteEvaluaciones(match)) return false;
+  const abre = new Date(match.hora).getTime() + MINUTOS_PARA_CALIFICAR * 60 * 1000;
+  return hasFinished(match, ahora) && ahora.getTime() >= abre;
 }
 
 /** ¿El organizador todavía puede registrar asistencia? */
@@ -718,6 +734,106 @@ export function getBlockReason(ctx) {
   }
 
   return null;
+}
+
+/**
+ * ¿Por qué NO se puede cambiar de partido? `null` si se puede.
+ *
+ * Es el espejo de los rechazos de `swap_match` y `cancel_match_and_join`: a
+ * menos de 2 horas del partido anterior (`canSwap: false`), y cuando el
+ * anterior es un encuentro entre clubes. Antes el botón se ofrecía igual, se
+ * confirmaba, y recién ahí el servidor decía que no.
+ */
+export function motivoSinCambio(conflict) {
+  if (!conflict?.conflict) return null;
+  const otro = conflict.titulo ? `«${conflict.titulo}»` : 'tu otro partido';
+  if (conflict.esDeClubes) {
+    return `Juegas ${otro} a esa hora con tu club. Para entrar acá, primero date de baja en la nómina del club.`;
+  }
+  if (conflict.canSwap === false) {
+    return `Ya juegas ${otro} a esa hora y faltan menos de 2 horas: no alcanzas a cambiarte.`;
+  }
+  return null;
+}
+
+/**
+ * El CTA de quien llega con el link de un asiento reservado.
+ *
+ * El servidor sienta a los invitados sin mirar su puntaje ni su edad
+ * (migración 182), así que esos dos bloqueos no aplican: la pantalla decía
+ * «No puedes solicitar cupo» debajo de «Te guardaron un asiento».
+ */
+const BLOQUEOS_QUE_EL_ASIENTO_SALTA = ['trust_bajo', 'edad'];
+
+export function elAsientoSaltaElBloqueo(block) {
+  return BLOQUEOS_QUE_EL_ASIENTO_SALTA.includes(block?.code);
+}
+
+export function ctaDelAsiento(cta) {
+  const sirve = ['unirme', 'solicitar', 'espera'].includes(cta?.kind)
+    || (cta?.kind === 'bloqueado' && elAsientoSaltaElBloqueo(cta.block));
+  if (!sirve) return cta;
+  return {
+    ...cta,
+    kind: 'unirme',
+    label: 'Tomar mi asiento',
+    hint: 'Tu cupo queda confirmado al instante.',
+    tone: 'primary',
+    block: null,
+    asiento: true,
+  };
+}
+
+/**
+ * Qué decir en «Mi solicitud», según la inscripción Y el partido.
+ *
+ * Mirar sólo la inscripción dejaba «El organizador revisará tu solicitud» en
+ * un partido cancelado o ya jugado, y una línea de tiempo «En revisión»
+ * cuando no había ninguna solicitud. `enCurso` dice si queda algo que seguir.
+ */
+export function estadoDeMiSolicitud(mine, match, ahora = new Date()) {
+  const activa = !!mine && mine.estado !== 'cancelado';
+  const pendiente = mine?.estado === 'pendiente';
+  if (!activa) {
+    return {
+      tipo: 'ninguna',
+      titulo: 'Sin solicitud activa',
+      texto: 'Esta solicitud ya no existe. Puede que la hayas cancelado o que el organizador la respondiera.',
+    };
+  }
+  if (match?.estado === 'cancelado') {
+    return {
+      tipo: 'cerrada',
+      titulo: 'Partido cancelado',
+      texto: 'El organizador canceló este partido, así que tu solicitud quedó sin efecto.',
+    };
+  }
+  if (!pendiente) {
+    return {
+      tipo: 'aceptada',
+      titulo: 'Solicitud aceptada',
+      texto: 'El organizador te aceptó: tu cupo está confirmado y el chat quedó abierto.',
+    };
+  }
+  if (match?.estado === 'finalizado' || hasFinished(match, ahora)) {
+    return {
+      tipo: 'cerrada',
+      titulo: 'El partido ya terminó',
+      texto: 'El organizador no alcanzó a responder tu solicitud.',
+    };
+  }
+  if (match?.estado === 'en_curso' || hasStarted(match, ahora)) {
+    return {
+      tipo: 'cerrada',
+      titulo: 'El partido ya empezó',
+      texto: 'Tu solicitud no fue respondida a tiempo.',
+    };
+  }
+  return {
+    tipo: 'pendiente',
+    titulo: 'Solicitud pendiente',
+    texto: 'El organizador revisará tu solicitud. Te avisamos en cuanto responda.',
+  };
 }
 
 /**
@@ -1034,8 +1150,13 @@ export function validateDraft(draft, step = null) {
       e.minTrust = `Elige un ${nombrePuntaje()} mínimo válido`;
     }
 
-    const errorEdad = validarRangoEdad(draft.edadMin, draft.edadMax);
-    if (errorEdad) e.edad = errorEdad;
+    // Sólo si el rango es «Personalizado»: con una opción fija, lo que quedó
+    // escrito en los campos ocultos no se publica, y bloqueaba con un error
+    // que no se podía corregir.
+    if (draft.edadPreset === -1 || draft.edadPreset == null) {
+      const errorEdad = validarRangoEdad(draft.edadMin, draft.edadMax);
+      if (errorEdad) e.edad = errorEdad;
+    }
 
     if ((draft.descripcion || '').length > DESC_MAX) {
       e.descripcion = `La descripción no puede pasar de ${DESC_MAX} caracteres`;

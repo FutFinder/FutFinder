@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured, crearClienteEfimero } from './supabase';
+import { describirCodigoDeCorreo, describirContrasenaActual } from './authPolicy';
 import { conClienteAparte } from '../utils/seguridadDeLaCuenta.js';
 
 export async function verifyPassword(email, password) {
@@ -10,7 +11,7 @@ export async function verifyPassword(email, password) {
   const { error } = await conClienteAparte(crearClienteEfimero, (auth) =>
     auth.signInWithPassword({ email, password })
   );
-  if (error) return { error: { message: 'Contraseña actual incorrecta' } };
+  if (error) return { error: describirContrasenaActual(error) };
   return { error: null };
 }
 
@@ -59,7 +60,7 @@ export async function verifyEmailChangeOtp({ currentEmail, token }) {
   const { error } = await conClienteAparte(crearClienteEfimero, (auth) =>
     auth.verifyOtp({ email: currentEmail, token, type: 'email' })
   );
-  if (error) return { error: { message: 'Código incorrecto o vencido' } };
+  if (error) return { error: describirCodigoDeCorreo(error) };
   return { error: null };
 }
 

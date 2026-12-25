@@ -249,6 +249,31 @@ export default function ClubMembersScreen({ navigation, route }) {
     setMyRequest(null);
   };
 
+  // El club me invitó a mí: se responde, no se cancela.
+  const invitacion = myRequest?.tipo === 'invitacion';
+  const responderInvitacion = async (aceptar) => {
+    if (!myRequest || respondiendoRef.current) return;
+    respondiendoRef.current = true;
+    setWorking(true);
+    const { error } = await respondToRequest(myRequest.id, aceptar);
+    respondiendoRef.current = false;
+    setWorking(false);
+    setBanner(error
+      ? { type: 'error', title: 'No se pudo responder', message: error.message }
+      : {
+        type: 'success',
+        title: aceptar ? 'Ya eres parte del club' : 'Invitación rechazada',
+        message: '',
+      });
+    await load();
+  };
+  const rechazarInvitacion = () => confirmar(
+    '¿Rechazar la invitación?',
+    'Para entrar después, el club tendría que volver a invitarte o tendrías que solicitarlo tú.',
+    () => responderInvitacion(false),
+    { confirmar: 'Rechazar', cancelar: 'Cancelar' }
+  );
+
   const responder = async (req, approve) => {
     if (respondiendoRef.current) return;
     respondiendoRef.current = true;
@@ -663,7 +688,28 @@ export default function ClubMembersScreen({ navigation, route }) {
             ) : null}
 
             {/* Acción principal para visitantes */}
-            {!soyMiembro && !tengoMaxClubs && (
+            {!soyMiembro && !tengoMaxClubs && invitacion ? (
+              <>
+                <Pressable
+                  onPress={() => responderInvitacion(true)}
+                  disabled={working}
+                  accessibilityRole="button"
+                  style={[styles.primaryBtn, working && { opacity: 0.6 }]}
+                >
+                  <UserPlus color={C.textOnGreen} size={18} strokeWidth={2.4} />
+                  <Text style={styles.primaryBtnText}>Aceptar invitación</Text>
+                </Pressable>
+                <Pressable
+                  onPress={rechazarInvitacion}
+                  disabled={working}
+                  accessibilityRole="button"
+                  style={[styles.secondaryBtn, working && { opacity: 0.6 }]}
+                >
+                  <Text style={styles.secondaryBtnText}>Rechazar invitación</Text>
+                </Pressable>
+              </>
+            ) : null}
+            {!soyMiembro && !tengoMaxClubs && !invitacion && (
               <Pressable
                 onPress={myRequest ? handleCancelRequest : handleJoin}
                 disabled={working}

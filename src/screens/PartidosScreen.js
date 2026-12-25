@@ -593,6 +593,30 @@ export default function PartidosScreen({ navigation, route }) {
     ? 'Partidos abiertos cerca de ti'
     : 'Elige tu zona para ver partidos cerca';
 
+  // Va bajo la lista y también en el vacío por filtros: sin él ahí, con un
+  // filtro de distancia sólo se revisaba la primera página.
+  const verMas = hayMas ? (
+    <>
+      {/* Un fallo de la página siguiente no borra el botón: lo que ya está en
+          pantalla se conserva y se puede volver a pedir la MISMA página, sin
+          recargar la búsqueda. */}
+      {errorMas ? (
+        <Text style={styles.errorMas}>
+          {filtered.length > 0
+            ? `No pudimos cargar más partidos. Los ${filtered.length} de arriba siguen acá; vuelve a intentarlo.`
+            : 'No pudimos cargar más partidos. Vuelve a intentarlo.'}
+        </Text>
+      ) : null}
+      <SurfaceButton
+        label={cargandoMas ? 'Buscando más…' : errorMas ? 'Reintentar' : 'Ver más partidos'}
+        onPress={cargarMas}
+        height={48}
+        disabled={cargandoMas}
+        style={{ marginTop: 12 }}
+      />
+    </>
+  ) : null;
+
   // ------------------------------------------------------------- render
 
   if (suspended) {
@@ -723,8 +747,8 @@ export default function PartidosScreen({ navigation, route }) {
                   />
                 ) : null}
                 <Pill
-                  label={DIST_OPTS.find((d) => d.value === filters.maxKm)?.label || 'Cualquier dist.'}
-                  active={filters.maxKm != null}
+                  label={(userCoords && DIST_OPTS.find((d) => d.value === filters.maxKm)?.label) || 'Cualquier dist.'}
+                  active={!!userCoords && filters.maxKm != null}
                   onPress={() => setFiltersOpen(true)}
                 />
                 <Pill
@@ -868,14 +892,26 @@ export default function PartidosScreen({ navigation, route }) {
                   cualquier búsqueda sin resultados decía «nadie ha publicado».
                 */
                 (activeCount > 0 || hasQuery) && (matches.length > 0 || suggestions.length > 0) ? (
-                  <EmptyByFilters
-                    suggestions={suggestions}
-                    onClearFilters={() => {
-                      setFilters(EMPTY_FILTERS);
-                      setText('');
-                    }}
-                    onPublish={openPublish}
-                  />
+                  <>
+                    {/* La distancia y la edad se filtran en el teléfono, sobre
+                        las páginas ya pedidas: que ninguno calce acá no dice
+                        que no haya más adelante. */}
+                    {hayMas ? (
+                      <Text style={styles.sinCalce}>
+                        Ninguno de los {matches.length} partidos más próximos calza con tus filtros.
+                        Puede haber otros más adelante.
+                      </Text>
+                    ) : null}
+                    {verMas}
+                    <EmptyByFilters
+                      suggestions={suggestions}
+                      onClearFilters={() => {
+                        setFilters(EMPTY_FILTERS);
+                        setText('');
+                      }}
+                      onPublish={openPublish}
+                    />
+                  </>
                 ) : (
                   /*
                     Sin partidos, el vacío dice que no hay partidos: antes, con
@@ -929,32 +965,7 @@ export default function PartidosScreen({ navigation, route }) {
                       )
                     )}
                   </View>
-                  {hayMas ? (
-                    <>
-                      {/* Un fallo de la página siguiente no borra el botón: lo
-                          que ya está en pantalla se conserva y se puede volver
-                          a pedir la MISMA página, sin recargar la búsqueda. */}
-                      {errorMas ? (
-                        <Text style={styles.errorMas}>
-                          No pudimos cargar más partidos. Los {matches.length} de arriba siguen
-                          acá; vuelve a intentarlo.
-                        </Text>
-                      ) : null}
-                      <SurfaceButton
-                        label={
-                          cargandoMas
-                            ? 'Buscando más…'
-                            : errorMas
-                              ? 'Reintentar'
-                              : 'Ver más partidos'
-                        }
-                        onPress={cargarMas}
-                        height={48}
-                        disabled={cargandoMas}
-                        style={{ marginTop: 12 }}
-                      />
-                    </>
-                  ) : null}
+                  {verMas}
                   <PrimaryButton
                     label="Publicar un partido"
                     onPress={openPublish}
@@ -1080,6 +1091,8 @@ export default function PartidosScreen({ navigation, route }) {
         onClose={() => setFiltersOpen(false)}
         filters={filters}
         onApply={setFilters}
+        tieneUbicacion={!!userCoords}
+        onActivarUbicacion={handleEnableLocation}
         // Contar en el teléfono sólo sirve para lo que se ACHICA o para la
         // distancia: lo demás lo resuelve el servidor y la lista no trae lo que
         // el filtro dejó fuera («Mostrar 0» al ampliar la región).
@@ -1297,6 +1310,14 @@ const styles = StyleSheet.create({
   errorMas: {
     fontSize: 12,
     lineHeight: 17,
+    fontFamily: F.medium,
+    color: C.textMuted,
+    textAlign: 'center',
+    marginTop: 14,
+  },
+  sinCalce: {
+    fontSize: 13,
+    lineHeight: 19,
     fontFamily: F.medium,
     color: C.textMuted,
     textAlign: 'center',

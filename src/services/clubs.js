@@ -852,6 +852,8 @@ export async function cancelRequest(requestId) {
 /**
  * Mi solicitud pendiente hacia un club (para saber qué botón mostrar).
  */
+// `tipo` importa: 'solicitud' la mandé yo, 'invitacion' me la mandó el club y
+// lo que corresponde es aceptarla o rechazarla.
 export async function getMyRequestTo(clubId) {
   if (!isSupabaseConfigured) return { data: null, error: null };
   const me = await getMe();

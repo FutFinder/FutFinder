@@ -45,6 +45,7 @@ import {
   getMyClubs,
   getMyRequestTo,
   requestToJoin,
+  respondToRequest,
   cancelRequest,
   listRivalCandidates,
   listPendingRequests,
@@ -325,6 +326,32 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
     );
   };
 
+  // El club me invitó a mí: no es una solicitud que cancelar, es una
+  // invitación que responder.
+  const invitacion = myRequest?.tipo === 'invitacion';
+  const ejecutarRespuesta = async (aceptar) => {
+    if (!myRequest || workingRef.current) return;
+    workingRef.current = true;
+    setWorking(true);
+    const { error } = await respondToRequest(myRequest.id, aceptar);
+    workingRef.current = false;
+    setWorking(false);
+    setBanner(error
+      ? { type: 'error', title: 'No se pudo responder', message: error.message }
+      : {
+        type: 'success',
+        title: aceptar ? 'Ya eres parte del club' : 'Invitación rechazada',
+        message: '',
+      });
+    await load();
+  };
+  const rechazarInvitacion = () => confirmar(
+    '¿Rechazar la invitación?',
+    'Para entrar después, el club tendría que volver a invitarte o tendrías que solicitarlo tú.',
+    () => ejecutarRespuesta(false),
+    { confirmar: 'Rechazar', cancelar: 'Cancelar' }
+  );
+
   const handleShare = async () => {
     if (!club) return;
     try {
@@ -485,7 +512,23 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
               puede administrar un club y querer sumarse a otro como jugador. */}
           {!soyMiembro && (!tengoMaxClubs || puedoDesafiar) ? (
             <View style={styles.bloqueAcciones}>
-              {!tengoMaxClubs ? (
+              {!tengoMaxClubs && invitacion ? (
+                <>
+                  <BotonPrincipal
+                    label="Aceptar invitación"
+                    Icono={UserPlus}
+                    onPress={() => ejecutarRespuesta(true)}
+                    disabled={working}
+                  />
+                  <BotonPrincipal
+                    label="Rechazar invitación"
+                    onPress={rechazarInvitacion}
+                    disabled={working}
+                    secundario
+                  />
+                </>
+              ) : null}
+              {!tengoMaxClubs && !invitacion ? (
                 <BotonPrincipal
                   label={myRequest ? 'Cancelar solicitud' : 'Solicitar unirme'}
                   Icono={myRequest ? null : UserPlus}
@@ -504,7 +547,9 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
               ) : null}
               {!tengoMaxClubs ? (
                 <Text style={styles.ayuda}>
-                  {myRequest
+                  {invitacion
+                    ? 'Este club te invitó a ser parte.'
+                    : myRequest
                     ? 'Tu solicitud está en revisión.'
                     : `Un administrador revisa tu solicitud. Puedes estar en hasta ${MAX_CLUBES_POR_JUGADOR} clubes.`}
                 </Text>

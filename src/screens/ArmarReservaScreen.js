@@ -17,6 +17,7 @@ import {
 } from '../utils/pagoDividido';
 import { alcanzaPara } from '../utils/saldo';
 import { formatCLP } from '../services/reservasRules';
+import { cuandoDeLaCancha } from '../utils/canchaDelDesafio';
 // `Alert.alert` no abre NADA en la app web: sacar a alguien y salirse de la
 // reserva no hacían absolutamente nada ahí, en silencio. Ver la cabecera de
 // `useConfirmacion`, que existe por esto mismo.
@@ -96,9 +97,11 @@ export default function ArmarReservaScreen({ navigation, route }) {
   // Desde la migración 214 poner la parte COBRA en el momento: se pide
   // confirmación con el monto antes de tocar el saldo.
   const poneMiParte = () => {
+    const cuando = cuandoDeLaCancha(detalle.fecha, detalle.horaInicio);
     confirmar(
       '¿Pagar tu parte?',
-      `Vas a pagar ${formatCLP(detalle.cuota)} de tu saldo para esta reserva. `
+      `Vas a pagar ${formatCLP(detalle.cuota)} de tu saldo para ${detalle.complejoNombre || 'esta reserva'}${
+        cuando ? `, ${cuando}` : ''}. `
         + 'Si el grupo no se completa, te sales u otro grupo toma la hora, vuelve a tu saldo.',
       async () => {
         if (!tomar()) return;
@@ -244,7 +247,10 @@ export default function ArmarReservaScreen({ navigation, route }) {
             <View style={{ flex: 1 }}>
               <Text style={styles.avanceTexto}>{avance.texto}</Text>
               <Text style={styles.avanceSub}>
-                {detalle.horaInicio}–{detalle.horaFin} · {formatCLP(detalle.cuota)} cada uno
+                {[cuandoDeLaCancha(detalle.fecha), `${detalle.horaInicio}–${detalle.horaFin}`].filter(Boolean).join(' · ')}
+              </Text>
+              <Text style={styles.avanceSub}>
+                {formatCLP(detalle.cuota)} cada uno
               </Text>
             </View>
             <Badge

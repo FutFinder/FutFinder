@@ -297,3 +297,6 @@ carga de saldo.
 - Publicar (pasos 2 y 3): tocar un push debe abrirlo; el atrás del navegador puede preguntar en vez de retroceder un paso.
 - Cambiarse de partido: el aviso dice los puntos que se descuentan.
 
+## Altas del jugador casual (2026-12-25)
+
+*Comprobado* con la app abierta contra la base local: choque de horario (aprobación manual, partido propio y menos de 2 horas), tomar un asiento reservado con el puntaje fuera de rango, solicitud de un partido cancelado, e invitación de club. También los dos diálogos de cambio, y cancelar el propio para entrar a otro. *Falta abrir*: filtros sin ubicación y con más de 50 partidos, Inicio sin ubicación, calificar «muy pronto», registro de un correo que ya tenía cuenta, contraseña y correo sin red, aceptar la invitación de verdad, y las pantallas de reservas (desafío, dividida, armar, pasadas).

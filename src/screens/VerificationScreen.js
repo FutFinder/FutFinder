@@ -186,7 +186,14 @@ export default function VerificationScreen({ navigation, route }) {
         // «Revisa tu conexión y toca Reintentar», que fallaba siempre.
         if (resultado?.error?.code === '42501') {
           progreso.current.edadGuardada = true;
-          notify('Ya tenías una cuenta con este correo', 'Entraste con ella.');
+          // La contraseña ya se cambió en el paso anterior: callarlo dejaba a
+          // la persona sin poder entrar después con la que recordaba.
+          notify(
+            'Ya tenías una cuenta con este correo',
+            progreso.current.passwordFijada
+              ? 'Entraste con ella. Tu contraseña ahora es la que acabas de escribir.'
+              : 'Entraste con ella.'
+          );
           continue;
         }
         if (resultado?.error) {

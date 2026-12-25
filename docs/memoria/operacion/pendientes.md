@@ -4,6 +4,13 @@
 
 Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios ya versionados y requiere una comprobación explícita para cerrarse.
 
+## Los 100 errores del jugador casual (2026-12-25)
+
+La lista vive en [errores-jugador-casual.md](../../errores-jugador-casual.md). Las altas están hechas en la app; quedan las medias y las bajas.
+
+- **Migración 237 sin aplicar en producción** (espera el sí de Vicente): cambiarse desde un asiento asignado no cuesta (la app ya lo dice), «no pedir asistencia» deja de cobrarle al organizador, y el recordatorio de 1 hora respeta su interruptor. Arnés `237_…_test.sql` (9/9 en local; sin la migración fallan los 3 casos).
+- **Al aplicarla**, corregir en `ManageMatchScreen` y `MatchDetailScreen` los textos que dicen que tu TrueScore baja por no confirmar: en un partido con `pedir_asistencia = false` dejan de ser ciertos. Antes de aplicarla sí lo son.
+
 ## Hecho el 2026-12-23
 
 - **Migraciones 232 (categoría), 233 (invitación al club por enlace) y 234 (partido visible sin cuenta)**: ensayadas juntas en seco contra producción (arnés `233_invitacion_categoria_y_partido_publico_test.sql`, 23/23) y **aplicadas en producción el 2026-12-23** con el sí de Vicente. Falta recorrerlas en la app con una cuenta (publicar con categoría, compartir y usar el enlace de un club). La **235** (índice de `club_enlaces.creado_por`, que pidió el arnés de la 170 en el CI) se aplicó en producción el mismo día.

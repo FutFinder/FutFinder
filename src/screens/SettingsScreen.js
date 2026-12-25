@@ -578,7 +578,7 @@ export default function SettingsScreen({ navigation }) {
     const { error: verifyErr } = await verifyPassword(profile?.email, currentPwdForEmail);
     if (verifyErr) {
       setSaving(false);
-      showBanner('error', 'Contraseña incorrecta', describeAuthError(verifyErr));
+      showBanner('error', verifyErr.titulo, verifyErr.message);
       return;
     }
     const { error } = await requestEmailChangeOtp(profile?.email);
@@ -604,7 +604,7 @@ export default function SettingsScreen({ navigation }) {
     if (otpErr) {
       setSaving(false);
       setEmailOtpError(true);
-      showBanner('error', 'Código incorrecto', describeAuthError(otpErr));
+      showBanner('error', otpErr.titulo, otpErr.message);
       return;
     }
     const { error } = await changeEmail(emailInput.trim());
@@ -659,7 +659,7 @@ export default function SettingsScreen({ navigation }) {
     const { error: verifyErr } = await verifyPassword(profile?.email, currentPwdInput);
     if (verifyErr) {
       setSaving(false);
-      showBanner('error', 'Contraseña incorrecta', verifyErr.message);
+      showBanner('error', verifyErr.titulo, verifyErr.message);
       return;
     }
     const { error } = await changePassword(passwordInput);

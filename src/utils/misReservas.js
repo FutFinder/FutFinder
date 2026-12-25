@@ -219,8 +219,11 @@ export function yaHayPartesPagadas(reserva) {
  * queda ventana, y ya pagó y se le cerró. El tercero es el que más importa
  * —es donde alguien reclama— así que dice la regla entera.
  */
-export function textoDeCancelacion(reserva) {
+export function textoDeCancelacion(reserva, ahora = new Date()) {
   if (!reserva) return null;
+  // Lo que ya empezó no se cancela ni «le quedan menos de 12 horas»: el
+  // historial entero lo decía de partidos de hace semanas.
+  if (reserva.inicio && new Date(reserva.inicio) <= ahora) return null;
   // En un desafío pedido y sin responder, lo que hay que contar es que se
   // está esperando al otro club — no la regla de las 12 horas.
   if (reserva.cancelacionEstado === 'solicitada') {

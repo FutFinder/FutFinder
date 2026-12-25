@@ -32,7 +32,7 @@ test('Armar la reserva ya no dice que nadie paga hasta el final', () => {
 
 test('antes de cobrar se pide confirmación con el monto', () => {
   const src = leer('src/screens/ArmarReservaScreen.js');
-  assert.match(src, /Vas a pagar \$\{formatCLP\(detalle\.cuota\)\} de tu saldo para esta reserva/);
+  assert.match(src, /Vas a pagar \$\{formatCLP\(detalle\.cuota\)\} de tu saldo para \$\{detalle\.complejoNombre/);
   // El cobro va DESPUÉS de la confirmación, no antes.
   const i = src.indexOf('Vas a pagar');
   const j = src.indexOf('await autorizarMiParte(');

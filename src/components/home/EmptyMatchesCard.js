@@ -10,7 +10,7 @@ import {
  * partido cercano ya está arriba, en «Tu club juega»: decir «Sin partidos en
  * tu radio» contradecía al resumen («1 partido cerca de ti»).
  */
-export default function EmptyMatchesCard({ comuna, onCreate, soloDestacados = false }) {
+export default function EmptyMatchesCard({ comuna, onCreate, soloDestacados = false, conUbicacion = true }) {
   return (
     <View className="items-center gap-3 rounded-[20px] border border-dashed border-verde/28 bg-verde/5 px-5 py-6">
       <View className="h-[46px] w-[46px] items-center justify-center rounded-2xl border border-verde/30 bg-verde/8">
@@ -18,13 +18,15 @@ export default function EmptyMatchesCard({ comuna, onCreate, soloDestacados = fa
       </View>
       <View className="items-center">
         <Text className="text-[16px] font-bold text-white">
-          {soloDestacados ? 'No hay otros partidos cerca' : 'Sin partidos en tu radio'}
+          {soloDestacados
+            ? (conUbicacion ? 'No hay otros partidos cerca' : 'No hay otros partidos')
+            : conUbicacion ? 'Sin partidos en tu radio' : 'Todavía no hay partidos publicados'}
         </Text>
         <Text className="mt-0.5 text-center text-[13.5px] leading-5 text-white/45">
           {soloDestacados
-            ? 'El que hay cerca es de tu club y está arriba. Publica otro si te falta gente.'
+            ? 'El que hay es de tu club y está arriba. Publica otro si te falta gente.'
             : comuna
-            ? `Publica el primero y deja que los clubes de ${comuna} se sumen.`
+            ? `Publica el primero y deja que los jugadores de ${comuna} se sumen.`
             : 'Publica el primero y sé el pionero en tu zona.'}
         </Text>
       </View>

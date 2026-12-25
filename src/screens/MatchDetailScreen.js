@@ -116,7 +116,9 @@ import {
   WAITLIST_CONFIRM_MINUTES,
   cuotaLabel,
   cuotaPorEquipoLabel,
+  ctaDelAsiento,
   edadLabel,
+  elAsientoSaltaElBloqueo,
   enVentanaGps,
   estadoLabel,
   getBlockReason,
@@ -126,6 +128,7 @@ import {
   leavePenaltyFor,
   leaveRuleText,
   modalidadLabel,
+  motivoSinCambio,
   nivelLabel,
   puedeCalificar,
   textoConfirmacionGps,
@@ -454,9 +457,7 @@ export default function MatchDetailScreen({ route, navigation }) {
   const ofreceAsiento = !!(invToken && match && !isOrganizer && !usaNominaClub
     && !['cancelado', 'finalizado'].includes(match.estado) && !hasFinished(match)
     && (!myAttendee || myAttendee.estado === 'pendiente'));
-  const ctaNormal = ofreceAsiento && ['unirme', 'solicitar', 'espera'].includes(ctaBase?.kind)
-    ? { ...ctaBase, kind: 'unirme', label: 'Tomar mi asiento', asiento: true }
-    : ctaBase;
+  const ctaNormal = ofreceAsiento ? ctaDelAsiento(ctaBase) : ctaBase;
   const cta = usaNominaClub
     ? {
         kind: 'nomina_club',
@@ -465,6 +466,11 @@ export default function MatchDetailScreen({ route, navigation }) {
       }
     : ctaNormal;
   const block = match ? getBlockReason(ctx) : null;
+  // Quien ya está dentro (o ya pidió cupo) no necesita que le expliquen por
+  // qué no puede unirse: le salía al empezar el partido o al perder la señal.
+  const yaEstoy = !!myAttendee && myAttendee.estado !== 'cancelado';
+  const bloqueoSaltado = ofreceAsiento && elAsientoSaltaElBloqueo(block);
+  const sinCambio = cta?.asiento ? null : motivoSinCambio(conflict);
 
   const protegida = esUbicacionProtegida(match);
   const veDireccion = puedeVerDireccion(match, misClubIds);
@@ -675,13 +681,14 @@ export default function MatchDetailScreen({ route, navigation }) {
         say('error', 'No pudimos cambiarte de partido', res?.reason || res?.error?.message || '');
         return;
       }
+      const dejo = isOrganizerOf(conflict) ? 'Cancelaste tu partido.' : 'Saliste del anterior.';
       say(
         'success',
         res.pending ? 'Solicitud enviada' : 'Te cambiaste de partido',
         `${
           res.pending
-            ? 'Saliste del anterior. El organizador debe aceptarte.'
-            : 'Saliste del anterior y entraste a este.'
+            ? `${dejo} El organizador debe aceptarte.`
+            : `${dejo} Ya estás dentro de este.`
         } ${fraseCostoCambio(res.penalty, nombreTS)}`
       );
       await load();
@@ -732,7 +739,8 @@ export default function MatchDetailScreen({ route, navigation }) {
     });
   };
 
-  const isOrganizerOf = (c) => !!c?.isOrganizer;
+  // `iAmHost` es el nombre que manda `get_schedule_conflict` (migración 104).
+  const isOrganizerOf = (c) => !!c?.iAmHost;
 
   // Cambiarse de partido deja (o CANCELA, si lo organiza él) el anterior: no
   // puede pasar al primer toque. Antes «Cambiarme a este partido» llamaba a
@@ -755,20 +763,26 @@ export default function MatchDetailScreen({ route, navigation }) {
     }
     const costoTexto = fraseCostoCambio(puntos, nombreTS);
     const titulo = conflict.titulo ? `«${conflict.titulo}»` : 'tu otro partido';
+    // Con aprobación manual acá sólo se gana una solicitud, y el cupo de allá
+    // se pierde igual: hay que decirlo antes, no después.
+    const manual = match.aprobacion === 'manual';
+    const ojo = manual
+      ? ' OJO: acá quedas sólo con una solicitud. Si el organizador no te acepta, te quedas sin ninguno de los dos.'
+      : '';
     if (isOrganizerOf(conflict)) {
       confirmar(
         `¿Cancelar ${titulo}?`,
-        `Organizas ${titulo} a esa misma hora. Para entrar acá lo vamos a CANCELAR: se avisa a todos los inscritos y pierden su cupo. ${costoTexto} Esto no se puede deshacer.`,
+        `Organizas ${titulo} a esa misma hora. Para ${manual ? 'pedir cupo' : 'entrar'} acá lo vamos a CANCELAR: se avisa a todos los inscritos y pierden su cupo.${ojo} ${costoTexto} Esto no se puede deshacer.`,
         doSwap,
-        { confirmar: 'Cancelar mi partido y unirme', cancelar: 'Quedarme como estoy' }
+        { confirmar: manual ? 'Cancelarlo y pedir cupo' : 'Cancelar mi partido y unirme', cancelar: 'Quedarme como estoy' }
       );
       return;
     }
     confirmar(
-      '¿Cambiarte de partido?',
-      `Vas a salir de ${titulo} para entrar a este. Tu cupo allá se libera y puede tomarlo otra persona. ${costoTexto}`,
+      manual ? '¿Salir y pedir cupo acá?' : '¿Cambiarte de partido?',
+      `Vas a salir de ${titulo} para ${manual ? 'pedir cupo en este' : 'entrar a este'}. Tu cupo allá se libera y puede tomarlo otra persona.${ojo} ${costoTexto}`,
       doSwap,
-      { confirmar: 'Salir y cambiarme', cancelar: 'Quedarme como estoy' }
+      { confirmar: manual ? 'Salir y pedir cupo' : 'Salir y cambiarme', cancelar: 'Quedarme como estoy' }
     );
   });
 
@@ -1043,7 +1057,14 @@ export default function MatchDetailScreen({ route, navigation }) {
               tone="gold"
               icon={Clock}
               title="Ya tienes un partido a esta hora"
-              text={`Estás en «${conflict.titulo}». Si te unes acá, salimos de ese primero.`}
+              text={
+                sinCambio
+                  || (cta?.asiento
+                    ? `Estás en «${conflict.titulo}». Para tomar este asiento, primero tienes que salirte de ese.`
+                    : isOrganizerOf(conflict)
+                    ? `Organizas «${conflict.titulo}». Para entrar acá tendrías que cancelarlo.`
+                    : `Estás en «${conflict.titulo}». Para entrar acá tendrías que salirte de ese.`)
+              }
             />
           ) : null}
 
@@ -1447,7 +1468,7 @@ export default function MatchDetailScreen({ route, navigation }) {
           ) : null}
 
           {/* Bloqueo explícito */}
-          {block && !block.soft && !isOrganizer && !BLOQUEOS_CON_AVISO_ARRIBA.has(block.code)
+          {block && !block.soft && !isOrganizer && !yaEstoy && !bloqueoSaltado && !BLOQUEOS_CON_AVISO_ARRIBA.has(block.code)
             && block.code !== 'organizador' && block.code !== 'ya_confirmado' ? (
             <Section label="Por qué no puedes unirte">
               <View style={styles.blockCard}>
@@ -1715,17 +1736,29 @@ export default function MatchDetailScreen({ route, navigation }) {
               tu {nombreTS}.
             </Note>
           </View>
+        ) : sinCambio ? (
+          <View style={{ gap: 9 }}>
+            <StatusButton label="Ya tienes un partido a esta hora" tone="muted" icon={AlertCircle} />
+            <GhostButton
+              label="Ver mi otro partido"
+              onPress={() => navigation.push('MatchDetail', { matchId: conflict.matchId })}
+              height={46}
+            />
+            <Note>{sinCambio}</Note>
+          </View>
         ) : (
           <View style={{ gap: 9 }}>
             <PrimaryButton
-              label={conflict ? 'Cambiarme a este partido' : cta?.label}
+              label={conflict && !cta?.asiento
+                ? (match.aprobacion === 'manual' ? 'Salir del otro y pedir cupo' : 'Cambiarme a este partido')
+                : cta?.label}
               onPress={onCta}
               loading={busy}
               disabled={cta?.disabled}
               height={52}
             />
             <Note>
-              {conflict
+              {conflict && !cta?.asiento
                 ? isOrganizerOf(conflict)
                   ? `Organizas «${conflict.titulo}» a la misma hora: para entrar acá habría que cancelarlo.`
                   : `Saldrás de «${conflict.titulo}» antes de entrar acá.`

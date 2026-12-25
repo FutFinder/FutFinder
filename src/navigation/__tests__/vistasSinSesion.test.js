@@ -113,6 +113,10 @@ test('el popup de un mensaje no aparece encima de ese mismo chat', () => {
 
 test('con el link de asiento, el botón de abajo toma el asiento', () => {
   const src = leer('screens/MatchDetailScreen.js');
-  assert.match(src, /label: 'Tomar mi asiento', asiento: true/);
+  assert.match(src, /ofreceAsiento \? ctaDelAsiento\(ctaBase\)/);
+  const { ctaDelAsiento } = require('../../services/matchRules.js');
+  const cta = ctaDelAsiento({ kind: 'solicitar', label: 'Solicitar cupo' });
+  assert.equal(cta.label, 'Tomar mi asiento');
+  assert.equal(cta.asiento, true);
   assert.match(src, /if \(cta\.asiento\) \{\s*doTomarAsiento\(\);/);
 });

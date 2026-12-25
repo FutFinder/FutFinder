@@ -36,7 +36,7 @@ import { getCurrentUser } from '../services/auth';
 import { suscribirseANomina } from '../services/clubRoster';
 import { useOnline } from '../services/connectivity';
 import { goBackOrPartidos } from '../utils/navigation';
-import { cuotaLabel } from '../services/matchRules';
+import { cuotaLabel, estadoDeMiSolicitud } from '../services/matchRules';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { nombrePuntajeDe } from '../utils/trueScore';
 
@@ -106,8 +106,11 @@ export default function MatchRequestStatusScreen({ route, navigation }) {
 
   const mine = useMemo(() => attendees.find((a) => a.user_id === myId) || null, [attendees, myId]);
   const organizer = useMemo(() => attendees.find((a) => a.is_organizer) || null, [attendees]);
-  const pending = mine?.estado === 'pendiente';
-  const accepted = !!mine && mine.estado !== 'pendiente' && mine.estado !== 'cancelado';
+  // Mira también el partido: una solicitud pendiente en un partido cancelado
+  // o ya jugado no la va a responder nadie.
+  const solicitud = estadoDeMiSolicitud(mine, match);
+  const pending = solicitud.tipo === 'pendiente';
+  const accepted = solicitud.tipo === 'aceptada';
 
   const busyRef = useRef(false);
   const cancel = async () => {
@@ -187,14 +190,10 @@ export default function MatchRequestStatusScreen({ route, navigation }) {
               )}
             </View>
             <Text style={styles.bigTitle}>
-              {accepted ? 'Solicitud aceptada' : pending ? 'Solicitud pendiente' : 'Sin solicitud activa'}
+              {solicitud.titulo}
             </Text>
             <Text style={styles.bigText}>
-              {accepted
-                ? 'El organizador te aceptó: tu cupo está confirmado y el chat quedó abierto.'
-                : pending
-                ? 'El organizador revisará tu solicitud. Te avisamos en cuanto responda.'
-                : 'Esta solicitud ya no existe. Puede que la hayas cancelado o que el organizador la respondiera.'}
+              {solicitud.texto}
             </Text>
           </View>
 
@@ -234,32 +233,34 @@ export default function MatchRequestStatusScreen({ route, navigation }) {
             ) : null}
           </Card>
 
-          {/* Timeline */}
-          <View style={{ gap: 9, marginTop: 16 }}>
-            <SectionLabel>Estado</SectionLabel>
-            <Card style={{ padding: 15 }}>
-              <Step
-                done
-                title="Solicitud enviada"
-                sub={mine?.inscrito_at ? whenLabel(mine.inscrito_at) : 'Enviada'}
-              />
-              <Step
-                active={pending}
-                done={accepted}
-                tone={accepted ? 'green' : 'gold'}
-                title={accepted ? 'Revisada por el organizador' : 'En revisión del organizador'}
-                sub={accepted ? 'Te aceptó en el partido' : 'Tu cupo aún no está reservado'}
-              />
-              <Step
-                done={accepted}
-                last
-                title="Respuesta"
-                sub={accepted ? 'Cupo confirmado' : 'Te llega una notificación'}
-              />
-            </Card>
-          </View>
+          {/* Timeline: sólo si hay una solicitud que seguir. */}
+          {accepted || pending ? (
+            <View style={{ gap: 9, marginTop: 16 }}>
+              <SectionLabel>Estado</SectionLabel>
+              <Card style={{ padding: 15 }}>
+                <Step
+                  done
+                  title="Solicitud enviada"
+                  sub={mine?.inscrito_at ? whenLabel(mine.inscrito_at) : 'Enviada'}
+                />
+                <Step
+                  active={pending}
+                  done={accepted}
+                  tone={accepted ? 'green' : 'gold'}
+                  title={accepted ? 'Revisada por el organizador' : 'En revisión del organizador'}
+                  sub={accepted ? 'Te aceptó en el partido' : 'Tu cupo aún no está reservado'}
+                />
+                <Step
+                  done={accepted}
+                  last
+                  title="Respuesta"
+                  sub={accepted ? 'Cupo confirmado' : 'Te llega una notificación'}
+                />
+              </Card>
+            </View>
+          ) : null}
 
-          {!accepted ? (
+          {pending ? (
             <View style={{ marginTop: 14 }}>
               <Note tone="card" icon={MessageSquareOff}>
                 El chat del partido se abre solo cuando tu cupo esté confirmado. Así el grupo queda
