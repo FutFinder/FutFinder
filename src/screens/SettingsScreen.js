@@ -45,6 +45,7 @@ import { paleta as C, radios as R, fuentes as F, alfa } from '../theme/colors';
 import { Card, SectionLabel, Sheet, Button, IconButton } from '../components/reservas/ui';
 import NotificationBell from '../components/NotificationBell';
 import Banner from '../components/Banner';
+import { repartirCodigo } from '../utils/altaPorCorreo';
 import { getMyProfileWithStatus, updateMyProfile } from '../services/profile';
 import { signOut } from '../services/auth';
 import { soyModerador } from '../services/moderacion';
@@ -230,11 +231,9 @@ function OtpBoxes({ digits, onChangeDigits, error }) {
   const inputs = useRef([]);
 
   const handleChange = (val, idx) => {
-    const clean = val.replace(/\D/g, '').slice(-1);
-    const next = [...digits];
-    next[idx] = clean;
-    onChangeDigits(next);
-    if (clean && idx < OTP_LENGTH - 1) inputs.current[idx + 1]?.focus();
+    const { casillas, foco } = repartirCodigo(digits, idx, val, OTP_LENGTH);
+    onChangeDigits(casillas);
+    if (foco !== idx) inputs.current[foco]?.focus();
   };
 
   const handleKey = (e, idx) => {
@@ -254,7 +253,10 @@ function OtpBoxes({ digits, onChangeDigits, error }) {
           onChangeText={(v) => handleChange(v, i)}
           onKeyPress={(e) => handleKey(e, i)}
           keyboardType="number-pad"
-          maxLength={1}
+          // Largo completo, no 1: así cabe el código pegado o autocompletado.
+          maxLength={OTP_LENGTH}
+          autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          textContentType={i === 0 ? 'oneTimeCode' : 'none'}
           textAlign="center"
           selectTextOnFocus
           autoFocus={i === 0}
@@ -1414,6 +1416,7 @@ const styles = StyleSheet.create({
   },
   otpRow: { flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
   otpBox: {
+    textAlign: 'center', // en web la prop del mismo nombre no centra
     width: 44, height: 54, borderRadius: R.iconBtn,
     backgroundColor: C.bg, borderWidth: 1, borderColor: C.border,
     color: C.textPrimary, fontFamily: F.extraBold, fontSize: 20,

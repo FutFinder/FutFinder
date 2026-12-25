@@ -16,7 +16,9 @@ import { avisoCookiesPendiente, marcarAvisoCookiesVisto } from '../utils/avisoCo
  * partido, por ejemplo) y no sólo en Bienvenida.
  *
  * Va abajo, al revés que los avisos de `AvisosHost`: no es urgente y no debe
- * tapar el encabezado de la pantalla por la que se entró.
+ * tapar el encabezado de la pantalla por la que se entró. Ocupa su propio
+ * lugar, sin flotar: flotando tapaba «Crear cuenta» y «Ya tengo cuenta» justo
+ * a quien entra por primera vez. La pantalla se achica mientras está.
  */
 export default function AvisoCookies({ onVerDetalle }) {
   const [visible, setVisible] = useState(false);
@@ -40,7 +42,6 @@ export default function AvisoCookies({ onVerDetalle }) {
 
   return (
     <View
-      pointerEvents="box-none"
       style={[styles.capa, { paddingBottom: Math.max(insets.bottom, 16) }]}
     >
       <View style={styles.caja} accessibilityRole="alert">
@@ -74,11 +75,9 @@ export default function AvisoCookies({ onVerDetalle }) {
 
 const styles = StyleSheet.create({
   capa: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    paddingTop: 12,
     paddingHorizontal: 16,
+    backgroundColor: C.bg,
     alignItems: 'center',
   },
   caja: {

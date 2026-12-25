@@ -905,7 +905,7 @@ function MisDesafiosCarrusel({ tema, puedoPublicar, puedoResponder, misPublicaci
                     {hayRespuestas ? 'Publicado' : 'Sin respuestas'}
                   </Text>
                 </View>
-                <Text style={styles.mineExpiry}>{cierraEnLabel(pub.created_at)}</Text>
+                <Text style={styles.mineExpiry}>{cierraEnLabel(pub)}</Text>
               </View>
               <Text style={styles.mineTitle}>{modalidadInline(pub.modalidad)} · {fmtFecha(pub.fecha_propuesta)}</Text>
               <Text style={styles.mineSub} numberOfLines={1}>{pub.zona || 'Zona a coordinar por chat'}</Text>
@@ -946,7 +946,7 @@ const RESPUESTA_MINI_LABEL = {
 
 function CandidateCard({ pub, tema, miRespuesta, onOpen }) {
   const cerca = esCerca(pub.distanciaKm);
-  const urgente = cierraPronto(pub.created_at);
+  const urgente = cierraPronto(pub);
   const chips = [modalidadInline(pub.modalidad), fmtFecha(pub.fecha_propuesta), pub.zona].filter(Boolean);
   const miniLabel = miRespuesta ? RESPUESTA_MINI_LABEL[miRespuesta.estado] : null;
 
@@ -996,7 +996,7 @@ function CandidateCard({ pub, tema, miRespuesta, onOpen }) {
         )}
       </View>
 
-      <Text style={[styles.browseExpiry, urgente && { color: '#E09A5A' }]}>{cierraEnLabel(pub.created_at)}</Text>
+      <Text style={[styles.browseExpiry, urgente && { color: '#E09A5A' }]}>{cierraEnLabel(pub)}</Text>
     </Pressable>
   );
 }
@@ -1009,7 +1009,7 @@ function DetailSheet({ visible, pub, tema, puedoResponder, miRespuesta, mensaje,
         { k: 'Formato', v: modalidadInline(pub.modalidad) },
         { k: 'Cuándo', v: fmtFecha(pub.fecha_propuesta) },
         { k: 'Zona', v: pub.zona || 'A coordinar' },
-        { k: 'Cierra', v: cierraEnLabel(pub.created_at) },
+        { k: 'Cierra', v: cierraEnLabel(pub) },
       ]
     : [];
 

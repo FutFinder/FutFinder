@@ -210,6 +210,9 @@ export async function listOpenChallenges({ myClub, excludeClubId, limit = 20 } =
     .from('club_open_challenges')
     .select(`*, clubs(${CLUB_COLUMNAS})`)
     .eq('estado', 'abierto')
+    // Con la fecha ya pasada no hay qué responder, aunque el servidor recién
+    // la expire a los 7 días de publicada.
+    .gt('fecha_propuesta', new Date().toISOString())
     .order('created_at', { ascending: false })
     .limit(limit);
   if (excludeClubId) q = q.neq('club_id', excludeClubId);

@@ -15,17 +15,28 @@ import { EXPIRACION_PENDIENTE_DIAS, plazoRestante } from '../services/clubChalle
 const DIA_MS = 24 * 3600 * 1000;
 
 /**
+ * Cuándo deja de servir una publicación: a los 7 días de publicada, o al
+ * llegar la fecha del partido si es antes. Mirar sólo lo primero decía
+ * «Cierra en 6 días» de un desafío que se jugaba en 5. null sin fecha legible.
+ */
+function cierreDe({ created_at: creadoIso, fecha_propuesta: fechaIso } = {}) {
+  if (!creadoIso) return null;
+  const vence = new Date(creadoIso).getTime() + EXPIRACION_PENDIENTE_DIAS * DIA_MS;
+  if (Number.isNaN(vence)) return null;
+  const partido = fechaIso ? new Date(fechaIso).getTime() : NaN;
+  return new Date(Number.isNaN(partido) ? vence : Math.min(vence, partido));
+}
+
+/**
  * «Cierra en 3 h» / «Cierra en 2 días» / «Expiró», a partir de cuándo se
  * publicó. Mismo plazo que el desafío 1 a 1 (`EXPIRACION_PENDIENTE_DIAS`,
  * 7 días): es el mismo tipo de ventana —«pendiente sin que nadie la haya
  * tomado»— aplicado a una publicación en vez de a un desafío directo, así
  * que se reutiliza la misma constante en vez de inventar una nueva.
  */
-export function cierraEnLabel(createdAtIso, ahora = new Date()) {
-  if (!createdAtIso) return '';
-  const creado = new Date(createdAtIso);
-  if (Number.isNaN(creado.getTime())) return '';
-  const vence = new Date(creado.getTime() + EXPIRACION_PENDIENTE_DIAS * DIA_MS);
+export function cierraEnLabel(publicacion, ahora = new Date()) {
+  const vence = cierreDe(publicacion);
+  if (!vence) return '';
   const { vencido, label } = plazoRestante(vence, ahora);
   return vencido ? 'Expiró' : `Cierra en ${label}`;
 }
@@ -38,11 +49,9 @@ export function esCerca(distanciaKm) {
 }
 
 /** ¿A la publicación le queda menos de 24 h antes de expirar? Para resaltarla. */
-export function cierraPronto(createdAtIso, ahora = new Date()) {
-  if (!createdAtIso) return false;
-  const creado = new Date(createdAtIso);
-  if (Number.isNaN(creado.getTime())) return false;
-  const vence = new Date(creado.getTime() + EXPIRACION_PENDIENTE_DIAS * DIA_MS);
+export function cierraPronto(publicacion, ahora = new Date()) {
+  const vence = cierreDe(publicacion);
+  if (!vence) return false;
   const msRestante = vence.getTime() - ahora.getTime();
   return msRestante > 0 && msRestante < 24 * 3600 * 1000;
 }

@@ -173,7 +173,7 @@ una sola pantalla, sin pestañas: arriba un carrusel horizontal deslizable
 («Tus desafíos activos», con indicador de puntos) para las publicaciones
 propias; abajo la lista de otros clubes, con tarjeta de candidato
 (escudo, etiqueta «Cerca» real cuando `distanciaKm` está bajo 5 km,
-distancia, chips de modalidad/fecha/zona, «Cierra en…» con color de alerta
+distancia, chips de modalidad/fecha/zona, «Cierra en…» (7 días desde que se publicó, o la fecha del partido si es antes; con la fecha pasada no se lista) con color de alerta
 si quedan menos de 24 h) que al tocarla abre una hoja de detalle con grilla
 de datos (Formato/Cuándo/Zona/Cierra) y ahí mismo el mensaje + responder —
 ya no un botón «Responder» aparte en la tarjeta. Los filtros (modalidad +

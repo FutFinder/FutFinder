@@ -180,24 +180,34 @@ test('contarFiltrosActivos: cuenta modalidad, región, comuna y horario acotado'
 
 test('cierraEnLabel: recién publicada, cierra en 7 días', () => {
   const ahora = new Date('2026-09-16T12:00:00Z');
-  const label = cierraEnLabel('2026-09-16T12:00:00Z', ahora);
+  const label = cierraEnLabel({ created_at: '2026-09-16T12:00:00Z' }, ahora);
   assert.equal(label, 'Cierra en 7 días');
 });
 
 test('cierraEnLabel: a horas de expirar, avisa en horas', () => {
   const ahora = new Date('2026-09-22T20:00:00Z');
-  const label = cierraEnLabel('2026-09-16T12:00:00Z', ahora); // vence 23/09 12:00
+  const label = cierraEnLabel({ created_at: '2026-09-16T12:00:00Z' }, ahora); // vence 23/09 12:00
   assert.match(label, /^Cierra en \d+ h/);
 });
 
 test('cierraEnLabel: pasado el plazo, dice Expiró', () => {
   const ahora = new Date('2026-09-25T12:00:00Z');
-  assert.equal(cierraEnLabel('2026-09-16T12:00:00Z', ahora), 'Expiró');
+  assert.equal(cierraEnLabel({ created_at: '2026-09-16T12:00:00Z' }, ahora), 'Expiró');
 });
 
 test('cierraEnLabel: fecha inválida no revienta', () => {
-  assert.equal(cierraEnLabel(null), '');
-  assert.equal(cierraEnLabel('no-es-una-fecha'), '');
+  assert.equal(cierraEnLabel({ created_at: null }), '');
+  assert.equal(cierraEnLabel({ created_at: 'no-es-una-fecha' }), '');
+});
+
+test('cierra al llegar el partido si es antes de los 7 días', () => {
+  const ahora = new Date('2026-09-16T12:00:00Z');
+  const pub = (fecha) => ({ created_at: '2026-09-16T12:00:00Z', fecha_propuesta: fecha });
+  assert.equal(cierraEnLabel(pub('2026-09-21T12:00:00Z'), ahora), 'Cierra en 5 días');
+  assert.equal(cierraEnLabel(pub('2026-10-21T12:00:00Z'), ahora), 'Cierra en 7 días');
+  assert.equal(cierraEnLabel(pub('2026-09-16T11:00:00Z'), ahora), 'Expiró');
+  assert.equal(cierraEnLabel(pub('ilegible'), ahora), 'Cierra en 7 días');
+  assert.equal(cierraPronto(pub('2026-09-17T09:00:00Z'), ahora), true);
 });
 
 test('esCerca: dentro del umbral es cerca, fuera no', () => {
@@ -215,20 +225,20 @@ test('esCerca: sin distancia conocida, nunca es cerca', () => {
 
 test('cierraPronto: a horas de expirar, es urgente', () => {
   const ahora = new Date('2026-09-22T20:00:00Z');
-  assert.equal(cierraPronto('2026-09-16T12:00:00Z', ahora), true);
+  assert.equal(cierraPronto({ created_at: '2026-09-16T12:00:00Z' }, ahora), true);
 });
 
 test('cierraPronto: recién publicada, no es urgente', () => {
   const ahora = new Date('2026-09-16T12:00:00Z');
-  assert.equal(cierraPronto('2026-09-16T12:00:00Z', ahora), false);
+  assert.equal(cierraPronto({ created_at: '2026-09-16T12:00:00Z' }, ahora), false);
 });
 
 test('cierraPronto: ya expiró, no es "urgente" (ya cerró)', () => {
   const ahora = new Date('2026-09-25T12:00:00Z');
-  assert.equal(cierraPronto('2026-09-16T12:00:00Z', ahora), false);
+  assert.equal(cierraPronto({ created_at: '2026-09-16T12:00:00Z' }, ahora), false);
 });
 
 test('cierraPronto: fecha inválida no revienta', () => {
-  assert.equal(cierraPronto(null), false);
-  assert.equal(cierraPronto('no-es-una-fecha'), false);
+  assert.equal(cierraPronto({ created_at: null }), false);
+  assert.equal(cierraPronto({ created_at: 'no-es-una-fecha' }), false);
 });

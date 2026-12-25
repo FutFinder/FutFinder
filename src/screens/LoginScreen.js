@@ -448,6 +448,9 @@ export default function LoginScreen({ navigation, route }) {
               textContentType="emailAddress"
               autoCapitalize="none"
               autoCorrect={false}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
 
             <View style={styles.passwordLabelRow}>
@@ -470,6 +473,8 @@ export default function LoginScreen({ navigation, route }) {
                 secureTextEntry={!showPassword}
                 autoComplete="current-password"
                 textContentType="password"
+                returnKeyType="go"
+                onSubmitEditing={handleLogin}
               />
               <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
                 {showPassword ? (
