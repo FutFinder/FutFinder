@@ -8,8 +8,7 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 La lista vive en [errores-jugador-casual.md](../../errores-jugador-casual.md). Las altas están hechas en la app; quedan las medias y las bajas.
 
-- **Migración 237 sin aplicar en producción** (espera el sí de Vicente): cambiarse desde un asiento asignado no cuesta (la app ya lo dice), «no pedir asistencia» deja de cobrarle al organizador, y el recordatorio de 1 hora respeta su interruptor. Arnés `237_…_test.sql` (9/9 en local; sin la migración fallan los 3 casos).
-- **Al aplicarla**, corregir en `ManageMatchScreen` y `MatchDetailScreen` los textos que dicen que tu TrueScore baja por no confirmar: en un partido con `pedir_asistencia = false` dejan de ser ciertos. Antes de aplicarla sí lo son.
+- **Migración 237 aplicada en producción el 2026-12-25** con el sí de Vicente, tras ensayarla en `begin … rollback` (9/9): cambiarse desde un asiento asignado no cuesta, «no pedir asistencia» deja de cobrarle al organizador, y el recordatorio de 1 hora respeta su interruptor. «Gestionar partido» ya lo dice así cuando `pedir_asistencia = false`.
 
 ## Hecho el 2026-12-23
 

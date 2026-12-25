@@ -906,14 +906,18 @@ export default function ManageMatchScreen({ route, navigation }) {
                   tone="gold"
                   icon={AlertCircle}
                   title="Se venció el plazo para confirmar"
-                  text={`Pasaron ${plazoTS} h sin confirmar: el partido quedó neutro para los jugadores y tu TrueScore bajó.`}
+                  text={match?.pedir_asistencia === false
+                    ? `Pasaron ${plazoTS} h sin confirmar: el partido quedó neutro para todos. Como publicaste sin pedir asistencia, tu TrueScore no cambió.`
+                    : `Pasaron ${plazoTS} h sin confirmar: el partido quedó neutro para los jugadores y tu TrueScore bajó.`}
                 />
               ) : !finished ? (
                 <Callout
                   tone="neutral"
                   icon={ListChecks}
                   title="La asistencia se confirma después del partido"
-                  text={`Cuando termine tendrás ${plazoTS} h para marcar a cada jugador. Si no lo haces, el partido queda neutro para ellos y tu TrueScore baja.`}
+                  text={match?.pedir_asistencia === false
+                    ? `Publicaste sin pedir asistencia, así que es opcional: cuando termine tendrás ${plazoTS} h para marcar a cada jugador. Si no lo haces, el partido queda neutro para todos.`
+                    : `Cuando termine tendrás ${plazoTS} h para marcar a cada jugador. Si no lo haces, el partido queda neutro para ellos y tu TrueScore baja.`}
                 />
               ) : !plazoAbiertoTS ? (
                 <Callout

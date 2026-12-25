@@ -132,3 +132,9 @@ test('nadie promete cambiar entre cuántos se divide, porque no hay dónde', () 
   assert.ok(!/Puedes cambiar entre cuántos/.test(leer('screens/ResumenReservaScreen.js')));
   assert.ok(!/cambia entre cuántos/.test(leer('utils/pagoDividido.js')));
 });
+
+test('sin pedir asistencia, «Gestionar partido» no dice que el puntaje baja (237)', () => {
+  const src = leer('screens/ManageMatchScreen.js');
+  assert.equal(src.match(/match\?\.pedir_asistencia === false/g)?.length, 2);
+  assert.match(src, /Como publicaste sin pedir asistencia, tu TrueScore no cambió/);
+});

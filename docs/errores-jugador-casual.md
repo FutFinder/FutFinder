@@ -2,7 +2,7 @@
 
 Lista de trabajo: 25 altas, 58 medias y 17 bajas.
 
-- **Las 25 altas están trabajadas (2026-12-25)**: 22 arregladas en la app (y la 53, que salía del mismo lugar). La 2, la 34 y la 35 las arregla la migración 237, que **no está aplicada en producción**.
+- **Las 25 altas están arregladas (2026-12-25)**, y la 53, que salía del mismo lugar. La 2, la 34 y la 35 las arregló la migración 237, aplicada en producción ese día.
 - Los números de línea son los del día en que se hizo la lista.
 
 - **Alta**: el jugador pierde puntos, dinero, su cupo o el acceso, o la app promete algo falso. **Media**: confunde o lo deja sin salida. **Baja**: texto o detalle.
@@ -15,7 +15,7 @@ Lista de trabajo: 25 altas, 58 medias y 17 bajas.
 | # | Gravedad | Qué ve el jugador | Dónde |
 |---|---|---|---|
 | 1 | Arreglado · Alta ✔ | Organizas un partido y te cambias a otro de la misma hora: dice «Vas a salir», pero el servidor exige cancelarlo y siempre falla | [MatchDetailScreen.js:735](../src/screens/MatchDetailScreen.js#L735) |
-| 2 | Espera la 237 · Alta | Un amigo te sentó en su partido y te cambias: dice «No afecta tu TrueScore» y después te descuenta puntos | [costoDeCambio.js:7](../src/utils/costoDeCambio.js#L7) |
+| 2 | Arreglado · Alta | Un amigo te sentó en su partido y te cambias: dice «No afecta tu TrueScore» y después te descuenta puntos | [costoDeCambio.js:7](../src/utils/costoDeCambio.js#L7) |
 | 3 | Arreglado · Alta ✔ | Te cambias a un partido con aprobación: no avisa que sueltas tu cupo confirmado y quedas sólo como solicitud | [MatchDetailScreen.js:767](../src/screens/MatchDetailScreen.js#L767) |
 | 4 | Arreglado · Alta ✔ | Ofrece «Cambiarme a este partido» aunque falten menos de 2 horas para el tuyo o sea de tu club: el servidor siempre lo rechaza | [MatchDetailScreen.js:1721](../src/screens/MatchDetailScreen.js#L1721) |
 | 5 | Arreglado · Alta ✔ | Ya estás inscrito y el partido empezó: lees «Por qué no puedes unirte» junto a «Cupo confirmado» | [matchRules.js:612](../src/services/matchRules.js#L612) |
@@ -52,8 +52,8 @@ Lista de trabajo: 25 altas, 58 medias y 17 bajas.
 
 | # | Gravedad | Qué ve el jugador | Dónde |
 |---|---|---|---|
-| 34 | Espera la 237 · Alta ✔ | Apagas «Pedir confirmación de asistencia» y a las 24 h igual te bajan puntos por no confirmar | [PublishMatchScreen.js:1196](../src/screens/PublishMatchScreen.js#L1196) |
-| 35 | Espera la 237 · Alta ✔ | Apagas «Notificar jugadores 1 h antes» y el aviso les llega igual | [PublishMatchScreen.js:1190](../src/screens/PublishMatchScreen.js#L1190) |
+| 34 | Arreglado · Alta ✔ | Apagas «Pedir confirmación de asistencia» y a las 24 h igual te bajan puntos por no confirmar | [PublishMatchScreen.js:1196](../src/screens/PublishMatchScreen.js#L1196) |
+| 35 | Arreglado · Alta ✔ | Apagas «Notificar jugadores 1 h antes» y el aviso les llega igual | [PublishMatchScreen.js:1190](../src/screens/PublishMatchScreen.js#L1190) |
 | 36 | Arreglado · Alta ✔ | Partido de 60 minutos: Calificar se abre al terminar, pero el servidor lo rechaza hasta el minuto 90 | [RateMatchScreen.js:182](../src/screens/RateMatchScreen.js#L182) |
 | 37 | Arreglado · Alta ✔ | Escribes una edad inválida en Personalizado, vuelves a «18 a 25» y no te deja continuar por un campo que ya no se ve | [matchRules.js:1037](../src/services/matchRules.js#L1037) |
 | 38 | Media | La ubicación exacta se exige recién al publicar, no en el paso donde se escribe | [matchRules.js:1045](../src/services/matchRules.js#L1045) |
