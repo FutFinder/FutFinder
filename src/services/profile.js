@@ -167,6 +167,32 @@ export async function searchPlayers(query, { limit = 30, filters = {} } = {}) {
   return { data: data || [], error: null };
 }
 
+/**
+ * Guarda mi fecha de nacimiento (migración 238), una sola vez. El servidor
+ * calcula la edad y la mantiene al día.
+ *
+ * Devuelve `{ edad, cuentaPrevia, error }`. `error.code` puede ser
+ * 'ya_registrada' o 'no_calza' (la cuenta ya tenía otra fecha u otra edad):
+ * reintentar no sirve. Sin red llega el error de siempre.
+ */
+export async function guardarFechaNacimiento(fecha) {
+  if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
+  const { data, error } = await supabase.rpc('registrar_fecha_nacimiento', { p_fecha: fecha });
+  if (error) {
+    console.error('[FutFinder] guardarFechaNacimiento:', error);
+    return { error };
+  }
+  if (!data?.ok) return { error: { code: data?.code, message: data?.reason || 'No pudimos guardar tu fecha de nacimiento.' } };
+  return { edad: data.edad, cuentaPrevia: Boolean(data.cuenta_previa), error: null };
+}
+
+/** Mi fecha de nacimiento ('AAAA-MM-DD') o `null` si no la he dado. Sólo la lee su dueño. */
+export async function miFechaNacimiento() {
+  if (!isSupabaseConfigured) return { fecha: null, error: null };
+  const { data, error } = await supabase.from('perfil_nacimientos').select('fecha').maybeSingle();
+  return { fecha: data?.fecha ?? null, error };
+}
+
 export async function updateMyProfile(patch) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
   const { data: { user } } = await leerUsuarioLocal();
@@ -175,7 +201,7 @@ export async function updateMyProfile(patch) {
   // Sanitiza: solo permitimos estos campos desde el cliente.
   const allowed = [
     'username', 'foto_url', 'banner_url', 'posicion_preferida', 'flanco',
-    'edad', 'bio', 'region', 'comuna', 'modalidad', 'nivel',
+    'bio', 'region', 'comuna', 'modalidad', 'nivel',
     'latitud', 'longitud', 'location_updated_at',
     'onboarding_completed',
     'privacy_friend_requests', 'privacy_visible_in_search',

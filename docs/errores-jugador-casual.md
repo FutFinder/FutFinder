@@ -3,7 +3,7 @@
 Lista de trabajo: 25 altas, 58 medias y 17 bajas.
 
 - **Las 25 altas están arregladas (2026-12-25)**, y la 53, que salía del mismo lugar. La 2, la 34 y la 35 las arregló la migración 237, aplicada en producción ese día.
-- **57 de las 58 medias están arregladas (2026-12-25)**, sólo en la app: no hubo migración. Queda la **59** (la edad no cambia nunca): el servidor la bloquea desde la 177 y hay que decidir si se pide la fecha de nacimiento.
+- **57 de las 58 medias están arregladas (2026-12-25)**, sólo en la app: no hubo migración. Queda la **59** (la edad no cambia nunca): el servidor la bloquea desde la 177 y la arregla la migración 238 (fecha de nacimiento), lista en la rama `fecha-de-nacimiento` y sin aplicar.
 - Quedan las 17 bajas.
 - Los números de línea son los del día en que se hizo la lista.
 

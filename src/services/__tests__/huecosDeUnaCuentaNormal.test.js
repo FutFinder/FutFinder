@@ -28,9 +28,12 @@ test('el token de push se registra sólo con una sesión que ya pasó el segundo
 
 test('la edad registrada no se edita ni se manda al guardar el perfil', () => {
   const pantalla = leer('src/screens/EditProfileScreen.js');
-  assert.match(pantalla, /const edadFija = initialProfile\?\.edad != null;/);
-  assert.match(pantalla, /editable=\{!edadFija\}/);
-  assert.match(pantalla, /\.\.\.\(edadFija \? \{\} : \{ edad:/);
+  // Desde la 238 la edad sale de la fecha de nacimiento, que se da una vez.
+  assert.match(pantalla, /\{fechaGuardada \? \(/);
+  assert.doesNotMatch(pantalla, /setEdad\(|patch\.edad|\bedad: edad/);
+  const perfil = leer('src/services/profile.js');
+  const permitidos = perfil.slice(perfil.indexOf('const allowed = ['), perfil.indexOf('];', perfil.indexOf('const allowed = [')));
+  assert.doesNotMatch(permitidos, /'edad'/, 'la app ya no escribe la edad directo');
 });
 
 test('buscar un administrador por nombre de usuario no acepta comodines', () => {

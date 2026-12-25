@@ -114,7 +114,7 @@ test('«¿Dónde juegas?» pide fecha de nacimiento y términos sólo si falta l
   assert.match(fuente, /miEdadRegistrada\(\)/);
   assert.match(fuente, /setPedirEdad\(errEdad \? 'desconocida' : edad == null\)/);
   // Los campos y la casilla sólo aparecen con la edad vacía.
-  const campos = fuente.indexOf('placeholder="DD"');
+  const campos = fuente.indexOf('<CampoFechaNacimiento');
   const casilla = fuente.indexOf('accessibilityRole="checkbox"');
   assert.ok(campos > 0 && casilla > 0);
   const guarda = /\{pedirEdad === true \? \(/g;
@@ -125,8 +125,8 @@ test('«¿Dónde juegas?» pide fecha de nacimiento y términos sólo si falta l
   assert.ok(posiciones.some((p) => p < casilla && p > campos), 'la casilla de términos no depende de pedirEdad');
   // Valida con la misma regla del registro y guarda la edad ANTES de la
   // aceptación y del alta.
-  assert.match(fuente, /validarFechaNacimiento\(dd, mm, yyyy\)/);
-  const guardaEdad = fuente.indexOf('updateMyProfile({ edad: fecha.edad })');
+  assert.match(fuente, /validarFechaNacimiento\(nacimiento\.dd, nacimiento\.mm, nacimiento\.yyyy\)/);
+  const guardaEdad = fuente.indexOf('guardarFechaNacimiento(fecha.fecha)');
   const acepta = fuente.indexOf('registrarAceptacionLegal()');
   const alta = fuente.indexOf('completeOnboarding()');
   assert.ok(guardaEdad > 0, 'no guarda la edad');

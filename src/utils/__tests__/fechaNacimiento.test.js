@@ -125,3 +125,22 @@ test('usernameDesdeNombre: cae al correo si el nombre no deja nada usable', () =
 test('usernameDesdeNombre: cae a "jugador" si tampoco hay correo usable', () => {
   assert.equal(usernameDesdeNombre('', ''), 'jugador');
 });
+
+test('la fecha viaja como AAAA-MM-DD y se muestra sin correrse de día', () => {
+  const { fechaLegible } = require('../fechaNacimiento.js');
+  const hoy = new Date(2026, 11, 25);
+  assert.equal(validarFechaNacimiento('5', '3', '2008', hoy).fecha, '2008-03-05');
+  assert.equal(validarFechaNacimiento('1', '1', '2000', hoy).fecha, '2000-01-01');
+  assert.equal(fechaLegible('2008-03-05'), '05/03/2008');
+  assert.equal(fechaLegible(null), null);
+});
+
+test('la cuenta que ya existía no queda pegada al guardar la fecha', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  for (const p of ['VerificationScreen', 'LocationPermissionScreen']) {
+    const src = fs.readFileSync(path.join(__dirname, '../../screens', `${p}.js`), 'utf8');
+    assert.match(src, /\['ya_registrada', 'no_calza'\]\.includes\(/, p);
+    assert.doesNotMatch(src, /updateMyProfile\(\{ edad/, p);
+  }
+});

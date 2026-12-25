@@ -1,12 +1,10 @@
 /**
  * Reglas puras para el formulario de "Crear cuenta" (handoff
  * `Bienvenida.dc.html`, pantalla 2B): la fecha de nacimiento se pide en
- * tres campos (DD/MM/AAAA) porque así la pide el diseño, pero `profiles`
- * no tiene una columna de fecha de nacimiento — solo `edad` (entero,
- * 12–99 en el CHECK de `supabase/schema.sql`; desde la 186 el servidor
- * exige 14 al registrarla). Estas funciones convierten lo que
- * escribe la persona en la edad real que se guarda, sin inventar un dato
- * que la base no tiene.
+ * tres campos (DD/MM/AAAA) porque así la pide el diseño. Desde la migración
+ * 238 la fecha se guarda, privada, en `perfil_nacimientos`, y el servidor
+ * calcula de ella `profiles.edad` y la pone al día en cada cumpleaños. Acá se
+ * valida antes de mandarla.
  *
  * Puro: sin React, sin Supabase, sin `new Date()` implícito en las pruebas
  * (todo recibe `hoy` para poder testear sin depender del reloj real).
@@ -54,7 +52,8 @@ export function calcularEdad(fechaNacimiento, hoy = new Date()) {
  * futura, y la edad resultante tiene que caer en el mismo rango que exige
  * `profiles.edad` al registrarla (14–99, migración 186) — el mismo rango
  * que usa Editar perfil cuando la edad todavía no está registrada.
- * Devuelve `{ ok, edad, reason }`.
+ * Devuelve `{ ok, edad, fecha, reason }`; `fecha` es 'AAAA-MM-DD', lo que
+ * espera `guardarFechaNacimiento`.
  */
 export function validarFechaNacimiento(dd, mm, yyyy, hoy = new Date()) {
   const fecha = parseFechaNacimiento(dd, mm, yyyy);
@@ -65,7 +64,13 @@ export function validarFechaNacimiento(dd, mm, yyyy, hoy = new Date()) {
   if (edad < EDAD_MIN || edad > EDAD_MAX) {
     return { ok: false, reason: `Debes tener entre ${EDAD_MIN} y ${EDAD_MAX} años para crear una cuenta` };
   }
-  return { ok: true, edad };
+  return { ok: true, edad, fecha: `${yyyy}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}` };
+}
+
+/** 'AAAA-MM-DD' → '10/05/2008', sin pasar por `Date` (la correría de día). */
+export function fechaLegible(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
 }
 
 /**

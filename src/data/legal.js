@@ -15,13 +15,13 @@
  * `utils/avisoCookies.js`, que vuelve a mostrar el aviso en web.
  */
 
-export const ACTUALIZADO = '1 de diciembre de 2026';
+export const ACTUALIZADO = '25 de diciembre de 2026';
 /**
  * La misma fecha, como la guarda el servidor al aceptar (`aceptar_terminos`,
  * migración 181). Es la versión del texto: súbela junto con `ACTUALIZADO`
  * cada vez que cambie algo de fondo. Una prueba falla si se separan.
  */
-export const VERSION_LEGAL = '2026-12-01';
+export const VERSION_LEGAL = '2026-12-25';
 /**
  * Qué cambió de fondo en esta versión, en una línea cada cosa. Lo ve quien
  * ya tenía cuenta cuando se le pide aceptar de nuevo (`TerminosActualizados`
@@ -29,8 +29,9 @@ export const VERSION_LEGAL = '2026-12-01';
  * `VERSION_LEGAL`: si no, se le muestran a la gente los cambios de otra vez.
  */
 export const CAMBIOS_DE_ESTA_VERSION = {
-  version: '2026-12-01',
+  version: '2026-12-25',
   cambios: [
+    'Guardamos tu fecha de nacimiento para que tu edad se actualice sola. Solo la ves tú: los demás siguen viendo tu edad.',
     'Las reservas de cancha pagadas en FutFinder llevan un cargo por servicio a tu cargo: se te muestra antes de pagar, forma parte del total y se devuelve si la reserva se cancela.',
   ],
 };
@@ -65,7 +66,7 @@ const privacidad = {
       lista: [
         'Cuenta: correo, contraseña (cifrada por nuestro proveedor de autenticación; nunca la vemos) y, si lo registras, tu número de celular.',
         'Aceptación de estos textos: la versión de los términos y de esta política que aceptaste al crear tu cuenta, y la fecha.',
-        'Perfil: nombre de usuario, foto, portada, edad, biografía, región y comuna, posición, nivel y modalidad que prefieres.',
+        'Perfil: nombre de usuario, foto, portada, fecha de nacimiento, edad, biografía, región y comuna, posición, nivel y modalidad que prefieres.',
         'Ubicación: tu posición aproximada, solo si das permiso, para mostrarte partidos cercanos. Puedes usar la app eligiendo una comuna a mano.',
         'Actividad: partidos que publicas o a los que te unes, asistencia, clubes, amistades, bloqueos, reservas de canchas y las calificaciones que das y recibes, con las que se calcula tu Trust Score.',
         'Mensajes del chat, fotos de galerías y los reportes que envías a soporte, con su captura si la adjuntas.',
@@ -90,7 +91,7 @@ const privacidad = {
     {
       titulo: 'Qué ven los demás',
       parrafos: [
-        'Tu perfil público (nombre de usuario, foto, portada, edad, comuna, posición, nivel, estadísticas y Trust Score) lo pueden ver otros jugadores dentro de clubes, partidos y chats. En Ajustes → Privacidad decides si apareces en la búsqueda de jugadores y quién puede enviarte solicitudes de amistad.',
+        'Tu perfil público (nombre de usuario, foto, portada, edad, comuna, posición, nivel, estadísticas y Trust Score) lo pueden ver otros jugadores dentro de clubes, partidos y chats. En Ajustes → Privacidad decides si apareces en la búsqueda de jugadores y quién puede enviarte solicitudes de amistad. Tu fecha de nacimiento no la ve ningún otro jugador: solo se muestra tu edad.',
         'Las fotos que subes a tu perfil, tu portada y las galerías (tuyas o de tus clubes) se guardan con un enlace público: quien tenga el enlace puede verlas. No subas imágenes con información confidencial.',
         'La captura que adjuntas a un reporte a soporte no es pública: se guarda en un espacio privado y solo la ve el equipo de FutFinder, a través de un enlace temporal.',
         'El resultado de un partido entre clubes ya finalizado es público. La hora exacta y la cancha solo las ven los integrantes de esos clubes.',
@@ -126,7 +127,7 @@ const privacidad = {
       ],
       lista: [
         'Editar tu perfil y tus preferencias en cualquier momento.',
-        'Descargar tus datos con «Exportar mis datos» en Ajustes: perfil, teléfono, partidos, amigos, clubes, reservas, pagos, movimientos de saldo, calificaciones y reportes que hiciste, tickets de soporte, cuentas que bloqueaste, historial de tu puntaje, las versiones de los términos que aceptaste y los últimos 5.000 mensajes que escribiste. No incluye lo que escribieron otras personas.',
+        'Descargar tus datos con «Exportar mis datos» en Ajustes: perfil, fecha de nacimiento, teléfono, partidos, amigos, clubes, reservas, pagos, movimientos de saldo, calificaciones y reportes que hiciste, tickets de soporte, cuentas que bloqueaste, historial de tu puntaje, las versiones de los términos que aceptaste y los últimos 5.000 mensajes que escribiste. No incluye lo que escribieron otras personas.',
         'Elegir qué notificaciones recibes y desactivar el permiso de ubicación desde tu teléfono o navegador.',
         'Eliminar tu cuenta desde Ajustes → Cuenta.',
       ],
@@ -347,7 +348,7 @@ const eliminarCuenta = {
     {
       titulo: 'Qué se elimina',
       parrafos: [
-        'Tu perfil (nombre de usuario, foto, portada, bio, edad, comuna y posición), tus fotos, tu teléfono, tu ubicación, tus amistades y bloqueos, tus mensajes, tus avisos, tus inscripciones en partidos y tus preferencias.',
+        'Tu perfil (nombre de usuario, foto, portada, bio, fecha de nacimiento, edad, comuna y posición), tus fotos, tu teléfono, tu ubicación, tus amistades y bloqueos, tus mensajes, tus avisos, tus inscripciones en partidos y tus preferencias.',
         'Si tienes partidos por jugar que organizaste, se cancelan y se avisa a los inscritos. Si eras la única persona que administraba un club con integrantes, la administración pasa a quien lleva más tiempo en él.',
       ],
     },

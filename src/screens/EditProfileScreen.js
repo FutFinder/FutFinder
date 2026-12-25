@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -28,7 +28,7 @@ import { Card, SectionLabel, Button, IconButton } from '../components/reservas/u
 import NotificationBell from '../components/NotificationBell';
 import BannerBackdrop from '../components/ds/BannerBackdrop';
 import Banner from '../components/Banner';
-import { getMyProfileWithStatus, updateMyProfile } from '../services/profile';
+import { getMyProfileWithStatus, updateMyProfile, guardarFechaNacimiento, miFechaNacimiento } from '../services/profile';
 import {
   pickImage,
   uploadAvatarFile,
@@ -47,7 +47,8 @@ import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 import { OPCIONES_MODALIDAD, OPCIONES_NIVEL, inicialDe, modalidadesDe, alternarModalidad } from '../utils/playerMeta';
 import { validateImageAsset, commitProfileSave, getProfileLoadStatus } from '../utils/profileEdit';
 import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet';
-import { EDAD_MIN } from '../utils/fechaNacimiento';
+import { validarFechaNacimiento, fechaLegible } from '../utils/fechaNacimiento';
+import CampoFechaNacimiento, { FECHA_VACIA } from '../components/CampoFechaNacimiento';
 import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
 import { useAuth } from '../contexts/AuthContext';
@@ -129,16 +130,27 @@ export default function EditProfileScreen({ navigation }) {
   const [loadStatus, setLoadStatus] = useState('loading'); // 'loading' | 'error' | 'ready'
   const [loadError, setLoadError] = useState(null);
   const [initialProfile, setInitialProfile] = useState(null);
-  const edadFija = initialProfile?.edad != null;
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState(null);
+  // El aviso vive arriba y «Guardar cambios» abajo: sin subir, un error quedaba
+  // fuera de la vista y parecía que el botón no hacía nada.
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    if (banner?.type === 'error') scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+  }, [banner]);
 
   const [username, setUsername] = useState('');
   // Privado: vive en los metadatos de la cuenta, no en `profiles` (utils/saludo.js).
   const { user } = useAuth();
   const nombreGuardado = limpiarNombre(user?.user_metadata?.nombre);
   const [nombre, setNombre] = useState(nombreGuardado || '');
-  const [edad, setEdad] = useState('');
+  // La edad la calcula el servidor desde la fecha de nacimiento (migración 238).
+  // La fecha se da una sola vez: cambiarla a gusto era la forma de saltarse el
+  // rango de edad de un partido.
+  const edad = initialProfile?.edad ?? null;
+  const [fechaGuardada, setFechaGuardada] = useState(null);
+  const [nacimiento, setNacimiento] = useState(FECHA_VACIA);
+  const escribioFecha = Boolean(nacimiento.dd || nacimiento.mm || nacimiento.yyyy);
   const [bio, setBio] = useState('');
   const [posiciones, setPosiciones] = useState(['sin_definir']);
   const [flanco, setFlanco] = useState('derecho');
@@ -168,7 +180,7 @@ export default function EditProfileScreen({ navigation }) {
   const loadProfile = async () => {
     setLoadStatus('loading');
     setLoadError(null);
-    const { data: p, error } = await getMyProfileWithStatus();
+    const [{ data: p, error }, { fecha }] = await Promise.all([getMyProfileWithStatus(), miFechaNacimiento()]);
     if (error) {
       setLoadError(error);
       setLoadStatus(getProfileLoadStatus({ loading: false, error }));
@@ -178,7 +190,7 @@ export default function EditProfileScreen({ navigation }) {
     if (p) {
       setUserId(p.id);
       setUsername(p.username || '');
-      setEdad(p.edad ? String(p.edad) : '');
+      setFechaGuardada(fecha);
       setBio(p.bio || '');
       if (Array.isArray(p.posicion_preferida) && p.posicion_preferida.length) {
         setPosiciones(p.posicion_preferida);
@@ -317,11 +329,10 @@ export default function EditProfileScreen({ navigation }) {
     if (username.length > 20) return '@username no puede tener más de 20 caracteres';
     if (!/^[a-zA-Z0-9_]+$/.test(username))
       return '@username solo puede tener letras, números y guión bajo';
-    // Con la edad ya registrada no se valida: no se manda, y una cuenta de
-    // 12 o 13 años de antes de la 186 no tiene que quedar sin poder guardar.
-    if (edad && !edadFija) {
-      const n = parseInt(edad, 10);
-      if (Number.isNaN(n) || n < EDAD_MIN || n > 99) return `La edad debe estar entre ${EDAD_MIN} y 99`;
+    // Es opcional acá: sólo se valida si empezó a escribirla.
+    if (escribioFecha) {
+      const r = validarFechaNacimiento(nacimiento.dd, nacimiento.mm, nacimiento.yyyy);
+      if (!r.ok) return r.reason;
     }
     if (!posiciones || posiciones.length === 0) return 'Elige al menos una posición';
     return null;
@@ -345,6 +356,19 @@ export default function EditProfileScreen({ navigation }) {
     }
 
     setSaving(true);
+    // Primero la fecha: si el servidor no la acepta, no queda nada a medias.
+    if (escribioFecha) {
+      const { fecha } = validarFechaNacimiento(nacimiento.dd, nacimiento.mm, nacimiento.yyyy);
+      const { edad: nueva, error: errFecha } = await guardarFechaNacimiento(fecha);
+      if (errFecha) {
+        setSaving(false);
+        setBanner({ type: 'error', title: 'No pudimos guardar tu fecha de nacimiento', message: errFecha.message });
+        return;
+      }
+      setFechaGuardada(fecha);
+      setNacimiento(FECHA_VACIA);
+      setInitialProfile((prev) => (prev ? { ...prev, edad: nueva } : prev));
+    }
     const { error, newAvatarUrl, newBannerUrl } = await commitProfileSave({
       pendingAvatar,
       pendingBanner,
@@ -355,9 +379,6 @@ export default function EditProfileScreen({ navigation }) {
       updateProfile: ({ foto_url, banner_url }) => {
         const patch = {
           username: username.trim(),
-          // Con la edad ya registrada no se manda: el servidor rechaza
-          // cualquier cambio, incluso borrarla.
-          ...(edadFija ? {} : { edad: edad ? parseInt(edad, 10) : null }),
           bio: bio.trim() || null,
           posicion_preferida: posiciones,
           flanco,
@@ -449,7 +470,7 @@ export default function EditProfileScreen({ navigation }) {
     return (
       username !== (p.username || '')
       || limpiarNombre(nombre) !== nombreGuardado
-      || (!edadFija && edad !== (p.edad ? String(p.edad) : ''))
+      || escribioFecha
       || bio !== (p.bio || '')
       || posiciones.join('|') !== posIniciales.join('|')
       || flanco !== (p.flanco || 'derecho')
@@ -485,6 +506,7 @@ export default function EditProfileScreen({ navigation }) {
         </View>
 
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -608,32 +630,36 @@ export default function EditProfileScreen({ navigation }) {
                   Letras, números y guión bajo. No distingue mayúsculas al detectar duplicados.
                 </Text>
 
-                <View style={styles.row2}>
-                  <View style={{ width: 104 }}>
-                    <FieldLabel>Edad</FieldLabel>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="24"
-                      placeholderTextColor={C.textMuted}
-                      value={edad}
-                      onChangeText={(v) => setEdad(v.replace(/\D/g, '').slice(0, 2))}
-                      keyboardType="number-pad"
-                      // Una vez registrada, la edad no se cambia desde la app
-                      // (migración 177): era la forma de saltarse el rango de
-                      // edad de un partido.
-                      editable={!edadFija}
-                      accessibilityHint={edadFija ? 'Tu edad ya quedó registrada. Si está mal, escríbenos.' : undefined}
-                    />
-                    {edadFija ? (
+                <View style={{ marginTop: 16 }}>
+                  <FieldLabel>Fecha de nacimiento</FieldLabel>
+                  {fechaGuardada ? (
+                    <>
+                      <Text style={styles.fechaFija}>
+                        {fechaLegible(fechaGuardada)}{edad != null ? ` · ${edad} años` : ''}
+                      </Text>
                       <Text
                         style={styles.fieldHint}
                         accessibilityRole="link"
                         onPress={() => navigation.navigate('ReportarProblema')}
                       >
-                        ¿Está mal? <Text style={{ color: C.green }}>Escríbenos</Text>
+                        Solo la ves tú; los demás ven tu edad. ¿Está mal?{' '}
+                        <Text style={{ color: C.green }}>Escríbenos</Text>
                       </Text>
-                    ) : null}
-                  </View>
+                    </>
+                  ) : (
+                    <>
+                      <CampoFechaNacimiento valor={nacimiento} onCambio={setNacimiento} inputStyle={styles.input} />
+                      <Text style={styles.fieldHint}>
+                        {edad != null
+                          ? `Hoy tu perfil dice ${edad} años. Con tu fecha, la edad se actualiza sola en cada cumpleaños. `
+                          : ''}
+                        Se guarda una sola vez y solo la ves tú; los demás ven tu edad.
+                      </Text>
+                    </>
+                  )}
+                </View>
+
+                <View style={styles.row2}>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <FieldLabel>Flanco preferido</FieldLabel>
                     <View style={styles.pillRow}>
@@ -942,6 +968,7 @@ const styles = StyleSheet.create({
     color: C.textPrimary, fontFamily: F.bold, fontSize: 14.5,
   },
   fieldHint: { fontFamily: F.medium, color: C.textMuted, fontSize: 11, lineHeight: 15, marginTop: 8 },
+  fechaFija: { fontFamily: F.semiBold, color: C.textPrimary, fontSize: 15, marginTop: 9 },
   row2: { flexDirection: 'row', gap: 11, marginTop: 16 },
 
   pillRow: { flexDirection: 'row', gap: 6, marginTop: 9 },

@@ -26,7 +26,7 @@ import {
 } from '../services/auth';
 import { isSessionUsable } from '../services/authPolicy';
 import { notify } from '../utils/notify';
-import { updateMyProfile, getOnboardingState } from '../services/profile';
+import { guardarFechaNacimiento, getOnboardingState } from '../services/profile';
 import { isSupabaseConfigured } from '../services/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { rutasTrasEntrar } from '../utils/routing';
@@ -43,21 +43,20 @@ const CODE_LENGTH = 6;
 
 export default function VerificationScreen({ navigation, route }) {
   const { consumePendingDestination } = useAuth();
-  // El correo y la edad llegan en memoria (utils/datosParaVerificar.js), no
+  // El correo y la fecha llegan en memoria (utils/datosParaVerificar.js), no
   // como parámetros: en web estos quedaban en la URL. Los parámetros quedan
   // sólo de respaldo.
   const [datos] = useState(() => leerDatosParaVerificar() || {});
   const email = datos.email || route?.params?.email || '';
   // La fecha de nacimiento que se pidió al crear la cuenta (pantalla
   // "Crear cuenta") no se pudo guardar todavía porque, hasta este punto,
-  // no había sesión: `profiles.edad` recién se puede escribir con RLS una
-  // vez que la verificación entrega una sesión real. Viene desde
+  // no había sesión: `registrar_fecha_nacimiento` la necesita. Viene desde
   // RegisterScreen y se aplica acá, justo después de verificar.
-  const edad = datos.edad ?? route?.params?.edad;
+  const fechaNacimiento = datos.fechaNacimiento;
   // Desde «Crear cuenta» la cuenta todavía no tiene contraseña; desde «Iniciar
   // sesión» sí. Sólo en el primer caso tiene sentido pedir que cree una si la
   // que escribió ya no está en memoria.
-  const esRegistro = Boolean(datos.registro || route?.params?.registro) || edad != null;
+  const esRegistro = Boolean(datos.registro || route?.params?.registro) || fechaNacimiento != null;
 
   const [digits, setDigits] = useState(Array(CODE_LENGTH).fill(''));
   const [error, setError] = useState(null);
@@ -156,7 +155,7 @@ export default function VerificationScreen({ navigation, route }) {
     for (;;) {
       const paso = siguientePasoDelAlta({
         esRegistro,
-        edad,
+        fechaNacimiento,
         hayPasswordPendiente: hayRegistroPendiente(email),
         ...progreso.current,
       });
@@ -179,12 +178,12 @@ export default function VerificationScreen({ navigation, route }) {
       }
 
       if (paso === 'edad') {
-        const resultado = await updateMyProfile({ edad });
-        // 42501 = «Tu edad ya quedó registrada» (migración 186): la cuenta ya
-        // existía y alguien usó «Crear cuenta» con su correo. El código del
-        // correo prueba que es suyo, así que entra con ella; antes quedaba en
-        // «Revisa tu conexión y toca Reintentar», que fallaba siempre.
-        if (resultado?.error?.code === '42501') {
+        const resultado = await guardarFechaNacimiento(fechaNacimiento);
+        // La cuenta ya existía (con otra fecha, o con una edad que no calza) y
+        // alguien usó «Crear cuenta» con su correo. El código del correo prueba
+        // que es suyo, así que entra con ella; antes quedaba en «Revisa tu
+        // conexión y toca Reintentar», que fallaba siempre.
+        if (resultado.cuentaPrevia || ['ya_registrada', 'no_calza'].includes(resultado.error?.code)) {
           progreso.current.edadGuardada = true;
           // La contraseña ya se cambió en el paso anterior: callarlo dejaba a
           // la persona sin poder entrar después con la que recordaba.
@@ -196,9 +195,9 @@ export default function VerificationScreen({ navigation, route }) {
           );
           continue;
         }
-        if (resultado?.error) {
+        if (resultado.error) {
           setLoading(false);
-          setError(MENSAJES_ALTA.edadNoGuardada);
+          setError(resultado.error.code === 'fuera_de_rango' ? resultado.error.message : MENSAJES_ALTA.edadNoGuardada);
           return;
         }
         progreso.current.edadGuardada = true;

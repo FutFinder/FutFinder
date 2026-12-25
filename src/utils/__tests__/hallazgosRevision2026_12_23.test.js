@@ -68,5 +68,6 @@ test('Partidos sin resultados no afirma que nadie publicó si soltar un filtro t
 
 test('crear cuenta con un correo que ya tenía cuenta no queda en «Reintentar» para siempre', () => {
   const src = leer('screens/VerificationScreen.js');
-  assert.match(src, /resultado\?\.error\?\.code === '42501'/);
+  // Desde la 238 lo dice `registrar_fecha_nacimiento`, no el 42501 del trigger.
+  assert.match(src, /resultado\.cuentaPrevia \|\| \['ya_registrada', 'no_calza'\]\.includes\(resultado\.error\?\.code\)/);
 });

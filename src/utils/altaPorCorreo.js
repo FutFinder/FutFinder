@@ -75,11 +75,11 @@ export function siguientePasoDelAlta({
   esRegistro = false,
   passwordFijada = false,
   hayPasswordPendiente = false,
-  edad = null,
+  fechaNacimiento = null,
   edadGuardada = false,
 } = {}) {
   if (!passwordFijada && hayPasswordPendiente) return 'password';
-  if (edad != null && !edadGuardada) return 'edad';
+  if (fechaNacimiento != null && !edadGuardada) return 'edad';
   if (esRegistro && !passwordFijada) return 'crearPassword';
   return 'listo';
 }

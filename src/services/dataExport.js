@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabase';
-import { getMyProfile, getMyAttendanceHistory } from './profile';
+import { getMyProfile, getMyAttendanceHistory, miFechaNacimiento } from './profile';
 import { listMyFriends } from './friends';
 import { getMyClubs } from './clubs';
 import { misAceptacionesLegales } from './aceptacionLegal';
@@ -9,7 +9,7 @@ import { misAceptacionesLegales } from './aceptacionLegal';
  * antes de un `delete_my_account` (migración 21) — buena práctica de
  * privacidad, no una obligación legal formal de esta app.
  *
- * ALCANCE: perfil, historial de partidos, amigos, clubes y las versiones de
+ * ALCANCE: perfil, fecha de nacimiento (migración 238), historial de partidos, amigos, clubes y las versiones de
  * los términos aceptadas (migración 181), armados acá; y todo lo demás que es
  * de la persona —teléfono, ubicación guardada, reservas, pagos, movimientos de
  * saldo, calificaciones que dio, reportes que hizo, tickets, solicitudes de
@@ -28,18 +28,20 @@ export async function buildMyDataExport() {
   const profile = await getMyProfile();
   if (!profile) return { data: null, error: { message: 'No se pudo cargar tu perfil' } };
 
-  const [historial, amigos, clubes, aceptaciones, servidor] = await Promise.all([
+  const [historial, amigos, clubes, aceptaciones, servidor, nacimiento] = await Promise.all([
     getMyAttendanceHistory(1000),
     listMyFriends(),
     getMyClubs(),
     misAceptacionesLegales(),
     supabase.rpc('exportar_mis_datos'),
+    miFechaNacimiento(),
   ]);
   if (servidor.error) console.error('[FutFinder] exportar_mis_datos:', servidor.error.code);
   const faltan = [
     amigos.error ? 'tus amigos' : null,
     clubes.error ? 'tus clubes' : null,
     aceptaciones.error ? 'los términos que aceptaste' : null,
+    nacimiento.error ? 'tu fecha de nacimiento' : null,
     servidor.error ? 'reservas, pagos, mensajes y el resto de tus datos del servidor' : null,
   ].filter(Boolean);
   const delServidor = servidor.data && typeof servidor.data === 'object' ? servidor.data : {};
@@ -48,6 +50,7 @@ export async function buildMyDataExport() {
     data: {
       generado_en: new Date().toISOString(),
       perfil: profile,
+      fecha_nacimiento: nacimiento.fecha,
       historial_partidos: historial,
       amigos: amigos.data || [],
       clubes: clubes.data || [],

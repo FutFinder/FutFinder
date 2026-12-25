@@ -1,9 +1,9 @@
 /**
- * El correo y la edad con que se abre «Verificación de cuenta», en memoria.
+ * El correo y la fecha de nacimiento con que se abre «Verificación de cuenta», en memoria.
  *
  * Igual que `correoParaRecuperar.js`: no viajan como parámetros de
  * navegación porque en web React Navigation los escribe en la URL
- * (`?email=…&edad=…`) y quedan en el historial del navegador. Se guardan acá
+ * (`?email=…&fecha=…`) y quedan en el historial del navegador. Se guardan acá
  * justo antes de navegar y la pantalla los lee al abrirse.
  *
  * A diferencia de aquel, leer no borra: si la pantalla se vuelve a montar
@@ -29,10 +29,10 @@ function almacen() {
   }
 }
 
-export function guardarDatosParaVerificar({ email, edad, registro } = {}) {
+export function guardarDatosParaVerificar({ email, fechaNacimiento, registro } = {}) {
   datos = {
     email: typeof email === 'string' ? email.trim() : '',
-    edad: edad ?? null,
+    fechaNacimiento: fechaNacimiento ?? null,
     registro: Boolean(registro),
   };
   try {
@@ -51,7 +51,7 @@ export function leerDatosParaVerificar() {
     if (!leido || typeof leido.email !== 'string') return null;
     datos = {
       email: leido.email,
-      edad: typeof leido.edad === 'number' ? leido.edad : null,
+      fechaNacimiento: typeof leido.fechaNacimiento === 'string' ? leido.fechaNacimiento : null,
       registro: Boolean(leido.registro),
     };
     return datos;

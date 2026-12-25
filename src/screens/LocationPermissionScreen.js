@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MapPin, ChevronDown, Navigation, CheckCircle2, Check } from 'lucide-react-native';
@@ -14,13 +13,14 @@ import Logo from '../components/Logo';
 import Button from '../components/Button';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { getCurrentLocation } from '../services/location';
-import { saveMyLocation, updateMyProfile, completeOnboarding } from '../services/profile';
+import { saveMyLocation, updateMyProfile, completeOnboarding, guardarFechaNacimiento } from '../services/profile';
 import { registrarAceptacionLegal } from '../services/aceptacionLegal';
 import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 import { rutasTrasEntrar } from '../utils/routing';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_VERSION } from '../utils/appVersion';
 import { signOut, miEdadRegistrada } from '../services/auth';
+import CampoFechaNacimiento, { FECHA_VACIA } from '../components/CampoFechaNacimiento';
 import { validarFechaNacimiento } from '../utils/fechaNacimiento';
 
 /**
@@ -63,12 +63,8 @@ export default function LocationPermissionScreen({ navigation }) {
 
   // ¿Falta la edad? 'cargando' | 'desconocida' (no se pudo leer) | true | false.
   const [pedirEdad, setPedirEdad] = useState('cargando');
-  const [dd, setDd] = useState('');
-  const [mm, setMm] = useState('');
-  const [yyyy, setYyyy] = useState('');
+  const [nacimiento, setNacimiento] = useState(FECHA_VACIA);
   const [acceptTerms, setAcceptTerms] = useState(false);
-  const mmRef = useRef(null);
-  const yyyyRef = useRef(null);
 
   useEffect(() => {
     let vivo = true;
@@ -132,7 +128,7 @@ export default function LocationPermissionScreen({ navigation }) {
       }
     }
     if (faltaEdad) {
-      const fecha = validarFechaNacimiento(dd, mm, yyyy);
+      const fecha = validarFechaNacimiento(nacimiento.dd, nacimiento.mm, nacimiento.yyyy);
       if (!fecha.ok) {
         setGuardando(false);
         setError(fecha.reason);
@@ -143,11 +139,11 @@ export default function LocationPermissionScreen({ navigation }) {
         setError('Acepta los Términos y la Política de Privacidad para continuar.');
         return;
       }
-      const { error: errEdad } = await updateMyProfile({ edad: fecha.edad });
-      // 42501 = «Tu edad ya quedó registrada» (migración 186): ya estaba.
-      if (errEdad && errEdad.code !== '42501') {
+      const { error: errEdad } = await guardarFechaNacimiento(fecha.fecha);
+      // Ya estaba (dada en otro equipo): se sigue con el alta.
+      if (errEdad && !['ya_registrada', 'no_calza'].includes(errEdad.code)) {
         setGuardando(false);
-        setError('No pudimos guardar tu fecha de nacimiento. Revisa tu conexión e inténtalo de nuevo.');
+        setError(errEdad.code === 'fuera_de_rango' ? errEdad.message : 'No pudimos guardar tu fecha de nacimiento. Revisa tu conexión e inténtalo de nuevo.');
         return;
       }
       setPedirEdad(false);
@@ -286,51 +282,7 @@ export default function LocationPermissionScreen({ navigation }) {
             {pedirEdad === true ? (
               <>
                 <Text style={styles.label}>Fecha de nacimiento</Text>
-                <View style={styles.dobRow}>
-                  <TextInput
-                    style={[styles.input, styles.dobBox]}
-                    placeholder="DD"
-                    placeholderTextColor={C.textMuted}
-                    value={dd}
-                    onChangeText={(v) => {
-                      const clean = v.replace(/\D/g, '').slice(0, 2);
-                      setDd(clean);
-                      if (clean.length === 2) mmRef.current?.focus();
-                    }}
-                    keyboardType="number-pad"
-                    maxLength={2}
-                    textAlign="center"
-                    accessibilityLabel="Día de nacimiento"
-                  />
-                  <TextInput
-                    ref={mmRef}
-                    style={[styles.input, styles.dobBox]}
-                    placeholder="MM"
-                    placeholderTextColor={C.textMuted}
-                    value={mm}
-                    onChangeText={(v) => {
-                      const clean = v.replace(/\D/g, '').slice(0, 2);
-                      setMm(clean);
-                      if (clean.length === 2) yyyyRef.current?.focus();
-                    }}
-                    keyboardType="number-pad"
-                    maxLength={2}
-                    textAlign="center"
-                    accessibilityLabel="Mes de nacimiento"
-                  />
-                  <TextInput
-                    ref={yyyyRef}
-                    style={[styles.input, styles.dobYear]}
-                    placeholder="AAAA"
-                    placeholderTextColor={C.textMuted}
-                    value={yyyy}
-                    onChangeText={(v) => setYyyy(v.replace(/\D/g, '').slice(0, 4))}
-                    keyboardType="number-pad"
-                    maxLength={4}
-                    textAlign="center"
-                    accessibilityLabel="Año de nacimiento"
-                  />
-                </View>
+                <CampoFechaNacimiento valor={nacimiento} onCambio={setNacimiento} inputStyle={styles.input} />
               </>
             ) : null}
 
@@ -449,14 +401,11 @@ const styles = StyleSheet.create({
   error: { color: C.red, fontFamily: F.medium, fontSize: 13, marginTop: 10 },
   legal: { color: C.textMuted, fontSize: 11.5, lineHeight: 17, marginTop: 14, textAlign: 'center' },
   legalLink: { color: C.green, fontFamily: F.semiBold },
-  dobRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
   input: {
     height: 48, paddingHorizontal: 14, borderRadius: R.iconBtn,
     backgroundColor: C.bg, borderWidth: 1, borderColor: C.border,
     color: C.textPrimary, fontFamily: F.bold, fontSize: 14.5,
   },
-  dobBox: { width: 66, flexShrink: 0 },
-  dobYear: { flex: 1, minWidth: 0 },
   termsRow: {
     flexDirection: 'row', alignItems: 'flex-start', gap: 11,
     borderWidth: 1, borderStyle: 'dashed', borderColor: C.dashedBorder, borderRadius: R.row,

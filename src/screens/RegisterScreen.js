@@ -17,6 +17,7 @@ import Banner from '../components/Banner';
 import { Card, IconButton, Button } from '../components/reservas/ui';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { registerWithEmail, signInWithGoogle, GOOGLE } from '../services/auth';
+import CampoFechaNacimiento, { FECHA_VACIA } from '../components/CampoFechaNacimiento';
 import { validarFechaNacimiento, usernameDesdeNombre } from '../utils/fechaNacimiento';
 import {
   passwordStrength,
@@ -46,9 +47,7 @@ export default function RegisterScreen({ navigation }) {
   // Sólo con Google encendido en Supabase (ver useGoogleActivo).
   const googleActivo = useGoogleActivo();
   const [nombre, setNombre] = useState('');
-  const [dd, setDd] = useState('');
-  const [mm, setMm] = useState('');
-  const [yyyy, setYyyy] = useState('');
+  const [nacimiento, setNacimiento] = useState(FECHA_VACIA);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -56,8 +55,6 @@ export default function RegisterScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState(null);
 
-  const mmRef = useRef(null);
-  const yyyyRef = useRef(null);
 
   // Salir con el formulario a medias pregunta antes de borrarlo.
   // Sólo mientras está a la vista: cuando el alta termina, la verificación
@@ -67,7 +64,7 @@ export default function RegisterScreen({ navigation }) {
   useConfirmarSalida({
     navigation,
     confirmar,
-    sucio: enfocada && Boolean(nombre.trim() || dd || mm || yyyy || email.trim() || password),
+    sucio: enfocada && Boolean(nombre.trim() || nacimiento.dd || nacimiento.mm || nacimiento.yyyy || email.trim() || password),
     titulo: '¿Salir sin crear tu cuenta?',
     mensaje: 'Si sales ahora, se borra lo que escribiste.',
   });
@@ -123,7 +120,7 @@ export default function RegisterScreen({ navigation }) {
       return;
     }
 
-    const fechaResult = validarFechaNacimiento(dd, mm, yyyy);
+    const fechaResult = validarFechaNacimiento(nacimiento.dd, nacimiento.mm, nacimiento.yyyy);
     if (!fechaResult.ok) {
       showBanner('error', 'Revisa tu fecha de nacimiento', fechaResult.reason);
       return;
@@ -172,7 +169,7 @@ export default function RegisterScreen({ navigation }) {
     // (`completeSignUpPassword`). La edad viaja aparte porque hasta entonces
     // no hay sesión con la que escribir en `profiles`. Correo y edad van en
     // memoria y no como parámetros: en web quedaban en la URL.
-    guardarDatosParaVerificar({ email: emailTrim, edad: fechaResult.edad, registro: true });
+    guardarDatosParaVerificar({ email: emailTrim, fechaNacimiento: fechaResult.fecha, registro: true });
     navigation.navigate('Verification');
   };
 
@@ -227,48 +224,7 @@ export default function RegisterScreen({ navigation }) {
             />
 
             <FieldLabel style={{ marginTop: 15 }}>Fecha de nacimiento</FieldLabel>
-            <View style={styles.dobRow}>
-              <TextInput
-                style={[styles.input, styles.dobBox]}
-                placeholder="DD"
-                placeholderTextColor={C.textMuted}
-                value={dd}
-                onChangeText={(v) => {
-                  const clean = v.replace(/\D/g, '').slice(0, 2);
-                  setDd(clean);
-                  if (clean.length === 2) mmRef.current?.focus();
-                }}
-                keyboardType="number-pad"
-                maxLength={2}
-                textAlign="center"
-              />
-              <TextInput
-                ref={mmRef}
-                style={[styles.input, styles.dobBox]}
-                placeholder="MM"
-                placeholderTextColor={C.textMuted}
-                value={mm}
-                onChangeText={(v) => {
-                  const clean = v.replace(/\D/g, '').slice(0, 2);
-                  setMm(clean);
-                  if (clean.length === 2) yyyyRef.current?.focus();
-                }}
-                keyboardType="number-pad"
-                maxLength={2}
-                textAlign="center"
-              />
-              <TextInput
-                ref={yyyyRef}
-                style={[styles.input, styles.dobYear]}
-                placeholder="AAAA"
-                placeholderTextColor={C.textMuted}
-                value={yyyy}
-                onChangeText={(v) => setYyyy(v.replace(/\D/g, '').slice(0, 4))}
-                keyboardType="number-pad"
-                maxLength={4}
-                textAlign="center"
-              />
-            </View>
+            <CampoFechaNacimiento valor={nacimiento} onCambio={setNacimiento} inputStyle={styles.input} />
 
             <FieldLabel style={{ marginTop: 15 }}>Correo</FieldLabel>
             <TextInput
@@ -379,9 +335,6 @@ const styles = StyleSheet.create({
     backgroundColor: C.surfaceAlt, borderWidth: 1, borderColor: C.border,
     color: C.textPrimary, fontFamily: F.bold, fontSize: 14.5,
   },
-  dobRow: { flexDirection: 'row', gap: 8, marginTop: 9 },
-  dobBox: { width: 66, flexShrink: 0, marginTop: 0 },
-  dobYear: { flex: 1, minWidth: 0, marginTop: 0 },
 
   passwordRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, marginTop: 9,

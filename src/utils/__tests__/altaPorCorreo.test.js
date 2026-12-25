@@ -53,7 +53,7 @@ test('otros errores no son una espera', () => {
 });
 
 test('registro normal: primero la contraseña, después la edad, después se sigue', () => {
-  const base = { esRegistro: true, edad: 25 };
+  const base = { esRegistro: true, fechaNacimiento: '2000-05-10' };
   assert.equal(siguientePasoDelAlta({ ...base, hayPasswordPendiente: true }), 'password');
   assert.equal(siguientePasoDelAlta({ ...base, passwordFijada: true }), 'edad');
   assert.equal(siguientePasoDelAlta({ ...base, passwordFijada: true, edadGuardada: true }), 'listo');
@@ -61,16 +61,16 @@ test('registro normal: primero la contraseña, después la edad, después se sig
 
 test('si falla la contraseña y sigue en memoria, se reintenta la contraseña', () => {
   assert.equal(
-    siguientePasoDelAlta({ esRegistro: true, hayPasswordPendiente: true, passwordFijada: false, edad: 25 }),
+    siguientePasoDelAlta({ esRegistro: true, hayPasswordPendiente: true, passwordFijada: false, fechaNacimiento: '2000-05-10' }),
     'password'
   );
 });
 
 test('registro sin contraseña en memoria (recarga): se guarda la edad y se pide crear una', () => {
-  const base = { esRegistro: true, hayPasswordPendiente: false, passwordFijada: false, edad: 25 };
+  const base = { esRegistro: true, hayPasswordPendiente: false, passwordFijada: false, fechaNacimiento: '2000-05-10' };
   assert.equal(siguientePasoDelAlta(base), 'edad');
   assert.equal(siguientePasoDelAlta({ ...base, edadGuardada: true }), 'crearPassword');
-  assert.equal(siguientePasoDelAlta({ ...base, edad: null }), 'crearPassword');
+  assert.equal(siguientePasoDelAlta({ ...base, fechaNacimiento: null }), 'crearPassword');
 });
 
 test('quien viene de Iniciar sesión ya tiene contraseña: nunca se le pide crear una', () => {
@@ -82,7 +82,7 @@ test('la pantalla de verificación no ignora los resultados', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../screens/VerificationScreen.js'), 'utf8');
   const sinComentarios = src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   // Ninguna llamada suelta: el resultado se asigna o se devuelve.
-  assert.doesNotMatch(sinComentarios, /^\s*(?:if \([^)]*\) )?await (?:updateMyProfile|resendOtp)\(/m);
+  assert.doesNotMatch(sinComentarios, /^\s*(?:if \([^)]*\) )?await (?:updateMyProfile|guardarFechaNacimiento|resendOtp)\(/m);
   assert.doesNotMatch(sinComentarios, /setSeconds\(\s*\d+\s*\)|useState\(\s*42\s*\)/);
   assert.match(sinComentarios, /ESPERA_REENVIO/);
 });
