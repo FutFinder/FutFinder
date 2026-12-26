@@ -722,7 +722,7 @@ La tab mantiene un loader hasta resolver membresía y refresca al aceptar invita
 - **Quien lo envió puede cancelarlo** desde el hilo mientras siga pendiente. Si el rival respondió antes, se dice.
 - **La propuesta oficial parte con la fecha y la modalidad del desafío**, y los cupos siguen a la modalidad mientras nadie los escriba.
 - **Tablero abierto**: la hoja de detalle sigue a la lista; si el otro club retira o cierra la publicación, deja de ofrecer «Enviar respuesta».
-- **Migración 240 (sin aplicar en producción)**: el ciclo sigue la hora real del partido y no la de la propuesta; al terminar avisa a los administradores de los dos clubes que falta el marcador; el aviso del reto dice cuándo y dónde; aceptar una respuesta del tablero conserva la modalidad y ya no avisa «desafió a tu club». El cliente funciona sin ella.
+- **Migración 240 (en producción desde el 2026-12-25)**: el ciclo sigue la hora real del partido y no la de la propuesta; al terminar avisa a los administradores de los dos clubes que falta el marcador; el aviso del reto dice cuándo y dónde; aceptar una respuesta del tablero conserva la modalidad y ya no avisa «desafió a tu club».
 
 ## Notas relacionadas
 
