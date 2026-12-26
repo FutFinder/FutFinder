@@ -4,6 +4,10 @@
 
 Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios ya versionados y requiere una comprobación explícita para cerrarse.
 
+## Auditoría profunda (2026-12-25)
+
+**212 problemas sin arreglar** (21 altos, 87 medios, 104 bajos), además de los 100 ya cerrados. Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.
+
 ## Los 100 errores del jugador casual (2026-12-25)
 
 **Los 100 están arreglados** (25 altas, 58 medias y 17 bajas). La lista se retiró; está en el historial de git (`docs/errores-jugador-casual.md`, commit `3e020c7`). Lo que falta abrir en la app está en [por-probar](por-probar.md).
