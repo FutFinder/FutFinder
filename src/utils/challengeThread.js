@@ -77,17 +77,20 @@ export function challengeThreadSubtitle(thread) {
  *
  * `ahora` se recibe como argumento y `vence_at` viene del servidor: el
  * reloj del teléfono no puede regalar ni quitar horas de negociación.
- * Devuelve null cuando el desafío ya está cerrado o no hay plazo abierto.
+ * Devuelve null fuera de `negociacion`: `procesar_vencimiento_desafio()` sólo
+ * hace vencer ese estado, y la fila conserva `negociacion_vence_at` para
+ * siempre. Con sólo mirar si estaba cerrado, un partido ya publicado seguía
+ * diciendo «Quedan 2 días» para algo que nadie estaba esperando.
  */
 export function challengeCountdown(thread, ahora = new Date()) {
-  if (!thread?.vence_at || esEstadoCerrado(thread?.estado)) return null;
+  if (!thread?.vence_at || thread?.estado !== 'negociacion') return null;
   const plazo = plazoRestante(thread.vence_at, ahora);
   if (plazo.vencido) {
     return { vencido: true, label: 'Plazo vencido', prorroga: !!thread.prorroga_abierta };
   }
   return {
     vencido: false,
-    label: `Quedan ${plazo.label}`,
+    label: `${/^1 /.test(plazo.label) ? 'Queda' : 'Quedan'} ${plazo.label}`,
     prorroga: !!thread.prorroga_abierta,
   };
 }
@@ -257,4 +260,92 @@ export function clubPropioDelDesafio(desafio, misClubIds) {
   if (mios.includes(desafio.club_retador_id)) return desafio.club_retador_id;
   if (mios.includes(desafio.club_retado_id)) return desafio.club_retado_id;
   return null;
+}
+
+/**
+ * Lo que dice la barra cuando no hay botón que ofrecer.
+ *
+ * El estado ya está escrito al lado, así que repetirlo («Finalizado» sobre
+ * «Finalizado») no informa. Y sin `hint` se usa el rótulo de la acción, que
+ * es el que dice a quién se espera: antes no se dibujaba nada.
+ */
+export function textoDeLaBarra(cta, estado) {
+  const texto = cta?.hint || cta?.label || null;
+  return texto && texto !== estadoLabel(estado) ? texto : null;
+}
+
+/**
+ * El desafío mismo como primera burbuja del hilo.
+ *
+ * La fecha, la zona y el mensaje que escribió quien desafió viajan en
+ * `club_challenges` y no se mostraban en ninguna parte: el club retado
+ * aceptaba sin saber qué le estaban proponiendo. No es una fila de la
+ * bitácora; se arma acá con la fila del desafío. Sin los nombres todavía
+ * cargados devuelve null, para no decir «Un club desafió a otro club».
+ */
+export function eventoDeApertura(desafio, clubes = {}) {
+  const retador = clubes[desafio?.club_retador_id]?.nombre;
+  const retado = clubes[desafio?.club_retado_id]?.nombre;
+  if (!desafio?.created_at || !retador || !retado) return null;
+  return {
+    id: 'apertura',
+    tipo: 'desafio_enviado',
+    created_at: desafio.created_at,
+    payload: {
+      retador,
+      retado,
+      fecha: desafio.fecha_propuesta || null,
+      zona: desafio.zona || null,
+      mensaje: desafio.mensaje || null,
+    },
+  };
+}
+
+/** «Club A desafió a Club B. Propone: sábado 26 de diciembre, 20:00 · Ñuñoa. «…»» */
+export function textoDeApertura(p = {}) {
+  const partes = [`${p.retador || 'Un club'} desafió a ${p.retado || 'otro club'}.`];
+  const d = p.fecha ? new Date(p.fecha) : null;
+  const cuando =
+    d && !Number.isNaN(d.getTime())
+      ? `${d
+          .toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })
+          .replace(',', '')}, ${d.toLocaleTimeString('es-CL', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        })}`
+      : null;
+  const donde = String(p.zona || '').trim() || null;
+  const propone = [cuando, donde].filter(Boolean).join(' · ');
+  if (propone) partes.push(`Propone: ${propone}.`);
+  const mensaje = String(p.mensaje || '').trim();
+  if (mensaje) partes.push(`«${mensaje}»`);
+  return partes.join(' ');
+}
+
+const ACEPTACION_AUTOMATICA = /^⚔️ Desafío aceptado\. Tienen \d+ horas para acordar/;
+
+/**
+ * Los mensajes sin el aviso automático de aceptación cuando la bitácora ya lo
+ * cuenta. `aceptar_desafio()` escribe las dos cosas, y el mensaje sale además
+ * como si lo hubiera tecleado quien aceptó. El mensaje se queda en la base:
+ * es el que da vista previa y no leídos en la bandeja.
+ */
+export function sinAceptacionRepetida(mensajes = [], eventos = []) {
+  if (!eventos.some((e) => e?.tipo === 'aceptado')) return mensajes;
+  return mensajes.filter((m) => !ACEPTACION_AUTOMATICA.test(m?.content || ''));
+}
+
+/**
+ * Mensajes y eventos en orden, marcando cuál abre cada día.
+ *
+ * El separador lo calculaba `decorateMessages` mirando sólo mensajes, así que
+ * los eventos anteriores al primer mensaje del día quedaban sin fecha.
+ */
+export function ordenarHilo(items = []) {
+  const orden = [...items].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  return orden.map((x, i) => ({
+    ...x,
+    abreDia: i === 0 || new Date(orden[i - 1].at).toDateString() !== new Date(x.at).toDateString(),
+  }));
 }

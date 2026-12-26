@@ -53,6 +53,7 @@ import {
 } from '../services/clubs';
 import { getClubUnreadCount } from '../services/messages';
 import { getClubPhotos } from '../services/clubGallery';
+import { desafioAbiertoCon, desafiosAbiertosDe } from '../services/clubChallenges';
 import { getMisPermisosEnClub, getMisClubesConPermiso } from '../services/clubPermissions';
 import {
   getClubMatchHistory,
@@ -118,6 +119,9 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   const [rivals, setRivals] = useState([]);
   // «Rivales cercanos» sólo si de verdad lo están (60 km); si no, otro título.
   const seccionRivales = seccionDeRivales(rivals);
+  // Desafíos míos sin cerrar: con el club que miro, y a quién ya desafió éste.
+  const [desafioAbierto, setDesafioAbierto] = useState(null);
+  const [desafiosPorRival, setDesafiosPorRival] = useState({});
   const [historial, setHistorial] = useState([]);
   const [historialError, setHistorialError] = useState(null);
   const [estadisticas, setEstadisticas] = useState(ESTADISTICAS_VACIAS);
@@ -152,8 +156,10 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   const puedePublicarDesafios = soyAdmin || !!misPermisos?.pubChallenge;
   const tengoMaxClubs = myClubs.length >= MAX_CLUBES_POR_JUGADOR;
   // Puedo desafiar a este club si soy admin de OTRO club distinto.
+  // Con uno ya abierto se ofrece verlo, salvo que otro club mío pueda retarlo.
+  const enDesafio = [desafioAbierto?.club_retador_id, desafioAbierto?.club_retado_id];
   const puedoDesafiar =
-    !soyMiembro && clubesQueDesafian.some((id) => id !== clubId);
+    !soyMiembro && clubesQueDesafian.some((id) => id !== clubId && !enDesafio.includes(id));
   // Los rivales del carrusel se calcularon para ESTE club: se los desafía
   // desde él, así que hace falta poder publicar desafíos acá.
   const puedoDesafiarRivales = puedePublicarDesafios;
@@ -206,6 +212,15 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
     setMyClubs(mine || []);
     setClubesQueDesafian(conPermisoDesafio || []);
     setPhotos(ph || []);
+
+    const soyDelClub = (ms || []).some((m) => m.user_id === myId);
+    const [{ data: abierto }, { data: retados }] = await Promise.all([
+      soyDelClub ? Promise.resolve({ data: null }) : desafioAbiertoCon(conPermisoDesafio, clubId),
+      soyDelClub ? desafiosAbiertosDe(clubId) : Promise.resolve({ data: {} }),
+    ]);
+    if (token !== loadTokenRef.current) return;
+    setDesafioAbierto(abierto);
+    setDesafiosPorRival(retados || {});
 
     const yo = (ms || []).find((m) => m.user_id === myId);
     if (yo) {
@@ -510,7 +525,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
           {/* ── Acción principal de quien no es del club ──
               Solicitar unirme no se esconde porque también pueda desafiar: se
               puede administrar un club y querer sumarse a otro como jugador. */}
-          {!soyMiembro && (!tengoMaxClubs || puedoDesafiar) ? (
+          {!soyMiembro && (!tengoMaxClubs || puedoDesafiar || desafioAbierto) ? (
             <View style={styles.bloqueAcciones}>
               {!tengoMaxClubs && invitacion ? (
                 <>
@@ -535,6 +550,14 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
                   onPress={myRequest ? handleCancelRequest : handleJoin}
                   disabled={working}
                   secundario={!!myRequest}
+                />
+              ) : null}
+              {desafioAbierto ? (
+                <BotonPrincipal
+                  label={desafioAbierto.estado === 'pendiente' ? 'Ver desafío pendiente' : 'Ver desafío en curso'}
+                  Icono={Swords}
+                  onPress={() => navigation.navigate('ChatThread', { threadKey: `challenge:${desafioAbierto.id}` })}
+                  secundario={!tengoMaxClubs}
                 />
               ) : null}
               {puedoDesafiar ? (
@@ -595,6 +618,9 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
                       club={r}
                       distanciaKm={r.distanciaKm}
                       puedeDesafiar={puedoDesafiarRivales}
+                      onVerDesafio={desafiosPorRival[r.id]
+                        ? () => navigation.navigate('ChatThread', { threadKey: `challenge:${desafiosPorRival[r.id]}` })
+                        : undefined}
                       onPress={() => navigation.navigate('ClubDetail', { clubId: r.id })}
                       onChallenge={() => goToChallenge(r, true)}
                     />

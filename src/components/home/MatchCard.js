@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import StatusPill from './StatusPill';
 import { contadorDeJugadores } from '../../utils/asientos.js';
 import { nivelLabel } from '../../services/matchRules';
+import { nivelVisible } from '../../utils/historialClub.js';
 import {
   paleta as C,
 } from '../../theme/colors';
@@ -80,7 +81,7 @@ export default function MatchCard({ match: m, onJoin, onPress, width = 238 }) {
 
         <View>
           <Text numberOfLines={1} className="text-[17px] font-extrabold tracking-tight text-white">{m.cancha_nombre}</Text>
-          <Text className="mt-0.5 text-[13px] text-white/50">{nivelLabel(m.nivel || 'recreativo')} · {m.comuna}</Text>
+          <Text className="mt-0.5 text-[13px] text-white/50">{[nivelVisible(m) && nivelLabel(m.nivel), m.comuna].filter(Boolean).join(' · ')}</Text>
         </View>
 
         <View className="flex-row gap-1.5">

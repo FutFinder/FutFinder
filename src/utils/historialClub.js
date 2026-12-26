@@ -162,6 +162,16 @@ export function resultadoNombre(resultado) {
 export const NIVEL_POR_OMISION = 'recreativo';
 
 /**
+ * El nivel de un partido, o null si no dice nada: en uno de clubes,
+ * 'recreativo' es también lo que queda cuando la propuesta decía «Sin nivel
+ * declarado» (migración 156), y la fila no distingue los dos casos.
+ */
+export function nivelVisible(match) {
+  if (!match?.nivel) return null;
+  return match.club_local_id && match.nivel === NIVEL_POR_OMISION ? null : match.nivel;
+}
+
+/**
  * '2026-07-28' → '28 jul'.
  *
  * SE PARTE EL TEXTO A MANO A PROPÓSITO. `new Date('2026-07-28')` es medianoche

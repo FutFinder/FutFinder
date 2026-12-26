@@ -273,9 +273,16 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
     const cuotaLimpia = cuotaStr.trim();
     const cuota = cuotaLimpia === '' ? null : Number(cuotaLimpia);
 
+    // Una hora ilegible no es «sin cambios»: se perdía sin avisar, y con la
+    // cuota también tocada la solicitud salía sin el cambio de hora.
+    const hora = parseDateTime(fechaStr, horaStr);
+    if (vigente && !hora) {
+      return { campos: null, error: 'Escribe la fecha como DD/MM/AAAA y la hora como HH:MM.' };
+    }
+
     return construirCampos({
       partido: vigente,
-      hora: parseDateTime(fechaStr, horaStr),
+      hora,
       cancha,
       cuota,
     });

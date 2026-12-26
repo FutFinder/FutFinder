@@ -83,13 +83,18 @@ export function contarFiltrosActivos({ modalidad, region, comuna, fromHour = 0, 
   return n;
 }
 
-/** DD/MM/AAAA + HH:MM → Date, o null si no se puede interpretar. */
+/**
+ * DD/MM/AAAA + HH:MM → Date, o null si no se puede interpretar.
+ *
+ * La hora también se lee sin los dos puntos («2130», «21.30»): se escribe a
+ * mano, y en varios teclados numéricos los dos puntos no están a la vista.
+ */
 export function parseFechaHora(fechaStr, horaStr) {
   const dParts = (fechaStr || '').split('/');
-  const tParts = (horaStr || '').split(':');
-  if (dParts.length !== 3 || tParts.length !== 2) return null;
+  const tParts = /^(\d{1,2})\s*[:.]?\s*(\d{2})$/.exec((horaStr || '').trim());
+  if (dParts.length !== 3 || !tParts) return null;
   const [dd, mm, yyyy] = dParts.map((s) => parseInt(s.trim(), 10));
-  const [hh, mi] = tParts.map((s) => parseInt(s.trim(), 10));
+  const [hh, mi] = [Number(tParts[1]), Number(tParts[2])];
   if ([dd, mm, yyyy, hh, mi].some(Number.isNaN)) return null;
   if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59) return null;
   const d = new Date(yyyy, mm - 1, dd, hh, mi, 0, 0);

@@ -155,7 +155,13 @@ export function resolveNotificationTarget(n) {
         : null;
 
     case 'club_challenge':
-      // Recibido: abre la bandeja de desafíos de mi club (el retado).
+      // Recibido: abre el hilo de ESE desafío, donde se lee qué proponen y se
+      // acepta o rechaza. El tablero de desafíos abiertos no lo contiene: por
+      // ahí el aviso llevaba a una lista que no hablaba de él. A quien no
+      // negocia, el hilo se lo dice y le ofrece ver el club que desafió.
+      if (data.challengeId) {
+        return { screen: 'ChatThread', params: { threadKey: `challenge:${data.challengeId}` } };
+      }
       return data.clubRetadoId
         ? {
             screen: 'ClubChallenges',
@@ -242,11 +248,14 @@ export function resolveNotificationTarget(n) {
       // coordinar, y llevar a la bandeja de desafíos sería un paso de más.
       //
       // Los avisos ANTERIORES a esa migración no traen `threadKey`, los
-      // de rechazo no tienen hilo que abrir, y un desafío que expiró sin
-      // que nadie lo aceptara nunca llegó a tener uno: los tres conservan
-      // el destino de siempre. Por eso se comprueba el dato y no el tipo.
-      if (data.threadKey) {
-        return { screen: 'ChatThread', params: { threadKey: data.threadKey } };
+      // de rechazo tampoco, ni los de un desafío que expiró sin respuesta.
+      // Con el `challengeId` basta: el hilo se abre en cualquier estado y
+      // muestra de qué desafío se habla, que el tablero no hace.
+      if (data.threadKey || data.challengeId) {
+        return {
+          screen: 'ChatThread',
+          params: { threadKey: data.threadKey || `challenge:${data.challengeId}` },
+        };
       }
       // Respondido: abre la bandeja de desafíos de mi club (el retador).
       return data.clubRetadorId

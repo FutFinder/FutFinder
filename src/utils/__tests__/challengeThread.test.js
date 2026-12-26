@@ -102,7 +102,7 @@ test('la cuenta atrás se mide contra la hora que se le pasa, no contra el reloj
   const vence = new Date('2026-08-11T12:00:00Z').toISOString();
   const c = T.challengeCountdown(hilo({ vence_at: vence }), ahora);
   assert.equal(c.vencido, false);
-  assert.equal(c.label, 'Quedan 1 día');
+  assert.equal(c.label, 'Queda 1 día');
 });
 
 test('un plazo pasado se informa como vencido, no como tiempo negativo', () => {

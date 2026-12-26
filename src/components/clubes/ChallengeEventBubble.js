@@ -7,6 +7,7 @@ import {
   fuentes as F,
 } from '../../theme/colors';
 import { hourLabel } from '../../utils/chatMeta';
+import { textoDeApertura } from '../../utils/challengeThread';
 import { textoCambioPropuesto, textoCambioRespondido } from '../../utils/cambioPartido';
 import {
   textoEncuentroCancelado,
@@ -35,13 +36,13 @@ import {
  * `payload` (datos), no una frase. Así se puede corregir la redacción sin
  * migrar filas, y el mismo evento puede leerse distinto en otro contexto.
  */
-export default function ChallengeEventBubble({ event }) {
+export default function ChallengeEventBubble({ event, clubes }) {
   if (!event) return null;
 
   return (
     <View style={styles.wrap}>
       <View style={styles.bubble}>
-        <Text style={styles.text}>{textoDelEvento(event)}</Text>
+        <Text style={styles.text}>{textoDelEvento(event, clubes)}</Text>
         {!!event.created_at && (
           <Text style={styles.hora}>{hourLabel(event.created_at)}</Text>
         )}
@@ -50,9 +51,19 @@ export default function ChallengeEventBubble({ event }) {
   );
 }
 
-/** Frase en español de cada tipo de evento del ciclo. */
-export function textoDelEvento(event) {
+/**
+ * Frase en español de cada tipo de evento del ciclo.
+ *
+ * `clubes` (id → {nombre}) dice QUIÉN: con dos clubes en el hilo, «un club
+ * confirmó» o «se envió una propuesta» obligaba a adivinar cuál. Sin el dato
+ * la frase queda como estaba.
+ */
+export function textoDelEvento(event, clubes) {
   const p = event?.payload || {};
+  const club = clubes?.[event?.club_id]?.nombre || null;
+
+  // No es de la bitácora: lo arma `eventoDeApertura` con la fila del desafío.
+  if (event?.tipo === 'desafio_enviado') return textoDeApertura(p);
 
   switch (event?.tipo) {
     case 'aceptado':
@@ -68,19 +79,20 @@ export function textoDelEvento(event) {
     case 'prorroga_abierta':
       return 'Se abrió una prórroga de 24 horas. ¿Este partido se disputará?';
     case 'prorroga_respondida':
+      // El tercer evento de la prórroga no es de un club: los dos dijeron que
+      // sí y el servidor vuelve a abrir el plazo.
+      if (p.reabierta) return 'Los dos clubes quieren jugar: se reabrió la negociación.';
       return p.respuesta === false
-        ? 'Un club respondió que el partido no se disputará.'
-        : 'Un club confirmó que el partido se disputará.';
+        ? `${club || 'Un club'} respondió que el partido no se disputará.`
+        : `${club || 'Un club'} confirmó que el partido se disputará.`;
     case 'sin_acuerdo':
       return 'La negociación se cerró sin acuerdo.';
     case 'propuesta_creada':
-      return 'Se envió una propuesta oficial.';
+      return club ? `${club} envió una propuesta oficial.` : 'Se envió una propuesta oficial.';
     case 'propuesta_aprobada':
-      return 'La propuesta oficial fue aprobada.';
+      return club ? `${club} aprobó la propuesta oficial.` : 'La propuesta oficial fue aprobada.';
     case 'propuesta_rechazada':
-      return p.motivo
-        ? `La propuesta fue rechazada: ${p.motivo}`
-        : 'La propuesta oficial fue rechazada.';
+      return `${club ? `${club} pidió` : 'Pidieron'} cambios en la propuesta${p.motivo ? `: ${p.motivo}` : ' oficial.'}`;
     case 'partido_publicado':
       return 'El partido quedó publicado.';
     // Migración 46. El texto sale de `cambios` —campo, valor anterior y valor

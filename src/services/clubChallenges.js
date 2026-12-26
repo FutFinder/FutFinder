@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { challengeThreadKey } from '../utils/challengeThread';
 import { leerUsuarioLocal } from './sesionLocal';
+import { ESTADOS_ACTIVOS } from './clubChallengeRules';
 
 /**
  * Desafíos entre clubes (tabla club_challenges).
@@ -273,12 +274,17 @@ export async function listChallengeEvents(challengeId) {
 /** Cancela un desafío enviado (admin del retador). */
 export async function cancelChallenge(challengeId) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('club_challenges')
     .update({ estado: 'cancelado', responded_at: new Date().toISOString() })
     .eq('id', challengeId)
-    .eq('estado', 'pendiente');
+    .eq('estado', 'pendiente')
+    .select('id');
   if (error) console.error('[FutFinder] cancelChallenge:', error);
+  // Cero filas no es un error para PostgREST: el rival respondió antes.
+  if (!error && !data?.length) {
+    return { error: { code: 'ya_respondido', message: 'El club rival ya respondió este desafío.' } };
+  }
   return { error };
 }
 
@@ -340,33 +346,88 @@ export async function getChallenge(challengeId) {
   return { data, error: null };
 }
 
+// Con uno en estos estados el servidor no acepta otro entre los mismos dos
+// clubes (`club_challenges_unique_pending` y `_unique_activo`). Un resultado en
+// disputa no bloquea: lo cierra la moderación y mientras tanto pueden jugar.
+const ESTADOS_QUE_BLOQUEAN = [
+  'pendiente',
+  ...ESTADOS_ACTIVOS.filter((e) => e !== 'resultado_en_disputa'),
+];
+
 /**
- * Los clubes a los que `clubId` YA les mandó un desafío que sigue pendiente.
+ * El desafío que uno de mis clubes tiene abierto con `rivalId`, o null.
  *
- * Existe para que el explorador no ofrezca «Desafiar» sobre un club que el
- * servidor va a rechazar: `club_challenges_unique_pending` es único por
- * (retador, retado) mientras el desafío está pendiente, así que el segundo
- * intento choca con un 23505. Ofrecer un botón que sólo puede terminar en
- * error es peor que no ofrecerlo.
- *
- * SÓLO MIRA LOS SALIENTES, que son los que bloquean. Que ellos te hayan
- * desafiado a ti no te impide desafiarlos: el índice es por par ordenado, y
- * esconder esos clubes escondería un desafío que además podrías responder.
- *
- * No saber no puede romper la lista: si la consulta falla se devuelve vacío y
- * el explorador se comporta como antes — el servidor sigue siendo quien
- * rechaza de verdad.
+ * Sin esto, la ficha del rival volvía a ofrecer «Desafiar a este club» justo
+ * después de desafiarlo, y quien lo envió no tenía por dónde volver a verlo
+ * hasta que le respondieran.
  */
-export async function idsConDesafioPendiente(clubId) {
-  if (!isSupabaseConfigured || !clubId) return { data: [], error: null };
+export async function desafioAbiertoCon(misClubIds, rivalId) {
+  const mios = (misClubIds || []).filter((id) => id && id !== rivalId);
+  if (!isSupabaseConfigured || !rivalId || mios.length === 0) return { data: null, error: null };
+  const lista = `(${mios.join(',')})`;
   const { data, error } = await supabase
     .from('club_challenges')
-    .select('club_retado_id')
-    .eq('club_retador_id', clubId)
-    .eq('estado', 'pendiente');
+    .select('id, estado, club_retador_id, club_retado_id')
+    .in('estado', ESTADOS_QUE_BLOQUEAN)
+    .or(
+      `and(club_retador_id.in.${lista},club_retado_id.eq.${rivalId}),` +
+        `and(club_retado_id.in.${lista},club_retador_id.eq.${rivalId})`
+    )
+    .order('created_at', { ascending: false })
+    .limit(1);
   if (error) {
-    console.error('[FutFinder] idsConDesafioPendiente:', error);
-    return { data: [], error: null };
+    console.error('[FutFinder] desafioAbiertoCon:', error);
+    return { data: null, error };
   }
-  return { data: (data || []).map((r) => r.club_retado_id).filter(Boolean), error: null };
+  return { data: data?.[0] || null, error: null };
+}
+
+/**
+ * Nombre y foto de los dos clubes de un desafío, por id.
+ *
+ * La fila de `club_challenges` no los trae —ni `select('*')` ni la RPC
+ * `refrescar_desafio`—, así que el hilo abierto desde un aviso se titulaba
+ * «Desafío entre clubes» sin decir cuáles.
+ */
+export async function getClubesDelDesafio(desafio) {
+  const ids = [desafio?.club_retador_id, desafio?.club_retado_id].filter(Boolean);
+  if (!isSupabaseConfigured || ids.length === 0) return { data: {}, error: null };
+  const { data, error } = await supabase.from('clubs').select('id, nombre, foto_url').in('id', ids);
+  if (error) {
+    console.error('[FutFinder] getClubesDelDesafio:', error);
+    return { data: {}, error };
+  }
+  return { data: Object.fromEntries((data || []).map((c) => [c.id, c])), error: null };
+}
+
+/**
+ * Los desafíos vivos de `clubId`, por club rival: `{ [rivalId]: desafíoId }`.
+ *
+ * Existe para que las tarjetas de rivales no ofrezcan «Desafiar» sobre un club
+ * con el que ya hay uno: el servidor rechaza el segundo recién al final del
+ * formulario. Mira las DOS direcciones —el que me mandaron se responde, no se
+ * cruza con otro— y no sólo los pendientes: negociando, la portada seguía
+ * diciendo «Desafiar».
+ *
+ * No saber no puede romper la lista: si la consulta falla se devuelve vacío y
+ * el servidor sigue siendo quien rechaza de verdad.
+ */
+export async function desafiosAbiertosDe(clubId) {
+  if (!isSupabaseConfigured || !clubId) return { data: {}, error: null };
+  const { data, error } = await supabase
+    .from('club_challenges')
+    .select('id, club_retador_id, club_retado_id')
+    .in('estado', ESTADOS_QUE_BLOQUEAN)
+    .or(`club_retador_id.eq.${clubId},club_retado_id.eq.${clubId}`);
+  if (error) {
+    console.error('[FutFinder] desafiosAbiertosDe:', error);
+    return { data: {}, error: null };
+  }
+  return {
+    data: Object.fromEntries((data || []).map((d) => [
+      d.club_retador_id === clubId ? d.club_retado_id : d.club_retador_id,
+      d.id,
+    ])),
+    error: null,
+  };
 }

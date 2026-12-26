@@ -46,7 +46,7 @@ import {
   MAX_CLUBES_POR_JUGADOR,
 } from '../../services/clubs';
 import useConfirmacion from '../useConfirmacion';
-import { idsConDesafioPendiente } from '../../services/clubChallenges';
+import { desafiosAbiertosDe } from '../../services/clubChallenges';
 import { estadoDelExplorador } from '../../utils/rivalClubsQuery';
 import { NOMBRES_REGIONES } from '../../data/regiones-chile';
 import { CATEGORIAS } from '../../services/matchRules';
@@ -88,8 +88,8 @@ export default function ClubExplorer({
   const [invitations, setInvitations] = useState([]);
   const [misClubIds, setMisClubIds] = useState(new Set());
   const [hasMaxClubs, setHasMaxClubs] = useState(false);
-  // Clubes a los que mi club ya les mandó un desafío sin responder.
-  const [yaDesafiados, setYaDesafiados] = useState(new Set());
+  // Los desafíos vivos de mi club, por rival.
+  const [desafiosPorRival, setDesafiosPorRival] = useState({});
   const [banner, setBanner] = useState(initialBanner);
   // Clubes a los que pedí unirme en esta visita: en vez del botón, el estado.
   const [solicitudes, setSolicitudes] = useState(() => new Set());
@@ -199,10 +199,10 @@ export default function ClubExplorer({
     const [, { data: mine }, { data: pendientes }] = await Promise.all([
       fetchClubs(),
       getMyClubs(),
-      // Los que ya tienen un desafío mío sin responder (modo rival).
-      idsConDesafioPendiente(retadorClubId),
+      // Los que ya tienen un desafío vivo con el mío (modo rival).
+      desafiosAbiertosDe(retadorClubId),
     ]);
-    setYaDesafiados(new Set(pendientes || []));
+    setDesafiosPorRival(pendientes || {});
     const misIds = new Set((mine || []).map((m) => m.club?.id).filter(Boolean));
     setMisClubIds(misIds);
     setHasMaxClubs((mine || []).length >= MAX_CLUBES_POR_JUGADOR);
@@ -514,11 +514,9 @@ export default function ClubExplorer({
             // llevan «Desafiar a un club» del Inicio y del «+» (2026-11-30).
             const puedoDesafiar = modoRival;
             const puedoUnirme = !modoRival && !misClubIds.has(item.id);
-            // Ya le mandé uno y sigue sin responder: el índice único del
-            // servidor rechazaría el segundo, así que en vez del botón va el
-            // estado. Antes seguía diciendo «Desafiar» y el error aparecía
-            // recién al final del formulario siguiente.
-            const yaLoDesafie = yaDesafiados.has(item.id);
+            // Ya hay uno vivo entre los dos: el servidor rechazaría otro
+            // recién al final del formulario, así que se ofrece ir a verlo.
+            const desafioVivo = desafiosPorRival[item.id];
             // Rediseño de Clubes (2026-11-26): la misma tarjeta que los rivales
             // de la ficha —nivel, «Desafiar» y «Ver club»—, a todo el ancho.
             return (
@@ -528,7 +526,9 @@ export default function ClubExplorer({
                   ancho="100%"
                   distanciaKm={item.distanciaKm}
                   puedeDesafiar={puedoDesafiar}
-                  desafioEnviado={yaLoDesafie}
+                  onVerDesafio={desafioVivo
+                    ? () => navigation.navigate('ChatThread', { threadKey: `challenge:${desafioVivo}` })
+                    : undefined}
                   onJoin={puedoUnirme ? () => unirme(item) : undefined}
                   solicitudEnviada={solicitudes.has(item.id)}
                   onPress={() => navigation.navigate('ClubDetail', { clubId: item.id })}
@@ -892,7 +892,7 @@ const styles = StyleSheet.create({
   desafiarText: { color: C.greenInk, fontSize: 12, fontFamily: F.extraBold },
 
   // El mismo tamaño que el botón, apagado: la fila no cambia de alto cuando
-  // un club pasa de «Desafiar» a «Desafío enviado».
+  // un club pasa de «Desafiar» a «Ver desafío».
   pendienteChip: {
     flexDirection: 'row',
     alignItems: 'center',

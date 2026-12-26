@@ -716,6 +716,14 @@ La tab mantiene un loader hasta resolver membresía y refresca al aceptar invita
 - **Enlace de invitación** (`club_enlaces`, uno vigente por club): quien puede invitar (`invite`) lo ve en «Invitar jugadores» y lo comparte; «Crear uno nuevo» corta el anterior. `futfinder.cl/unirse/<token>` abre `UnirseClubScreen`, que se ve con o sin sesión (`club_por_enlace`, también para `anon`); sin cuenta deja el enlace como destino pendiente y manda a crearla. `unirse_al_club_por_enlace` entra como jugador; los topes (3 clubes, 15/26 integrantes) los ponen los disparadores de `club_members` y su mensaje sube tal cual; borra la solicitud pendiente de esa persona en ese club.
 - **Categoría** (`clubs.categoria`: masculino / mixto / femenino, o NULL = sin definir): obligatoria al crear (el formulario dice «Falta elegir la categoría» si es lo único que falta), editable, y filtro en Explorar clubes. Las opciones de región y comuna del explorador salen ahora del catálogo sin filtros.
 
+## El desafío, de punta a punta (2026-12-25)
+
+- **Sin duplicados en la interfaz**: `desafiosAbiertosDe(clubId)` trae los desafíos vivos en las dos direcciones; donde ya hay uno, la tarjeta del rival dice «Ver desafío» y abre el chat (antes «Desafiar», que el servidor rechazaba al final). La ficha del rival usa `desafioAbiertoCon`. Un resultado en disputa **no** bloquea otro desafío.
+- **Quien lo envió puede cancelarlo** desde el hilo mientras siga pendiente. Si el rival respondió antes, se dice.
+- **La propuesta oficial parte con la fecha y la modalidad del desafío**, y los cupos siguen a la modalidad mientras nadie los escriba.
+- **Tablero abierto**: la hoja de detalle sigue a la lista; si el otro club retira o cierra la publicación, deja de ofrecer «Enviar respuesta».
+- **Migración 240 (sin aplicar en producción)**: el ciclo sigue la hora real del partido y no la de la propuesta; al terminar avisa a los administradores de los dos clubes que falta el marcador; el aviso del reto dice cuándo y dónde; aceptar una respuesta del tablero conserva la modalidad y ya no avisa «desafió a tu club». El cliente funciona sin ella.
+
 ## Notas relacionadas
 
 - [El ciclo de desafíos entre clubes, de la invitación al historial](../decisiones/2026-08-17-ciclo-desafios-clubes.md) — **empieza por acá** para entender el ciclo completo

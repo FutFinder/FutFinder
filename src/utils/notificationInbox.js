@@ -169,7 +169,24 @@ const ESTADOS = {
   friend_request: { pending: null, accepted: 'aceptada', rejected: 'rechazada' },
   club_request: { pending: null, approved: 'aceptada', rejected: 'rechazada' },
   club_invite: { pending: null, approved: 'aceptada', rejected: 'rechazada' },
-  club_challenge: { pendiente: null, aceptado: 'aceptada', rechazado: 'rechazada' },
+  // `aceptado` es de antes de la migración 41: hoy aceptar deja el desafío en
+  // 'negociacion', y desde ahí avanza por el ciclo entero. Sin esos estados,
+  // el reto que uno acababa de aceptar decía «Ya no está pendiente».
+  club_challenge: {
+    pendiente: null,
+    aceptado: 'aceptada',
+    negociacion: 'aceptada',
+    esperando_aprobacion: 'aceptada',
+    publicado: 'aceptada',
+    en_juego: 'aceptada',
+    esperando_resultado: 'aceptada',
+    resultado_en_disputa: 'aceptada',
+    finalizado: 'aceptada',
+    sin_acuerdo: 'aceptada',
+    rechazado: 'rechazada',
+  },
+  // El aviso ofrece «RESPONDER»: respondida la solicitud, ya no hay qué.
+  club_match_change: { pendiente: null, aceptado: 'aceptada', rechazado: 'rechazada' },
   // Migración 48. El aviso dice «Hay un resultado por confirmar · confírmalo
   // o recházalo», así que una vez respondido queda mintiendo igual que una
   // solicitud ya aceptada. `resultado_en_disputa` es el rechazo: la fila
@@ -195,6 +212,7 @@ export function textoResolucion(n) {
   if (!r) return null;
   if (r === 'cerrada') return 'Ya no está pendiente';
   if (n.type === 'club_challenge') return r === 'aceptada' ? 'Reto aceptado' : 'Reto rechazado';
+  if (n.type === 'club_match_change') return r === 'aceptada' ? 'Cambio aceptado' : 'Cambio rechazado';
   if (n.type === 'club_resultado_propuesto') {
     return r === 'aceptada' ? 'Resultado confirmado' : 'Resultado rechazado';
   }
@@ -206,7 +224,7 @@ export function textoResolucion(n) {
  * Marca como respondidas las tarjetas cuya solicitud ya no está pendiente.
  *
  * `estados` trae, por id, el estado actual de cada fila de origen
- * (`friendships`, `requests`, `challenges`, `resultados`), o `null` si no se pudo
+ * (`friendships`, `requests`, `challenges`, `resultados`, `cambios`), o `null` si no se pudo
  * averiguar — y entonces no se toca nada: mejor ofrecer los botones que
  * esconderlos sin saber.
  *
@@ -227,6 +245,9 @@ export function conResoluciones(items, estados) {
       if (estado === undefined) return n;
     } else if (n.type === 'club_challenge' && data.challengeId) {
       estado = estados.challenges?.get(data.challengeId);
+      if (estado === undefined) return n;
+    } else if (n.type === 'club_match_change' && data.changeId) {
+      estado = estados.cambios?.get(data.changeId);
       if (estado === undefined) return n;
     } else if (n.type === 'club_resultado_propuesto' && data.resultId) {
       estado = estados.resultados?.get(data.resultId);

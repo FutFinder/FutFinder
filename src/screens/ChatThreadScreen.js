@@ -94,6 +94,8 @@ import { enVentanaGps, puedeCalificar, textoConfirmacionGps } from '../services/
 import { getClubById, getMisMembresiasEn, listMembers } from '../services/clubs';
 import { confirmAttendanceWithGPS } from '../services/attendance';
 import {
+  getClubesDelDesafio,
+  cancelChallenge,
   getChallenge,
   listChallengeEvents,
   refreshChallenge,
@@ -124,6 +126,9 @@ import { crearSondeo } from '../utils/sondeo';
 import {
   parseChallengeThread,
   challengeCtaContext,
+  eventoDeApertura,
+  sinAceptacionRepetida,
+  ordenarHilo,
   clubPropioDelDesafio,
 } from '../utils/challengeThread';
 import { reportUser } from '../services/reports';
@@ -140,6 +145,7 @@ import {
   needsSenderFetch,
   isGroupType,
   threadHeaderTitle,
+  dayLabel,
 } from '../utils/chatMeta';
 import useConnection from '../utils/useConnection';
 import { leerUsuarioLocal } from '../services/sesionLocal';
@@ -219,6 +225,19 @@ export default function ChatThreadScreen({ route, navigation }) {
     return () => { vivo = false; };
   }, [t?.type, t?.id, route?.params?.title, paramFotoUrl]);
 
+  // Los nombres de los dos clubes van aparte de `clubChallenge` porque esa
+  // fila se reemplaza entera en cada sondeo y nunca los trae.
+  const [clubesDelDesafio, setClubesDelDesafio] = useState({});
+  const retadorId = clubChallenge?.club_retador_id;
+  const retadoId = clubChallenge?.club_retado_id;
+  useEffect(() => {
+    if (!isChallengeThread || !retadorId || !retadoId) return undefined;
+    let vivo = true;
+    getClubesDelDesafio({ club_retador_id: retadorId, club_retado_id: retadoId })
+      .then(({ data }) => { if (vivo) setClubesDelDesafio(data || {}); });
+    return () => { vivo = false; };
+  }, [isChallengeThread, retadorId, retadoId]);
+
   // EL TÍTULO NO SIEMPRE VIENE POR PARÁMETRO. La bandeja de chats y la de
   // desafíos lo pasan ya calculado; entrar desde un AVISO navega sólo con el
   // `threadKey`, y entonces la cabecera decía 'Chat' a secas — hasta en el
@@ -228,10 +247,13 @@ export default function ChatThreadScreen({ route, navigation }) {
       paramTitle: route?.params?.title,
       tipo: t?.type,
       context,
-      challenge: clubChallenge,
+      challenge: {
+        club_retador: clubesDelDesafio[clubChallenge?.club_retador_id],
+        club_retado: clubesDelDesafio[clubChallenge?.club_retado_id],
+      },
       perfil: perfilDm,
     }),
-    [route?.params?.title, t?.type, context, clubChallenge, perfilDm],
+    [route?.params?.title, t?.type, context, clubChallenge, clubesDelDesafio, perfilDm],
   );
 
   const [challengeEvents, setChallengeEvents] = useState([]);
@@ -900,8 +922,12 @@ export default function ChatThreadScreen({ route, navigation }) {
 
   // ── Derivados de presentación ────────────────────────────────
   const decorated = useMemo(
-    () => decorateMessages(ordenarEmpatesDeTarjetas(messages), { myId, isGroup }),
-    [messages, myId, isGroup]
+    () =>
+      decorateMessages(ordenarEmpatesDeTarjetas(sinAceptacionRepetida(messages, challengeEvents)), {
+        myId,
+        isGroup,
+      }),
+    [messages, challengeEvents, myId, isGroup]
   );
 
   /**
@@ -921,19 +947,18 @@ export default function ChatThreadScreen({ route, navigation }) {
       decorated: d,
     }));
 
-    if (!isChallengeThread || challengeEvents.length === 0) return mensajes;
+    if (!isChallengeThread) return mensajes;
 
-    const eventos = challengeEvents.map((e) => ({
+    const apertura = eventoDeApertura(clubChallenge, clubesDelDesafio);
+    const eventos = [apertura, ...challengeEvents].filter(Boolean).map((e) => ({
       kind: 'event',
       key: `event:${e.id}`,
       at: e.created_at,
       event: e,
     }));
 
-    return [...mensajes, ...eventos].sort(
-      (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()
-    );
-  }, [decorated, challengeEvents, isChallengeThread]);
+    return ordenarHilo([...mensajes, ...eventos]);
+  }, [decorated, challengeEvents, isChallengeThread, clubChallenge, clubesDelDesafio]);
 
   /**
    * Acción contextual de la cabecera, con las mismas reglas que usa el resto
@@ -1673,6 +1698,24 @@ export default function ChatThreadScreen({ route, navigation }) {
     [challengeBusy, challengeId, refrescarDesafio]
   );
 
+  /** Retirar un desafío propio que nadie ha respondido (112: sólo el retador). */
+  const handleCancelarDesafio = useCallback(() => {
+    confirmar(
+      '¿Cancelar el desafío?',
+      'El club rival ya no podrá aceptarlo. Puedes volver a desafiarlo cuando quieras.',
+      async () => {
+        if (challengeBusy || !challengeId) return;
+        setChallengeBusy(true);
+        const { error } = await cancelChallenge(challengeId);
+        // También con error: si ya respondieron, el hilo muestra la respuesta.
+        await refrescarDesafio();
+        setChallengeBusy(false);
+        if (error) notify('No se pudo cancelar', error.message || '', 'error');
+      },
+      { confirmar: 'Sí, cancelar', cancelar: 'Volver' }
+    );
+  }, [confirmar, challengeBusy, challengeId, refrescarDesafio]);
+
   const handleResponderDesafio = useCallback(
     (aceptar) => {
       if (aceptar) {
@@ -1822,7 +1865,8 @@ export default function ChatThreadScreen({ route, navigation }) {
     // Decisión de Vicente (2026-11-26): las acciones del partido entre clubes
     // van en el menú. Va PRIMERO para que se encuentre sin buscar: cancelar se
     // necesita con apuro.
-    if (t?.type === 'challenge') {
+    // Sin aceptar no hay partido ni nada que hacer en esa hoja.
+    if (t?.type === 'challenge' && clubChallenge?.estado !== 'pendiente') {
       items.unshift({
         key: 'acciones',
         label: 'Acciones del partido',
@@ -1832,7 +1876,7 @@ export default function ChatThreadScreen({ route, navigation }) {
     }
 
     return items;
-  }, [t?.type, t?.id, muted, navigation, openIdentity, handleToggleMute, handleDeleteChat]);
+  }, [t?.type, t?.id, clubChallenge?.estado, muted, navigation, openIdentity, handleToggleMute, handleDeleteChat]);
 
   // ── Render ───────────────────────────────────────────────────
   if (access && !access.canRead) {
@@ -1853,6 +1897,10 @@ export default function ChatThreadScreen({ route, navigation }) {
             title={access.title || 'No puedes ver esta conversación'}
             message={access.message}
             onBack={() => navigation.goBack()}
+            accion={access.rivalClubId ? {
+              label: 'Ver el club rival',
+              onPress: () => navigation.replace('ClubDetail', { clubId: access.rivalClubId }),
+            } : null}
             onRetry={access.reason === 'network' ? () => {
               setAccess(null);
               setLoading(true);
@@ -1965,10 +2013,13 @@ export default function ChatThreadScreen({ route, navigation }) {
             keyExtractor={(item) => item.key}
             renderItem={({ item }) =>
               item.kind === 'event' ? (
-                <ChallengeEventBubble event={item.event} />
+                <View>
+                  {item.abreDia && <DayDivider label={dayLabel(item.at)} />}
+                  <ChallengeEventBubble event={item.event} clubes={clubesDelDesafio} />
+                </View>
               ) : (
                 <View>
-                  {item.decorated.startsDay && <DayDivider label={item.decorated.dayLabel} />}
+                  {(item.abreDia ?? item.decorated.startsDay) && <DayDivider label={dayLabel(item.at)} />}
                   {/* Tarjeta del club (211): resumen de partido o logro. Si la
                       app no la conoce, `normalizarTarjeta` da null y el mensaje
                       se dibuja normal con su texto. */}
@@ -2017,6 +2068,14 @@ export default function ChatThreadScreen({ route, navigation }) {
               acuseRef.current?.revisar(estadoDeLectura());
             }}
             scrollEventThrottle={32}
+            // La barra y el compositor cambian de alto con el estado del desafío:
+            // si la lista se achica con el final a la vista, el final tapado
+            // es justo lo que acaba de pasar.
+            onLayout={() => {
+              if (didInitialScrollRef.current && nearBottomRef.current) {
+                listRef.current?.scrollToEnd?.({ animated: false });
+              }
+            }}
             onContentSizeChange={(_w, newHeight) => {
               const action = decideAutoScroll({
                 isPrepending: isPrependingRef.current,
@@ -2110,6 +2169,7 @@ export default function ChatThreadScreen({ route, navigation }) {
                 onPressCta={ctaAccionable ? handleChallengeCta : null}
                 onResponderProrroga={handleResponderProrroga}
                 onResponderDesafio={handleResponderDesafio}
+                onCancelarDesafio={handleCancelarDesafio}
                 ocupado={challengeBusy}
                 tema={temaDesafio}
               />

@@ -312,3 +312,7 @@ carga de saldo.
 ## Medias del jugador casual (2026-12-25)
 
 *Comprobado* con la app abierta contra la base local: iniciar sesión y horarios de un recinto sin red (con «Reintentar»), cupo guardado para la lista de espera, puntaje mínimo sin cumplir, qué falta al crear un club, días del horario, buscador de Reservas, títulos de la pestaña y «Mi cupo» de un partido cancelado. *Falta abrir*: mapa y vista previa del partido, partido compartido sin cuenta ya cerrado, gestionar con un solo inscrito, respuestas de un desafío abierto con y sin red, enlace del club sin red, agregar a quien ya pidió amistad, pedir la cancelación de la cancha de un desafío, y el chat con alguien que ya no es amigo.
+
+## Desafío entre clubes (2026-12-25)
+
+*Comprobado* con dos cuentas a la vez contra la base local, en la web: enviar, cancelar, rechazar y aceptar; chat de los dos lados; prórroga; propuesta y partido; pedir y rechazar un cambio; cancelar con y sin sanción; resultado y disputa; tablero abierto completo; vista de capitán y de jugador; ancho de 360 px. *Falta*: en iPhone y Android, el push de estos avisos en un teléfono real, y los avisos de la migración 240 en producción.

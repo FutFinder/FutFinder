@@ -600,8 +600,37 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
         canRead: false,
         canWrite: false,
         reason: 'not_challenge_admin',
+        // A un jugador el aviso del desafío también le llega: que al menos
+        // pueda ir a ver contra quién es.
+        rivalClubId: (membresias || []).some((m) => m.club_id === challenge.club_retador_id)
+          ? challenge.club_retado_id
+          : challenge.club_retador_id,
         title: 'Este chat es solo para quienes negocian el desafío',
         message: 'La conversación del desafío es de los administradores y capitanes de cada club, o de quien tenga el permiso para chatear con otros clubes.',
+      };
+    }
+
+    // Sin responder todavía no está cerrado: el chat no ha empezado.
+    if (challenge.estado === 'pendiente') {
+      return {
+        ...ok,
+        canWrite: false,
+        reason: 'challenge_pending',
+        title: 'El chat se abre al aceptar',
+        message: 'Cuando el club desafiado acepte, los dos clubes podrán escribirse acá.',
+        isClubAdmin: !!miAdmin,
+      };
+    }
+
+    // Congelado por una sanción: puede volver a su estado, no terminó.
+    if (challenge.estado === 'bloqueado_sancion') {
+      return {
+        ...ok,
+        canWrite: false,
+        reason: 'challenge_paused',
+        title: 'Desafío en pausa',
+        message: 'Uno de los clubes está sancionado. Puedes leer la conversación, pero por ahora no admite mensajes.',
+        isClubAdmin: !!miAdmin,
       };
     }
 

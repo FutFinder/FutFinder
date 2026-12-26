@@ -63,7 +63,7 @@ export default function CambioPartidoCard({
       </View>
 
       <Text style={styles.aviso}>
-        El partido sigue con los valores de la izquierda hasta que el club contrario acepte.
+        El partido sigue con los valores de la izquierda hasta que {puedeResponder ? 'tu club' : 'el club contrario'} acepte.
       </Text>
 
       <View style={styles.filas}>

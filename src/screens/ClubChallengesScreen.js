@@ -51,7 +51,8 @@ import {
   reconsiderResponse,
   acceptResponse,
 } from '../services/clubOpenChallenges';
-import { formatDistanciaKm, modalidadInline } from '../utils/clubMeta';
+import { modalidadInline } from '../utils/clubMeta';
+import { distanciaEntreClubes } from '../utils/distancia';
 import { resumenEstadisticas } from '../utils/historialClub';
 import { haceCuanto } from '../utils/tiempoRelativo';
 import {
@@ -368,6 +369,8 @@ export default function ClubChallengesScreen({ navigation, route }) {
     setDraft(base);
     setEditId(pub.id);
     setEditingPub(pub);
+    // «Cambios guardados» de la vez anterior no es de esta edición.
+    setBanner(null);
     setSubScreen('editar');
   };
 
@@ -547,6 +550,10 @@ export default function ClubChallengesScreen({ navigation, route }) {
 
   const cerrarDetalle = () => setDetalle(null);
 
+  // La hoja sigue a la lista, no a la copia del momento en que se abrió: si el
+  // otro club la edita se ve lo nuevo, y si la retira no se ofrece responder.
+  const detalleVivo = detalle ? browsing.find((b) => b.id === detalle.id) : null;
+
   const handleEnviarRespuesta = async () => {
     if (!detalle) return;
     if (workingRef.current) return;
@@ -557,6 +564,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo responder', message: error.message });
+      load();
       return;
     }
     const club = detalle.club;
@@ -583,6 +591,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo retirar la respuesta', message: error.message });
+      load();
       return;
     }
     await load();
@@ -597,6 +606,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
     setWorking(false);
     if (error) {
       setBanner({ type: 'error', title: 'No se pudo reconsiderar', message: error.message });
+      load();
       return;
     }
     await load();
@@ -735,7 +745,8 @@ export default function ClubChallengesScreen({ navigation, route }) {
 
       <DetailSheet
         visible={!!detalle}
-        pub={detalle}
+        pub={detalleVivo || detalle}
+        cerrada={!!detalle && !detalleVivo}
         tema={tema}
         puedoResponder={puedoResponder}
         miRespuesta={detalle ? misRespuestas.get(detalle.id) : null}
@@ -846,6 +857,12 @@ function EstadoBadge({ estado }) {
 }
 
 /* ── Tablero abierto: carrusel de «Tus desafíos activos» ─────────── */
+
+/** «Publicada recién» o «Publicada hace 5 min»; nunca «hace ahora». */
+function publicadaHace(iso) {
+  const cuanto = haceCuanto(iso);
+  return cuanto && cuanto !== 'ahora' ? `Publicada hace ${cuanto}` : 'Publicada recién';
+}
 
 function MisDesafiosCarrusel({ tema, puedoPublicar, puedoResponder, misPublicaciones, cardWidth, mineIndex, setMineIndex, onVerRespuestas, onEditar }) {
   // El carrusel es la publicación del propio club: lo ve quien pueda hacer
@@ -973,9 +990,9 @@ function CandidateCard({ pub, tema, miRespuesta, onOpen }) {
             {resumenEstadisticas(pub.estadisticas) || 'Sin partidos jugados'}
           </Text>
         </View>
-        {pub.distanciaKm != null && (
+        {distanciaEntreClubes(pub.distanciaKm) && (
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={[styles.browseDist, { color: tema.main }]}>{formatDistanciaKm(pub.distanciaKm)}</Text>
+            <Text style={[styles.browseDist, { color: tema.main }]}>{distanciaEntreClubes(pub.distanciaKm)}</Text>
             <Text style={styles.browseDistSub}>de ti</Text>
           </View>
         )}
@@ -1003,13 +1020,13 @@ function CandidateCard({ pub, tema, miRespuesta, onOpen }) {
 
 /* ── Tablero abierto: hoja de detalle + responder ───────────────── */
 
-function DetailSheet({ visible, pub, tema, puedoResponder, miRespuesta, mensaje, setMensaje, working, onClose, onEnviar, onRetirar, onReconsiderar, banner, onCloseBanner }) {
+function DetailSheet({ visible, pub, cerrada, tema, puedoResponder, miRespuesta, mensaje, setMensaje, working, onClose, onEnviar, onRetirar, onReconsiderar, banner, onCloseBanner }) {
   const facts = pub
     ? [
         { k: 'Formato', v: modalidadInline(pub.modalidad) },
         { k: 'Cuándo', v: fmtFecha(pub.fecha_propuesta) },
         { k: 'Zona', v: pub.zona || 'A coordinar' },
-        { k: 'Cierra', v: cierraEnLabel(pub) },
+        { k: 'Cierre', v: cierraEnLabel(pub).replace('Cierra en', 'En') },
       ]
     : [];
 
@@ -1051,8 +1068,16 @@ function DetailSheet({ visible, pub, tema, puedoResponder, miRespuesta, mensaje,
 
               {pub.mensaje ? <Text style={styles.sheetMensaje}>&quot;{pub.mensaje}&quot;</Text> : null}
 
+              {cerrada ? (
+                <View style={styles.sheetRespondedBox}>
+                  <Text style={styles.sheetRespondedTextMuted}>
+                    Esta publicación ya se cerró. Si eligieron a tu club, el chat del desafío aparece en Chat.
+                  </Text>
+                </View>
+              ) : null}
+
               {/* Sin permiso la hoja quedaba muda: se dice por qué no hay botón. */}
-              {!puedoResponder ? (
+              {!cerrada && !puedoResponder ? (
                 <View style={styles.sheetRespondedBox}>
                   <Text style={styles.sheetRespondedTextMuted}>
                     Solo administradores o capitanes con permiso pueden responder.
@@ -1060,7 +1085,7 @@ function DetailSheet({ visible, pub, tema, puedoResponder, miRespuesta, mensaje,
                 </View>
               ) : null}
 
-              {puedoResponder && (
+              {!cerrada && puedoResponder && (
                 miRespuesta ? (
                   miRespuesta.estado === 'pendiente' ? (
                     <View style={styles.sheetRespondedBox}>
@@ -1277,17 +1302,19 @@ function TableroSubScreen({
 
   const subtitulo =
     subScreen === 'publicar'
-      ? `${nombreDeMiClub} · admin`
+      ? nombreDeMiClub
       : subScreen === 'editar' && editingPub
-      ? `Publicada hace ${haceCuanto(editingPub.created_at) || 'poco'}${
+      ? `${publicadaHace(editingPub.created_at)}${
           editingPub.respuestasCount ? ` · ${editingPub.respuestasCount} ${editingPub.respuestasCount === 1 ? 'respuesta' : 'respuestas'}` : ''
         }`
       : subScreen === 'respuestas' && respuestas.length
       ? `${respuestas.length} ${respuestas.length === 1 ? 'respuesta' : 'respuestas'}`
       : '';
 
+  // Como quedó entendida, no como se escribió: «2130» se publica 21:30.
+  const cuando = listo ? parseFechaHora(draft.fechaStr, draft.horaStr) : null;
   const resumenTexto = listo
-    ? `${modalidadInline(draft.modalidad)} · ${draft.fechaStr} ${draft.horaStr}${draft.zona ? ` · ${draft.zona}` : ''}`
+    ? `${modalidadInline(draft.modalidad)} · ${cuando ? `${formatFecha(cuando)} · ${formatHora(cuando)}` : `${draft.fechaStr} ${draft.horaStr}`}${draft.zona ? ` · ${draft.zona}` : ''}`
     : 'Completa la fecha y hora para continuar.';
 
   return (
@@ -1509,7 +1536,8 @@ const styles = StyleSheet.create({
   mineCtaText: { fontSize: 13.5, fontFamily: F.extraBold },
   mineEditBtn: { borderRadius: R.iconBtn, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   mineEditBtnText: { color: C.textPrimary, fontSize: 13.5, fontFamily: F.bold },
-  reconsiderBtn: { flex: 1 },
+  // Va solo y en columna: con `flex: 1` se aplastaba contra la fila de arriba.
+  reconsiderBtn: { marginTop: 12 },
   reconsiderBtnText: { color: C.textPrimary, fontSize: 13, fontFamily: F.bold },
 
   controlsRow: { flexDirection: 'row', gap: 9, marginBottom: 16 },

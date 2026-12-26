@@ -112,6 +112,9 @@ function fechaLarga(iso) {
   })} · ${formatTime(d)}`;
 }
 
+/** Un equipo completo de cada modalidad: 'futbol5' → '5'. */
+const cuposDe = (modalidad) => String(modalidad).replace('futbol', '');
+
 export default function ClubProposalScreen({ navigation, route }) {
   const { challengeId, modo = 'crear', proposalId = null, canchaFutFinder = null } = route.params || {};
 
@@ -181,12 +184,16 @@ export default function ClubProposalScreen({ navigation, route }) {
   const { direccion, canchaNombre, comuna, region } = ubicacion;
   const hayUbicacion = ubicacionFijada(ubicacion);
   const [modalidad, setModalidad] = useState('futbol7');
+  // Con lo que parte el formulario: lo pactado en el desafío, si vino algo.
+  const [inicial, setInicial] = useState({
+    fechaStr: formatDate(manana), horaStr: formatTime(manana), modalidad: 'futbol7',
+  });
   // Nace en `null` y no en 'recreativo': «no elegí» y «elegí recreativo»
   // son cosas distintas, y el servidor las guarda distintas desde la
   // migración 156. Un valor por defecto acá volvería a borrar esa
   // diferencia, que es justo el fallo que se vino a cerrar.
   const [nivel, setNivel] = useState(null);
-  const [cuposPorClub, setCuposPorClub] = useState(String(CUPOS_POR_CLUB.min + 3));
+  const [cuposPorClub, setCuposPorClub] = useState(cuposDe('futbol7'));
   const [metodoInscripcion, setMetodoInscripcion] = useState('orden_llegada');
   const [cuotaPorPersona, setCuotaPorPersona] = useState('0');
   const [instrucciones, setInstrucciones] = useState('');
@@ -220,6 +227,13 @@ export default function ClubProposalScreen({ navigation, route }) {
     if (DURACIONES.includes(Number(c.duracionMin))) setDuracionMin(Number(c.duracionMin));
   }, [canchaFutFinder]);
 
+  // Los cupos siguen a la modalidad mientras nadie los haya escrito: elegir
+  // «Fútbol 11» dejaba 7 por club.
+  const elegirModalidad = (valor) => {
+    if (cuposPorClub === cuposDe(modalidad)) setCuposPorClub(cuposDe(valor));
+    setModalidad(valor);
+  };
+
   // LAS DOS RESERVAS VOLUNTARIAS, con «No» por defecto en las dos.
   // `proponenteJuega` viaja en la propuesta y NO gasta cupo mientras esté
   // pendiente: se materializa al publicarse el partido. `meInscribo` es la de
@@ -244,9 +258,9 @@ export default function ClubProposalScreen({ navigation, route }) {
         metodoInscripcion, cuotaPorPersona, instrucciones, proponenteJuega, motivo,
       },
       {
-        fechaStr: formatDate(manana), horaStr: formatTime(manana), duracionMin: 90,
-        ubicacion: UBICACION_VACIA, modalidad: 'futbol7', nivel: null,
-        cuposPorClub: String(CUPOS_POR_CLUB.min + 3), metodoInscripcion: 'orden_llegada',
+        ...inicial, duracionMin: 90,
+        ubicacion: UBICACION_VACIA, nivel: null,
+        cuposPorClub: cuposDe(inicial.modalidad), metodoInscripcion: 'orden_llegada',
         cuotaPorPersona: '0', instrucciones: '', proponenteJuega: false, motivo: '',
       }
     ),
@@ -265,6 +279,19 @@ export default function ClubProposalScreen({ navigation, route }) {
       setFalloCarga(noSePudoCargar(errDesafio));
       setChallenge(ch || null);
       setPropuesta(prop || null);
+
+      // La fecha y la modalidad con que se retaron: antes partía siempre en
+      // «mañana 20:00, Fútbol 7» y había que copiarlas a mano. La cancha de
+      // FutFinder trae su propio día y hora, y manda.
+      const pactada = ch?.fecha_propuesta ? new Date(ch.fecha_propuesta) : null;
+      const conFecha = pactada && pactada.getTime() > Date.now() && !leerCanchaFutFinder(canchaFutFinder);
+      const partida = {
+        ...(conFecha ? { fechaStr: formatDate(pactada), horaStr: formatTime(pactada) } : {}),
+        ...(ch?.modalidad ? { modalidad: ch.modalidad } : {}),
+      };
+      setInicial((v) => ({ ...v, ...partida }));
+      if (partida.fechaStr) { setFechaStr(partida.fechaStr); setHoraStr(partida.horaStr); }
+      if (partida.modalidad) { setModalidad(partida.modalidad); setCuposPorClub(cuposDe(partida.modalidad)); }
 
       if (ch && user?.id) {
         const { data: membresias } = await getMisMembresiasEn(user.id, [
@@ -874,7 +901,7 @@ export default function ClubProposalScreen({ navigation, route }) {
                         key={m.value}
                         label={m.label}
                         activa={modalidad === m.value}
-                        onPress={() => setModalidad(m.value)}
+                        onPress={() => elegirModalidad(m.value)}
                       />
                     ))}
                   </View>

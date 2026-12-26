@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import {
   UserPlus, CheckCheck, Swords, Shield, CalendarDays, MessageCircle, Star, Bell, Users, Trash2,
-  RefreshCw, LockOpen, ListOrdered, LogOut, UserX, Megaphone, CalendarX, ShieldAlert, Scale, X, Clock, Wallet, Hourglass, CirclePause,
+  RefreshCw, LockOpen, ListOrdered, LogOut, UserX, Megaphone, CalendarX, ShieldAlert, Scale, X, Clock, Trophy, Wallet, Hourglass, CirclePause,
 } from 'lucide-react-native';
 
 import { paleta as C, alfa } from '../../theme/colors';
@@ -140,6 +140,29 @@ export const ICON = {
   club_match_cancelled: CalendarX,
   club_sancionado: ShieldAlert,
   club_revision_resuelta: Scale,
+  club_challenge_extension: Hourglass,
+  club_challenge_closed: CalendarX,
+  club_challenge_proposal: Swords,
+  club_challenge_proposal_rejected: RefreshCw,
+  club_resultado_propuesto: Trophy,
+  club_resultado_confirmado: CheckCheck,
+  club_resultado_disputado: Scale,
+  reserva_confirmada: CheckCheck,
+  reserva_cancelada: CalendarX,
+  reserva_invitacion_capitan: UserPlus,
+  reserva_invitacion_jugador: UserPlus,
+  reserva_invitacion_rechazada: UserX,
+  reserva_cuota_recalculada: RefreshCw,
+  reserva_saldo_insuficiente: Wallet,
+  reserva_recordatorio_pago: Wallet,
+  reserva_participante_quitado: UserX,
+  reserva_parte_devuelta: Wallet,
+  reserva_participante_salio: LogOut,
+  reserva_cancelacion_solicitada: CalendarX,
+  reserva_cancelacion_rechazada: CalendarDays,
+  balance_cargado: Wallet,
+  complejo_admin_agregado: Shield,
+  waitlist_turno_vencido: ListOrdered,
   moderacion: ShieldAlert,
 };
 
@@ -213,6 +236,31 @@ export const TAG = {
   // Ni rojo ni verde: la revisión puede terminar de las dos formas y el color
   // no puede adelantar cuál, porque la misma etiqueta sirve para las dos.
   club_revision_resuelta: { label: 'REVISIÓN RESUELTA', ...AMBAR },
+  // Ámbar lo que espera una respuesta del club; el resto informa.
+  club_challenge_extension: { label: 'PRÓRROGA', ...AMBAR },
+  club_challenge_closed: { label: 'DESAFÍO', ...ROJO },
+  club_challenge_proposal: { label: 'PROPUESTA', ...AMBAR },
+  club_challenge_proposal_rejected: { label: 'PROPUESTA', ...AMBAR },
+  club_resultado_propuesto: { label: 'RESULTADO', ...AMBAR },
+  club_resultado_confirmado: { label: 'RESULTADO', ...VERDE },
+  club_resultado_disputado: { label: 'RESULTADO', ...ROJO },
+  reserva_confirmada: { label: 'RESERVA', ...VERDE },
+  reserva_cancelada: { label: 'RESERVA', ...ROJO },
+  reserva_invitacion_capitan: { label: 'RESERVA', ...AMBAR },
+  reserva_invitacion_jugador: { label: 'RESERVA', ...AMBAR },
+  reserva_invitacion_rechazada: { label: 'RESERVA', ...ROJO },
+  reserva_cuota_recalculada: { label: 'RESERVA', ...AMBAR },
+  reserva_saldo_insuficiente: { label: 'RESERVA', ...ROJO },
+  reserva_recordatorio_pago: { label: 'RESERVA', ...AMBAR },
+  reserva_participante_quitado: { label: 'RESERVA', ...ROJO },
+  reserva_parte_devuelta: { label: 'SALDO', ...VERDE },
+  reserva_participante_salio: { label: 'RESERVA', ...AMBAR },
+  reserva_cancelacion_solicitada: { label: 'RESERVA', ...AMBAR },
+  reserva_cancelacion_rechazada: { label: 'RESERVA', ...ROJO },
+  balance_cargado: { label: 'SALDO', ...VERDE },
+  complejo_admin_agregado: { label: 'RECINTO', ...VERDE },
+  waitlist_turno_vencido: { label: 'PARTIDO', ...AMBAR },
+  moderacion: { label: 'MODERACIÓN', ...ROJO },
 };
 
 export const FALLBACK_TAG = { label: 'AVISO', color: C.textDim, bg: alfa(C.tinta, 0.06), border: alfa(C.tinta, 0.12) };
@@ -249,6 +297,18 @@ const ATAJOS = {
     label: 'RESPONDER',
     accesible: 'Ir al chat de negociación para aceptar o rechazar el cambio',
   },
+  club_challenge_proposal: {
+    dato: 'threadKey',
+    label: 'VER PROPUESTA',
+    accesible: 'Ir al chat del desafío para revisar la propuesta oficial',
+  },
+  // `resultId` y no `threadKey`: el aviso de «terminó, registren el marcador»
+  // usa este mismo tipo y todavía no trae un resultado que revisar.
+  club_resultado_propuesto: {
+    dato: 'resultId',
+    label: 'REVISAR RESULTADO',
+    accesible: 'Ir al chat del encuentro para confirmar o rechazar el resultado',
+  },
   // No hay nada que responder, pero sí que leer: el motivo entero y quién
   // canceló están en el evento del hilo.
   club_match_cancelled: {
@@ -271,8 +331,13 @@ function atajoDe(n) {
 }
 
 export default function NotificationCard({ notification: n, onPress, onDelete, onPrimary, onSecondary, busy }) {
-  const Icon = ICON[n.type] || Bell;
-  const tag = TAG[n.type] || FALLBACK_TAG;
+  // Mismo tipo para el sí y el no: un «Rechazaron el cambio» en verde y con
+  // el doble visto se leía como que lo habían aceptado.
+  const cambioRechazado = n.type === 'club_match_change_responded' && n.data?.aceptado === false;
+  const Icon = cambioRechazado ? X : ICON[n.type] || Bell;
+  const tag = cambioRechazado
+    ? { label: 'CAMBIO RECHAZADO', ...ROJO }
+    : TAG[n.type] || FALLBACK_TAG;
   const unread = !n.read;
   // «IR AHORA» no es una acción distinta de tocar la tarjeta: es la misma
   // navegación, hecha evidente. Así no hay dos caminos que mantener.

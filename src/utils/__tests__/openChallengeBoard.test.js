@@ -53,6 +53,17 @@ test('parseFechaHora: rechaza formato incompleto o vacío', () => {
   assert.equal(parseFechaHora('2026', '20:00'), null);
 });
 
+test('parseFechaHora: lee la hora sin los dos puntos, y no adivina una a medias', () => {
+  for (const h of ['2130', '21.30', ' 21:30 ']) {
+    const d = parseFechaHora('25/12/2026', h);
+    assert.equal(formatHora(d), '21:30', h);
+  }
+  assert.equal(formatHora(parseFechaHora('25/12/2026', '930')), '09:30');
+  assert.equal(parseFechaHora('25/12/2026', '21'), null);
+  assert.equal(parseFechaHora('25/12/2026', '2170'), null);
+  assert.equal(parseFechaHora('25/12/2026', '21:3'), null);
+});
+
 test('parseFechaHora: rechaza mes u hora fuera de rango', () => {
   assert.equal(parseFechaHora('10/13/2026', '20:00'), null);
   assert.equal(parseFechaHora('10/10/2026', '25:00'), null);

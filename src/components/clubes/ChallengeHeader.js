@@ -10,7 +10,7 @@ import {
 } from '../../theme/colors';
 import { temaDeClub } from '../../theme/clubThemes';
 import { estadoLabel, esEstadoCerrado } from '../../services/clubChallengeRules';
-import { challengeCountdown } from '../../utils/challengeThread';
+import { challengeCountdown, textoDeLaBarra } from '../../utils/challengeThread';
 
 /**
  * Barra fija sobre el compositor del hilo de negociación.
@@ -56,6 +56,7 @@ export default function ChallengeHeader({
   onPressCta,
   onResponderProrroga,
   onResponderDesafio,
+  onCancelarDesafio,
   ocupado = false,
   // Sin club propio resuelto todavía (o un caso sin membresía reconocible),
   // `temaDeClub()` cae sola al verde de siempre.
@@ -74,6 +75,7 @@ export default function ChallengeHeader({
 
   const cerrado = esEstadoCerrado(challenge.estado);
   const dobles = dosSalidas(cta, { onResponderProrroga, onResponderDesafio });
+  const texto = textoDeLaBarra(cta, challenge.estado);
   const accionable = !dobles && !!onPressCta && !!cta && !cta.disabled;
 
   return (
@@ -159,11 +161,28 @@ export default function ChallengeHeader({
         >
           <Text style={[styles.ctaText, { color: C.textOnGreen }]}>{cta.label}</Text>
         </Pressable>
-      ) : cta?.hint ? (
+      ) : texto ? (
         <Text style={styles.hint} numberOfLines={2}>
-          {cta.hint}
+          {texto}
         </Text>
       ) : null}
+
+      {cta?.kind === 'esperar_respuesta' && !!onCancelarDesafio && (
+        <Pressable
+          onPress={onCancelarDesafio}
+          disabled={ocupado}
+          accessibilityRole="button"
+          accessibilityLabel="Cancelar el desafío"
+          style={({ pressed }) => [
+            styles.cta,
+            styles.ctaNo,
+            pressed && { opacity: 0.85 },
+            ocupado && styles.ctaOcupado,
+          ]}
+        >
+          <Text style={[styles.ctaText, styles.ctaTextNo]}>Cancelar desafío</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

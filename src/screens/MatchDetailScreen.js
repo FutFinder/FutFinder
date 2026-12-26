@@ -71,6 +71,7 @@ import TrueScoreChip from '../components/TrueScoreChip';
 import ReclamosDelPartido from '../components/partidos/ReclamosDelPartido';
 import { getCostoSalida, useCostoSalida, useTrueScoreAjustes } from '../services/trueScore';
 import { estadoCostoSalida } from '../utils/trueScore';
+import { nivelVisible } from '../utils/historialClub';
 import { COSTO_CAMBIO_SIN_TRUESCORE, fraseCostoCambio } from '../utils/costoDeCambio';
 import {
   TEXTO_REGLA_SALIDA_TS,
@@ -929,7 +930,7 @@ export default function MatchDetailScreen({ route, navigation }) {
               <View style={styles.badgeRow}>
                 {modalidad ? <Tag label={modalidad} tone="green" /> : null}
                 {categoriaLabel(match.categoria) ? <Tag label={categoriaLabel(match.categoria)} tone="green" /> : null}
-                {match.nivel ? <Tag label={nivelLabel(match.nivel)} tone="solid" /> : null}
+                {nivelVisible(match) ? <Tag label={nivelLabel(match.nivel)} tone="solid" /> : null}
                 <View style={{ flex: 1 }} />
                 <Tag
                   label={isOrganizer ? 'Organizas tú' : estado.label}

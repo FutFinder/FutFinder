@@ -23,3 +23,15 @@ export function formatDistanciaKm(km) {
   }
   return `${n.toFixed(1).replace('.', ',')} km`;
 }
+
+/**
+ * La distancia para una tarjeta de club, o null si no aporta.
+ *
+ * Entre clubes se mide del centro de una comuna al de la otra: cero no es
+ * «menos de 0,1 km», es que están en la misma comuna, y eso la tarjeta ya lo
+ * dice al lado del nombre.
+ */
+export function distanciaEntreClubes(km) {
+  if (typeof km !== 'number' || Number.isNaN(km) || km < 0.1) return null;
+  return formatDistanciaKm(km);
+}

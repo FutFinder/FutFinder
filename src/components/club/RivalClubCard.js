@@ -5,7 +5,7 @@ import { MapPin, Zap, UserPlus } from 'lucide-react-native';
 import { paleta as C, radios as R, fuentes as F } from '../../theme/colors';
 import { temaDeClub } from '../../theme/clubThemes';
 import { modalidadInline } from '../../utils/clubModalidad';
-import { formatDistanciaKm } from '../../utils/distancia';
+import { distanciaEntreClubes } from '../../utils/distancia';
 import { nivelDeClub } from '../../utils/nivelClub';
 import { categoriaLabel } from '../../services/matchRules';
 import ClubLogo from './ClubLogo';
@@ -34,9 +34,9 @@ export default function RivalClubCard({
   onPress,
   onChallenge,
   puedeDesafiar = true,
-  // Ya le mandé un desafío que sigue sin respuesta: el índice único del
-  // servidor rechazaría el segundo, así que va el estado en vez del botón.
-  desafioEnviado = false,
+  // Ya hay un desafío vivo entre los dos: el servidor rechazaría otro, así que
+  // en vez de «Desafiar» se ofrece ir a verlo.
+  onVerDesafio,
   // En el catálogo («Explorar clubes») el botón principal es unirse, no
   // desafiar (2026-11-30). `solicitudEnviada` muestra el estado en su lugar.
   onJoin,
@@ -48,7 +48,7 @@ export default function RivalClubCard({
   const lugar = [club.comuna, modalidadInline(club.modalidad), categoriaLabel(club.categoria)]
     .filter(Boolean)
     .join(' · ');
-  const distancia = typeof distanciaKm === 'number' ? formatDistanciaKm(distanciaKm) : null;
+  const distancia = distanciaEntreClubes(distanciaKm);
   // Sin nivel ni récord la fila del medio no tiene nada: si se dibujara igual,
   // dejaría un hueco entre el nombre y los botones.
   const hayMedio = !!nivelDeClub(club.nivel) || !!record;
@@ -116,10 +116,15 @@ export default function RivalClubCard({
             <UserPlus color={C.green} size={15} strokeWidth={2.4} />
             <Text style={styles.desafiarTexto}>Unirme</Text>
           </Pressable>
-        ) : puedeDesafiar && desafioEnviado ? (
-          <View style={styles.enviado} accessibilityLabel={`Ya desafiaste a ${club.nombre}`}>
-            <Text style={styles.enviadoTexto}>Desafío enviado</Text>
-          </View>
+        ) : puedeDesafiar && onVerDesafio ? (
+          <Pressable
+            onPress={onVerDesafio}
+            accessibilityRole="button"
+            accessibilityLabel={`Ver el desafío con ${club.nombre}`}
+            style={({ pressed }) => [styles.enviado, pressed && { opacity: 0.7 }]}
+          >
+            <Text style={styles.verClubTexto}>Ver desafío</Text>
+          </Pressable>
         ) : puedeDesafiar ? (
           <Pressable
             onPress={onChallenge}

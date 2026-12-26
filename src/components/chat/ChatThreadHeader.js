@@ -91,7 +91,7 @@ export default function ChatThreadHeader({
                   : 'Reconectando…'
                 : subtitle}
             </Text>
-            {!reconnecting && (
+            {!reconnecting && !!subtitle && (
               <ChevronRight color={C.green} size={11} strokeWidth={2.4} />
             )}
           </View>

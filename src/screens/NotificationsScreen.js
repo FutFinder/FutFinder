@@ -6,6 +6,7 @@ import {
   Pressable,
   RefreshControl,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -181,6 +182,7 @@ function actionsFor(n, clubesAdmin) {
 }
 
 export default function NotificationsScreen({ navigation, route }) {
+  const { width: anchoPantalla } = useWindowDimensions();
   // Llegar desde «Actividad reciente» de la portada de Clubes trae
   // `filter: 'clubes'` y el club activo: la vista completa debe seguir
   // mostrando SÓLO ese club, no todos los que administro, para no
@@ -548,6 +550,9 @@ export default function NotificationsScreen({ navigation, route }) {
               <Pressable
                 onPress={handleMarkAll}
                 disabled={items.length === 0 || busyIds.has(MARK_ALL_ID)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel="Marcar todo como leído"
                 className="h-[34px] flex-row items-center gap-1.5 rounded-xl border border-white/12 bg-black/45 px-3 active:opacity-70"
                 style={items.length === 0 || busyIds.has(MARK_ALL_ID) ? { opacity: 0.3 } : null}
               >
@@ -556,11 +561,18 @@ export default function NotificationsScreen({ navigation, route }) {
                 ) : (
                   <Check size={14} color={C.green} strokeWidth={2.6} />
                 )}
-                <Text className="text-[10.5px] font-bold tracking-[0.14em] text-white/85">LEER TODO</Text>
+                {/* En un celular no caben los dos: el de borrar quedaba fuera
+                    de la pantalla. */}
+                {anchoPantalla >= 430 ? (
+                  <Text className="text-[10.5px] font-bold tracking-[0.14em] text-white/85">LEER TODO</Text>
+                ) : null}
               </Pressable>
               <Pressable
                 onPress={handleClearAll}
                 disabled={items.length === 0 || busyIds.has(CLEAR_ALL_ID)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel="Borrar los avisos"
                 className="h-[34px] w-[34px] items-center justify-center rounded-xl border border-rojo/28 bg-rojo/10 active:opacity-70"
                 style={items.length === 0 || busyIds.has(CLEAR_ALL_ID) ? { opacity: 0.3 } : null}
               >

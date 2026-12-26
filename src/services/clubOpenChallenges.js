@@ -260,6 +260,14 @@ export async function respondToOpenChallenge(openChallengeId, { clubId, mensaje 
     if (error.code === '23505') {
       return { data: null, error: { message: 'Ya respondiste a esta publicación' } };
     }
+    // La política sólo deja responder una publicación abierta y con permiso.
+    // El texto crudo salía en pantalla: «new row violates row-level security».
+    if (error.code === '42501' && /row-level security/i.test(error.message || '')) {
+      return {
+        data: null,
+        error: { code: error.code, message: 'Esa publicación ya se cerró o ya no tienes permiso para responder por tu club.' },
+      };
+    }
   }
   return { data, error };
 }
@@ -307,7 +315,7 @@ export async function withdrawResponse(responseId) {
   const { error } = await actualizarRespuestaSiEstado(responseId, {
     hacia: 'retirada',
     siEstaEn: 'pendiente',
-    quePasoSiNo: 'Esta respuesta ya no está pendiente — puede que ya la hayan gestionado. Actualiza para ver el estado real.',
+    quePasoSiNo: 'Esta respuesta ya se gestionó mientras tanto: ahora ves cómo quedó.',
   });
   if (error) console.error('[FutFinder] withdrawResponse:', error);
   return { error };
@@ -319,7 +327,7 @@ export async function reconsiderMyResponse(responseId) {
   const { error } = await actualizarRespuestaSiEstado(responseId, {
     hacia: 'pendiente',
     siEstaEn: 'retirada',
-    quePasoSiNo: 'Esta respuesta ya no está retirada — puede que haya cambiado mientras tanto. Actualiza para ver el estado real.',
+    quePasoSiNo: 'Esta respuesta ya se gestionó mientras tanto: ahora ves cómo quedó.',
   });
   if (error) console.error('[FutFinder] reconsiderMyResponse:', error);
   return { error };
@@ -359,7 +367,7 @@ export async function rejectResponse(responseId) {
   const { error } = await actualizarRespuestaSiEstado(responseId, {
     hacia: 'rechazada',
     siEstaEn: 'pendiente',
-    quePasoSiNo: 'Esta respuesta ya no está pendiente — puede que ya la hayan gestionado. Actualiza para ver el estado real.',
+    quePasoSiNo: 'Esta respuesta ya se gestionó mientras tanto: ahora ves cómo quedó.',
   });
   if (error) console.error('[FutFinder] rejectResponse:', error);
   return { error };
@@ -371,7 +379,7 @@ export async function reconsiderResponse(responseId) {
   const { error } = await actualizarRespuestaSiEstado(responseId, {
     hacia: 'pendiente',
     siEstaEn: 'rechazada',
-    quePasoSiNo: 'Esta respuesta ya no está rechazada — puede que haya cambiado mientras tanto. Actualiza para ver el estado real.',
+    quePasoSiNo: 'Esta respuesta ya se gestionó mientras tanto: ahora ves cómo quedó.',
   });
   if (error) console.error('[FutFinder] reconsiderResponse:', error);
   return { error };

@@ -75,6 +75,7 @@ export default function ClubChallengeScreen({ navigation, route }) {
 
   const [loading, setLoading] = useState(true);
   const [misClubs, setMisClubs] = useState([]); // clubs donde soy admin (≠ rival)
+  const [adminEn, setAdminEn] = useState(new Set()); // donde soy administrador, no sólo delegado
   const [retadorId, setRetadorId] = useState(null);
   const [fechaStr, setFechaStr] = useState(formatDate(defaultDate));
   const [horaStr, setHoraStr] = useState(formatTime(defaultDate));
@@ -109,6 +110,7 @@ export default function ClubChallengeScreen({ navigation, route }) {
         .filter((m) => conPermiso.has(m.club?.id) && m.club?.id !== rivalClubId)
         .map((m) => m.club);
       setMisClubs(admin);
+      setAdminEn(new Set((data || []).filter((m) => m.miRol === 'admin').map((m) => m.club?.id)));
       const pedido = retadorClubId && admin.find((c) => c.id === retadorClubId);
       setRetadorId(pedido ? pedido.id : admin[0]?.id || null);
       setLoading(false);
@@ -133,7 +135,7 @@ export default function ClubChallengeScreen({ navigation, route }) {
 
     enviandoRef.current = true;
     setSending(true);
-    const { error } = await createChallenge({
+    const { data: creado, error } = await createChallenge({
       retadorClubId: retadorId,
       retadoClubId: rivalClubId,
       fechaPropuesta: fecha,
@@ -146,7 +148,10 @@ export default function ClubChallengeScreen({ navigation, route }) {
       setBanner({ type: 'error', title: 'No se pudo enviar', message: error.message });
       return;
     }
-    // Feedback en la propia pantalla y volvemos atrás (sin navegación cruzada).
+    // Feedback acá y al hilo del desafío: ahí quedan la espera, lo que se
+    // propuso y el botón para cancelarlo. Sin eso, enviarlo no dejaba rastro
+    // hasta que respondieran. Quien no administra el club puede no tener
+    // acceso al hilo, así que vuelve atrás como siempre.
     setSent(true);
     setBanner({
       type: 'success',
@@ -155,7 +160,10 @@ export default function ClubChallengeScreen({ navigation, route }) {
     });
     salidaRef.current = setTimeout(() => {
       salidaRef.current = null;
-      if (navigation.isFocused?.() !== false && navigation.canGoBack()) navigation.goBack();
+      if (navigation.isFocused?.() === false) return;
+      if (creado?.id && adminEn.has(retadorId)) {
+        navigation.replace('ChatThread', { threadKey: `challenge:${creado.id}` });
+      } else if (navigation.canGoBack()) navigation.goBack();
     }, 1200);
   };
 

@@ -455,7 +455,7 @@ function ProponerPanel({
       <Card style={styles.card}>
         <SectionLabel>Quién llegó</SectionLabel>
         <Text style={styles.asistenciaAyuda}>
-          Destilda a quien no se presentó. El resto queda confirmado.
+          Desmarca a quien no se presentó. El resto queda confirmado.
         </Text>
         {inscritos.length === 0 ? (
           <Text style={styles.vacio}>No hay nadie inscrito en este partido.</Text>

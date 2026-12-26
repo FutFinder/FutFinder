@@ -386,11 +386,21 @@ test('resolveNotificationTarget: con threadKey, el desafío aceptado abre la con
   );
 });
 
-test('resolveNotificationTarget: sin threadKey (aviso anterior a la migración 42) conserva el destino de siempre', () => {
+test('resolveNotificationTarget: sin threadKey basta el challengeId para abrir el hilo', () => {
   assert.deepEqual(
     resolveNotificationTarget({
       type: 'club_challenge_accepted',
       data: { challengeId: 'ch-1', clubRetadorId: 'c1', clubRetadoId: 'c2' },
+    }),
+    { screen: 'ChatThread', params: { threadKey: 'challenge:ch-1' } }
+  );
+});
+
+test('resolveNotificationTarget: sin hilo ni desafío conserva la bandeja del club', () => {
+  assert.deepEqual(
+    resolveNotificationTarget({
+      type: 'club_challenge_accepted',
+      data: { clubRetadorId: 'c1', clubRetadoId: 'c2' },
     }),
     {
       screen: 'ClubChallenges',
@@ -402,7 +412,7 @@ test('resolveNotificationTarget: sin threadKey (aviso anterior a la migración 4
 
 // Migración 43: los cuatro avisos del ciclo formal. Los tres que nacen
 // dentro de la negociación siempre traen `threadKey`; el de expiración
-// no, porque un desafío que nadie aceptó nunca llegó a tener hilo.
+// no, y se abre con su `challengeId`.
 for (const type of [
   'club_challenge_extension',
   'club_challenge_proposal',
@@ -425,21 +435,17 @@ for (const type of [
   });
 }
 
-test('resolveNotificationTarget: el desafío que expiró sin hilo lleva a la bandeja del retador', () => {
+test('resolveNotificationTarget: el desafío que expiró sin respuesta abre su hilo', () => {
   assert.deepEqual(
     resolveNotificationTarget({
       type: 'club_challenge_closed',
       data: { challengeId: 'ch-9', clubRetadorId: 'c1', clubRetadoId: 'c2' },
     }),
-    {
-      screen: 'ClubChallenges',
-      params: { clubId: 'c1' },
-      resource: { kind: 'club', id: 'c1' },
-    }
+    { screen: 'ChatThread', params: { threadKey: 'challenge:ch-9' } }
   );
 });
 
-test('resolveNotificationTarget: el desafío rechazado no tiene hilo y sigue yendo a la bandeja', () => {
+test('resolveNotificationTarget: el rechazo sin challengeId sigue yendo a la bandeja', () => {
   const target = resolveNotificationTarget({
     type: 'club_challenge_rejected',
     data: { clubRetadorId: 'c1', clubRetadoId: 'c2' },
