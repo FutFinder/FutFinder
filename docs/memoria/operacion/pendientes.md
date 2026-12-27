@@ -8,14 +8,9 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 **Quedan 149 de 212** (al 2026-12-26: corregidos los 21 altos y 42 medios y bajos, estos marcados «ARREGLADO» en la lista). Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.
 
-### Los 21 altos: corregidos (2026-12-26), faltan las migraciones
+### Los 21 altos: corregidos y en producción (2026-12-26)
 
-**Sin aplicar en producción** (piden el sí de Vicente; la app funciona igual mientras tanto):
-
-- 241: «/importante» avisa (#33).
-- 242 y 243: un partido terminado no se mueve; el organizador no queda con dos a la misma hora (#60, #61; la app ya lo frena en pantalla).
-- 244 y 245: quitar la administración sólo lo hace quien creó el club; el escudo lo cambia quien puede editar el club (#89, **#90 sigue fallando hasta aplicar la 245**).
-- 246 a 249: vence la cancelación del desafío, bloquear hasta las 24:00, «pagaron» real en la agenda y avisos al recinto (#124, #125, #127, #128).
+Las migraciones **241 a 249 están aplicadas en producción**: la huella de sus 13 funciones coincide con la de los archivos, los disparadores y las 4 políticas de `club-logos` están activos y `anon` no ejecuta ninguna. **No se probó su comportamiento en producción con cuentas reales** (sí en una base nueva, en los arneses del CI).
 
 **Decisiones que tomé y conviene confirmar:** regla de «solo el creador» (#89; Integrantes todavía deja a cualquier admin expulsar a otro, incluido el creador); equivalencia Recreativo…Élite ↔ Nivel A–D en `src/utils/equivalenciaNivel.js` (#182); botón «dejar cupos libres» en vez de cambiar el borrador de 14 jugadores (#181); `VERSION_LEGAL` no subió aunque cambiaron los topes en los Términos (#2).
 

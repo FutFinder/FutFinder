@@ -4,7 +4,7 @@
 
 Cómo se encontraron: seis revisiones de código por zona, más un recorrido en la web contra la base local (registro, perfil, ajustes, publicar un partido, crear un club). Los de «Vistos en pantalla» se observaron en la app; del resto, la mayoría sale de leer el código y **conviene reproducir cada uno antes de arreglarlo**.
 
-> **Actualización (2026-12-26):** los 21 de severidad alta (1, 2, 3, 32, 33, 59, 60, 61, 89, 90, 91, 124, 125, 126, 127, 128, 153, 154, 155, 181 y 182) están corregidos en el código. Varios dependen de las migraciones 241–249, **sin aplicar en producción**: ver `docs/memoria/operacion/pendientes.md`.
+> **Actualización (2026-12-26):** los 21 de severidad alta (1, 2, 3, 32, 33, 59, 60, 61, 89, 90, 91, 124, 125, 126, 127, 128, 153, 154, 155, 181 y 182) están corregidos en el código. Las migraciones 241–249 quedaron aplicadas en producción: ver `docs/memoria/operacion/pendientes.md`.
 
 ## Los de severidad alta
 
