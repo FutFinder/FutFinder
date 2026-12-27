@@ -6,7 +6,7 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 ## Auditoría profunda (2026-12-25)
 
-**Quedan 44 de 212** (al 2026-12-26: 1 medio, el 187, y 43 bajos; lo corregido va marcado «ARREGLADO»). El 52, el 79 y el 80 piden una migración; el 199 (unir «Volante» y «Mediocampista») cambia datos guardados y es decisión de Vicente. Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.
+**Quedan 44 de 212** (al 2026-12-26: 1 medio, el 187, y 43 bajos; lo corregido va marcado «ARREGLADO»). El 52, el 79 y el 80 tienen su migración lista y **sin aplicar**: la 258 (el aviso agrupado sube en la bandeja; salirse descuenta la asistencia por GPS; a un partido empezado no se entra ni se pide cupo). No depende de la 250–257, y se marcan «ARREGLADO» al aplicarla; el 199 (unir «Volante» y «Mediocampista») cambia datos guardados y es decisión de Vicente. Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.
 
 ### Los medios: corregidos; migraciones 250 a 257 sin aplicar (2026-12-26)
 
