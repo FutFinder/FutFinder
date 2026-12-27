@@ -16,7 +16,9 @@ Aplicadas con el sí de Vicente y comprobadas por huella de cada función, dispa
 
 **Por decidir:** la política de privacidad ahora menciona nombre y apellido pero `VERSION_LEGAL` no subió; #187 (el borrador de 14 jugadores con 1 cupo) se dejó como estaba por ser decisión previa.
 
-**Visto al arreglar, sin corregir:** `delete_club_as_admin` puede fallar con «El club se quedaría sin administrador» si hay integrantes (disparador de la 111; ninguna pantalla lo llama); una cuenta suspendida aún cambia la bio, la portada de un partido y el escudo.
+**259, sin aplicar en producción:** `delete_club_as_admin` fallaba a veces con «El club se quedaría sin administrador» si había integrantes (según el orden de las filas; puso rojo el arnés 254 en CI). Ninguna pantalla lo llama.
+
+**Visto al arreglar, sin corregir:** una cuenta suspendida aún cambia la bio, la portada de un partido y el escudo.
 
 ### Los 21 altos: corregidos y en producción (2026-12-26)
 
