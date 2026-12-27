@@ -8,7 +8,9 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 **Quedan 44 de 212** (al 2026-12-26: 1 medio, el 187, y 43 bajos; lo corregido va marcado «ARREGLADO»). El 52, el 79 y el 80 tienen su migración lista y **sin aplicar**: la 258 (el aviso agrupado sube en la bandeja; salirse descuenta la asistencia por GPS; a un partido empezado no se entra ni se pide cupo). No depende de la 250–257, y se marcan «ARREGLADO» al aplicarla; el 199 (unir «Volante» y «Mediocampista») cambia datos guardados y es decisión de Vicente. Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.
 
-### Los medios: corregidos; migraciones 250 a 257 sin aplicar (2026-12-26)
+### Los medios: corregidos; migraciones 250 a 257 aplicadas en producción (2026-12-26)
+
+Aplicadas con el sí de Vicente y comprobadas por huella de cada función, disparadores, política y permisos (anon no ejecuta ninguna). No se probó su comportamiento en producción con cuentas reales.
 
 - 250 (#7): sin terminar el alta no se entra a un club por enlace. 251 (#34): «/todos» del desafío avisa a quien puede leerlo. 252 (#166): cuenta suspendida no cambia foto ni portada. 253 (#67): no se sale de un partido empezado. 254 (#97, #98, va después de la 250): sacar no es «abandonó» y el enlace no readmite. 255 (#100): quien salió ve sus cobros. 256 (#130): contacto sólo en reservas confirmadas. 257 (#104): el aviso del desafío dice el formato.
 

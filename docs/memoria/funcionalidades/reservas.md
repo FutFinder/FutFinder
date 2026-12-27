@@ -143,7 +143,7 @@ El pago se cierra con un disparador sobre `pagos` y no reescribiendo la RPC, as�
 
 ## Medios de la auditoría (#129-#132, #140)
 
-- El contacto de quien reserva es sólo de las **confirmadas** (migración 256, sin aplicar en producción; la app ya lo oculta por su lado).
+- El contacto de quien reserva es sólo de las **confirmadas** (migración 256, aplicada en producción el 2026-12-26; la app ya lo oculta por su lado).
 - El calendario de la cancha muestra aparte las reservas confirmadas que quedaron fuera del horario (cruza `admin_agenda_complejo`).
 - La vista previa de tarifas usa el horario del día de la tarifa y lo nombra. Las tarjetas de cancha muestran el «Desde» contando tarifas. Entre capitanes ya no se lee «Pago único».
 
@@ -329,7 +329,7 @@ Comprobado tocándolo: pedir desde un club, ver la tarjeta en el otro, rechazar,
 
 **«¿Cuándo?» en la portada de Reservas** (2026-12-01; migración 207 aplicada en producción el mismo día). El chip fijo «Libre hoy» pasa a ser «¿Cuándo?»: se elige un día (hoy y seis más) y, si se quiere, una hora en punto (08:00–23:00), y la lista la arma el servidor con `complejos_libres_en(fecha, hora)` — función nueva y aparte de `buscar_complejos`, mismas columnas, sólo los recintos con ese bloque libre (horario, sin reserva confirmada, sin bloqueo). Con un día elegido se oculta «Juega hoy» y la tarjeta dice «libre 20:00». **Orden:** primero la 207 en producción, después la app. **Ojo:** la hoja «Filtros» (ubicación, tipo, horario, precio) sigue siendo decorativa: no filtra nada.
 
-## Auditoría 124–128 (migraciones 246–249, sin aplicar en producción)
+## Auditoría 124–128 (migraciones 246–249, aplicada en producción el 2026-12-26)
 
 - **246:** la solicitud de cancelación de un desafío vence 12 horas antes del partido. La pantalla ya la esconde sin la migración.
 - **247:** `00:00` como término es la medianoche (bloquear, corregir un bloqueo y calendario del recinto). La app ofrece «24:00», que la base actual ya acepta.

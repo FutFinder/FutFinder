@@ -66,7 +66,7 @@ Con `truescore_fase3`: «Calificar jugadores» ofrece «Reportar a este jugador�
 
 ## Arreglos de la auditoría profunda (2026-12-26)
 
-- Desde la hora de inicio no se ofrece salirse; la migración **253** (sin aplicar en producción ese día) lo rechaza en el servidor para un cupo confirmado. Una solicitud pendiente sí se retira.
+- Desde la hora de inicio no se ofrece salirse; la migración **253** (aplicada en producción el 2026-12-26) lo rechaza en el servidor para un cupo confirmado. Una solicitud pendiente sí se retira.
 - Gestionar y «Mi cupo» usan el mismo «10/14» del detalle; el cupo guardado para la lista de espera sale «En espera» y sin botones.
 - La portada en Editar se guarda apenas se sube, y la pantalla lo dice.
 - El listado se ordena por cercanía sólo cuando ya están todas las páginas; antes va por hora. «Zona del mapa» sobrevive a actualizar y a los filtros, salvo elegir región o comuna.
@@ -102,7 +102,7 @@ Se muestran estados de carga, vacío, sin red, sin ubicación y bloqueos acciona
 - **Categoría** (`matches.categoria`: masculino / mixto / femenino, o NULL para lo publicado antes): se pide en el paso 1 de «Publicar partido» (sin valor por defecto), se edita en «Editar partido», sale como etiqueta en la tarjeta y el detalle, y es un filtro de Partidos (resuelto en el servidor).
 - **El enlace `/p/<id>` se ve sin cuenta**: `withAuthGuard(…, { VistaSinSesion })` muestra `PartidoPublicoView` (de `partido_publico`, sólo partidos abiertos que no son de clubes) con «Crear cuenta para unirme» y «Ya tengo cuenta»; el destino pendiente devuelve al partido al terminar. La guarda de `Main`, que va debajo, espera mientras haya una vista pública encima (`navigation/pantallasPublicas.js`).
 
-## Agenda, partido terminado y niveles (2026-12-26, migraciones 242 y 243; sin aplicar en producción)
+## Agenda, partido terminado y niveles (2026-12-26, migraciones 242 y 243; aplicada en producción el 2026-12-26)
 
 - **Un partido terminado no cambia de fecha, hora ni duración** (242, `tg_matches_a_terminado`; `EditMatchScreen` deja esos campos bloqueados). El resto se sigue editando.
 - **Quien organiza no queda con dos partidos a la misma hora** (243, `tg_matches_organizador_agenda`), ni al publicar ni al mover. Publicar y Editar lo revisan antes con `getChoqueDeMiAgenda()` (`utils/agendaPropia.js`), así que la app lo frena aunque la base no tenga la 243. Los dos disparadores miran `current_setting('role') = 'authenticated'`: el SQL de mantenimiento y los arneses que preparan datos como `postgres` quedan libres.
