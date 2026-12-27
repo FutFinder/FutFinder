@@ -1,6 +1,6 @@
 # Auditoría profunda (2026-12-25)
 
-**212 problemas encontrados; al 2026-12-26 quedan 44** (1 medio, el 187, y 43 bajos; lo corregido está marcado «ARREGLADO» o en la nota de los altos). Eran 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
+**212 problemas encontrados; al 2026-12-26 quedan 41** (1 medio, el 187, y 40 bajos; lo corregido está marcado «ARREGLADO» o en la nota de los altos). Eran 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
 
 Cómo se encontraron: seis revisiones de código por zona, más un recorrido en la web contra la base local (registro, perfil, ajustes, publicar un partido, crear un club). Los de «Vistos en pantalla» se observaron en la app; del resto, la mayoría sale de leer el código y **conviene reproducir cada uno antes de arreglarlo**.
 
@@ -290,7 +290,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: deja el nivel sin elegir y mira tu perfil.
 - Debería: citar el texto real.
 
-### 52. [baja] El aviso agrupado de mensajes no sube en la bandeja
+### 52. [baja] El aviso agrupado de mensajes no sube en la bandeja — ARREGLADO (2026-12-26)
 - Dónde: supabase/migrations/169_...sql:139-146
 - Cómo: deja sin leer un aviso de DM de ayer y recibe otro mensaje: pasa a "te ha mandado 2 mensajes" pero conserva la fecha vieja y queda abajo, en "Ayer".
 - Debería: actualizar también `created_at`.
@@ -428,12 +428,12 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: con prioridad «Muy confiable», «Anotarme como número 3» puede terminar en otro puesto, o empujarte hacia atrás después.
 - Debería: no prometer número, o avisar que hay prioridad.
 
-### 79. [baja] Confirmar con GPS y salirte deja la asistencia sumada
+### 79. [baja] Confirmar con GPS y salirte deja la asistencia sumada — ARREGLADO (2026-12-26)
 - `supabase/migrations/182_asientos_de_partido.sql:243`
 - Cómo: confirmas 30 min antes y te sales: se borra la inscripción y «confirmados con GPS» no baja.
 - Debería: descontarla, o no permitir salir después de confirmar.
 
-### 80. [baja] El servidor deja inscribirse o pedir cupo después de la hora
+### 80. [baja] El servidor deja inscribirse o pedir cupo después de la hora — ARREGLADO (2026-12-26)
 - Baja (la app lo oculta con el reloj del teléfono). `supabase/migrations/105_el_turno_de_la_lista_de_espera.sql:252`, `128_los_avisos_automaticos_miran_el_estado.sql:391`
 - Cómo: con el reloj del teléfono atrasado, o una pantalla vieja, `join_match` y `request_join` aceptan un partido ya empezado.
 - Debería: rechazar si `hora <= now()`.
