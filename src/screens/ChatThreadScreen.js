@@ -147,6 +147,7 @@ import {
   threadHeaderTitle,
   dayLabel,
   motivoDeEnvio,
+  avisoDeSalida,
 } from '../utils/chatMeta';
 import useConnection from '../utils/useConnection';
 import { leerUsuarioLocal } from '../services/sesionLocal';
@@ -2047,6 +2048,14 @@ export default function ChatThreadScreen({ route, navigation }) {
                           ? item.decorated.message.sender?.username || null
                           : null
                       }
+                    />
+                  ) : context?.kind === 'match'
+                    && avisoDeSalida(item.decorated.message?.content) ? (
+                    <ContextPill
+                      label={avisoDeSalida(
+                        item.decorated.message.content,
+                        item.decorated.message.sender?.username
+                      )}
                     />
                   ) : (
                     <MessageBubble

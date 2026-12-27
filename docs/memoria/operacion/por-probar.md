@@ -316,3 +316,7 @@ carga de saldo.
 ## Desafío entre clubes (2026-12-25)
 
 *Comprobado* con dos cuentas a la vez contra la base local, en la web: enviar, cancelar, rechazar y aceptar; chat de los dos lados; prórroga; propuesta y partido; pedir y rechazar un cambio; cancelar con y sin sanción; resultado y disputa; tablero abierto completo; vista de capitán y de jugador; ancho de 360 px. *Falta*: en iPhone y Android, el push de estos avisos en un teléfono real, y los avisos de la migración 240 en producción.
+
+## Dos cuentas a la vez (2026-12-26)
+
+*Comprobado* contra la base local, en la web a 375 px: amistad (enviar, aceptar), mensaje directo, pedir cupo y aceptar, lista de espera hasta tomar el cupo, publicar un partido y chat sin conexión. *Falta*: chat con quien dejó de ser amigo, partido cerrado sin cuenta, mapa, y todo esto en iPhone y Android.

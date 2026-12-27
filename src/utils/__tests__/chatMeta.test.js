@@ -300,6 +300,14 @@ test('una conversación sin actividad queda al final, no arriba', () => {
   assert.equal(ordenado[ordenado.length - 1].key, 'match:3');
 });
 
+test('un partido futuro sin mensajes no le gana a un mensaje real', () => {
+  const lista = [
+    { key: 'match:vacio', type: 'match', last_at: '2099-01-01T00:00:00Z', last_message: null, unread: 0 },
+    { key: 'dm:1', type: 'dm', last_at: '2026-12-26T03:00:00Z', last_message: { content: 'Hola' }, unread: 1 },
+  ];
+  assert.deepEqual(sortThreadsByActivity(lista).map((t) => t.key), ['dm:1', 'match:vacio']);
+});
+
 test('el orden no muta el arreglo original', () => {
   const copia = [...threads];
   sortThreadsByActivity(threads);
@@ -839,16 +847,16 @@ test('con asistencias confirmadas se muestra el Trust Score real', () => {
   assert.equal(trustLabel({ trust_score: 92, asistencias_confirmadas: 5 }), '92');
 });
 
-test('la línea del jugador escribe N.A. en los tramos sin dato', () => {
+test('la línea del jugador no muestra siglas en los tramos sin dato', () => {
   assert.equal(
     playerLine({ posicion_preferida: ['delantero'], comuna: 'Ñuñoa', trust_score: 92, asistencias_confirmadas: 4 }),
     'Delantero · Ñuñoa · TrueScore 92'
   );
-  assert.equal(playerLine({}), 'Posición N.A. · Comuna N.A. · TrueScore N.A.');
+  assert.equal(playerLine({}), 'Sin posición');
 });
 
 test('la posición centinela «sin_definir» no cuenta como posición', () => {
-  assert.match(playerLine({ posicion_preferida: ['sin_definir'] }), /^Posición N\.A\./);
+  assert.match(playerLine({ posicion_preferida: ['sin_definir'] }), /^Sin posición/);
 });
 
 test('la inicial del avatar ignora la arroba', () => {
@@ -1095,4 +1103,20 @@ test('un DM abierto desde un aviso se titula con el @usuario del perfil cargado'
   );
   // El perfil no titula hilos que no son DM.
   assert.equal(threadHeaderTitle({ tipo: 'club', perfil: { username: 'usuario' } }), 'Chat del club');
+});
+
+test('la salida de un jugador se cuenta como aviso, no como si hablara de otro', () => {
+  const { avisoDeSalida } = require('../chatMeta.js');
+  const texto = 'Un jugador se ha salido, ¡vuelve a haber un cupo disponible!';
+  assert.equal(avisoDeSalida(texto, 'camila'), 'camila salió del partido. Se liberó un cupo.');
+  assert.equal(avisoDeSalida('Hola', 'camila'), null);
+  assert.deepEqual(
+    threadPreview({ type: 'match', last_message: { content: texto }, last_sender_name: 'camila' }),
+    { prefix: null, text: 'camila salió del partido. Se liberó un cupo.', tone: 'normal' }
+  );
+  // Si el servidor cambia la frase, esta prueba avisa: volvería a verse como mensaje.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const sql = fs.readFileSync(path.join(__dirname, '../../../supabase/migrations/253_no_se_sale_de_un_partido_empezado.sql'), 'utf8');
+  assert.ok(sql.includes(texto));
 });

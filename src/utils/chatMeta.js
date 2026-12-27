@@ -299,9 +299,15 @@ export function separarChatsTerminados(threads, ahora = new Date()) {
 /**
  * Orden por actividad más reciente. Las conversaciones sin actividad
  * (`last_at` nulo) quedan al final en vez de arriba.
+ *
+ * Primero las que tienen mensajes. En un chat de partido vacío `last_at` es la
+ * fecha en que se JUEGA, o sea futura: tres partidos sin un solo mensaje
+ * dejaban debajo el mensaje sin leer que acababa de llegar.
  */
 export function sortThreadsByActivity(threads) {
+  const vacio = (t) => (t.type === 'match' && !t.last_message && !(t.unread > 0) ? 1 : 0);
   return [...(threads || [])].sort((a, b) => {
+    if (vacio(a) !== vacio(b)) return vacio(a) - vacio(b);
     const ta = a.last_at ? new Date(a.last_at).getTime() : 0;
     const tb = b.last_at ? new Date(b.last_at).getTime() : 0;
     return tb - ta;
@@ -437,6 +443,18 @@ export function isGroupType(threadType) {
   return threadType === 'match' || threadType === 'club' || threadType === 'challenge';
 }
 
+/**
+ * La frase que el servidor escribe en el chat cuando alguien se sale. La firma
+ * quien se fue, así que como mensaje normal se leía a esa persona hablando de
+ * otra: «relleno01: Un jugador se ha salido…». Se muestra como aviso.
+ */
+const SALIDA_DEL_PARTIDO = 'Un jugador se ha salido, ¡vuelve a haber un cupo disponible!';
+
+export function avisoDeSalida(contenido, nombre = null) {
+  if (String(contenido || '').trim() !== SALIDA_DEL_PARTIDO) return null;
+  return `${nombre || 'Un jugador'} salió del partido. Se liberó un cupo.`;
+}
+
 export function threadPreview(thread) {
   const last = thread?.last_message;
   if (!last) {
@@ -457,6 +475,8 @@ export function threadPreview(thread) {
   }
 
   const isGroup = isGroupType(thread.type);
+  const salida = thread.type === 'match' ? avisoDeSalida(last.content, thread.last_sender_name) : null;
+  if (salida) return { prefix: null, text: salida, tone: 'normal' };
   const prefix = isGroup && thread.last_sender_name ? `${thread.last_sender_name}:` : null;
 
   return {
@@ -879,8 +899,9 @@ export function trustLabel(profile, { ts = nombrePuntaje() === nombrePuntajeDe(t
 
 /**
  * Línea secundaria de un jugador: 'Delantero · Ñuñoa · TrueScore 92'.
- * Cada tramo sin dato se escribe como 'N.A.' en vez de omitirse, porque el
- * diseño muestra explícitamente los huecos.
+ * Sin posición se dice «Sin posición», igual que en la nómina del partido; la
+ * comuna o el puntaje que faltan se omiten. Antes cada hueco decía «N.A.», una
+ * sigla que a un jugador le parece un error de la app.
  */
 export function playerLine(profile) {
   const posiciones = (profile?.posicion_preferida || []).filter(
@@ -888,11 +909,12 @@ export function playerLine(profile) {
   );
   const pos = posiciones.length > 0 ? POSICION_LABEL[posiciones[0]] || posiciones[0] : null;
   const lugar = profile?.comuna || profile?.region || null;
+  const puntaje = trustLabel(profile);
   return [
-    pos || 'Posición N.A.',
-    lugar || 'Comuna N.A.',
-    `${nombrePuntaje()} ${trustLabel(profile)}`,
-  ].join(' · ');
+    pos || 'Sin posición',
+    lugar,
+    puntaje === 'N.A.' ? null : `${nombrePuntaje()} ${puntaje}`,
+  ].filter(Boolean).join(' · ');
 }
 
 /** «Enviada hoy» · «Enviada ayer» · «Enviada hace 3 días». */

@@ -1300,6 +1300,21 @@ export default function PublishMatchScreen({ navigation, route }) {
                   >
                     Tus jugadores
                   </FieldLabel>
+                  {/* Sobre la lista: al fallar, la pantalla sube hasta acá, y con el
+                      aviso y la salida debajo de diez filas no se veían. */}
+                  <ErrorHint>{errors.asientos}</ErrorHint>
+                  {sinIdentificar > 0 ? (
+                    <GhostButton
+                      label={
+                        sinIdentificar === 1
+                          ? 'No sé quién es: dejarlo como cupo libre'
+                          : `No sé quiénes son: dejar ${sinIdentificar} cupos libres`
+                      }
+                      onPress={() => set({ asientos: soloIdentificados(draft.asientos) })}
+                      height={46}
+                      style={{ marginBottom: 4 }}
+                    />
+                  ) : null}
                   <ListaDeAsientos
                     asientos={listaDeAsientos}
                     editable
@@ -1310,7 +1325,6 @@ export default function PublishMatchScreen({ navigation, route }) {
                     onNombre={(a) => setParaNombre({ indice: a.indice, nombre: a.tipo === 'nombre' ? a.nombre : '' })}
                     onLiberar={quitarAsiento}
                   />
-                  <ErrorHint>{errors.asientos}</ErrorHint>
                   {!errors.asientos ? (
                     <Note>
                       {confirmados > 1
@@ -1325,18 +1339,6 @@ export default function PublishMatchScreen({ navigation, route }) {
                           } Los cupos libres son los que se publican.`
                         : 'Los cupos libres son los que se publican. Si ya tienes jugadores confirmados, vuelve al paso 1 y baja los que faltan.'}
                     </Note>
-                  ) : null}
-                  {sinIdentificar > 0 ? (
-                    <GhostButton
-                      label={
-                        sinIdentificar === 1
-                          ? 'No sé quién es: dejarlo como cupo libre'
-                          : `No sé quiénes son: dejar ${sinIdentificar} cupos libres`
-                      }
-                      onPress={() => set({ asientos: soloIdentificados(draft.asientos) })}
-                      height={46}
-                      style={{ marginTop: 8 }}
-                    />
                   ) : null}
                 </View>
               ) : null}

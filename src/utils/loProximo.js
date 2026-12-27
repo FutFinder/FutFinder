@@ -20,7 +20,7 @@ const ms = (iso) => {
  * @returns {null | { tipo: 'partido'|'reserva', titulo: string, cuando: string,
  *                    lugar: string, destino: { screen: string, params: object } }}
  */
-export function loProximo({ partido = null, reserva = null } = {}) {
+export function loProximo({ partido = null, reserva = null } = {}, ahora = new Date()) {
   const tPartido = ms(partido?.hora);
   const tReserva = ms(reserva?.inicio);
   if (tPartido == null && tReserva == null) return null;
@@ -37,7 +37,7 @@ export function loProximo({ partido = null, reserva = null } = {}) {
   return {
     tipo: 'partido',
     titulo: partido.titulo || 'Tu partido',
-    cuando: cuandoDeLaCancha(partido.hora),
+    cuando: tPartido <= ahora.getTime() ? 'Se está jugando ahora' : cuandoDeLaCancha(partido.hora),
     lugar: [partido.cancha_nombre, partido.comuna].filter(Boolean).join(' · '),
     destino: { screen: 'MatchDetail', params: { matchId: partido.id } },
   };

@@ -236,7 +236,7 @@ export default function InvitarJugadoresScreen({ navigation, route }) {
               ? textos.ayudaInvitar
               : elegidos.length > 0
               ? `${elegidos.length} de ${faltan} ${faltan === 1 ? 'cupo' : 'cupos'}`
-              : `Quedan ${faltan} ${faltan === 1 ? 'cupo' : 'cupos'}`}
+              : `${faltan === 1 ? 'Queda' : 'Quedan'} ${faltan} ${faltan === 1 ? 'cupo' : 'cupos'}`}
           </Text>
         </View>
       </View>

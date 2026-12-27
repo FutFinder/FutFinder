@@ -26,6 +26,7 @@ import {
   listMyFriends,
 } from '../services/friends';
 import { isSupabaseConfigured } from '../services/supabase';
+import { isNetworkError } from '../services/connectivity';
 import {
   filterThreads,
   separarChatsTerminados,
@@ -95,6 +96,7 @@ export default function ChatScreen({ navigation }) {
       const msg = threadsRes.error.message || String(threadsRes.error);
       const faltaTabla = /messages/i.test(msg) && /does not exist|could not find/i.test(msg);
       setError({
+        sinRed: isNetworkError(threadsRes.error),
         code: faltaTabla ? 'CH-MIGRACION-04' : threadsRes.error.code || 'CH-503',
         message: faltaTabla
           ? 'Falta correr la migración 04 en Supabase (crea la tabla messages).'
@@ -209,7 +211,7 @@ export default function ChatScreen({ navigation }) {
     if (loading) return <InboxSkeleton />;
 
     if (error && threads.length === 0) {
-      return <InboxError code={error.code} onRetry={() => { setLoading(true); load(); }} />;
+      return <InboxError code={error.code} sinRed={error.sinRed || connection !== 'online'} onRetry={() => { setLoading(true); load(); }} />;
     }
 
     if (hasNothingAtAll) {

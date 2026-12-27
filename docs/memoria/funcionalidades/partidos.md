@@ -114,3 +114,10 @@ Se muestran estados de carga, vacío, sin red, sin ubicación y bloqueos acciona
 - [Reglas de negocio](../producto/reglas-de-negocio.md)
 - [Base de datos](../arquitectura/base-de-datos.md)
 - [Avisos y push](avisos-y-push.md)
+
+## Partido en juego y terminado, y el orden del chat (2026-12-26)
+
+- **Manda el reloj, no `estado`:** la base deja `abierto` hasta que una tarea cierra el partido. `estadoLabel` dice «En curso» o «Finalizado» por la hora, el detalle deja de ofrecer cupos y requisitos, y quien jugó ve «Partido jugado» con el chat a mano (`getCtaState` → `jugado`). El partido en juego sigue en «Lo próximo».
+- **Gestionar** abre según `pestanaDeGestion`: Asistencia si terminó, Confirmados si se está jugando o la inscripción es inmediata, Solicitudes si es manual o hay alguien esperando.
+- **Buscar un jugador por nombre no filtra por la región del perfil** (`lugarParaJugadores`): sólo por la elegida a mano. Casi ninguna cuenta tiene región, y no aparecían.
+- **Bandeja de chats:** primero las conversaciones con mensajes; un partido sin mensajes trae como fecha la del partido y tapaba lo recién llegado. La salida de un jugador se ve como aviso (`avisoDeSalida` reconoce la frase exacta del servidor: si cambia, hay que cambiarla allí).

@@ -46,3 +46,16 @@ export function buildBuscarJugadoresParams(query, filters = {}, limit = 30) {
     p_limite: numero(limit) ?? 30,
   };
 }
+
+/**
+ * Por qué lugar filtra la búsqueda de jugadores.
+ *
+ * La región llega sola desde el perfil o Ajustes. Sirve para sugerir gente
+ * cercana, pero al escribir un nombre escondía a quien no la tiene puesta (la
+ * mayoría de las cuentas) o juega en otra: el amigo bien escrito «no existía».
+ * Con texto sólo filtra la que la persona eligió a mano.
+ */
+export function lugarParaJugadores({ texto: query, region = null, comuna = null, elegidoAMano = false } = {}) {
+  if (texto(query) && !elegidoAMano) return { region: null, comuna: null };
+  return { region: region || null, comuna: comuna || null };
+}

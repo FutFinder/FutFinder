@@ -219,7 +219,7 @@ export default function MatchRequestStatusScreen({ route, navigation }) {
                       @{organizer.username}
                     </Text>
                     <Text style={styles.orgSub}>
-                      Organizador · TS {organizer.trust_score ?? 'N.A.'}
+                      Organizador{organizer.trust_score == null ? '' : ` · TS ${organizer.trust_score}`}
                     </Text>
                   </View>
                   <Pressable

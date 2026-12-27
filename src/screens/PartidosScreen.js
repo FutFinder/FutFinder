@@ -70,6 +70,7 @@ import { getCurrentLocation, requestLocationPermission } from '../services/locat
 import { getCurrentProfile, getCurrentUser } from '../services/auth';
 import { getMyClubIds } from '../services/clubs';
 import { getMyAccountStatus, searchPlayers, saveMyLocation } from '../services/profile';
+import { lugarParaJugadores } from '../utils/buscarJugadoresParams.js';
 import { isSupabaseConfigured } from '../services/supabase';
 import {
   cacheRead,
@@ -200,6 +201,8 @@ export default function PartidosScreen({ navigation, route }) {
   textoRef.current = text;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [picker, setPicker] = useState(null); // 'region' | 'comuna'
+  // ¿La región o la comuna las eligió la persona, o llegaron solas del perfil?
+  const [lugarAMano, setLugarAMano] = useState(false);
 
   // Ubicación
   const [userCoords, setUserCoords] = useState(null);
@@ -604,6 +607,9 @@ export default function PartidosScreen({ navigation, route }) {
 
   // ---------------------------------------------------------- jugadores
 
+  const lugarJug = lugarParaJugadores({
+    texto: text, region: filters.region, comuna: filters.comuna, elegidoAMano: lugarAMano,
+  });
   useEffect(() => {
     if (mode !== 'players') return;
     let cancelled = false;
@@ -614,8 +620,8 @@ export default function PartidosScreen({ navigation, route }) {
         limit: 30,
         filters: {
           posicion: POS_OPTS[posIdx].value,
-          region: filters.region,
-          comuna: filters.comuna,
+          region: lugarJug.region,
+          comuna: lugarJug.comuna,
           edadMin: edad?.min ?? null,
           edadMax: edad?.max ?? null,
         },
@@ -630,7 +636,7 @@ export default function PartidosScreen({ navigation, route }) {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [mode, text, posIdx, edadIdx, filters.region, filters.comuna, intentoJugadores]);
+  }, [mode, text, posIdx, edadIdx, lugarJug.region, lugarJug.comuna, intentoJugadores]);
 
   // ----------------------------------------------------------- navegación
 
@@ -649,7 +655,7 @@ export default function PartidosScreen({ navigation, route }) {
 
   // Qué está achicando la búsqueda de jugadores, además del texto.
   const filtrosDeJugadores = [
-    filters.comuna || (filters.region ? shorten(filters.region) : null),
+    lugarJug.comuna || (lugarJug.region ? shorten(lugarJug.region) : null),
     POS_OPTS[posIdx].value !== null ? POS_OPTS[posIdx].label.toLowerCase() : null,
     EDAD_JUG_OPTS[edadIdx].value !== null ? `${EDAD_JUG_OPTS[edadIdx].label} años` : null,
   ].filter(Boolean).join(' · ');
@@ -1057,11 +1063,11 @@ export default function PartidosScreen({ navigation, route }) {
               >
                 <Pill
                   icon={MapPin}
-                  label={filters.region ? shorten(filters.region) : 'Región'}
-                  active={!!filters.region}
+                  label={lugarJug.region ? shorten(lugarJug.region) : 'Región'}
+                  active={!!lugarJug.region}
                   onPress={() => setPicker('region')}
                 />
-                {filters.region ? (
+                {lugarJug.region ? (
                   <Pill
                     label={filters.comuna || 'Comuna'}
                     active={!!filters.comuna}
@@ -1196,6 +1202,7 @@ export default function PartidosScreen({ navigation, route }) {
         onSelect={(v) => {
           // Elegir la misma región también saca de «Zona del mapa».
           zonaRef.current = null;
+          setLugarAMano(!!v);
           setFilters((f) => ({ ...f, region: v, comuna: null }));
         }}
       />
@@ -1213,7 +1220,10 @@ export default function PartidosScreen({ navigation, route }) {
         searchPlaceholder="Buscar comuna…"
         allowClear
         clearLabel="Cualquier comuna"
-        onSelect={(v) => setFilters((f) => ({ ...f, comuna: v }))}
+        onSelect={(v) => {
+          if (v) setLugarAMano(true);
+          setFilters((f) => ({ ...f, comuna: v }));
+        }}
       />
     </View>
   );

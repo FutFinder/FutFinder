@@ -107,3 +107,23 @@ test('no quedó nadie usando el constructor de consulta retirado', () => {
   );
   assert.doesNotMatch(profileSrc, /buildSearchPlayersQuery/);
 });
+
+/**
+ * La región del perfil se ponía sola también al buscar por nombre: el amigo sin
+ * región (casi todas las cuentas) no aparecía aunque se escribiera su usuario
+ * exacto (prueba en la app, 2026-12-26).
+ */
+test('escribir un nombre busca en todo Chile, salvo región elegida a mano', () => {
+  const { lugarParaJugadores } = require('../buscarJugadoresParams.js');
+  const zona = { region: 'Región Metropolitana de Santiago', comuna: 'Ñuñoa' };
+  assert.deepEqual(lugarParaJugadores({ texto: 'camila', ...zona }), { region: null, comuna: null });
+  assert.deepEqual(lugarParaJugadores({ texto: 'camila', ...zona, elegidoAMano: true }), zona);
+  assert.deepEqual(lugarParaJugadores({ texto: '  ', ...zona }), zona);
+});
+
+test('la pantalla busca jugadores con ese lugar y no con el filtro directo', () => {
+  const src = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '../../screens/PartidosScreen.js'), 'utf8');
+  const llamada = src.slice(src.indexOf('await searchPlayers('));
+  assert.match(llamada.slice(0, 400), /region: lugarJug\.region/);
+});

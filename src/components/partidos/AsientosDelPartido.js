@@ -48,6 +48,8 @@ export default function AsientosDelPartido({
   miId = null,
   version = 0,
   guardados = 0,
+  // El partido ya empezó, terminó o se canceló: sólo se muestra quién estaba.
+  cerrado = false,
   onCambio,
   onVerPerfil,
   onUnirme,
@@ -90,7 +92,10 @@ export default function AsientosDelPartido({
   }, [version]);
 
   const contador = contadorDeJugadores(match);
-  const asientos = useMemo(() => asientosDelPartido(match, nomina, sinCuenta, guardados), [match, nomina, sinCuenta, guardados]);
+  const asientos = useMemo(() => {
+    const todos = asientosDelPartido(match, nomina, sinCuenta, guardados);
+    return cerrado ? todos.filter((a) => a.tipo !== 'libre') : todos;
+  }, [match, nomina, sinCuenta, guardados, cerrado]);
   const avisoBloqueados = avisoDeBloqueados(bloqueadosDentro(asientos, bloqueados));
   const conAsiento = useMemo(
     () => nomina.filter((a) => ['inscrito', 'confirmado_gps', 'no_asistio'].includes(a.estado)).map((a) => a.user_id),
@@ -163,7 +168,7 @@ export default function AsientosDelPartido({
       <View style={styles.cabecera}>
         <Text style={styles.contador}>{contador.texto}</Text>
         <Text style={styles.resto}>
-          {contador.completo ? 'Partido completo' : `jugadores confirmados · ${contador.resto}`}
+          {cerrado ? 'jugadores confirmados' : contador.completo ? 'Partido completo' : `jugadores confirmados · ${contador.resto}`}
         </Text>
       </View>
 

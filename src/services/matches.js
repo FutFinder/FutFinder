@@ -6,7 +6,7 @@ import { nombrePuntaje } from '../utils/trueScore.js';
 import { cancelarConMotivo } from '../utils/motivoDeCancelacion.js';
 import { cajaDeBusqueda } from '../utils/cajaDeBusqueda.js';
 import { choqueDeAgendaPropia } from '../utils/agendaPropia.js';
-import { aceptaACualquiera, rangoDeFecha } from './matchRules';
+import { aceptaACualquiera, hasFinished, rangoDeFecha } from './matchRules';
 import { leerUsuarioLocal } from './sesionLocal';
 
 /**
@@ -49,7 +49,10 @@ export async function getMisInscripcionesYProximo(userId) {
   if (!isSupabaseConfigured || !userId) return { inscritos: [], proximo: null };
   let inscritos = [];
   try {
-    const ahora = new Date().toISOString();
+    // El que se está jugando también cuenta: a la hora de inicio desaparecía
+    // del Inicio, justo cuando hay que confirmar la llegada. Un partido dura
+    // 300 minutos como máximo (`matches_duracion_min_check`).
+    const desde = new Date(Date.now() - 300 * 60 * 1000).toISOString();
     const { data: filas } = await supabase
       .from('attendees')
       .select('id_partido')
@@ -57,16 +60,15 @@ export async function getMisInscripcionesYProximo(userId) {
       .in('estado', ['inscrito', 'confirmado_gps']);
     inscritos = (filas || []).map((r) => r.id_partido);
     if (inscritos.length === 0) return { inscritos, proximo: null };
-    const { data: proximo } = await supabase
+    const { data: candidatos } = await supabase
       .from('matches')
-      .select('id, titulo, hora, cancha_nombre, comuna')
+      .select('id, titulo, hora, duracion_min, estado, cancha_nombre, comuna')
       .in('id', inscritos)
-      .gt('hora', ahora)
-      .neq('estado', 'cancelado')
+      .gt('hora', desde)
+      .not('estado', 'in', '(cancelado,finalizado)')
       .order('hora', { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    return { inscritos, proximo: proximo || null };
+      .limit(10);
+    return { inscritos, proximo: (candidatos || []).find((m) => !hasFinished(m)) || null };
   } catch {
     return { inscritos, proximo: null };
   }

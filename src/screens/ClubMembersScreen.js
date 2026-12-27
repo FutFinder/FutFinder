@@ -632,7 +632,7 @@ export default function ClubMembersScreen({ navigation, route }) {
   // tarjeta con barra al subtítulo de la cabecera.
   const subtitulo = isSolicitudesTab
     ? cuposRestantes > 0
-      ? `Quedan ${cuposRestantes} cupo${cuposRestantes === 1 ? '' : 's'}`
+      ? `${cuposRestantes === 1 ? 'Queda' : 'Quedan'} ${cuposRestantes} cupo${cuposRestantes === 1 ? '' : 's'}`
       : 'Plantel completo'
     : soyAdmin
       ? `${activos} de ${limites.miembros} · ${admins} de ${limites.admins} administradores`

@@ -57,3 +57,9 @@ test('el Inicio muestra «Lo próximo», sin la tarjeta de TrueScore y con acces
     assert.ok(inicio.includes(nuevo), `falta el acceso ${nuevo}`);
   }
 });
+
+test('el partido que ya empezó dice que se está jugando', () => {
+  const r = loProximo({ partido }, new Date('2026-12-05T23:20:00Z'));
+  assert.equal(r.cuando, 'Se está jugando ahora');
+  assert.notEqual(loProximo({ partido }, new Date('2026-12-05T22:00:00Z')).cuando, 'Se está jugando ahora');
+});

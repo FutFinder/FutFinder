@@ -86,14 +86,18 @@ export function InboxEmpty({ onSearchPlayers, onSearchMatches }) {
 }
 
 // ── Error con reintento ─────────────────────────────────────────
-export function InboxError({ code, onRetry }) {
+export function InboxError({ code, sinRed = false, onRetry }) {
   return (
     <View style={styles.centered}>
       <View style={[styles.bigIcon, styles.bigIconDanger]}>
         <TriangleAlert color={C.red} size={30} strokeWidth={1.7} />
       </View>
       <Text style={styles.bigTitle}>No pudimos cargar tus chats</Text>
-      <Text style={styles.bigText}>Algo falló de nuestro lado. Tus mensajes están a salvo.</Text>
+      <Text style={styles.bigText}>
+        {sinRed
+          ? 'Parece que no tienes conexión. Tus mensajes están a salvo.'
+          : 'Algo falló de nuestro lado. Tus mensajes están a salvo.'}
+      </Text>
 
       <Pressable
         onPress={onRetry}
@@ -105,7 +109,7 @@ export function InboxError({ code, onRetry }) {
         <Text style={styles.ctaPrimaryText}>Reintentar</Text>
       </Pressable>
 
-      {!!code && <Text style={styles.errorCode}>Código {code}</Text>}
+      {!!code && !sinRed && <Text style={styles.errorCode}>Código {code}</Text>}
     </View>
   );
 }

@@ -87,7 +87,7 @@ import {
   ATTENDANCE_WINDOW_HOURS,
   attendanceOpen,
   cancelPenaltyFor,
-  hasFinished,
+  hasFinished, pestanaDeGestion,
   hasStarted,
   isPenaltyFree,
   timeUntilLabel,
@@ -126,6 +126,13 @@ export default function ManageMatchScreen({ route, navigation }) {
   const nombreTS = nombrePuntajeDe(ts);
 
   const [tab, setTab] = useState(route?.params?.tab || 'solicitudes');
+  // Sin pestaña pedida, la elige el estado del partido en la primera carga.
+  const pestanaElegida = useRef(!!route?.params?.tab);
+  const pestanaPedida = route?.params?.tab;
+  useEffect(() => {
+    // Un aviso puede volver a esta misma pantalla pidiendo otra pestaña.
+    if (pestanaPedida) setTab(pestanaPedida);
+  }, [pestanaPedida]);
   const [match, setMatch] = useState(null);
   const [attendees, setAttendees] = useState([]);
   const [requests, setRequests] = useState([]);
@@ -193,6 +200,10 @@ export default function ManageMatchScreen({ route, navigation }) {
     setFeedback((f) => (f?.title === 'No pudimos actualizar' ? null : f));
     setMyId(user?.id || null);
     setMatch(attRes.match || null);
+    if (attRes.match && !pestanaElegida.current) {
+      pestanaElegida.current = true;
+      setTab(pestanaDeGestion(attRes.match, (reqRes.data || []).length));
+    }
     setAttendees(attRes.data || []);
     setRequests(reqRes.data || []);
     setWaitlist(wlRes.data || []);
@@ -651,7 +662,14 @@ export default function ManageMatchScreen({ route, navigation }) {
 
           {/* Resumen */}
           <View style={styles.summary}>
-            <SummaryCell value={libres} label={libres === 1 ? 'CUPO LIBRE' : 'CUPOS LIBRES'} tone="green" />
+            {/* Empezado o cancelado ya no entra nadie: un cupo no está «libre». */}
+            <SummaryCell
+              value={libres}
+              label={yaEmpezo || canceled
+                ? 'SIN OCUPAR'
+                : libres === 1 ? 'CUPO LIBRE' : 'CUPOS LIBRES'}
+              tone={yaEmpezo || canceled ? undefined : 'green'}
+            />
             <View style={styles.summaryDivider} />
             {/* El mismo contador de la lista de asientos (auditoría 69). */}
             <SummaryCell
@@ -665,7 +683,7 @@ export default function ManageMatchScreen({ route, navigation }) {
           {/* Acciones rápidas */}
           <View style={styles.quickGrid}>
             <SurfaceButton label="Chat del partido" icon={MessageSquare} onPress={openChat} style={styles.quickBtn} />
-            <SurfaceButton label="Compartir" icon={Share2} onPress={() => setSheet('share')} style={styles.quickBtn} />
+            <SurfaceButton label="Compartir" icon={Share2} onPress={() => setSheet('share')} style={styles.quickBtn} disabled={canceled || yaEmpezo} />
             <SurfaceButton
               label="Editar partido"
               icon={Pencil}
@@ -729,6 +747,8 @@ export default function ManageMatchScreen({ route, navigation }) {
                   title="No hay solicitudes por revisar"
                   text={yaEmpezo || canceled
                     ? 'Este partido ya no recibe jugadores.'
+                    : match.aprobacion !== 'manual'
+                    ? 'En este partido se entra directo, sin solicitud. Quien se sume aparece en «Confirmados».'
                     : 'Cuando alguien pida un cupo aparecerá aquí. Comparte el partido para que llegue a más jugadores.'}
                   action={yaEmpezo || canceled ? undefined : 'Compartir partido'}
                   onAction={yaEmpezo || canceled ? undefined : () => setSheet('share')}

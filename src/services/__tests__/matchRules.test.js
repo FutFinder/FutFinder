@@ -205,7 +205,8 @@ test('un inscrito en un partido terminado tampoco', () => {
     myAttendee: { estado: 'confirmado_gps' },
     online: true,
   });
-  assert.equal(cta.kind, 'bloqueado');
+  assert.equal(cta.kind, 'jugado');
+  assert.equal(cta.label, 'Partido jugado');
 });
 
 test('en un partido vivo el inscrito sigue viendo su cupo', () => {
@@ -544,4 +545,48 @@ test('un partido de clubes sin cuota dice «Sin cuota», no «Gratis» por perso
 test('la cuota de un partido normal sigue sin decir «por equipo»', () => {
   assert.equal(R.cuotaLabel(3500), '$3.500');
   assert.equal(R.cuotaLabel(0), 'Gratis');
+});
+
+/**
+ * EL PARTIDO EN JUEGO Y EL TERMINADO (prueba en la app, 2026-12-26). La base
+ * deja `estado = 'abierto'` hasta que una tarea lo cierra, así que manda el
+ * reloj: el detalle decía «Abierto» y ofrecía cupos en un partido ya jugado.
+ */
+const AHORA = new Date('2026-12-26T20:00:00Z');
+const aLas = (min, extra) => ({
+  ...partidoAbierto, duracion_min: 60, hora: new Date(AHORA.getTime() + min * 60000).toISOString(), ...extra,
+});
+
+test('la etiqueta de estado sigue al reloj, no sólo a la base', () => {
+  assert.equal(R.estadoLabel(aLas(120), AHORA).label, 'Abierto');
+  assert.equal(R.estadoLabel(aLas(-20), AHORA).label, 'En curso');
+  assert.equal(R.estadoLabel(aLas(-300), AHORA).label, 'Finalizado');
+  assert.equal(R.estadoLabel(aLas(-300, { estado: 'cancelado' }), AHORA).label, 'Cancelado');
+});
+
+test('quien faltó no lee «Partido jugado»', () => {
+  const cta = R.getCtaState({
+    match: aLas(-300), myId: 'yo', myAttendee: { estado: 'no_asistio' }, online: true, ahora: AHORA,
+  });
+  assert.equal(cta.kind, 'jugado');
+  assert.equal(cta.label, 'Quedaste como ausente');
+});
+
+test('el texto del partido terminado no acusa al organizador antes de tiempo', () => {
+  const t = R.textoDeMiPartidoTerminado;
+  assert.match(t({ estado: 'inscrito' }, { abierta: true }), /todavía puede/);
+  assert.match(t({ estado: 'inscrito' }), /no registró tu asistencia/);
+  assert.match(t({ estado: 'inscrito' }, { pide: false }), /no pedía/);
+  assert.match(t({ estado: 'confirmado_gps' }, { pide: false }), /confirmada/);
+});
+
+test('«Gestionar partido» abre donde hay algo que hacer', () => {
+  const p = (m, n = 0) => R.pestanaDeGestion(m, n, AHORA);
+  assert.equal(p(aLas(120, { aprobacion: 'manual' })), 'solicitudes');
+  assert.equal(p(aLas(120, { aprobacion: 'inmediata' })), 'confirmados');
+  // Cambió de manual a inmediata con alguien esperando: eso va primero.
+  assert.equal(p(aLas(120, { aprobacion: 'inmediata' }), 1), 'solicitudes');
+  assert.equal(p(aLas(-20, { aprobacion: 'manual' })), 'confirmados');
+  assert.equal(p(aLas(-300, { aprobacion: 'manual' })), 'asistencia');
+  assert.equal(p(aLas(-300, { estado: 'cancelado' })), 'confirmados');
 });

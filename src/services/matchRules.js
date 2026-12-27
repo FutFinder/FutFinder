@@ -581,6 +581,19 @@ export function plazoDeAsistencia(match, { horas = ATTENDANCE_WINDOW_HOURS, ahor
   };
 }
 
+/**
+ * En qué pestaña abre «Gestionar partido» si nadie pidió una. Abría siempre en
+ * Solicitudes, también con el partido terminado (lo que falta es la
+ * asistencia) o con inscripción inmediata (ahí nunca llega ninguna).
+ */
+export function pestanaDeGestion(match, solicitudes = 0, ahora = new Date()) {
+  if (match?.estado === 'cancelado') return 'confirmados';
+  if (match?.estado === 'finalizado' || hasFinished(match, ahora)) return 'asistencia';
+  if (hasStarted(match, ahora)) return 'confirmados';
+  if (solicitudes > 0 || match?.aprobacion === 'manual') return 'solicitudes';
+  return 'confirmados';
+}
+
 /** Etiqueta del rango de edad de un partido. */
 export function edadLabel(match) {
   const min = match?.edad_min ?? null;
@@ -629,9 +642,19 @@ export function cuotaPorEquipoLabel(precio) {
   return p === 0 ? 'Sin cuota' : `$${p.toLocaleString('es-CL')} por equipo`;
 }
 
-/** Etiqueta de estado del partido. */
-export function estadoLabel(match) {
-  switch (match?.estado) {
+/**
+ * Etiqueta de estado del partido. `estado` sigue en «abierto» durante el
+ * partido y hasta que alguien lo cierra, así que manda el reloj: un partido en
+ * juego o ya jugado decía «Abierto».
+ */
+export function estadoLabel(match, ahora = new Date()) {
+  const guardado = match?.estado;
+  const estado = guardado === 'cancelado' || guardado === 'finalizado'
+    ? guardado
+    : hasFinished(match, ahora) ? 'finalizado'
+    : hasStarted(match, ahora) ? 'en_curso'
+    : guardado;
+  switch (estado) {
     case 'cancelado':
       return { label: 'Cancelado', tone: 'danger' };
     case 'finalizado':
@@ -1061,12 +1084,25 @@ export function estadoDeMiCupo({ match, mine, ahora = new Date() } = {}) {
   };
 }
 
+/** Qué le dice un partido terminado a quien estaba dentro. */
+export function textoDeMiPartidoTerminado(miAsistencia, { abierta = false, pide = true } = {}) {
+  switch (miAsistencia?.estado) {
+    case 'no_asistio': return 'El organizador registró que no llegaste.';
+    case 'confirmado_gps': return 'Tu asistencia quedó confirmada.';
+    default:
+      if (!pide) return 'Este partido no pedía confirmar la asistencia.';
+      return abierta
+        ? 'El organizador todavía puede registrar la asistencia.'
+        : 'El organizador no registró tu asistencia.';
+  }
+}
+
 /**
  * Estado del CTA sticky del detalle, derivado del estado real.
  *
  * Devuelve `{ kind, label, hint, tone }` donde `kind` es:
  *   'gestionar' | 'unirme' | 'solicitar' | 'espera' | 'en_espera'
- *   | 'tomar_cupo' | 'pendiente' | 'confirmado' | 'bloqueado'
+ *   | 'tomar_cupo' | 'pendiente' | 'confirmado' | 'jugado' | 'bloqueado'
  *
  * `ctx.ahora` permite fijar el reloj: la pantalla lo va moviendo para que el
  * turno de la lista de espera se apague solo, sin recargar.
@@ -1086,6 +1122,19 @@ export function getCtaState(ctx) {
   }
 
   const block = getBlockReason(ctx);
+
+  // Quien estuvo en el partido no busca «otro abierto cerca»: quiere volver al
+  // chat y ver cómo quedó su asistencia.
+  if (block?.code === 'finalizado' && myAttendee
+      && !['pendiente', 'cancelado'].includes(myAttendee.estado)) {
+    const ausente = myAttendee.estado === 'no_asistio';
+    return {
+      kind: 'jugado',
+      label: ausente ? 'Quedaste como ausente' : 'Partido jugado',
+      tone: 'muted',
+      block,
+    };
+  }
 
   // Un partido caído o terminado manda sobre cualquier otra cosa: se mostraba
   // «Cupo confirmado» junto al aviso de cancelación, y el jugador se quedaba

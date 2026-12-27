@@ -15,7 +15,7 @@ import { initialOf, playerLine } from '../../utils/chatMeta';
  * amistad y la lista de amigos, para que las tres se vean igual.
  *
  * `line` permite sobrescribir la línea secundaria; si no se pasa, se calcula
- * con `playerLine`, que escribe `N.A.` donde no hay dato real en vez de
+ * con `playerLine`, que omite lo que no tiene dato real en vez de
  * inventar una posición o un Trust Score.
  */
 export default function PersonRow({

@@ -204,7 +204,7 @@ export function partidoExternoParaGuardar(datos, filas) {
 export function textoCupoSemanal(creados, tope = LIMITES_EXTERNO.topeSemanal) {
   const quedan = Math.max(0, tope - entero(creados));
   if (quedan === 0) return `El club ya registró ${tope} partidos fuera de la app esta semana`;
-  return `Quedan ${quedan} de ${tope} esta semana`;
+  return `${quedan === 1 ? 'Queda' : 'Quedan'} ${quedan} de ${tope} esta semana`;
 }
 
 // ── Estadísticas: «Todo», «En la app», «Fuera de la app» ─────────────

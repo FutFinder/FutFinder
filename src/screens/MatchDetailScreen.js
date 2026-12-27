@@ -125,6 +125,7 @@ import {
   estadoLabel,
   getBlockReason,
   getCtaState,
+  textoDeMiPartidoTerminado,
   hasFinished,
   hasStarted,
   plazoDeAsistencia,
@@ -897,7 +898,7 @@ export default function MatchDetailScreen({ route, navigation }) {
     );
   }
 
-  const estado = estadoLabel(match);
+  const estado = estadoLabel(match, ahora);
   const modalidad = modalidadLabel(match);
   const closed = ['cancelado', 'finalizado'].includes(match.estado) || hasFinished(match);
   const contador = contadorDeJugadores(match);
@@ -1058,6 +1059,11 @@ export default function MatchDetailScreen({ route, navigation }) {
               text={
                 isOrganizer
                   ? asistencia?.texto
+                  : cta?.kind === 'jugado'
+                  ? textoDeMiPartidoTerminado(myAttendee, {
+                    abierta: !!asistencia?.abierta,
+                    pide: match.pedir_asistencia !== false,
+                  })
                   : 'Busca otro partido abierto cerca de ti.'
               }
             />
@@ -1366,11 +1372,12 @@ export default function MatchDetailScreen({ route, navigation }) {
 
           {/* Jugadores */}
           {!usaNominaClub && contador ? (
-            <Section label="Jugadores" right={contador.completo ? 'Completo' : contador.resto}>
+            <Section label="Jugadores" right={yaNoSeEntra ? undefined : contador.completo ? 'Completo' : contador.resto}>
               <AsientosDelPartido
                 match={match}
                 nomina={attendees}
                 miId={myId}
+                cerrado={yaNoSeEntra}
                 guardados={cuposGuardados(waitlist, myId, ahora)}
                 version={version}
                 onVerPerfil={(userId) => navigation.navigate('UserProfile', { userId })}
@@ -1409,7 +1416,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                       <Avatar url={a.foto_url} name={a.username} size={32} ring />
                     </View>
                   ))}
-                  {libres > 0 ? (
+                  {libres > 0 && !yaNoSeEntra ? (
                     <View style={[styles.ghostAvatar, { marginLeft: confirmed.length ? -9 : 0 }]}>
                       <Text style={styles.ghostAvatarText}>+{libres}</Text>
                     </View>
@@ -1427,8 +1434,10 @@ export default function MatchDetailScreen({ route, navigation }) {
               </View>
               <ProgressBar ratio={total ? tomados / total : 0} />
               <Text style={styles.metaText}>
-                {libres > 0
-                  ? `${tomados} de ${total} cupos tomados · quedan ${libres}`
+                {yaNoSeEntra
+                  ? `${tomados} de ${total} cupos tomados`
+                  : libres > 0
+                  ? `${tomados} de ${total} cupos tomados · ${libres === 1 ? 'queda' : 'quedan'} ${libres}`
                   : `Los ${total} cupos están tomados`}
                 {pendingRequests.length > 0 && (isOrganizer || match.aprobacion === 'manual')
                   ? ` · ${pendingRequests.length} ${pendingRequests.length === 1 ? 'solicitud' : 'solicitudes'} en revisión`
@@ -1463,8 +1472,8 @@ export default function MatchDetailScreen({ route, navigation }) {
             </Section>
           ) : null}
 
-          {/* Requisitos */}
-          <Section label="Requisitos">
+          {/* Requisitos: para entrar, así que desde el inicio ya no van. */}
+          {yaNoSeEntra ? null : <Section label="Requisitos">
             <Card style={{ gap: 10 }}>
               {/* Entre clubes la nómina la arma cada club: ni puntaje mínimo, ni
                   asistencia por GPS, ni descuento por salirse. */}
@@ -1500,7 +1509,7 @@ export default function MatchDetailScreen({ route, navigation }) {
               />}
               {usaNominaClub ? null : <Requisito text={ts ? TEXTO_REGLA_SALIDA_TS : leaveRuleText(match.hora)} />}
             </Card>
-          </Section>
+          </Section>}
 
           {/* Descripción */}
           {match.descripcion ? (
@@ -1659,8 +1668,8 @@ export default function MatchDetailScreen({ route, navigation }) {
               <View style={{ flex: 1 }}>
                 <Text style={styles.confirmedTitle}>Cupo confirmado</Text>
                 <Text style={styles.confirmedText}>
-                  Ya estás en la lista.
-                  {libres > 0 ? ` Quedan ${libres} ${libres === 1 ? 'cupo' : 'cupos'}.` : ' Plantel completo.'}
+                  {yaNoSeEntra ? 'El partido ya empezó.' : 'Ya estás en la lista.'}
+                  {yaNoSeEntra ? '' : libres > 0 ? ` ${libres === 1 ? 'Queda' : 'Quedan'} ${libres} ${libres === 1 ? 'cupo' : 'cupos'}.` : ' Plantel completo.'}
                 </Text>
               </View>
               <Pressable onPress={() => navigation.navigate('MatchSpot', { matchId })} hitSlop={8}>
@@ -1690,6 +1699,11 @@ export default function MatchDetailScreen({ route, navigation }) {
             {yaNoSeEntra ? null : (
               <Note>{ts ? TEXTO_REGLA_SALIDA_TS : leaveRuleText(match.hora)}</Note>
             )}
+          </View>
+        ) : cta?.kind === 'jugado' ? (
+          <View style={{ gap: 9 }}>
+            <StatusButton label={cta.label} tone="muted" icon={CheckCircle2} />
+            <SurfaceButton label="Chat del partido" icon={MessageSquare} onPress={openChat} height={46} />
           </View>
         ) : cta?.kind === 'pendiente' ? (
           <View style={{ gap: 9 }}>
