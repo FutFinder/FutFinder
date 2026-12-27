@@ -39,5 +39,6 @@ test('no pisa una región ya elegida, ni usa una que no está en la lista', () =
 
 test('Partidos la aplica al abrir', () => {
   const pantalla = fs.readFileSync(path.join(__dirname, '..', '..', 'screens', 'PartidosScreen.js'), 'utf8');
-  assert.match(pantalla, /setFilters\(\(f\) => filtrosConPreferencia\(f, perfil, NOMBRES_DE_REGION\)\)/);
+  assert.match(pantalla, /filtrosTrasReleerPreferencia\(f, perfil, anterior, NOMBRES_DE_REGION\)/);
+  assert.match(pantalla, /setFilters\(\(f\) => siguiente\(f\)\.filtros\)/);
 });

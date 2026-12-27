@@ -491,7 +491,7 @@ export default function ReservasScreen({ navigation, route }) {
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionLabel}>COMPLEJOS CERCA DE TI</Text>
+            <Text style={styles.sectionLabel}>{posicion ? 'COMPLEJOS CERCA DE TI' : 'COMPLEJOS'}</Text>
           </View>
 
           {loading ? (

@@ -70,6 +70,17 @@ export function estadoDePublicacion(recinto, canchas = []) {
   return recinto.revision_pedida_at ? 'en_revision' : 'listo_para_revision';
 }
 
+/**
+ * En un recinto publicado, por qué no hay ninguna hora que reservar:
+ * `'inactivas'`, `'sin_horario'` o `null` si hay de dónde reservar.
+ */
+export function avisoDePublicado(recinto, canchas = []) {
+  if (!recinto?.publicado || !canchas?.length) return null;
+  const activas = canchas.filter((k) => k.activa);
+  if (activas.length === 0) return 'inactivas';
+  return activas.some((k) => k.tiene_horario) ? null : 'sin_horario';
+}
+
 const TEXTOS = {
   sin_canchas: {
     titulo: 'Todavía no apareces en la app',

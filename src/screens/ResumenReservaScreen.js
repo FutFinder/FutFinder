@@ -24,7 +24,7 @@ import { MAX_JUGADORES, MIN_JUGADORES, motivoLegible, repartoDeCuotas } from '..
 import { alcanzaPara } from '../utils/saldo';
 import { calzaConElPartido, leerIntencion, olvidarIntencion } from '../utils/intencionDeReserva';
 import { minutosEntre } from '../utils/canchaDelDesafio';
-import { formatCLP, MIN_TOPUP_CLP } from '../services/reservasRules';
+import { formatCLP, MIN_TOPUP_CLP, vueltoPorMinimo } from '../services/reservasRules';
 import BarraDelPartido from '../components/reservas/BarraDelPartido';
 import { irAPestana, irALaPropuesta } from '../utils/navigation';
 
@@ -306,6 +306,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
         setToast(motivoLegible(razon) || 'No pudimos reservar la cancha del partido.');
         return;
       }
+      guardarContacto(user?.id, nombre.trim(), telefono);
       olvidarIntencion();
       dejarAtras({ name: 'ArmarReserva', params: { reservaId: r.data.reserva_id } });
       return;
@@ -507,6 +508,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const faltante = cargoListo
     ? Math.max(dinero.total - (saldo ?? 0), MIN_TOPUP_CLP)
     : null;
+  const vuelto = cargoListo ? vueltoPorMinimo(dinero.total, saldo) : 0;
   const calza = desafio ? calzaConElPartido(desafio.horaPartido, fecha, horaInicio) : null;
   // Entre capitanes (sin desafío) el otro capitán va elegido antes de pagar.
   const faltaCapitan = entreCapitanes && !desafio && !capitan;
@@ -671,7 +673,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
                   ? 'Se paga con tu saldo FutFinder o con tarjeta.'
                   : alcanzaElTotal
                     ? `Se paga con tu saldo (tienes ${formatCLP(saldo)}).`
-                    : `Tienes ${formatCLP(saldo)} de saldo. Pagas ${faltante != null ? formatCLP(faltante) : 'lo que falta'} con tarjeta y la reserva queda pagada en el mismo paso.`}
+                    : `Tienes ${formatCLP(saldo)} de saldo. Pagas ${faltante != null ? formatCLP(faltante) : 'lo que falta'} con tarjeta y la reserva queda pagada en el mismo paso.${vuelto > 0 ? ` La carga mínima es de ${formatCLP(MIN_TOPUP_CLP)}: los ${formatCLP(vuelto)} que sobran quedan en tu saldo.` : ''}`}
               </Text>
             ) : null}
             {desafio ? null : (

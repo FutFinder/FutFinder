@@ -172,6 +172,18 @@ export function textoPagoDeReserva(reserva) {
 }
 
 /**
+ * Qué decirle al recinto sobre el dinero antes de cancelar. Sólo una
+ * confirmada se sabe pagada completa; en las demás puede haber pagado una
+ * parte del grupo, o nadie.
+ */
+export function textoDevolucionAlCancelar(reserva) {
+  if (reserva?.estado !== 'confirmada') return 'Lo que se haya pagado vuelve a cada uno';
+  return reserva.modalidad && reserva.modalidad !== 'completa'
+    ? 'Se le devuelve a cada uno todo lo que pagó'
+    : 'Se le devuelve todo lo que pagó';
+}
+
+/**
  * Las reservas confirmadas del día que ningún bloque del calendario muestra:
  * el horario se acortó o se borró después de reservadas.
  */

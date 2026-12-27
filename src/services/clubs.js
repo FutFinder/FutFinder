@@ -11,6 +11,7 @@ import {
 import { buildRivalClubsQuery, RIVAL_CLUB_COLUMNS } from '../utils/rivalClubsQuery';
 import { buildMisClubesAdminQuery } from '../utils/permisosDesafio';
 import { leerUsuarioLocal } from './sesionLocal';
+import { mensajeTopeAdmins } from '../utils/clubAvisos.js';
 
 /**
  * Servicio de clubes.
@@ -947,7 +948,7 @@ export async function leaveClub(clubId) {
     if ((adminCount || 0) <= 1) {
       return {
         error: {
-          message: 'Eres el único administrador. Expulsa a los miembros o nombra otro admin antes de salir.',
+          message: 'Eres el único administrador. Antes de salir, cede la administración a otro integrante, nombra otro administrador o quita a los demás.',
         },
       };
     }
@@ -1003,7 +1004,7 @@ export async function promoteToAdmin(memberId) {
     if (error.message?.includes('límite')) {
       return {
         error: {
-          message: 'El club ya tiene el máximo de 3 administradores. Puedes ceder tu administración.',
+          message: mensajeTopeAdmins(error.message),
         },
       };
     }
@@ -1122,7 +1123,7 @@ export async function transferAdmin(memberId) {
     // La función RPC no existe (migración 12 sin aplicar)
     if (error.code === 'PGRST202' || error.message?.includes('does not exist')) {
       return {
-        error: { message: 'La función para ceder administración no está disponible. Aplica la migración 12 en Supabase.' },
+        error: { message: 'No se pudo ceder la administración. Inténtalo de nuevo más tarde.' },
       };
     }
   }

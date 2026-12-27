@@ -93,6 +93,13 @@ export function computeMitad(totalClp) {
   return Math.ceil(totalClp / 2);
 }
 
+/** Lo que queda en el saldo cuando lo que falta es menos que la carga mínima. */
+export function vueltoPorMinimo(total, saldo) {
+  if (saldo == null) return 0;
+  const falta = total - saldo;
+  return falta > 0 && falta < MIN_TOPUP_CLP ? MIN_TOPUP_CLP - falta : 0;
+}
+
 /** `true` si el monto a cargar en Balance cumple la carga mínima. */
 export function isValidTopupAmount(amountClp) {
   return amountClp >= MIN_TOPUP_CLP;

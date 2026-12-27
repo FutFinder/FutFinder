@@ -28,7 +28,9 @@ import {
 import Banner from '../components/Banner';
 import { IconButton } from '../components/reservas/ui';
 import { searchPlayers } from '../services/profile';
-import { inviteToClub, listMembers, listPendingInvitations, obtenerEnlaceDelClub } from '../services/clubs';
+import { inviteToClub, listMembers, listPendingInvitations, obtenerEnlaceDelClub, getClubById } from '../services/clubs';
+import { clubLleno } from '../utils/clubAvisos';
+import { limitesDelClub } from '../utils/clubLimits';
 import useConfirmacion from '../components/useConfirmacion';
 
 /**
@@ -45,6 +47,10 @@ export default function ClubInviteScreen({ navigation, route }) {
   const [memberIds, setMemberIds] = useState(new Set());
   const [invitedIds, setInvitedIds] = useState(new Set());
   const [sendingId, setSendingId] = useState(null);
+  // Con el cupo completo la invitación sólo fallaría al aceptarla.
+  const [club, setClub] = useState(null);
+  const [activos, setActivos] = useState(0);
+  const lleno = !!club && clubLleno(club, activos);
   const [banner, setBanner] = useState(null);
   const [falloBusqueda, setFalloBusqueda] = useState(false);
 
@@ -129,10 +135,13 @@ export default function ClubInviteScreen({ navigation, route }) {
       // Las invitaciones pendientes se leen del servidor: antes «Invitado»
       // vivía sólo en memoria y al volver a entrar se podía invitar de nuevo
       // a la misma persona (y chocar con el error del servidor).
-      const [{ data: members, error: membersErr }, { data: pendientes }] = await Promise.all([
+      const [{ data: members, error: membersErr }, { data: pendientes }, { data: ficha }] = await Promise.all([
         listMembers(clubId),
         listPendingInvitations(clubId),
+        getClubById(clubId),
       ]);
+      setClub(ficha || null);
+      setActivos((members || []).filter((m) => !m.congelado).length);
       setMemberIds(new Set((members || []).map((m) => m.user_id)));
       setInvitedIds((prev) => new Set([...prev, ...(pendientes || [])]));
       // Sin la nómina no se puede marcar «Ya es del club»: se avisa en vez
@@ -272,6 +281,14 @@ export default function ClubInviteScreen({ navigation, route }) {
         </View>
       ) : (
         <FlatList
+          ListHeaderComponent={
+            lleno ? (
+              <Text style={styles.footNote}>
+                El club está lleno ({activos} de {limitesDelClub(club).miembros}). No entra nadie más, ni con
+                invitación ni con el enlace, hasta que se libere un cupo.
+              </Text>
+            ) : null
+          }
           data={candidates}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
@@ -305,6 +322,10 @@ export default function ClubInviteScreen({ navigation, route }) {
                 ) : invited ? (
                   <View style={styles.chipNeutro}>
                     <Text style={styles.chipNeutroText}>Invitado</Text>
+                  </View>
+                ) : lleno ? (
+                  <View style={styles.chipNeutro}>
+                    <Text style={styles.chipNeutroText}>Club lleno</Text>
                   </View>
                 ) : sendingId === item.id ? (
                   <ActivityIndicator color={C.green} size="small" />

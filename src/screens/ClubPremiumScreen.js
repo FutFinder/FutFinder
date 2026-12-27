@@ -20,6 +20,7 @@ import {
   textoVigencia,
   textoGracia,
 } from '../utils/premiumClub';
+import { premiumEnGracia } from '../utils/clubAvisos';
 
 /**
  * Premium del club: qué incluye, cuánto cuesta en total y por persona, y
@@ -86,6 +87,7 @@ export default function ClubPremiumScreen({ navigation, route }) {
 
   const tema = temaDeClub(club);
   const premium = esClubPremium(club);
+  const enGracia = premiumEnGracia(club, estado);
   const porPersona = precioPorPersona(integrantes);
 
   return (
@@ -189,7 +191,7 @@ export default function ClubPremiumScreen({ navigation, route }) {
               <Crown color={tema.main} size={26} strokeWidth={2.2} />
               {premium ? (
                 <>
-                  <Text style={styles.precioTitulo}>Tu club es Premium</Text>
+                  <Text style={styles.precioTitulo}>{enGracia ? 'Tu Premium venció' : 'Tu club es Premium'}</Text>
                   <Text style={[styles.vigencia, { color: tema.main }]}>{textoVigencia(club)}</Text>
                 </>
               ) : (
@@ -234,12 +236,14 @@ export default function ClubPremiumScreen({ navigation, route }) {
             </View>
           </ScrollView>
 
-          {!premium ? (
+          {!premium || enGracia ? (
             <View style={styles.pie}>
               <View style={[styles.boton, { backgroundColor: tema.main, opacity: 0.45 }]} accessibilityState={{ disabled: true }}>
-                <Text style={[styles.botonTexto, { color: tema.ink }]}>Pago disponible muy pronto</Text>
+                <Text style={[styles.botonTexto, { color: tema.ink }]}>
+                  {enGracia ? 'Renovar: disponible muy pronto' : 'Pago disponible muy pronto'}
+                </Text>
               </View>
-              <Text style={styles.pieNota}>Todavía no se puede contratar desde la app.</Text>
+              <Text style={styles.pieNota}>Todavía no se puede {enGracia ? 'renovar' : 'contratar'} desde la app.</Text>
             </View>
           ) : null}
         </>

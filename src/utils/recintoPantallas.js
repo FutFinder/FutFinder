@@ -62,9 +62,30 @@ export function desdeISO(fecha) {
   return new Date(y, m - 1, d, 0, 0, 0, 0);
 }
 
-/** Hoy en hora local del dispositivo. */
+/**
+ * La fecha y la hora que son en Chile, que es como cuenta el servidor: un
+ * teléfono de viaje o con el huso mal puesto no cambia qué día es «hoy». Si el
+ * motor no trae husos horarios, se usa el reloj del equipo.
+ */
+export function ahoraEnChile(ahora = new Date()) {
+  try {
+    const p = {};
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Santiago',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(ahora).forEach(({ type, value }) => { p[type] = value; });
+    // Algunos motores escriben la medianoche como «24».
+    return { fecha: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour === '24' ? '00' : p.hour}:${p.minute}` };
+  } catch {
+    const hora = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+    return { fecha: fechaISO(ahora), hora };
+  }
+}
+
+/** Hoy en Chile. */
 export function hoyISO(ahora = new Date()) {
-  return fechaISO(ahora);
+  return ahoraEnChile(ahora).fecha;
 }
 
 /** Suma (o resta) días a una fecha ISO, sin salirse del calendario local. */
@@ -111,7 +132,7 @@ export function fechaLarga(fecha) {
 }
 
 /**
- * Si un bloque de la agenda ya terminó. Con la hora local del dispositivo,
+ * Si un bloque de la agenda ya terminó. Con la hora de Chile,
  * igual que `hoyISO`. Un bloque en curso NO ha pasado: se puede seguir
  * ocupando (alguien llega a jugar sin avisar).
  */
@@ -121,7 +142,7 @@ export function bloqueYaPaso(fecha, horaFin, ahora = new Date()) {
   if (fecha < hoy) return true;
   const fin = String(horaFin || '').slice(0, 5);
   if (!/^\d{2}:\d{2}$/.test(fin)) return false;
-  const reloj = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+  const reloj = ahoraEnChile(ahora).hora;
   // 00:00 como fin es la medianoche del día siguiente, nunca «ya pasó» hoy.
   return fin !== '00:00' && fin <= reloj;
 }
@@ -211,13 +232,17 @@ export function etiquetaDuracion(minutos) {
  * día.
  */
 export function resumenDeAgenda(agenda) {
-  const reservas = (agenda?.reservas || []).filter((r) => r.estado !== 'cancelada').length;
+  const vigentes = (agenda?.reservas || []).filter((r) => r.estado !== 'cancelada');
+  // Sin pagar no es reserva: la hora sigue libre (regla 4 del encabezado).
+  const reservas = vigentes.filter((r) => r.estado === 'confirmada').length;
+  const sinConfirmar = vigentes.length - reservas;
   const bloqueos = agenda?.bloqueos || [];
   const externos = bloqueos.filter((b) => b.tipo === 'externo').length;
   const cerrados = bloqueos.length - externos;
 
   const partes = [];
   if (reservas > 0) partes.push(reservas === 1 ? '1 reserva' : `${reservas} reservas`);
+  if (sinConfirmar > 0) partes.push(`${sinConfirmar} sin confirmar`);
   if (externos > 0) partes.push(externos === 1 ? '1 hora por fuera' : `${externos} horas por fuera`);
   if (cerrados > 0) partes.push(cerrados === 1 ? '1 hora cerrada' : `${cerrados} horas cerradas`);
 

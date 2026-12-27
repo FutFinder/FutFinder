@@ -12,6 +12,7 @@ import BarraDelPartido from '../components/reservas/BarraDelPartido';
 import { horaLibreMasCercana } from '../utils/canchaDelDesafio';
 import { irAPestana } from '../utils/navigation';
 import { DIAS_A_OFRECER } from '../utils/cuandoReservar';
+import { hoyISO, desdeISO } from '../utils/recintoPantallas';
 
 
 /** Pantalla 7 del handoff `Reservas.dc.html`: elegir fecha y horario. */
@@ -36,11 +37,13 @@ export default function FechaHoraScreen({ navigation, route }) {
   // Si el día del partido queda fuera de los días desde hoy, la lista
   // parte dos días antes de él (nunca antes de hoy) para que aparezca.
   const fechas = useMemo(() => {
-    const desdeHoy = buildFechaOptions(new Date(), DIAS_A_OFRECER);
+    // Hoy es el de Chile, no el del teléfono.
+    const hoy = desdeISO(hoyISO());
+    const desdeHoy = buildFechaOptions(hoy, DIAS_A_OFRECER);
     if (!fechaInicial || desdeHoy.some((f) => f.iso === fechaInicial)) return desdeHoy;
     const [a, m, d] = String(fechaInicial).split('-').map(Number);
     const inicio = new Date(a, m - 1, d - 2);
-    return Number.isNaN(inicio.getTime()) || inicio < new Date() ? desdeHoy : buildFechaOptions(inicio, DIAS_A_OFRECER, { primeraEsHoy: false });
+    return Number.isNaN(inicio.getTime()) || inicio <= hoy ? desdeHoy : buildFechaOptions(inicio, DIAS_A_OFRECER, { primeraEsHoy: false });
   }, [fechaInicial]);
   const [fechaIdx, setFechaIdx] = useState(() => {
     const i = fechaInicial ? fechas.findIndex((f) => f.iso === fechaInicial) : -1;

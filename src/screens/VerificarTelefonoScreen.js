@@ -11,11 +11,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertCircle, ArrowLeft, CheckCircle2, Smartphone } from 'lucide-react-native';
 
 import NotificationBell from '../components/NotificationBell';
+import useConfirmacion from '../components/useConfirmacion';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import {
   enviarCodigoTelefono,
   miTelefono,
   normalizarCelularChileno,
+  quitarTelefono,
   registrarTelefono,
   verificarCodigoTelefono,
 } from '../services/trueScore';
@@ -42,6 +44,7 @@ export default function VerificarTelefonoScreen({ navigation }) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
   const [aviso, setAviso] = useState(null);
+  const { confirmar: preguntar, dialogo } = useConfirmacion();
 
   /*
    * Tres respuestas, no dos: «tiene número», «no tiene» y «no pudimos
@@ -117,6 +120,25 @@ export default function VerificarTelefonoScreen({ navigation }) {
     await cargar();
   };
 
+  const quitar = () =>
+    preguntar(
+      'Eliminar número',
+      'Vamos a quitar tu celular de la cuenta. Puedes registrar otro cuando quieras.',
+      async () => {
+        setEnviando(true);
+        setError(null);
+        const res = await quitarTelefono();
+        setEnviando(false);
+        if (!res.ok) {
+          setError(res.reason);
+          return;
+        }
+        setAviso(null);
+        await cargar();
+      },
+      { confirmar: 'Eliminar número' },
+    );
+
   const listo = conocido && (conSms ? datos.verificado : datos.registrado) && !editando;
   const puedeEnviar =
     conocido && (conSms && paso === 'codigo' ? codigo.length >= 6 : !!telefono);
@@ -177,6 +199,18 @@ export default function VerificarTelefonoScreen({ navigation }) {
             >
               <Text style={styles.link}>Cambiar número</Text>
             </Pressable>
+            {/* Sólo lo ofrece un servidor que sabe hacerlo (migración 266). */}
+            {datos.se_puede_quitar ? (
+              <Pressable
+                onPress={quitar}
+                disabled={enviando}
+                style={{ marginTop: 8, alignSelf: 'flex-start' }}
+                accessibilityRole="button"
+              >
+                <Text style={styles.link}>Eliminar número</Text>
+              </Pressable>
+            ) : null}
+            {error ? <Text style={styles.error}>{error}</Text> : null}
           </View>
         ) : (
           <View style={styles.card}>
@@ -272,6 +306,7 @@ export default function VerificarTelefonoScreen({ navigation }) {
           </View>
         )}
       </View>
+      {dialogo}
     </SafeAreaView>
   );
 }

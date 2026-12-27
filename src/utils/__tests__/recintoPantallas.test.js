@@ -130,7 +130,7 @@ test('fechaLarga va en español y sin año', () => {
 });
 
 test('fechaRelativa dice Hoy y Mañana, y después la fecha', () => {
-  const ahora = new Date(2026, 8, 9, 10, 0, 0);
+  const ahora = new Date('2026-09-09T14:00:00Z');
   assert.equal(fechaRelativa('2026-09-09', ahora), 'Hoy');
   assert.equal(fechaRelativa('2026-09-10', ahora), 'Mañana');
   assert.equal(fechaRelativa('2026-09-11', ahora), 'Viernes 11 de septiembre');
@@ -138,7 +138,7 @@ test('fechaRelativa dice Hoy y Mañana, y después la fecha', () => {
 
 test('fechaRelativa NO le pone rótulo a ayer', () => {
   // «Ayer» se confunde con «Hoy» de un vistazo; la fecha se lee mejor.
-  const ahora = new Date(2026, 8, 9, 10, 0, 0);
+  const ahora = new Date('2026-09-09T14:00:00Z');
   assert.equal(fechaRelativa('2026-09-08', ahora), 'Martes 8 de septiembre');
 });
 
@@ -190,7 +190,7 @@ test('resumenDeAgenda separa las horas por fuera de las cerradas', () => {
     reservas: [{ estado: 'confirmada' }, { estado: 'armando' }, { estado: 'confirmada' }],
     bloqueos: [{ tipo: 'externo' }, { tipo: 'cerrado' }, { tipo: 'cerrado' }],
   };
-  assert.equal(resumenDeAgenda(agenda), '3 reservas, 1 hora por fuera y 2 horas cerradas');
+  assert.equal(resumenDeAgenda(agenda), '2 reservas, 1 sin confirmar, 1 hora por fuera y 2 horas cerradas');
 });
 
 test('resumenDeAgenda no cuenta las canceladas', () => {
@@ -509,9 +509,8 @@ test('telefonoAceptable deja pasar el vacío: el contacto del bloqueo es opciona
   assert.equal(telefonoAceptable('123'), false);
 });
 
-test('hoyISO es la fecha local de ahora', () => {
-  const ahora = new Date();
-  assert.equal(hoyISO(ahora), fechaISO(ahora));
+test('hoyISO es la fecha de Chile, sea cual sea el huso del equipo', () => {
+  assert.equal(hoyISO(new Date('2026-12-08T01:00:00Z')), '2026-12-07');
 });
 
 const { resumenDeHorario, resumenDePrecio } = require('../recintoPantallas.js');
@@ -577,7 +576,7 @@ test('diaDeLaSemana: el día de la fecha elegida, para «cerrar todos los …»'
 const { bloqueYaPaso } = require('../recintoPantallas.js');
 
 test('bloqueYaPaso: hoy, sólo lo que ya terminó; ayer todo; mañana nada', () => {
-  const ahora = new Date(2026, 11, 7, 21, 15); // lunes 7, 21:15 local
+  const ahora = new Date('2026-12-08T00:15:00Z'); // lunes 7, 21:15 en Chile
   assert.equal(bloqueYaPaso('2026-12-07', '10:00', ahora), true);
   assert.equal(bloqueYaPaso('2026-12-07', '21:00', ahora), true);
   // El bloque 21:00–22:00 está en curso: todavía se puede ocupar.

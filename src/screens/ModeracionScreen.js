@@ -28,6 +28,7 @@ import {
   estadoDeLaCola,
   motivoLegible,
   tipoSancionLegible,
+  expedienteLegible,
   totalPendiente,
   puedeResolver,
   esperaLegible,
@@ -264,10 +265,8 @@ export default function ModeracionScreen({ navigation }) {
                       <Text style={styles.filaFecha}>{fechaCorta(rev.created_at)}</Text>
                       {rev.motivo ? <Text style={styles.filaTexto}>{rev.motivo}</Text> : null}
                       {rev.contexto ? (
-                        <Text style={styles.filaContexto} numberOfLines={6}>
-                          {typeof rev.contexto === 'string'
-                            ? rev.contexto
-                            : JSON.stringify(rev.contexto, null, 1)}
+                        <Text style={styles.filaContexto}>
+                          {expedienteLegible(rev.contexto, fechaCorta).join('\n')}
                         </Text>
                       ) : null}
 

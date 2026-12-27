@@ -29,6 +29,7 @@ import {
   Pencil,
   Send,
   Plus,
+  Trash2,
 } from 'lucide-react-native';
 
 import {
@@ -58,6 +59,7 @@ import {
   getMyRequestTo,
   cancelRequest,
   leaveClub,
+  deleteClub,
   removeMember,
   getMyClubs,
   promoteToAdmin,
@@ -67,6 +69,8 @@ import {
   limitesDelClub,
   MAX_CLUBES_POR_JUGADOR,
 } from '../services/clubs';
+import { desafiosAbiertosDe } from '../services/clubChallenges';
+import { mensajeNoSeEliminoClub } from '../utils/clubAvisos';
 import useConfirmacion from '../components/useConfirmacion';
 import EmptyStateCard from '../components/ds/EmptyStateCard';
 import { irAPestana, goBackOrPartidos } from '../utils/navigation';
@@ -237,16 +241,29 @@ export default function ClubMembersScreen({ navigation, route }) {
     await load();
   };
 
-  const handleCancelRequest = async () => {
-    if (!myRequest) return;
+  const ejecutarCancelarSolicitud = async () => {
+    if (!myRequest || respondiendoRef.current) return;
+    respondiendoRef.current = true;
     setWorking(true);
     const { error } = await cancelRequest(myRequest.id);
+    respondiendoRef.current = false;
     setWorking(false);
     if (error) {
-      setBanner({ type: 'error', title: 'Error', message: error.message });
+      setBanner({ type: 'error', title: 'No se pudo cancelar', message: error.message });
       return;
     }
     setMyRequest(null);
+    setBanner({ type: 'success', title: 'Solicitud cancelada', message: '' });
+  };
+
+  const handleCancelRequest = () => {
+    if (!myRequest) return;
+    confirmar(
+      '¿Cancelar tu solicitud?',
+      'El club dejará de verla. Puedes volver a solicitar después.',
+      ejecutarCancelarSolicitud,
+      { confirmar: 'Cancelar solicitud', cancelar: 'Mantenerla' }
+    );
   };
 
   // El club me invitó a mí: se responde, no se cancela.
@@ -341,6 +358,49 @@ export default function ClubMembersScreen({ navigation, route }) {
         });
       },
       esElUltimo ? { confirmar: 'Eliminar el club', cancelar: 'Volver' } : undefined
+    );
+  };
+
+  const ejecutarEliminarClub = async () => {
+    if (respondiendoRef.current) return;
+    respondiendoRef.current = true;
+    setWorking(true);
+    const { error } = await deleteClub(clubId);
+    respondiendoRef.current = false;
+    setWorking(false);
+    if (error) {
+      setBanner({ type: 'error', title: 'No se pudo eliminar el club', message: mensajeNoSeEliminoClub(error) });
+      return;
+    }
+    irAPestana(navigation, 'ClubsTab', {
+      successTitle: 'Club eliminado',
+      successMessage: 'El club fue eliminado correctamente.',
+    });
+  };
+
+  // Borrar el club con gente adentro: dos confirmaciones, y antes se mira
+  // que no quede un desafío en curso (el rival lo perdería sin aviso).
+  const handleDeleteClub = async () => {
+    const { data: abiertos } = await desafiosAbiertosDe(clubId);
+    if (Object.keys(abiertos || {}).length > 0) {
+      setBanner({
+        type: 'info',
+        title: 'Hay un desafío en curso',
+        message: 'Antes de eliminar el club, cancela o termina sus desafíos.',
+      });
+      return;
+    }
+    const nombre = club?.nombre || 'este club';
+    confirmar(
+      `¿Eliminar ${nombre}?`,
+      `Se borra para sus ${members.length} integrantes, con el chat, las fotos y el historial de desafíos. Esto no se puede deshacer.`,
+      () => confirmar(
+        'Última confirmación',
+        `${nombre} se eliminará para siempre.`,
+        ejecutarEliminarClub,
+        { confirmar: 'Eliminar para siempre', cancelar: 'Volver' }
+      ),
+      { confirmar: 'Continuar', cancelar: 'Volver' }
     );
   };
 
@@ -874,15 +934,30 @@ export default function ClubMembersScreen({ navigation, route }) {
               </Text>
             ) : null
           ) : soyMiembro ? (
-            <Pressable
-              onPress={handleLeave}
-              accessibilityRole="button"
-              accessibilityLabel="Salir del club"
-              style={({ pressed }) => [styles.leaveBtn, pressed && { opacity: 0.7 }]}
-            >
-              <LogOut color={C.loss} size={16} />
-              <Text style={styles.leaveText}>Salir del club</Text>
-            </Pressable>
+            <View>
+              <Pressable
+                onPress={handleLeave}
+                accessibilityRole="button"
+                accessibilityLabel="Salir del club"
+                style={({ pressed }) => [styles.leaveBtn, pressed && { opacity: 0.7 }]}
+              >
+                <LogOut color={C.loss} size={16} />
+                <Text style={styles.leaveText}>Salir del club</Text>
+              </Pressable>
+              {/* Solo, «Salir» ya elimina el club. */}
+              {soyAdmin && members.length > 1 ? (
+                <Pressable
+                  onPress={handleDeleteClub}
+                  disabled={working}
+                  accessibilityRole="button"
+                  accessibilityLabel="Eliminar club"
+                  style={({ pressed }) => [styles.leaveBtn, pressed && { opacity: 0.7 }]}
+                >
+                  <Trash2 color={C.loss} size={16} />
+                  <Text style={styles.leaveText}>Eliminar club</Text>
+                </Pressable>
+              ) : null}
+            </View>
           ) : null
         }
       />

@@ -550,7 +550,7 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
         canWrite: false,
         reason: 'schema_pending',
         title: 'El chat del desafío todavía no está disponible',
-        message: 'Falta aplicar la migración 42 en Supabase.',
+        message: 'Inténtalo de nuevo más tarde.',
       };
     }
 
@@ -807,7 +807,7 @@ export async function listThreadMessages(threadKeyStr, { limit = 40, before = nu
       return {
         data: [],
         hasMore: false,
-        error: { message: 'El chat del desafío necesita la migración 42 en Supabase.' },
+        error: { message: 'El chat del desafío todavía no está disponible.' },
       };
     }
     const baseCols =

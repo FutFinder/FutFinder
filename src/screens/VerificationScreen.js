@@ -381,6 +381,7 @@ export default function VerificationScreen({ navigation, route }) {
                   editable={!verificado}
                   textAlign="center"
                   selectTextOnFocus
+                  accessibilityLabel={`Dígito ${i + 1} de ${CODE_LENGTH}`}
                 />
               ))}
             </View>

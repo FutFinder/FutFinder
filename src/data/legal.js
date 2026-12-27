@@ -51,6 +51,8 @@ const IDENTIDAD = `${EMPRESA.razonSocial}, RUT ${EMPRESA.rut}, con domicilio en 
 
 const privacidad = {
   titulo: 'Política de privacidad',
+  // Se sumaron proveedores (Vercel y Google) sin subir `VERSION_LEGAL`.
+  actualizado: '26 de diciembre de 2026',
   resumen:
     'Usamos tus datos para que puedas encontrar partidos, armar clubes y jugar. No vendemos tu información ni mostramos publicidad.',
   secciones: [
@@ -105,6 +107,8 @@ const privacidad = {
       ],
       lista: [
         'Supabase: base de datos, autenticación y almacenamiento de archivos.',
+        'Vercel: alojamiento de la versión web. Al cargarla recibe datos técnicos de la conexión, como tu dirección IP y tu navegador.',
+        'Google: inicio de sesión, solo si eliges «Continuar con Google» (en la web, cuando está disponible). Google nos entrega tu correo, tu nombre y los datos básicos de tu cuenta, como la dirección de tu foto de Google.',
         'Flow: procesamiento de pagos de reservas.',
         'Mapbox y OpenStreetMap (Nominatim): mapas y búsqueda de direcciones.',
         'Expo (y, a través de ella, Apple y Google): envío de notificaciones push.',
@@ -341,7 +345,7 @@ const eliminarCuenta = {
       lista: [
         'Abre FutFinder en tu teléfono o inicia sesión en www.futfinder.cl.',
         'Entra a Ajustes y, al final de la pantalla, toca «Eliminar cuenta».',
-        'Confirma con «Eliminar mi cuenta».',
+        'Escribe ELIMINAR en la casilla y confirma con «Eliminar mi cuenta».',
       ],
     },
     {

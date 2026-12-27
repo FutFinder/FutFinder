@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 
 import { Sheet, Chip, Button } from './ui';
 import { paleta as C, fuentes as F } from '../../theme/colors';
-import { diasParaElegir, HORAS_PARA_ELEGIR } from '../../utils/cuandoReservar';
+import { diasParaElegir, horasParaElegir } from '../../utils/cuandoReservar';
 
 /**
  * «¿Cuándo?» de la portada de Reservas: un día (hoy y los seis siguientes) y,
@@ -14,6 +14,10 @@ export default function CuandoSheet({ visible, onClose, hoy, cuando, onAplicar }
   const dias = diasParaElegir(hoy);
   const [fecha, setFecha] = useState(cuando?.fecha || hoy);
   const [hora, setHora] = useState(cuando?.hora || null);
+
+  const horas = horasParaElegir(fecha);
+  // Una hora elegida para otro día, o que ya pasó, vale «cualquier hora».
+  const horaVigente = horas.includes(hora) ? hora : null;
 
   // Al abrirla parte de lo que ya estaba elegido.
   useEffect(() => {
@@ -35,9 +39,9 @@ export default function CuandoSheet({ visible, onClose, hoy, cuando, onAplicar }
 
         <Text style={[styles.sectionLabel, { marginTop: 22 }]}>HORA</Text>
         <View style={styles.chipRow}>
-          <Chip label="Cualquier hora" active={!hora} onPress={() => setHora(null)} />
-          {HORAS_PARA_ELEGIR.map((h) => (
-            <Chip key={h} label={h} active={hora === h} onPress={() => setHora(h)} />
+          <Chip label="Cualquier hora" active={!horaVigente} onPress={() => setHora(null)} />
+          {horas.map((h) => (
+            <Chip key={h} label={h} active={horaVigente === h} onPress={() => setHora(h)} />
           ))}
         </View>
       </ScrollView>
@@ -56,7 +60,7 @@ export default function CuandoSheet({ visible, onClose, hoy, cuando, onAplicar }
           <Button
             label="Ver canchas libres"
             onPress={() => {
-              onAplicar({ fecha, hora });
+              onAplicar({ fecha, hora: horaVigente });
               onClose();
             }}
           />

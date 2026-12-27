@@ -6,6 +6,8 @@
  * 207): esto sólo arma las opciones y la etiqueta del chip.
  */
 
+import { ahoraEnChile } from './recintoPantallas.js';
+
 const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 /** Hoy y los seis días siguientes. */
@@ -13,6 +15,13 @@ export const DIAS_A_OFRECER = 7;
 
 /** Horas en punto que se pueden elegir. */
 export const HORAS_PARA_ELEGIR = Array.from({ length: 16 }, (_, i) => `${String(8 + i).padStart(2, '0')}:00`);
+
+/** Las horas que todavía se pueden pedir ese día: hoy, sólo las que no han pasado en Chile. */
+export function horasParaElegir(fecha, ahora = new Date()) {
+  const reloj = ahoraEnChile(ahora);
+  if (fecha !== reloj.fecha) return HORAS_PARA_ELEGIR;
+  return HORAS_PARA_ELEGIR.filter((h) => h > reloj.hora);
+}
 
 /** 'AAAA-MM-DD' de un Date construido en UTC (sin corrimientos de huso). */
 function iso(d) {

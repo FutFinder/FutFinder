@@ -69,6 +69,7 @@ import { seccionDeRivales } from '../utils/clubsHomeSources';
 import { limitesDelClub, esClubPremium } from '../utils/clubLimits';
 import { subtituloPremium, integrantesActivos, TEXTO_EN_PAUSA } from '../utils/premiumClub';
 import { URL_PUBLICA } from '../utils/direccionPublica';
+import { mensajeCompartirClub } from '../utils/clubAvisos';
 
 /** Máximo de rivales en el carrusel. */
 const MAX_RIVALES = 10;
@@ -340,10 +341,11 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
     workingRef.current = false;
     setWorking(false);
     if (error) {
-      setBanner({ type: 'error', title: 'Error', message: error.message });
+      setBanner({ type: 'error', title: 'No se pudo cancelar', message: error.message });
       return;
     }
     setMyRequest(null);
+    setBanner({ type: 'success', title: 'Solicitud cancelada', message: '' });
   };
 
   // Cancelar pierde el turno en la fila de solicitudes: se pregunta antes.
@@ -389,7 +391,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
       await Share.share({
         // Con el enlace: antes se mandaba sólo el nombre y quien lo recibía no
         // tenía cómo llegar al club.
-        message: `Mira el club ${club.nombre} en FutFinder${club.comuna ? ` · ${club.comuna}` : ''}\n${URL_PUBLICA}/clubes/${club.id}`,
+        message: mensajeCompartirClub(club, `${URL_PUBLICA}/clubes/${club.id}`),
       });
     } catch {
       setBanner({

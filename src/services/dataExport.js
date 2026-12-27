@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabase';
-import { getMyProfile, getMyAttendanceHistory, miFechaNacimiento } from './profile';
+import { getMyProfile, getAttendanceHistoryFor, miFechaNacimiento } from './profile';
 import { listMyFriends } from './friends';
 import { getMyClubs } from './clubs';
 import { misAceptacionesLegales } from './aceptacionLegal';
@@ -29,7 +29,8 @@ export async function buildMyDataExport() {
   if (!profile) return { data: null, error: { message: 'No se pudo cargar tu perfil' } };
 
   const [historial, amigos, clubes, aceptaciones, servidor, nacimiento] = await Promise.all([
-    getMyAttendanceHistory(1000),
+    // No `getMyAttendanceHistory`: convierte el fallo en lista vacía.
+    getAttendanceHistoryFor(profile.id, 1000),
     listMyFriends(),
     getMyClubs(),
     misAceptacionesLegales(),
@@ -38,6 +39,7 @@ export async function buildMyDataExport() {
   ]);
   if (servidor.error) console.error('[FutFinder] exportar_mis_datos:', servidor.error.code);
   const faltan = [
+    historial === null ? 'tu historial de partidos' : null,
     amigos.error ? 'tus amigos' : null,
     clubes.error ? 'tus clubes' : null,
     aceptaciones.error ? 'los términos que aceptaste' : null,
@@ -51,7 +53,7 @@ export async function buildMyDataExport() {
       generado_en: new Date().toISOString(),
       perfil: profile,
       fecha_nacimiento: nacimiento.fecha,
-      historial_partidos: historial,
+      historial_partidos: historial || [],
       amigos: amigos.data || [],
       clubes: clubes.data || [],
       terminos_aceptados: aceptaciones.data || [],

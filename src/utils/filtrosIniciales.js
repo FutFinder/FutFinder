@@ -47,3 +47,18 @@ export function filtrosConPreferencia(filtros, perfil, regionesValidas = []) {
   const descartada = perfil.pref_region && perfil.pref_region !== region;
   return { ...filtros, region, comuna: descartada ? null : perfil.pref_comuna || null };
 }
+
+/**
+ * Partidos queda montada como pestaña: cada vez que vuelve al frente relee la
+ * preferencia. Sólo toca los filtros si la preferencia CAMBIÓ desde la última
+ * vez; así no deshace lo que la persona eligió a mano en el buscador.
+ *
+ * `anterior` es la `clave` devuelta la vez pasada, o `null` al entrar.
+ */
+export function filtrosTrasReleerPreferencia(filtros, perfil, anterior, regionesValidas = []) {
+  if (!perfil) return { filtros, clave: anterior };
+  const clave = JSON.stringify([perfil.pref_region, perfil.pref_comuna, perfil.region].map((v) => v || null));
+  if (clave === anterior) return { filtros, clave };
+  const base = anterior === null ? filtros : { ...filtros, region: null, comuna: null };
+  return { filtros: filtrosConPreferencia(base, perfil, regionesValidas), clave };
+}

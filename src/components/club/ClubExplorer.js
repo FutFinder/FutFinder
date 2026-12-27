@@ -518,6 +518,11 @@ export default function ClubExplorer({
                   {modoRival ? 'Clubes que puedes desafiar' : 'Clubes en FutFinder'}
                 </Text>
               )}
+              {!modoRival && hasMaxClubs && !loading && !error && filteredClubs.length > 0 ? (
+                <Text style={styles.invNota}>
+                  Ya estás en {MAX_CLUBES_POR_JUGADOR} clubes, el máximo. Para unirte a otro, sal antes de uno.
+                </Text>
+              ) : null}
             </View>
           }
           renderItem={({ item }) => {
@@ -526,7 +531,7 @@ export default function ClubExplorer({
             // El catálogo es para unirse; desafiar es el modo rival, al que
             // llevan «Desafiar a un club» del Inicio y del «+» (2026-11-30).
             const puedoDesafiar = modoRival;
-            const puedoUnirme = !modoRival && !misClubIds.has(item.id);
+            const puedoUnirme = !modoRival && !misClubIds.has(item.id) && !hasMaxClubs;
             // Ya hay uno vivo entre los dos: el servidor rechazaría otro
             // recién al final del formulario, así que se ofrece ir a verlo.
             const desafioVivo = desafiosPorRival[item.id];

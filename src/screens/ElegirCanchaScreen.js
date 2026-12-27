@@ -73,6 +73,12 @@ export default function ElegirCanchaScreen({ navigation, route }) {
             <NoticeCard tone="warning">No pudimos cargar las canchas. Revisa tu conexión e inténtalo de nuevo.</NoticeCard>
             <Button label="Reintentar" onPress={load} />
           </View>
+        ) : !complejo ? (
+          <View style={{ marginTop: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>
+              Este recinto ya no está disponible. Elige otro desde Reservas.
+            </NoticeCard>
+          </View>
         ) : canchas.length === 0 ? (
           <View style={{ marginTop: 12 }}>
             <NoticeCard tone="info" icon={AlertTriangle}>

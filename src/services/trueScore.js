@@ -297,6 +297,14 @@ export async function registrarTelefono(numero) {
   return data;
 }
 
+/** Quita mi celular. Sólo mientras no sea obligatorio (migración 266). */
+export async function quitarTelefono() {
+  if (!isSupabaseConfigured) return { ok: false, reason: 'Sin conexión con el servidor' };
+  const { data, error } = await supabase.rpc('quitar_telefono');
+  if (error || !data) return { ok: false, reason: 'No pudimos quitar tu teléfono. Intenta de nuevo.', error };
+  return data;
+}
+
 /** ¿Mi cuenta tiene un teléfono verificado? */
 export async function miTelefonoVerificado() {
   if (!isSupabaseConfigured) return false;

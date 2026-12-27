@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, Pressable, StyleSheet, AccessibilityInfo, Platform } from 'react-native';
 import { CheckCircle2, AlertCircle, X, Info } from 'lucide-react-native';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 
@@ -30,8 +30,17 @@ export default function Banner({ type = 'info', title, message, onClose, accion 
     },
   }[type];
 
+  // iOS no tiene «región viva»: ahí el aviso se anuncia a mano.
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const texto = [title, message].filter(Boolean).join('. ');
+    if (texto) AccessibilityInfo.announceForAccessibility(texto);
+  }, [title, message]);
+
   return (
     <View
+      accessibilityRole={type === 'info' ? undefined : 'alert'}
+      accessibilityLiveRegion={type === 'error' ? 'assertive' : 'polite'}
       style={[
         styles.box,
         { backgroundColor: palette.bg, borderColor: palette.border },
@@ -52,7 +61,13 @@ export default function Banner({ type = 'info', title, message, onClose, accion 
         ) : null}
       </View>
       {onClose ? (
-        <Pressable onPress={onClose} hitSlop={8} style={styles.close}>
+        <Pressable
+          onPress={onClose}
+          hitSlop={8}
+          style={styles.close}
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar aviso"
+        >
           <X color={C.textSecondary} size={16} />
         </Pressable>
       ) : null}

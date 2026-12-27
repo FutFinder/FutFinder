@@ -10,7 +10,7 @@ import {
   Skeleton, SkeletonLineas, ContactActions, MoneyBreakdown, FieldLabel, TextField,
 } from '../components/reservas/recintoUi';
 import { detalleDeReserva, cancelarReserva } from '../services/recinto';
-import { estadoOperativo, desgloseComision, enlacesDeContacto, textoPagoDeReserva } from '../utils/recintoAgenda';
+import { estadoOperativo, desgloseComision, enlacesDeContacto, textoPagoDeReserva, textoDevolucionAlCancelar } from '../utils/recintoAgenda';
 import {
   fechaLarga, etiquetaDeReserva, duracionEnMinutos, etiquetaDuracion,
   motivoDeCancelacionValido, MINIMO_MOTIVO,
@@ -214,13 +214,13 @@ export default function ReservaRecintoScreen({ navigation, route }) {
                 onPress={() => { setErrorCancelar(null); setHoja(true); }}
               />
               <Text style={styles.cancelarNota}>
-                Solo si la cancha de verdad no se puede usar. Al jugador se le devuelve todo lo que pagó.
+                Solo si la cancha de verdad no se puede usar. Lo que se haya pagado vuelve a cada uno.
               </Text>
             </Card>
           ) : estado === 'cancelada' ? (
             <NoticeCard tone="warning" icon={AlertTriangle}>
-              Esta reserva está cancelada. Se le devolvió al jugador todo lo que había pagado y no se
-              cobró comisión.
+              Esta reserva está cancelada. Lo que se hubiera pagado volvió a cada uno, y no se cobró
+              comisión.
             </NoticeCard>
           ) : null}
         </View>
@@ -266,8 +266,13 @@ function HojaCancelar({ visible, reserva, dinero, motivo, setMotivo, enviando, e
 
           <View style={{ gap: 11 }}>
             <Consecuencia icon={RotateCcw}>
-              Se le devuelve todo lo que pagó: los <Text style={styles.fuerte}>{formatCLP(dinero.bruto)}</Text> de
-              cancha y adicionales, y también el cargo por servicio.
+              {textoDevolucionAlCancelar(reserva)}
+              {reserva.estado === 'confirmada' ? (
+                <>
+                  : los <Text style={styles.fuerte}>{formatCLP(dinero.bruto)}</Text> de cancha y adicionales,
+                  y también el cargo por servicio.
+                </>
+              ) : ', con su cargo por servicio.'}
             </Consecuencia>
             <Consecuencia icon={Receipt}>
               No te cobramos comisión y esta reserva sale de tu liquidación.

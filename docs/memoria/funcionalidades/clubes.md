@@ -25,6 +25,12 @@ La pestaña Clubes abre una PORTADA propia, no el detalle de un club: `ClubsScre
 - El desafío directo pide formato (`club_challenges.modalidad`); el título del aviso lo dice (257).
 - Las migraciones 254, 255 y 257 no están aplicadas en producción.
 
+## Bajos de la auditoría (#105-#123)
+
+- Los avisos previos (club lleno, tope de 3, texto de compartir, contador del tablero, subida por lote) viven en `src/utils/clubAvisos.js`; quien manda sigue siendo el servidor.
+- **Eliminar club** (Integrantes, sólo admin y con más de un integrante): dos confirmaciones, se bloquea con un desafío en curso y usa `delete_club_as_admin`. Un club con reservas de cancha en su historial no se puede borrar (las llaves de `reservas` no tienen cascada) y la app lo dice.
+- La ficha `/clubes/{id}` sigue pidiendo cuenta: el mensaje de compartir lo avisa.
+
 ## Rediseño de Clubes (2026-11-26, primera fase)
 
 Se implementó la primera vuelta de Claude Design: **reordenar, sin quitar ni agregar funciones**, salvo el nivel del club, que pidió Vicente.

@@ -123,6 +123,102 @@ export function tipoSancionLegible(tipo) {
   return TIPOS_SANCION[tipo] || String(tipo).replace(/_/g, ' ');
 }
 
+const ESTADOS_EXPEDIENTE = {
+  pendiente: 'Pendiente',
+  negociacion: 'En negociación',
+  esperando_aprobacion: 'Esperando aprobación',
+  publicado: 'Publicado',
+  en_juego: 'En juego',
+  esperando_resultado: 'Esperando resultado',
+  finalizado: 'Finalizado',
+  rechazado: 'Rechazado',
+  sin_acuerdo: 'Sin acuerdo',
+  cancelado: 'Cancelado',
+  resultado_en_disputa: 'Resultado en disputa',
+  bloqueado_sancion: 'Bloqueado por sanción',
+  expirado: 'Expirado',
+  aceptado: 'Aceptado',
+  abierto: 'Abierto',
+  lleno: 'Lleno',
+  en_curso: 'En curso',
+  vigente: 'Vigente',
+  provisional: 'Provisional',
+  retirada: 'Retirada',
+};
+
+const EVENTOS_EXPEDIENTE = {
+  encuentro_cancelado: 'Encuentro cancelado',
+  sancion_aplicada: 'Sanción aplicada',
+  sancion_retirada: 'Sanción retirada',
+  incomparecencia_reportada: 'Incomparecencia informada',
+  revision_solicitada: 'Revisión solicitada',
+  revision_resuelta: 'Revisión resuelta',
+  cambio_propuesto: 'Cambio propuesto',
+  cambio_respondido: 'Cambio respondido',
+  propuesta_aprobada: 'Propuesta aprobada',
+  partido_publicado: 'Partido publicado',
+  partido_en_juego: 'Partido en juego',
+};
+
+/**
+ * El expediente de una revisión (`contexto`, migración 47c) en frases. Antes se
+ * mostraba como JSON. Los identificadores internos se omiten.
+ *
+ * @param {object|string|null} contexto
+ * @param {(iso: string) => string} fecha  cómo escribir una fecha
+ * @returns {string[]} una línea por dato; vacío si no hay nada que mostrar
+ */
+export function expedienteLegible(contexto, fecha = (iso) => String(iso)) {
+  if (!contexto) return [];
+  if (typeof contexto === 'string') return [contexto];
+  const { partido, desafio, sancion, incomparecencia, tiempos, eventos } = contexto;
+  const estado = (e) => ESTADOS_EXPEDIENTE[e] || String(e).replace(/_/g, ' ');
+  const lineas = [];
+  const agrega = (rotulo, valor) => {
+    if (valor !== null && valor !== undefined && valor !== '') lineas.push(`${rotulo}: ${valor}`);
+  };
+  const cuando = (rotulo, iso) => agrega(rotulo, iso ? fecha(iso) : null);
+  const horas = (n) => `${String(Math.abs(Number(n))).replace('.', ',')} horas`;
+
+  agrega('Partido', partido?.titulo);
+  cuando('Hora del partido', partido?.hora || tiempos?.hora_partido);
+  agrega('Cancha', [partido?.cancha_nombre, partido?.comuna].filter(Boolean).join(', '));
+  if (partido?.estado) agrega('Estado del partido', estado(partido.estado));
+  agrega('Inscritos', partido?.inscritos);
+  agrega('Motivo de la cancelación', partido?.motivo_cancelacion);
+  if (desafio?.estado) agrega('Estado del desafío', estado(desafio.estado));
+  agrega('Motivo del cierre', desafio?.motivo_cierre);
+  if (sancion) {
+    agrega('Sanción', tipoSancionLegible(sancion.tipo));
+    agrega('Motivo de la sanción', sancion.motivo);
+    if (sancion.estado) agrega('Estado de la sanción', estado(sancion.estado));
+    cuando('Sanción desde', sancion.inicio_at);
+    cuando('Sanción hasta', sancion.fin_at);
+  }
+  if (incomparecencia) {
+    agrega('Incomparecencia informada', incomparecencia.motivo || 'sin detalle');
+    cuando('Informada el', incomparecencia.created_at);
+  }
+  cuando('Cancelado el', tiempos?.cancelado_at);
+  if (tiempos?.horas_de_aviso != null) {
+    agrega(
+      'Aviso de la cancelación',
+      `${horas(tiempos.horas_de_aviso)} ${Number(tiempos.horas_de_aviso) < 0 ? 'después' : 'antes'} del partido`,
+    );
+  }
+  if (tiempos?.horas_desde_el_partido != null) {
+    agrega(
+      'Revisión pedida',
+      `${horas(tiempos.horas_desde_el_partido)} ${Number(tiempos.horas_desde_el_partido) < 0 ? 'antes' : 'después'} del partido`,
+    );
+  }
+  for (const ev of Array.isArray(eventos) ? eventos : []) {
+    const nombre = EVENTOS_EXPEDIENTE[ev?.tipo] || String(ev?.tipo || 'Evento').replace(/_/g, ' ');
+    lineas.push(ev?.created_at ? `${fecha(ev.created_at)} — ${nombre}` : nombre);
+  }
+  return lineas;
+}
+
 /**
  * Qué mostrar en una cola: su contenido, que está vacía, o que no se pudo
  * leer. El tercer caso es el que se pierde si nadie lo separa.

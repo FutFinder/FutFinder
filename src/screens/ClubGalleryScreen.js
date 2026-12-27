@@ -44,6 +44,7 @@ import {
   deleteClubPhoto,
   MAX_PHOTOS,
 } from '../services/clubGallery';
+import { subirLote } from '../utils/clubAvisos';
 import useConfirmacion from '../components/useConfirmacion';
 
 const SCREEN_W = Dimensions.get('window').width;
@@ -133,24 +134,17 @@ export default function ClubGalleryScreen({ navigation, route }) {
     const excedente = result.assets.length - seleccionadas.length;
 
     setUploading(true);
-    let subidas = 0;
-    let fallo = null;
-    for (const asset of seleccionadas) {
-      const { error } = await uploadClubPhoto(asset, clubId);
-      if (error) {
-        fallo = error;
-        break;
-      }
-      subidas += 1;
-    }
+    const { subidas, fallidas, primerError } = await subirLote(seleccionadas, (asset) => uploadClubPhoto(asset, clubId));
     setUploading(false);
     await load();
 
-    if (fallo) {
+    if (fallidas > 0) {
       setBanner({
         type: 'error',
-        title: subidas > 0 ? `Se subieron ${subidas}, pero una falló` : 'No se pudo subir',
-        message: fallo.message,
+        title: subidas > 0
+          ? `Se subieron ${subidas} y ${fallidas === 1 ? 'falló 1' : `fallaron ${fallidas}`}`
+          : 'No se pudo subir',
+        message: primerError.message,
       });
       return;
     }

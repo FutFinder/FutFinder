@@ -6,7 +6,8 @@ import FutFinderMark from '../components/FutFinderMark';
 import ClubLogo from '../components/club/ClubLogo';
 import { Card, Button, NoticeCard } from '../components/reservas/ui';
 import { paleta as C, fuentes as F } from '../theme/colors';
-import { clubPorEnlace, unirseAlClubPorEnlace } from '../services/clubs';
+import { clubPorEnlace, unirseAlClubPorEnlace, getClubById, getMyClubIds } from '../services/clubs';
+import { impedimentoParaUnirse } from '../utils/clubAvisos';
 import { categoriaLabel } from '../services/matchRules';
 import { modalidadInline } from '../utils/clubModalidad';
 import { useAuth } from '../contexts/AuthContext';
@@ -29,11 +30,25 @@ export default function UnirseClubScreen({ navigation, route }) {
   const [uniendo, setUniendo] = useState(false);
   const [error, setError] = useState(null);
   const uniendoRef = useRef(false);
+  // Club lleno o ya en 3: se dice antes de ofrecer «Unirme» (y de mandar a
+  // crear una cuenta). Si no se puede leer, queda como siempre.
+  const [impedimento, setImpedimento] = useState(null);
 
   useEffect(() => {
     let vivo = true;
-    clubPorEnlace(token).then(({ data, error: e }) => {
+    setImpedimento(null);
+    clubPorEnlace(token).then(async ({ data, error: e }) => {
       if (!vivo) return;
+      if (data && !data.ya_soy_integrante) {
+        const [{ data: ficha }, mios] = await Promise.all([
+          getClubById(data.id),
+          isAuthenticated ? getMyClubIds() : Promise.resolve({ data: [] }),
+        ]);
+        if (!vivo) return;
+        setImpedimento(impedimentoParaUnirse({
+          club: ficha, activos: data.integrantes, misClubes: (mios.data || []).length,
+        }));
+      }
       setErrorCarga(!!e);
       setClub(data || null);
     });
@@ -136,11 +151,12 @@ export default function UnirseClubScreen({ navigation, route }) {
             </Card>
 
             {error ? <NoticeCard tone="warning">{error}</NoticeCard> : null}
+            {impedimento ? <NoticeCard tone="warning">{impedimento}</NoticeCard> : null}
 
             <View style={{ gap: 10, marginTop: 18 }}>
               {club.ya_soy_integrante ? (
                 <Button label="Ya eres parte · Ver el club" onPress={() => irAlClub(club.id)} />
-              ) : (
+              ) : impedimento ? null : (
                 <Button
                   label={isAuthenticated ? (uniendo ? 'Uniéndote…' : 'Unirme al club') : mfaPendiente ? 'Ingresar mi código' : 'Crear cuenta para unirme'}
                   onPress={unirme}
@@ -159,7 +175,7 @@ export default function UnirseClubScreen({ navigation, route }) {
               {!isAuthenticated && !mfaPendiente ? (
                 <>
                   <Button label="Ya tengo cuenta" variant="secondary" onPress={entrar} />
-                  <Text style={styles.pie}>Es gratis. Al terminar te traemos de vuelta a esta invitación.</Text>
+                  {impedimento ? null : <Text style={styles.pie}>Es gratis. Al terminar te traemos de vuelta a esta invitación.</Text>}
                 </>
               ) : null}
             </View>

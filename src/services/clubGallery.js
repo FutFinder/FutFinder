@@ -108,6 +108,21 @@ export async function uploadClubPhoto(asset, clubId) {
 export async function deleteClubPhoto(id, photoUrl, clubId) {
   if (!isSupabaseConfigured) return { error: null };
 
+  // Primero la fila: si algo falla a medias queda un archivo que nadie ve,
+  // no un cuadro roto en la galería.
+  const { data, error } = await supabase
+    .from('club_photos')
+    .delete()
+    .eq('id', id)
+    .eq('club_id', clubId)
+    .select('id');
+
+  if (error) {
+    console.error('[FutFinder] deleteClubPhoto db:', error);
+    return { error };
+  }
+  if (!data?.length) return { error: { message: 'No se pudo eliminar la foto. Vuelve a cargar la galería.' } };
+
   // Extraer path del storage desde la URL pública
   const match = (photoUrl || '').match(/club-gallery\/(.+?)(?:\?|$)/);
   if (match?.[1]) {
@@ -116,13 +131,5 @@ export async function deleteClubPhoto(id, photoUrl, clubId) {
       .remove([match[1]]);
     if (storageErr) console.warn('[FutFinder] deleteClubPhoto storage:', storageErr);
   }
-
-  const { error } = await supabase
-    .from('club_photos')
-    .delete()
-    .eq('id', id)
-    .eq('club_id', clubId);
-
-  if (error) console.error('[FutFinder] deleteClubPhoto db:', error);
-  return { error };
+  return { error: null };
 }

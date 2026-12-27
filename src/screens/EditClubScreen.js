@@ -277,7 +277,7 @@ export default function EditClubScreen({ navigation, route }) {
       setBanner({
         type: 'error',
         title: 'El color no se guardó',
-        message: 'El resto de los cambios sí. Falta aplicar la migración del tema del club.',
+        message: 'El resto de los cambios sí se guardó. Inténtalo más tarde.',
       });
       return;
     }
@@ -286,7 +286,7 @@ export default function EditClubScreen({ navigation, route }) {
       setBanner({
         type: 'error',
         title: 'El nivel no se guardó',
-        message: 'El resto de los cambios sí. Falta aplicar la migración del nivel del club.',
+        message: 'El resto de los cambios sí se guardó. Inténtalo más tarde.',
       });
       return;
     }
@@ -303,7 +303,7 @@ export default function EditClubScreen({ navigation, route }) {
     <View style={[styles.header, { maxWidth: anchoMaximo }]}>
       <View style={styles.headerCenter}>
         <Text style={styles.headerTitle}>Editar club</Text>
-        <Text style={styles.headerSubtitle}>Solo administradores</Text>
+        <Text style={styles.headerSubtitle}>Administradores o con permiso</Text>
       </View>
       <Pressable
         onPress={cerrar}
@@ -624,15 +624,15 @@ export default function EditClubScreen({ navigation, route }) {
           <View style={styles.card}>
             <Text style={styles.label}>Categoría</Text>
             <View style={styles.chipRow}>
-              {CATEGORIAS.map((c) => {
+              {[{ value: null, label: 'Sin categoría' }, ...CATEGORIAS].map((c) => {
                 const activa = categoria === c.value;
                 return (
                   <Pressable
-                    key={c.value}
+                    key={c.value || 'sin'}
                     onPress={() => setCategoria(c.value)}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: activa }}
-                    accessibilityLabel={`Categoría ${c.label}`}
+                    accessibilityLabel={c.value ? `Categoría ${c.label}` : c.label}
                     style={({ pressed }) => [
                       styles.chip,
                       activa && { borderColor: t.main, backgroundColor: t.soft },

@@ -298,8 +298,8 @@ export default function ReportarProblemaScreen({ navigation }) {
 
         <View style={{ marginTop: 14 }}>
           <NoticeCard tone="info" icon={Info}>
-            Adjuntamos datos técnicos: tu cuenta, la versión de la app y el dispositivo viajan
-            con el reporte para que no tengas que explicarlo.
+            Adjuntamos datos técnicos: tu cuenta, la versión de la app y el tipo de sistema (web,
+            iOS o Android) viajan con el reporte para que no tengas que explicarlo.
           </NoticeCard>
         </View>
       </ScrollView>

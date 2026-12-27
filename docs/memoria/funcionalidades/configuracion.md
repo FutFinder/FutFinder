@@ -54,6 +54,8 @@ La pantalla muestra error y devuelve la UI al valor anterior si un cambio optimi
 
 **Ajustes, segunda pasada (2026-12-26).** «Visible en búsquedas» sale deshabilitado para menores de 18. El radio dice que sólo sirve para «Partidos cerca de ti» del Inicio y se cambia con «−»/«+», tocando o arrastrando la barra. La hoja de región precarga sólo la comuna elegida en Ajustes, y ofrece «Todas las regiones» (se guarda ese texto en `pref_region`, `TODAS_LAS_REGIONES` en `utils/filtrosIniciales.js`; sin preferencia se sigue partiendo en la región del perfil). Pedir un cambio de correo olvida la cuenta guardada del equipo; al cerrar sesión se guarda el correo vigente si no hay un cambio pendiente (`utils/cuentaARecordar.js`). Recuperar la contraseña desde Ajustes avisa «Contraseña actualizada».
 
+**Ajustes, accesibilidad y textos legales (2026-12-26, auditoría 30 y 170–180).** Partidos relee `pref_region`/`pref_comuna` al volver a la pestaña y sólo cambia los filtros si la preferencia cambió. En el teléfono «Exportar mis datos» entrega un archivo `.json` (`utils/entregarArchivo.js`): iOS lo comparte y Android lo guarda en la carpeta que se elija; requiere un build nuevo y no está probado en aparato. La privacidad nombra a Vercel y a Google con fecha propia del documento, **sin subir `VERSION_LEGAL`**. Teléfono suma «Eliminar número» mientras no sea obligatorio ni verificado (`quitar_telefono`, migración 266, **sin aplicar en producción**; la app sólo lo muestra si `mi_telefono` trae `se_puede_quitar`).
+
 ## Notas relacionadas
 
 - [Seguridad y privacidad](../arquitectura/seguridad-y-privacidad.md)

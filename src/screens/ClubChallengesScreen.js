@@ -53,6 +53,7 @@ import {
 } from '../services/clubOpenChallenges';
 import { modalidadInline } from '../utils/clubMeta';
 import { distanciaEntreClubes } from '../utils/distancia';
+import { textoClubesBuscando } from '../utils/clubAvisos';
 import { resumenEstadisticas } from '../utils/historialClub';
 import { haceCuanto } from '../utils/tiempoRelativo';
 import {
@@ -693,7 +694,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
-      <Header navigation={navigation} openCount={browsing.length} />
+      <Header navigation={navigation} buscando={textoClubesBuscando(browsing, browsing.length >= limiteEfectivo)} />
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -830,7 +831,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
   );
 }
 
-function Header({ navigation, openCount }) {
+function Header({ navigation, buscando }) {
   return (
     <View style={styles.header}>
       <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
@@ -839,7 +840,7 @@ function Header({ navigation, openCount }) {
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.headerTitle} numberOfLines={1}>Desafíos abiertos</Text>
         <Text style={styles.headerSubtitle} numberOfLines={1}>
-          {openCount} {openCount === 1 ? 'club buscando' : 'clubes buscando'} rival
+          {buscando}
         </Text>
       </View>
     </View>
@@ -1013,7 +1014,7 @@ function CandidateCard({ pub, tema, miRespuesta, onOpen }) {
         {distanciaEntreClubes(pub.distanciaKm) && (
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={[styles.browseDist, { color: tema.main }]}>{distanciaEntreClubes(pub.distanciaKm)}</Text>
-            <Text style={styles.browseDistSub}>de ti</Text>
+            <Text style={styles.browseDistSub}>de tu club</Text>
           </View>
         )}
       </View>

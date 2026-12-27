@@ -18,6 +18,7 @@ import {
 } from '../services/recinto';
 import {
   estadoDePublicacion, textoDeEstado, pasosParaPublicar, debeMostrarBienvenida,
+  avisoDePublicado,
 } from '../utils/crearRecinto';
 import { bienvenidaVista, marcarBienvenidaVista } from '../utils/avisoPanelRecinto';
 import { resumenDelPanel } from '../utils/recintoAgenda';
@@ -199,7 +200,8 @@ export default function PanelRecintoScreen({ navigation, route }) {
   // El servidor PERMITE estar publicado con todas las canchas apagadas, así
   // que la app tiene que empujar a salir de ahí: el jugador te encuentra y ve
   // el recinto vacío, que se lee peor que no aparecer.
-  const publicadoSinCanchas = publicado && canchas.length > 0 && !canchas.some((k) => k.activa);
+  // Lo mismo con canchas activas pero sin horario cargado.
+  const sinHoras = avisoDePublicado(recinto, canchas);
 
   useEffect(() => {
     if (cargando || !recinto || !canchasConocidas) return undefined;
@@ -250,15 +252,17 @@ export default function PanelRecintoScreen({ navigation, route }) {
     <SafeAreaView edges={['top']} style={styles.root}>
       {!cargando && recinto && !publicado ? (
         <StatusBanner texto="No estás publicado · nadie puede reservarte" tono="amber" />
-      ) : !cargando && publicadoSinCanchas ? (
+      ) : !cargando && sinHoras ? (
         /* El aviso se muestra siempre —quien administra tiene que saber que
            el recinto no está recibiendo reservas— pero el atajo «Activar»
            sólo a quien puede activar. Para el resto, el aviso sin botón dice
            la verdad; con botón sería una promesa que termina en un error. */
         <StatusBanner
-          texto="Apareces, pero sin ninguna hora para reservar: todas tus canchas están inactivas"
+          texto={sinHoras === 'inactivas'
+            ? 'Apareces, pero sin ninguna hora para reservar: todas tus canchas están inactivas'
+            : 'Apareces, pero sin ninguna hora para reservar: faltan los horarios de tus canchas'}
           tono="red"
-          accion={puedeCanchas ? 'Activar' : undefined}
+          accion={puedeCanchas ? (sinHoras === 'inactivas' ? 'Activar' : 'Cargar horarios') : undefined}
           onPress={puedeCanchas
             ? () => navigation.navigate('Canchas', { complejoId, nombre: recinto?.nombre })
             : undefined}

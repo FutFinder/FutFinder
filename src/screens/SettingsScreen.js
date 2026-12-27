@@ -77,6 +77,8 @@ import { forgetRememberedAccount, getRememberedAccount, saveRememberedAccount } 
 import { cuentaARecordar } from '../utils/cuentaARecordar.js';
 import { ubicacionElegible, TODAS_LAS_REGIONES } from '../utils/filtrosIniciales.js';
 import { descargarArchivo, nombreArchivoExport } from '../utils/descargaWeb';
+import * as FileSystem from 'expo-file-system/legacy';
+import { entregarArchivoNativo } from '../utils/entregarArchivo';
 import { confirmaBorrado, PALABRA_PARA_BORRAR } from '../utils/seguridadDeLaCuenta';
 import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 import { textoDeFalloDeCarga } from '../utils/errorDeCarga';
@@ -281,6 +283,7 @@ function OtpBoxes({ digits, onChangeDigits, error }) {
           textAlign="center"
           selectTextOnFocus
           autoFocus={i === 0}
+          accessibilityLabel={`Dígito ${i + 1} de ${OTP_LENGTH}`}
         />
       ))}
     </View>
@@ -847,10 +850,18 @@ export default function SettingsScreen({ navigation }) {
       return;
     }
     try {
-      await Share.share({ message: json, title: 'Mis datos — FutFinder' });
+      const { cancelado } = await entregarArchivoNativo({
+        json,
+        nombre: nombreArchivoExport(),
+        plataforma: Platform.OS,
+        fs: FileSystem,
+        share: (contenido) => Share.share(contenido),
+      });
+      if (cancelado) return;
       if (data.incompleto) showBanner('error', 'Exportamos sólo una parte de tus datos', data.incompleto);
+      else if (Platform.OS === 'android') showBanner('success', 'Guardamos tus datos', 'El archivo .json quedó en la carpeta que elegiste.');
     } catch {
-      showBanner('error', 'No se pudo compartir', 'Inténtalo de nuevo en unos segundos.');
+      showBanner('error', 'No se pudo entregar el archivo', 'Inténtalo de nuevo en unos segundos.');
     }
   });
 

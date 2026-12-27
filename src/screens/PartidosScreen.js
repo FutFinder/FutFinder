@@ -11,6 +11,7 @@ import {
   Image,
   Platform,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { espacioBajoLaBarra } from '../navigation/barraDePestanas';
 import {
@@ -79,7 +80,7 @@ import {
   useOnline,
 } from '../services/connectivity';
 import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
-import { filtrosConPreferencia } from '../utils/filtrosIniciales';
+import { filtrosTrasReleerPreferencia } from '../utils/filtrosIniciales';
 import { DIST_OPTS, modalidadLabel, nivelLabel } from '../services/matchRules';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { nombrePuntajeDe } from '../utils/trueScore';
@@ -165,13 +166,23 @@ export default function PartidosScreen({ navigation, route }) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   // Parte en la región (y comuna) que la persona eligió en Ajustes. Antes esa
   // preferencia se guardaba y nadie la leía.
-  useEffect(() => {
-    let vivo = true;
-    getCurrentProfile()
-      .then((perfil) => { if (vivo) setFilters((f) => filtrosConPreferencia(f, perfil, NOMBRES_DE_REGION)); })
-      .catch(() => {});
-    return () => { vivo = false; };
-  }, []);
+  // Se relee al volver a la pestaña: si cambió en Ajustes, los filtros la siguen.
+  const preferenciaRef = useRef(null);
+  useFocusEffect(
+    useCallback(() => {
+      let vivo = true;
+      getCurrentProfile()
+        .then((perfil) => {
+          if (!vivo) return;
+          const anterior = preferenciaRef.current;
+          const siguiente = (f) => filtrosTrasReleerPreferencia(f, perfil, anterior, NOMBRES_DE_REGION);
+          preferenciaRef.current = siguiente(filtrosRef.current).clave;
+          setFilters((f) => siguiente(f).filtros);
+        })
+        .catch(() => {});
+      return () => { vivo = false; };
+    }, []),
+  );
   const [hayMas, setHayMas] = useState(false);
   const [cargandoMas, setCargandoMas] = useState(false);
   // Un fallo al pedir la página siguiente NO es «se acabaron los partidos»:

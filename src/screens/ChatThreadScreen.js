@@ -2381,7 +2381,7 @@ export default function ChatThreadScreen({ route, navigation }) {
                 />
 
                 <Text style={styles.hojaNota}>
-                  Este chat lo ven los administradores y capitanes de los dos clubes.
+                  Este chat lo ven quienes tengan permiso de chat en los dos clubes.
                 </Text>
               </ScrollView>
             </Pressable>

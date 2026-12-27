@@ -188,7 +188,9 @@ export default function MisReservasScreen({ navigation, route }) {
       >
         <Text style={styles.hojaTexto}>
           {pideAlOtroClub
-            ? 'Es la cancha de un desafío: le pedimos la cancelación al otro club. La reserva sigue en pie hasta que acepte, y ahí se devuelve lo pagado.'
+            ? porCancelar?.estado === 'confirmada' || yaHayPartesPagadas(porCancelar)
+              ? 'Es la cancha de un desafío: le pedimos la cancelación al otro club. La reserva sigue en pie hasta que acepte, y ahí se devuelve lo pagado.'
+              : 'Es la cancha de un desafío: le pedimos la cancelación al otro club. La reserva sigue en pie hasta que acepte. Todavía no hay pagos que devolver.'
             : porCancelar?.estado === 'confirmada'
             ? 'Te devolvemos lo que pagaste y la hora vuelve a quedar disponible para otros grupos.'
             : yaHayPartesPagadas(porCancelar)
