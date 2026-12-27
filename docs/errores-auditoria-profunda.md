@@ -1,6 +1,6 @@
 # Auditoría profunda (2026-12-25)
 
-**212 problemas encontrados; al 2026-12-26 quedan 2** (el 187, medio, y el 199, bajo, que esperan decisión; lo corregido está marcado «ARREGLADO» o en la nota de los altos). Eran 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
+**212 problemas encontrados; al 2026-12-26 no queda ninguno por resolver** (el 187 y el 199 se dejan así por decisión de Vicente; lo corregido está marcado «ARREGLADO» o en la nota de los altos). Eran 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
 
 Cómo se encontraron: seis revisiones de código por zona, más un recorrido en la web contra la base local (registro, perfil, ajustes, publicar un partido, crear un club). Los de «Vistos en pantalla» se observaron en la app; del resto, la mayoría sale de leer el código y **conviene reproducir cada uno antes de arreglarlo**.
 
@@ -956,7 +956,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 
 ### 186. [media] La pantalla se llama «Verificar teléfono» (título y URL) pero no verifica nada: solo guarda el número. — ARREGLADO (2026-12-26)
 
-### 187. [media] Publicar partido: por defecto 14 jugadores y 1 cupo, o sea supone que ya tienes 13 personas.
+### 187. [media] Publicar partido: por defecto 14 jugadores y 1 cupo, o sea supone que ya tienes 13 personas. — SE DEJA ASÍ (decisión de Vicente, 2026-12-26)
 
 ### 188. [media] Publicar: el acceso rápido «Sábado» repite «Mañana» cuando hoy es viernes. — ARREGLADO (2026-12-26)
 
@@ -980,7 +980,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 
 ### 198. [baja] Editar perfil: flanco como «Der / Izq» abreviado. — ARREGLADO (2026-12-26)
 
-### 199. [baja] Editar perfil: «Volante» y «Mediocampista» son lo mismo y aparecen como dos posiciones.
+### 199. [baja] Editar perfil: «Volante» y «Mediocampista» son lo mismo y aparecen como dos posiciones. — SE DEJA ASÍ (decisión de Vicente, 2026-12-26)
 
 ### 200. [baja] Editar perfil: el subtítulo se corta («...al inscribirse conti...»). — ARREGLADO (2026-12-26)
 
