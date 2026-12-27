@@ -53,7 +53,7 @@ import {
   deriveStats,
 } from '../services/profile';
 import { getUserRatingSummary } from '../services/ratings';
-import { getProfilePhotos } from '../services/gallery';
+import { getProfilePhotos, MAX_PHOTOS } from '../services/gallery';
 import { getMyClubs, inviteToClub, getClubesDe
 } from '../services/clubs';
 import {
@@ -405,7 +405,7 @@ export default function ProfileScreen({ navigation, route }) {
     await runFriendAction(
       () => blockUser(viewUserId),
       'Usuario bloqueado',
-      'Ya no podrá enviarte solicitudes ni escribirte.',
+      'Ya no podrá enviarte solicitudes ni mensajes directos.',
       'No pude bloquear'
     );
   };
@@ -737,7 +737,8 @@ export default function ProfileScreen({ navigation, route }) {
           conError={errorFotos}
           onReintentar={onRefresh}
           isOwnProfile={isOwnProfile}
-          onAdd={goEdit}
+          llena={photos.length >= MAX_PHOTOS}
+          onAdd={() => navigation.navigate('EditProfile', { seccion: 'galeria' })}
           onOpenPhoto={(idx) => setGalleryIndex(idx)}
         />
 
@@ -840,7 +841,8 @@ export default function ProfileScreen({ navigation, route }) {
           <Pressable style={styles.dialog} onPress={() => {}}>
             <Text style={styles.dialogTitle}>¿Bloquear a @{profile.username || 'jugador'}?</Text>
             <Text style={styles.dialogText}>
-              No podrá enviarte solicitudes de amistad ni escribirte. Puedes desbloquearlo cuando quieras.
+              No podrá enviarte solicitudes de amistad ni mensajes directos. En los chats de clubes y
+              partidos que compartan seguirás viendo lo que escriba. Puedes desbloquearlo cuando quieras.
             </Text>
             <Pressable
               onPress={handleConfirmBlock}

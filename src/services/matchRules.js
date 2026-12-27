@@ -298,19 +298,21 @@ export function textoConfirmacionGps(res) {
   return { titulo: 'Asistencia confirmada', detalle: metros || 'Quedó registrada.' };
 }
 
-/** Límites de edad que admite `matches_edad_check`. */
-export const EDAD_LIMITS = { min: 12, max: 99 };
+/**
+ * Límites de edad de un partido. `matches_edad_check` admite desde los 12,
+ * pero la cuenta se crea desde los 14 (`utils/fechaNacimiento.js`).
+ */
+export const EDAD_LIMITS = { min: 14, max: 99 };
 
 /**
  * Valida el rango de edad de un partido. Devuelve el mensaje de error, o
  * `null` si está bien.
  *
  * VIVE ACÁ PORQUE SE VALIDABA EN DOS SITIOS Y UNO SE QUEDÓ CORTO. Publicar
- * comprobaba los límites 12–99 y que el mínimo fuera menor que el máximo;
+ * comprobaba los límites y que el mínimo fuera menor que el máximo;
  * `EditMatchScreen` tenía su propia copia y sólo comprobaba lo segundo, así
  * que al editar se podía mandar `edad_min = 5` y estrellarse contra
- * `matches_edad_check` con el error crudo de Postgres. Los dos números son
- * los de esa restricción, y la comparación es ESTRICTA porque la base exige
+ * `matches_edad_check` con el error crudo de Postgres. La comparación es ESTRICTA porque la base exige
  * `edad_min < edad_max`.
  */
 export function validarRangoEdad(edadMin, edadMax) {
@@ -1343,4 +1345,15 @@ export function combineDateTime(fecha, hora) {
   } catch {
     return null;
   }
+}
+
+/**
+ * Cuántos hay antes en la lista de espera. No promete un puesto: con
+ * TrueScore (fase 2) los «Muy confiable» pasan primero.
+ */
+export function textoDeEspera(cuantos, hayPrioridad) {
+  const van = cuantos === 0
+    ? 'Todavía no hay nadie en la lista.'
+    : cuantos === 1 ? 'Hay 1 persona en la lista.' : `Hay ${cuantos} personas en la lista.`;
+  return hayPrioridad ? `${van} Los jugadores «Muy confiable» tienen prioridad.` : van;
 }

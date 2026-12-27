@@ -32,11 +32,11 @@ function Step1Partidos() {
           <Text style={styles.matchPrice}>$4.500</Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 7, marginTop: 13 }}>
-          <View style={styles.pillNeutral}><Text style={styles.pillNeutralText}>Nivel B</Text></View>
+          <View style={styles.pillNeutral}><Text style={styles.pillNeutralText}>Intermedio</Text></View>
           <View style={styles.pillNeutral}><Text style={styles.pillNeutralText}>2,4 km</Text></View>
           <View style={styles.pillGreen}><Text style={styles.pillGreenText}>2 cupos</Text></View>
         </View>
-        <View style={[styles.previewCta, { marginTop: 13 }]}><Text style={styles.previewCtaText}>Inscribirme</Text></View>
+        <View style={[styles.previewCta, { marginTop: 13 }]}><Text style={styles.previewCtaText}>Unirme al partido</Text></View>
       </View>
     </View>
   );
@@ -87,9 +87,9 @@ function Step3Asistencia() {
     <View style={styles.previewCard}>
       <View style={[styles.matchCard, { gap: 9 }]}>
         <StepLabel>¿Quién llegó?</StepLabel>
-        <AsistenciaRow letter="C" handle="@camila" estado="Asistió" tono="ok" />
-        <AsistenciaRow letter="R" handle="@rodrigo" estado="Confirmar" tono="pendiente" />
-        <AsistenciaRow letter="J" handle="@javiera" estado="No llegó" tono="no" />
+        <AsistenciaRow letter="1" handle="Jugador 1" estado="Asistió" tono="ok" />
+        <AsistenciaRow letter="2" handle="Jugador 2" estado="Confirmar" tono="pendiente" />
+        <AsistenciaRow letter="3" handle="Jugador 3" estado="No llegó" tono="no" />
       </View>
     </View>
   );
@@ -100,9 +100,9 @@ function Step4Reputacion() {
     <View style={styles.previewCard}>
       <View style={styles.matchCard}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
-          <View style={styles.trustAvatar}><Text style={styles.trustAvatarText}>M</Text></View>
+          <View style={styles.trustAvatar}><Text style={styles.trustAvatarText}>U</Text></View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.trustName}>@matias</Text>
+            <Text style={styles.trustName}>@usuario</Text>
             <Text style={styles.matchMeta}>Lateral · Ñuñoa</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
@@ -111,8 +111,8 @@ function Step4Reputacion() {
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 7, marginTop: 13 }}>
-          <View style={styles.statTile}><Text style={styles.statNumber}>31</Text><Text style={styles.statCaption}>JUGADOS</Text></View>
-          <View style={styles.statTile}><Text style={styles.statNumber}>4</Text><Text style={styles.statCaption}>MVPs</Text></View>
+          <View style={styles.statTile}><Text style={styles.statNumber}>31</Text><Text style={styles.statCaption}>PARTIDOS</Text></View>
+          <View style={styles.statTile}><Text style={styles.statNumber}>30</Text><Text style={styles.statCaption}>VERIFICADOS</Text></View>
           <View style={styles.statTile}><Text style={[styles.statNumber, { color: C.green }]}>97%</Text><Text style={styles.statCaption}>ASISTE</Text></View>
         </View>
         <View style={[styles.progressTrack, { marginTop: 13 }]}><View style={[styles.progressFill, { width: '92%' }]} /></View>
@@ -134,20 +134,19 @@ function Step5Club() {
         </View>
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
           <View style={[styles.recordTile, { backgroundColor: alfa(C.green, 0.09), borderColor: alfa(C.green, 0.28) }]}>
-            <Text style={[styles.recordNumber, { color: C.green }]}>8</Text><Text style={styles.recordCaption}>V</Text>
+            <Text style={[styles.recordNumber, { color: C.green }]}>8</Text><Text style={styles.recordCaption}>VICTORIAS</Text>
           </View>
-          <View style={styles.recordTile}><Text style={styles.recordNumber}>3</Text><Text style={styles.recordCaption}>E</Text></View>
+          <View style={styles.recordTile}><Text style={styles.recordNumber}>3</Text><Text style={styles.recordCaption}>EMPATES</Text></View>
           <View style={[styles.recordTile, { backgroundColor: alfa(C.red, 0.08), borderColor: alfa(C.red, 0.28) }]}>
-            <Text style={[styles.recordNumber, { color: C.red }]}>2</Text><Text style={styles.recordCaption}>D</Text>
+            <Text style={[styles.recordNumber, { color: C.red }]}>2</Text><Text style={styles.recordCaption}>DERROTAS</Text>
           </View>
-          <View style={styles.recordTile}><Text style={styles.recordNumber}>4.6</Text><Text style={styles.recordCaption}>RAT</Text></View>
         </View>
       </View>
       <View style={[styles.matchCard, { flexDirection: 'row', alignItems: 'center', gap: 11 }]}>
         <View style={styles.rivalIcon}><Check color={C.textSecondary} size={16} strokeWidth={2.2} /></View>
         <View style={{ flex: 1, gap: 1 }}>
-          <Text style={styles.rivalName}>Deportivo Ñuñoa</Text>
-          <Text style={styles.rivalMeta}>2,4 km · Nivel B</Text>
+          <Text style={styles.rivalName}>Club Rival</Text>
+          <Text style={styles.rivalMeta}>2,4 km · Fútbol 7</Text>
         </View>
         <View style={styles.pillGreen}><Text style={styles.pillGreenText}>Desafiar</Text></View>
       </View>
@@ -224,7 +223,7 @@ export default function TutorialScreen({ navigation }) {
     if (step === 0) navigation.goBack();
     else goStep(step - 1);
   };
-  const goLogin = () => navigation.navigate('Login');
+  const goLogin = () => navigation.navigate('Login', { porEnlace: false });
   // «Saltar» es saltarse el tutorial, no ir a «Qué bueno verte de vuelta»:
   // quien está mirando el tutorial casi siempre es alguien nuevo.
   const skip = () => navigation.navigate('Register');

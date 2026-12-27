@@ -18,6 +18,7 @@ import {
   fuentes as F,
   alfa,
 } from '../theme/colors';
+import { direccionCorta } from '../utils/direccionCorta';
 import {
   Avatar,
   Callout,
@@ -338,7 +339,7 @@ export default function MatchSpotScreen({ route, navigation }) {
               {capitalize(formatFechaLarga(match.hora))} · {timeOf(match.hora)}
             </Row>
             <Row icon={MapPin}>
-              {[match.cancha_nombre, match.direccion || match.comuna].filter(Boolean).join(', ')}
+              {[match.cancha_nombre, direccionCorta(match.direccion, match.cancha_nombre) || match.comuna].filter(Boolean).join(', ')}
             </Row>
             {!finished && !canceled ? (
               <Row icon={Clock}>{faltaLabel(match.hora)}</Row>
@@ -346,7 +347,7 @@ export default function MatchSpotScreen({ route, navigation }) {
             <Divider />
             <View style={styles.rowBetween}>
               <Text style={styles.metaLabel}>
-                {Number(match.precio_cuota) === 0 ? 'Cuota' : 'Lleva en efectivo'}
+                {Number(match.precio_cuota) === 0 ? 'Cuota' : 'Cuota (se acuerda con el organizador)'}
               </Text>
               <Text style={styles.metaValue}>{cuotaLabel(match.precio_cuota)}</Text>
             </View>

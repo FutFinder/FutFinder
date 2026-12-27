@@ -41,7 +41,10 @@ export default function ConversationCard({ thread, now, onPress }) {
   const accent = resolveThreadAccent(thread);
 
   const preview = threadPreview(thread);
-  const time = threadTimeLabel(thread.last_at, now);
+  // Sin mensajes, `last_at` de un partido es la fecha en que se juega: ahí
+  // parecía la del último mensaje.
+  const sinMensajes = thread.type === 'match' && !thread.last_message;
+  const time = sinMensajes ? '' : threadTimeLabel(thread.last_at, now);
 
   const accessibilityLabel = [
     thread.title,

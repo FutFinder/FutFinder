@@ -6,6 +6,7 @@ import { CalendarDays, MapPin, UserRound, Users, Wallet } from 'lucide-react-nat
 import FutFinderMark from '../components/FutFinderMark';
 import { Card, Button, NoticeCard } from '../components/reservas/ui';
 import { paleta as C, fuentes as F } from '../theme/colors';
+import { direccionCorta } from '../utils/direccionCorta';
 import { getPartidoPublico } from '../services/matches';
 import { modalidadLabel, nivelLabel, cuotaLabel, categoriaLabel, motivoDeCierre, edadLabel } from '../services/matchRules';
 
@@ -88,11 +89,11 @@ export default function PartidoPublicoView({ navigation, route }) {
               {cuando ? <Fila icono={CalendarDays} texto={cuando} /> : null}
               <Fila
                 icono={MapPin}
-                texto={[partido.cancha_nombre, partido.direccion || partido.comuna].filter(Boolean).join(' · ')}
+                texto={[partido.cancha_nombre, direccionCorta(partido.direccion, partido.cancha_nombre) || partido.comuna].filter(Boolean).join(' · ')}
               />
               <Fila
                 icono={Users}
-                texto={cerrado ? cierre : conAsiento ? 'Te guardaron un asiento' : libres > 0 ? `${libres} ${libres === 1 ? 'cupo libre' : 'cupos libres'}` : 'Completo · hay lista de espera'}
+                texto={cerrado ? cierre : conAsiento ? 'Link de invitación: entra y toma un asiento, si queda' : libres > 0 ? `${libres} ${libres === 1 ? 'cupo libre' : 'cupos libres'}` : 'Completo · hay lista de espera'}
               />
               {partido.edad_min != null || partido.edad_max != null ? (
                 <Fila icono={UserRound} texto={`Edad: ${edadLabel(partido).toLowerCase()}`} />

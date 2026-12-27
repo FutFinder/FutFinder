@@ -540,7 +540,7 @@ export function Stepper({ value, onChange, min = 1, max = 30, error, unidad = ['
         onPress={dec}
         disabled={value <= min}
         accessibilityRole="button"
-        accessibilityLabel="Quitar un cupo"
+        accessibilityLabel={`Quitar un ${unidad[0].toLowerCase()}`}
         style={({ pressed }) => [s.stepBtn, value <= min && { opacity: 0.4 }, pressed && { opacity: 0.7 }]}
       >
         <Minus color={C.green} size={20} strokeWidth={2.4} />
@@ -555,7 +555,7 @@ export function Stepper({ value, onChange, min = 1, max = 30, error, unidad = ['
         onPress={inc}
         disabled={value >= max}
         accessibilityRole="button"
-        accessibilityLabel="Agregar un cupo"
+        accessibilityLabel={`Agregar un ${unidad[0].toLowerCase()}`}
         style={({ pressed }) => [s.stepBtnOn, value >= max && { opacity: 0.4 }, pressed && { opacity: 0.7 }]}
       >
         <Plus color={C.green} size={20} strokeWidth={2.4} />

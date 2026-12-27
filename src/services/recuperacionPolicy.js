@@ -22,6 +22,7 @@
  * poder probarlo sin red ni React Native.
  */
 import { describeAuthError, isValidEmail, isSessionUsable, MENSAJES } from './authPolicy.js';
+import { segundosDeEspera, MENSAJES_ALTA } from '../utils/altaPorCorreo.js';
 import { validarPassword } from '../utils/passwordStrength.js';
 import {
   nivelDesdeSesion,
@@ -65,7 +66,12 @@ export async function pedirCodigo(email, authClient) {
     email: correo,
     options: { shouldCreateUser: false },
   });
-  if (error && !esCuentaInexistente(error)) return { error: { message: describeAuthError(error) } };
+  if (error && !esCuentaInexistente(error)) {
+    // Muy seguido: se dice cuánto falta, igual que al verificar la cuenta.
+    const esperar = segundosDeEspera(error);
+    if (esperar > 0) return { error: { message: MENSAJES_ALTA.esperaParaReenviar(esperar) }, esperar };
+    return { error: { message: describeAuthError(error) } };
+  }
   return { error: null, email: correo };
 }
 

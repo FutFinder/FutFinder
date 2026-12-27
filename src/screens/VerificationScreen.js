@@ -37,6 +37,7 @@ import {
   ESPERA_REENVIO,
   MENSAJES_ALTA,
   formatoEspera,
+  avisoDeEnvio,
   siguientePasoDelAlta,
   repartirCodigo,
 } from '../utils/altaPorCorreo';
@@ -61,9 +62,9 @@ export default function VerificationScreen({ navigation, route }) {
   const esRegistro = Boolean(datos.registro || route?.params?.registro) || fechaNacimiento != null;
 
   const [digits, setDigits] = useState(Array(CODE_LENGTH).fill(''));
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(() => avisoDeEnvio(datos.envio));
   const [aviso, setAviso] = useState(null);
-  const [seconds, setSeconds] = useState(ESPERA_REENVIO);
+  const [seconds, setSeconds] = useState(() => (datos.envio ? datos.envio.esperar || 0 : ESPERA_REENVIO));
   const [loading, setLoading] = useState(false);
   const [reenviando, setReenviando] = useState(false);
   // Con el código aceptado ya hay sesión y ese código no sirve otra vez: lo

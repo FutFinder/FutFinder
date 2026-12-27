@@ -91,7 +91,7 @@ import { isNetworkError, useOnline } from '../services/connectivity';
 import { goBackOrPartidos, irAPestana } from '../utils/navigation';
 import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
-import { REGIONES, getComunasOfRegion, matchComuna } from '../data/regiones-chile';
+import { REGIONES, PRIMERA_REGION, getComunasOfRegion, matchComuna } from '../data/regiones-chile';
 import {
   avisoDeCambioDeComuna,
   escribirDireccion,
@@ -130,7 +130,7 @@ import { fechasRapidas, horasRapidas } from '../utils/accesosDePublicar';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { nombrePuntajeDe } from '../utils/trueScore';
 
-const REGION_DEFAULT = 'Región Metropolitana de Santiago';
+const REGION_DEFAULT = PRIMERA_REGION;
 
 /** Borrador inicial. Los tres pasos comparten este objeto. */
 function initialDraft() {
@@ -145,7 +145,9 @@ function initialDraft() {
     total: ARMADO_INICIAL.total,
     asientos: asientosIniciales(ARMADO_INICIAL),
 
-    cuota: '5000',
+    // Vacía es Gratis, y se ve al lado del campo: con $5.000 puestos se
+    // publicaba de pago sin querer.
+    cuota: '',
     nivel: 'intermedio',
     duracion: 90,
     minTrust: 0,
@@ -713,7 +715,7 @@ export default function PublishMatchScreen({ navigation, route }) {
   const stepTitle = ['Formato y cupos', 'Dónde y cuándo', 'Acceso y publicación'][step - 1];
   const stepSub = [
     conAsientos
-      ? 'Cuántos juegan, quiénes ya están y cuánto cuesta'
+      ? 'Cuántos juegan, cuántos te faltan y cuánto cuesta'
       : 'Cuántos faltan, cuánto cuesta y a qué ritmo se juega',
     'La cancha, la comuna y el horario del partido',
     'Cómo entran los jugadores y qué avisos enviamos',

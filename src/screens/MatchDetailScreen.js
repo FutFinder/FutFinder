@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { direccionCorta } from '../utils/direccionCorta';
 import ReportPlayerSheet from '../components/player/ReportPlayerSheet';
 import { reportarContenido } from '../services/reports';
 import {
@@ -130,6 +131,7 @@ import {
   isPenaltyFree,
   leavePenaltyFor,
   leaveRuleText,
+  textoDeEspera,
   modalidadLabel,
   motivoSinCambio,
   nivelLabel,
@@ -984,6 +986,16 @@ export default function MatchDetailScreen({ route, navigation }) {
         </LinearGradient>
 
         <View style={styles.body}>
+          {/* La portada que sube el organizador, para los del partido. */}
+          {match.foto_url && (isOrganizer || yaEstoy) ? (
+            <Image
+              source={{ uri: match.foto_url }}
+              style={styles.portada}
+              resizeMode="cover"
+              accessibilityLabel="Portada del partido"
+            />
+          ) : null}
+
           {/* Sin conexión */}
           {fromCache && !online ? <OfflineNotice at={fromCache} onRetry={load} /> : null}
 
@@ -1219,7 +1231,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                       comuna y la región sí son públicas: hacen falta para
                       saber si el partido queda cerca. */}
                   {ubicacion?.direccion ? (
-                    <Text style={styles.cardSub}>{ubicacion.direccion}</Text>
+                    <Text style={styles.cardSub}>{direccionCorta(ubicacion.direccion, match.cancha_nombre)}</Text>
                   ) : (
                     <Text style={styles.cardSub}>
                       {[match.comuna, match.region].filter(Boolean).join(' · ')}
@@ -1454,14 +1466,20 @@ export default function MatchDetailScreen({ route, navigation }) {
           {/* Requisitos */}
           <Section label="Requisitos">
             <Card style={{ gap: 10 }}>
-              <Requisito
-                {...marcaDeRequisito(cumpleTS)}
-                text={
-                  (match.min_trust_score ?? 0) > 0
-                    ? `${nombreTS} ${match.min_trust_score} o más`
-                    : `Sin ${nombreTS} mínimo — cualquiera puede unirse`
-                }
-              />
+              {/* Entre clubes la nómina la arma cada club: ni puntaje mínimo, ni
+                  asistencia por GPS, ni descuento por salirse. */}
+              {usaNominaClub ? (
+                <Requisito text="Juegan los integrantes de los dos clubes" />
+              ) : (
+                <Requisito
+                  {...marcaDeRequisito(cumpleTS)}
+                  text={
+                    (match.min_trust_score ?? 0) > 0
+                      ? `${nombreTS} ${match.min_trust_score} o más`
+                      : `Sin ${nombreTS} mínimo — cualquiera puede unirse`
+                  }
+                />
+              )}
               <Requisito
                 {...marcaDeRequisito(cumpleEdad)}
                 text={
@@ -1470,17 +1488,17 @@ export default function MatchDetailScreen({ route, navigation }) {
                     : 'Sin restricción de edad'
                 }
               />
-              {match.pedir_asistencia !== false ? (
+              {!usaNominaClub && match.pedir_asistencia !== false ? (
                 <Requisito ok text="Confirmación de asistencia al finalizar" />
               ) : null}
-              <Requisito
+              {usaNominaClub ? null : <Requisito
                 text={
                   ts
                     ? `Confirmar tu llegada en cancha con GPS (radio de ${GPS_RADIUS_METERS} m)`
                     : `Confirmar en cancha con GPS (radio de ${GPS_RADIUS_METERS} m)`
                 }
-              />
-              <Requisito text={ts ? TEXTO_REGLA_SALIDA_TS : leaveRuleText(match.hora)} />
+              />}
+              {usaNominaClub ? null : <Requisito text={ts ? TEXTO_REGLA_SALIDA_TS : leaveRuleText(match.hora)} />}
             </Card>
           </Section>
 
@@ -1761,7 +1779,7 @@ export default function MatchDetailScreen({ route, navigation }) {
               disabled={busy || !online}
             />
             <Note>
-              Serías el número {waitlist.length + 1}. Puedes salir cuando quieras, sin efecto en
+              {textoDeEspera(waitlist.length, !!ajustesTS.fase2)} Puedes salir cuando quieras, sin efecto en
               tu {nombreTS}.
             </Note>
           </View>
@@ -1929,7 +1947,7 @@ export default function MatchDetailScreen({ route, navigation }) {
         footer={
           <View style={{ flex: 1, gap: 9 }}>
             <PrimaryButton
-              label={`Anotarme como número ${waitlist.length + 1}`}
+              label="Anotarme en la lista"
               onPress={() => {
                 setSheet(null);
                 doJoinWaitlist();
@@ -2112,6 +2130,7 @@ function capitalize(s) {
 }
 
 const styles = StyleSheet.create({
+  portada: { width: '100%', aspectRatio: 16 / 9, borderRadius: R.cardSm, backgroundColor: C.surface },
   clubesRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   clubesVs: {
     color: C.green,

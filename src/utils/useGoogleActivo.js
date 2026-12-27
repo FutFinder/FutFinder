@@ -26,3 +26,20 @@ export default function useGoogleActivo() {
   }, []);
   return GOOGLE.disponible && activo;
 }
+
+/**
+ * `true` cuando Google funciona en FutFinder pero no en ESTE navegador (el de
+ * adentro de Instagram o TikTok): quien creó su cuenta con Google necesita
+ * saber por qué no ve el botón.
+ */
+export function useGoogleBloqueadoAqui() {
+  const [bloqueado, setBloqueado] = useState(false);
+  useEffect(() => {
+    if (!GOOGLE.disponible) return undefined;
+    if (!esNavegadorIntegrado()) return undefined;
+    let vivo = true;
+    googleActivo().then((v) => { if (vivo) setBloqueado(!!v); });
+    return () => { vivo = false; };
+  }, []);
+  return bloqueado;
+}

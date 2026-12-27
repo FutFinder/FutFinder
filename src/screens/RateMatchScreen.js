@@ -405,8 +405,8 @@ export default function RateMatchScreen({ route, navigation }) {
             <Star color={C.textMuted} size={42} strokeWidth={1.5} />
             <Text style={styles.emptyTitle}>Nada por calificar</Text>
             <Text style={styles.emptyText}>
-              Solo puedes evaluar a compañeros que confirmaron su asistencia
-              por GPS. Si nadie más confirmó, no hay a quién calificar.
+              Solo puedes evaluar a compañeros con la asistencia
+              confirmada. Si nadie más la tiene, no hay a quién calificar.
             </Text>
           </View>
         ) : (

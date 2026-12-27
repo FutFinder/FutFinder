@@ -67,8 +67,8 @@ const POSICIONES = [
 ];
 
 const FLANCOS = [
-  { value: 'derecho', label: 'Der' },
-  { value: 'izquierdo', label: 'Izq' },
+  { value: 'derecho', label: 'Derecho' },
+  { value: 'izquierdo', label: 'Izquierdo' },
   { value: 'ambos', label: 'Ambos' },
 ];
 
@@ -129,7 +129,7 @@ function Divider() {
   return <View style={styles.divider} />;
 }
 
-export default function EditProfileScreen({ navigation }) {
+export default function EditProfileScreen({ navigation, route }) {
   // `window.confirm` no abre nada en web: diálogo propio de la app.
   const { confirmar, dialogo } = useConfirmacion();
   const [loadStatus, setLoadStatus] = useState('loading'); // 'loading' | 'error' | 'ready'
@@ -143,6 +143,15 @@ export default function EditProfileScreen({ navigation }) {
   useEffect(() => {
     if (banner?.type === 'error') scrollRef.current?.scrollTo?.({ y: 0, animated: true });
   }, [banner]);
+
+  // «Añadir» desde el perfil llega directo a la galería, que está al final.
+  // Una sola vez: si no, cada cambio de alto volvería a bajar la pantalla.
+  const yaBajo = useRef(false);
+  const irALaGaleria = (e) => {
+    if (route?.params?.seccion !== 'galeria' || yaBajo.current) return;
+    yaBajo.current = true;
+    scrollRef.current?.scrollTo?.({ y: e.nativeEvent.layout.y, animated: false });
+  };
 
   const [username, setUsername] = useState('');
   // Privado: vive en los metadatos de la cuenta, no en `profiles` (utils/saludo.js).
@@ -345,11 +354,11 @@ export default function EditProfileScreen({ navigation }) {
   };
 
   const validate = () => {
-    if (!username.trim()) return 'El @username no puede estar vacío';
-    if (username.length < 3) return '@username debe tener al menos 3 caracteres';
-    if (username.length > 20) return '@username no puede tener más de 20 caracteres';
+    if (!username.trim()) return 'El @usuario no puede estar vacío';
+    if (username.length < 3) return 'El @usuario debe tener al menos 3 caracteres';
+    if (username.length > 20) return 'El @usuario no puede tener más de 20 caracteres';
     if (!/^[a-zA-Z0-9_]+$/.test(username))
-      return '@username solo puede tener letras, números y guión bajo';
+      return 'El @usuario solo puede tener letras, números y guion bajo';
     // Es opcional acá: sólo se valida si empezó a escribirla.
     if (escribioFecha) {
       const r = validarFechaNacimiento(nacimiento.dd, nacimiento.mm, nacimiento.yyyy);
@@ -431,7 +440,7 @@ export default function EditProfileScreen({ navigation }) {
       // Postgres unique violation
       if (code === '23505' || /duplicate|unique/i.test(msg)) {
         if (/username|profiles_username_ci_idx/i.test(msg)) {
-          userMsg = 'Ese @username ya está tomado, elige otro.';
+          userMsg = 'Ese @usuario ya está tomado, elige otro.';
         } else {
           userMsg = 'Hay un valor duplicado en el formulario.';
         }
@@ -521,7 +530,7 @@ export default function EditProfileScreen({ navigation }) {
           <IconButton icon={ArrowLeft} onPress={() => navigation.goBack()} accessibilityLabel="Volver" />
           <View style={{ flex: 1 }}>
             <Text style={styles.headerTitle}>Editar perfil</Text>
-            <Text style={styles.headerSubtitle} numberOfLines={1}>Otros jugadores lo ven al inscribirse contigo</Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>Así te ven los demás jugadores</Text>
           </View>
           <NotificationBell />
         </View>
@@ -633,10 +642,10 @@ export default function EditProfileScreen({ navigation }) {
                   maxLength={60}
                 />
                 <Text style={styles.fieldHint}>
-                  Sólo lo ves tú: lo usamos para saludarte. Los demás ven tu @username.
+                  Solo lo ves tú: lo usamos para saludarte. Los demás ven tu @usuario.
                 </Text>
 
-                <FieldLabel>@username</FieldLabel>
+                <FieldLabel>@usuario</FieldLabel>
                 <TextInput
                   style={styles.input}
                   placeholder="@usuario"
@@ -648,7 +657,7 @@ export default function EditProfileScreen({ navigation }) {
                   maxLength={20}
                 />
                 <Text style={styles.fieldHint}>
-                  Letras, números y guión bajo. No distingue mayúsculas al detectar duplicados.
+                  Letras, números y guion bajo. No distingue mayúsculas al detectar duplicados.
                 </Text>
 
                 <View style={{ marginTop: 16 }}>
@@ -763,7 +772,7 @@ export default function EditProfileScreen({ navigation }) {
                   ))}
                 </View>
                 <Text style={styles.fieldHint}>
-                  Lo declaras tú; no es un ranking calculado. Sin elegir aparece como “Nivel N.A.”.
+                  Lo declaras tú; no es un ranking calculado. Si no eliges, tu perfil dice «Sin nivel».
                 </Text>
               </Card>
 
@@ -856,6 +865,7 @@ export default function EditProfileScreen({ navigation }) {
               </Card>
 
               {/* Galería */}
+              <View onLayout={irALaGaleria} />
               <View style={styles.rowBetween}>
                 <SectionLabel>Galería de fotos</SectionLabel>
                 {fotosFallo ? null : (

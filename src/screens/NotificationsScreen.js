@@ -412,9 +412,9 @@ export default function NotificationsScreen({ navigation, route }) {
     // que borrar todo no hacía absolutamente nada, sin decir por qué.
     const filtrada = filtroEfectivo !== 'todos';
     confirmar(
-      filtrada ? 'Borrar las notificaciones de esta vista' : 'Borrar todas las notificaciones',
+      filtrada ? 'Borrar los avisos de esta vista' : 'Borrar todos los avisos',
       filtrada
-        ? 'Se borran sólo las de este filtro. Esta acción no se puede deshacer.'
+        ? 'Se borran solo los de este filtro. Esta acción no se puede deshacer.'
         : 'Esta acción no se puede deshacer.',
       borrarTodas,
       { confirmar: 'Borrar todo' },
@@ -434,7 +434,7 @@ export default function NotificationsScreen({ navigation, route }) {
     actionGuard.end(CLEAR_ALL_ID);
     setBusy(CLEAR_ALL_ID, false);
     if (error) {
-      setBanner({ type: 'error', title: 'No pudimos borrar las notificaciones', message: error.message || '' });
+      setBanner({ type: 'error', title: 'No pudimos borrar los avisos', message: error.message || '' });
     }
   };
 
@@ -666,7 +666,7 @@ export default function NotificationsScreen({ navigation, route }) {
                   <BellOff size={21} color={C.green} strokeWidth={1.9} />
                 </View>
                 <Text className="text-[16px] font-bold text-white">Todo al día</Text>
-                <Text className="text-center text-[13.5px] leading-5 text-white/45">No tienes avisos pendientes en este filtro.</Text>
+                <Text className="text-center text-[13.5px] leading-5 text-white/45">{filtroEfectivo === 'todos' ? 'No tienes avisos por ahora.' : 'No tienes avisos en este filtro.'}</Text>
               </View>
             }
           />

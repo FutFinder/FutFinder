@@ -234,7 +234,7 @@ export async function setThreadMuted(threadKeyStr, muted) {
 async function guardarSilencio(threadKeyStr, muted) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
   if (!(await tieneEsquemaV32())) {
-    return { error: { message: 'Silenciar no está disponible: aplica la migración 32 en Supabase.' } };
+    return { error: { message: 'Silenciar no está disponible por ahora.' } };
   }
   const me = await getMe();
   if (!me) return { error: { message: 'No autenticado' } };
@@ -673,7 +673,10 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
       .order('created_at', { ascending: false })
       .limit(1);
     const status = data?.[0]?.status;
-    if (status === 'blocked') {
+    // Sin amistad no hay fila «blocked» que mirar: el bloqueo mío se pregunta
+    // igual, para no contestar «tienen que ser amigos» a quien bloqueó.
+    const bloqueePorMi = status === 'accepted' ? false : await isBlockedByMe(t.id);
+    if (status === 'blocked' || bloqueePorMi) {
       /**
        * LOS DOS LADOS NO SABEN LO MISMO, Y NO DEBEN SABERLO.
        *
@@ -686,7 +689,6 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
        * recuerda por qué. `isBlockedByMe()` sólo mira MIS filas, así que
        * responder esta pregunta no revela nada de la otra dirección.
        */
-      const bloqueePorMi = await isBlockedByMe(t.id);
       return {
         ...ok,
         canRead: false,
@@ -931,7 +933,7 @@ export async function sendMessage(threadKeyStr, content, { important = false, me
       data: null,
       error: {
         message:
-          'El chat del desafío no está disponible todavía: aplica la migración 42 en Supabase.',
+          'El chat del desafío no está disponible por ahora.',
       },
     };
   }
@@ -943,7 +945,7 @@ export async function sendMessage(threadKeyStr, content, { important = false, me
       data: null,
       error: {
         message:
-          'Los avisos /importante no están disponibles todavía: aplica la migración 32 en Supabase.',
+          'Los avisos /importante no están disponibles por ahora. Envíalo como un mensaje normal.',
       },
     };
   }
@@ -969,7 +971,7 @@ export async function sendMessage(threadKeyStr, content, { important = false, me
     return {
       data: null,
       error: {
-        message: 'El comando /todos no está disponible todavía: aplica la migración 39 en Supabase.',
+        message: 'El comando /todos no está disponible por ahora. Envíalo como un mensaje normal.',
       },
     };
   }

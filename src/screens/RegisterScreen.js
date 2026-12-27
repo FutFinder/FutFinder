@@ -301,7 +301,7 @@ export default function RegisterScreen({ navigation }) {
             />
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>¿Ya tienes cuenta?</Text>
-              <Text style={styles.footerLink} onPress={() => navigation.navigate('Login')}> Inicia sesión</Text>
+              <Text style={styles.footerLink} onPress={() => navigation.navigate('Login', { porEnlace: false })}> Inicia sesión</Text>
             </View>
           </View>
 

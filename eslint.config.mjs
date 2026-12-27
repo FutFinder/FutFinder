@@ -82,6 +82,9 @@ export default [
 
       // ── Lo que de verdad rompe la app ──────────────────────────
       'no-undef': 'error',
+      // `no-undef` no mira los nombres de componentes: un `<Pressable>` sin
+      // importar pasaba el lint y dejaba la pantalla rota (2026-12-26).
+      'react/jsx-no-undef': 'error',
       'react-hooks/rules-of-hooks': 'error',
       'no-dupe-keys': 'error',
       'no-dupe-args': 'error',

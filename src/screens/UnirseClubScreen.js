@@ -22,7 +22,7 @@ import { getOnboardingState } from '../services/profile';
  */
 export default function UnirseClubScreen({ navigation, route }) {
   const token = route?.params?.token;
-  const { isAuthenticated, setPendingDestination } = useAuth();
+  const { isAuthenticated, setPendingDestination, mfaPendiente } = useAuth();
   const [club, setClub] = useState(undefined); // undefined = cargando
   const [errorCarga, setErrorCarga] = useState(false);
   const [intento, setIntento] = useState(0);
@@ -49,6 +49,11 @@ export default function UnirseClubScreen({ navigation, route }) {
 
   const unirme = async () => {
     if (uniendoRef.current) return;
+    if (mfaPendiente) {
+      // Ya puso su contraseña: sólo falta el código de dos pasos.
+      entrar();
+      return;
+    }
     if (!isAuthenticated) {
       setPendingDestination({ name: 'UnirseClub', params: { token } });
       navigation.navigate('Register');
@@ -137,7 +142,7 @@ export default function UnirseClubScreen({ navigation, route }) {
                 <Button label="Ya eres parte · Ver el club" onPress={() => irAlClub(club.id)} />
               ) : (
                 <Button
-                  label={isAuthenticated ? (uniendo ? 'Uniéndote…' : 'Unirme al club') : 'Crear cuenta para unirme'}
+                  label={isAuthenticated ? (uniendo ? 'Uniéndote…' : 'Unirme al club') : mfaPendiente ? 'Ingresar mi código' : 'Crear cuenta para unirme'}
                   onPress={unirme}
                   loading={uniendo}
                 />
@@ -151,7 +156,7 @@ export default function UnirseClubScreen({ navigation, route }) {
                   onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main' }] })}
                 />
               ) : null}
-              {!isAuthenticated ? (
+              {!isAuthenticated && !mfaPendiente ? (
                 <>
                   <Button label="Ya tengo cuenta" variant="secondary" onPress={entrar} />
                   <Text style={styles.pie}>Es gratis. Al terminar te traemos de vuelta a esta invitación.</Text>

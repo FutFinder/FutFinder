@@ -1,6 +1,6 @@
 # Auditoría profunda (2026-12-25)
 
-**212 problemas encontrados; al 2026-12-26 quedan 95** (1 medio, el 187, y 94 bajos; lo corregido está marcado «ARREGLADO» o en la nota de los altos). Eran 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
+**212 problemas encontrados; al 2026-12-26 quedan 44** (1 medio, el 187, y 43 bajos; lo corregido está marcado «ARREGLADO» o en la nota de los altos). Eran 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
 
 Cómo se encontraron: seis revisiones de código por zona, más un recorrido en la web contra la base local (registro, perfil, ajustes, publicar un partido, crear un club). Los de «Vistos en pantalla» se observaron en la app; del resto, la mayoría sale de leer el código y **conviene reproducir cada uno antes de arreglarlo**.
 
@@ -109,46 +109,46 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo pasa: `signInWithOAuth` vuelve al origen con `?error=...` en la dirección; ningún archivo de src lee `error_description`. La persona ve la portada como si nada.
 - Debería: leer el error al volver y explicarlo.
 
-### 16. [baja] Desde un enlace, tocas "Inicia sesión" y te dicen "crea tu cuenta"
+### 16. [baja] Desde un enlace, tocas "Inicia sesión" y te dicen "crea tu cuenta" — ARREGLADO (2026-12-26)
 - Dónde: src/screens/RegisterScreen.js:297, src/screens/TutorialScreen.js:227 (`goLogin`), src/screens/LoginScreen.js:73,393
 - Cómo pasa: partido compartido → "Crear cuenta" → "¿Ya tienes cuenta? Inicia sesión": falta `porEnlace: false`, y aparece "Te compartieron algo... crea tu cuenta".
 - Debería: pasar `porEnlace: false`, como la vista pública.
 
-### 17. [baja] Login de correo sin confirmar: el mensaje dice que enviamos un código y no se envía
+### 17. [baja] Login de correo sin confirmar: el mensaje dice que enviamos un código y no se envía — ARREGLADO (2026-12-26)
 - Dónde: src/screens/LoginScreen.js:217-235; src/services/authPolicy.js:210-218
 - Cómo pasa: `performLogin` devuelve `error` y `needsVerification`; la pantalla mira primero el error y retorna, así que la rama que lleva a verificar es inalcanzable para ese caso.
 - Debería: revisar `needsVerification` antes que el error.
 
-### 18. [baja] "Te enviamos un código" aunque el envío haya fallado
+### 18. [baja] "Te enviamos un código" aunque el envío haya fallado — ARREGLADO (2026-12-26)
 - Dónde: src/screens/LoginScreen.js:109-114
 - Cómo pasa: `resendOtp` no lanza, devuelve `{ error, esperar }` y se ignora; con límite de envíos o sin red, la pantalla de verificación dice que el código fue enviado.
 - Debería: pasar el error y la espera a la verificación.
 
-### 19. [baja] Recuperar contraseña: con "Demasiados intentos" no dice cuánto esperar
+### 19. [baja] Recuperar contraseña: con "Demasiados intentos" no dice cuánto esperar — ARREGLADO (2026-12-26)
 - Dónde: src/services/recuperacionPolicy.js:64-69, src/screens/RecuperarContrasenaScreen.js:155-160
 - Cómo pasa: la verificación de cuenta sí muestra los segundos que faltan y ajusta el reloj; aquí solo sale el mensaje genérico y el botón queda activo.
 - Debería: usar la misma cuenta regresiva.
 
-### 20. [baja] Volver atrás en "Crea tu contraseña" cierra la sesión sin preguntar
+### 20. [baja] Volver atrás en "Crea tu contraseña" cierra la sesión sin preguntar — ARREGLADO (2026-12-26)
 - Dónde: src/screens/RecuperarContrasenaScreen.js:109-113
 - Cómo pasa: con el correo ya verificado, un gesto de atrás cierra la sesión en silencio y la cuenta queda sin contraseña; el login posterior responde "incorrectos".
 - Debería: confirmar antes de salir.
 
-### 21. [baja] El tutorial muestra "MVPs" en el perfil de jugador, que no existe
+### 21. [baja] El tutorial muestra "MVPs" en el perfil de jugador, que no existe — ARREGLADO (2026-12-26)
 - Dónde: src/screens/TutorialScreen.js:115 (contra src/components/player/PlayerStatsCard.js:28-32, donde se quitó)
 - Debería: mostrar solo lo que el perfil tiene.
 
-### 22. [baja] La tarjeta de partido del tutorial no se parece a la real
+### 22. [baja] La tarjeta de partido del tutorial no se parece a la real — ARREGLADO (2026-12-26)
 - Dónde: src/screens/TutorialScreen.js:35,39
 - Cómo pasa: muestra "Nivel B" e "Inscribirme"; los partidos usan Recreativo/Amateur/Intermedio/Competitivo/Élite (matchRules.js:53) y el botón dice "Unirme al partido".
 - Debería: usar las mismas palabras.
 
-### 23. [baja] El tutorial muestra un rating de club "4.6 RAT" con abreviaturas que la app abandonó
+### 23. [baja] El tutorial muestra un rating de club "4.6 RAT" con abreviaturas que la app abandonó — ARREGLADO (2026-12-26)
 - Dónde: src/screens/TutorialScreen.js:137-147
 - Cómo pasa: V/E/D/RAT; el detalle del club ya no tiene ese rating (migración 199) y los rótulos se escriben completos (ClubStatsRow.js:18).
 - Debería: actualizar la muestra.
 
-### 24. [baja] El tutorial usa nombres de personas como ejemplo
+### 24. [baja] El tutorial usa nombres de personas como ejemplo — ARREGLADO (2026-12-26)
 - Dónde: src/screens/TutorialScreen.js:90-92,105
 - Cómo pasa: @camila, @rodrigo, @javiera, @matias; la regla del proyecto es "@usuario" (la prueba solo revisa placeholders).
 - Debería: usar @usuario o etiquetas neutras.
@@ -158,7 +158,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo pasa: "Entrar a FutFinder" primero, después el error "Acepta los Términos..." y al final la casilla; en pantallas chicas queda fuera de vista.
 - Debería: casilla encima del botón, como en Crear cuenta.
 
-### 26. [baja] "Mantener mi sesión abierta" parece una casilla y no se puede tocar
+### 26. [baja] "Mantener mi sesión abierta" parece una casilla y no se puede tocar — ARREGLADO (2026-12-26)
 - Dónde: src/screens/LoginScreen.js:488-497
 - Debería: texto informativo sin forma de casilla, o quitarlo.
 
@@ -167,12 +167,12 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo pasa: puede haber partidos a 12 km y solo se ofrece "Publicar partido".
 - Debería: decir "en 10 km" y enlazar al radio.
 
-### 28. [baja] A quien tiene verificación en dos pasos a medias se le ofrece "Crear cuenta"
+### 28. [baja] A quien tiene verificación en dos pasos a medias se le ofrece "Crear cuenta" — ARREGLADO (2026-12-26)
 - Dónde: src/navigation/withAuthGuard.js:147-150, src/screens/UnirseClubScreen.js:49-55 y 125
 - Cómo pasa: sesión `aal1` cuenta como sin sesión; al abrir un partido o invitación ve el botón principal de crear cuenta en vez de "ingresa tu código".
 - Debería: con `mfaPendiente`, llevar al paso del código.
 
-### 29. [baja] Google: el saludo usa el @usuario en vez de tu nombre (latente)
+### 29. [baja] Google: el saludo usa el @usuario en vez de tu nombre (latente) — ARREGLADO (2026-12-26)
 - Dónde: src/utils/saludo.js (`user_metadata.nombre`)
 - Cómo pasa: Google entrega `full_name`/`name`, nunca `nombre`.
 - Debería: usar esos campos como respaldo.
@@ -182,7 +182,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo pasa: Google solo aparece por las notificaciones push.
 - Debería: agregarlo antes de activar el botón.
 
-### 31. [baja] En el navegador de Instagram o TikTok desaparece Google sin explicación (latente)
+### 31. [baja] En el navegador de Instagram o TikTok desaparece Google sin explicación (latente) — ARREGLADO (2026-12-26)
 - Dónde: src/utils/useGoogleActivo.js
 - Cómo pasa: quien creó su cuenta con Google ve solo correo y contraseña, y el error le sugiere "Crear cuenta".
 - Debería: avisar "abre en tu navegador para entrar con Google".
@@ -265,12 +265,12 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: desde una pantalla apilada, toca un popup que lleva a una pestaña (partido cancelado, invitación a club). Navega a "Main" sin `pop` (App.js:117 sí lo pone), así que "atrás" vuelve por pantallas viejas. No probado en ejecución.
 - Debería: `pop: true` al ir a Main.
 
-### 47. [baja] "/importante" fuera del chat del club responde mal o no responde
+### 47. [baja] "/importante" fuera del chat del club responde mal o no responde — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ChatThreadScreen.js:754-760; src/services/messages.js:950-954
 - Cómo: en un chat de partido dice que lo puede usar "un administrador del club" (ahí no existe); en un desafío, un admin ve "No se envió" sin explicación.
 - Debería: "Los avisos /importante solo existen en el chat del club".
 
-### 48. [baja] "Añadir" en tu galería te deja arriba del formulario de edición
+### 48. [baja] "Añadir" en tu galería te deja arriba del formulario de edición — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ProfileScreen.js:720 (`onAdd={goEdit}`)
 - Cómo: toca "Añadir" en Mi galería: abre Editar perfil al principio; hay que bajar hasta el final. La celda se ofrece incluso con 12 fotos.
 - Debería: abrir el selector o ir directo a la sección.
@@ -285,7 +285,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: reporta un perfil y llega al último paso (el subtítulo de la línea 103 ya distingue; este texto no).
 - Debería: "No se le avisa quién lo envió".
 
-### 51. [baja] Editar perfil promete "Nivel N.A." pero el perfil muestra "SIN NIVEL"
+### 51. [baja] Editar perfil promete "Nivel N.A." pero el perfil muestra "SIN NIVEL" — ARREGLADO (2026-12-26)
 - Dónde: src/screens/EditProfileScreen.js:738; src/utils/playerMeta.js:87
 - Cómo: deja el nivel sin elegir y mira tu perfil.
 - Debería: citar el texto real.
@@ -295,27 +295,27 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: deja sin leer un aviso de DM de ayer y recibe otro mensaje: pasa a "te ha mandado 2 mensajes" pero conserva la fecha vieja y queda abajo, en "Ayer".
 - Debería: actualizar también `created_at`.
 
-### 53. [baja] Una biografía corta con varias líneas queda cortada sin "Ver más"
+### 53. [baja] Una biografía corta con varias líneas queda cortada sin "Ver más" — ARREGLADO (2026-12-26)
 - Dónde: src/components/player/PlayerBioSection.js:44-48
 - Cómo: escribe 5 líneas que sumen menos de 150 caracteres. Se muestran 3 y no aparece el botón.
 - Debería: decidir por líneas renderizadas.
 
-### 54. [baja] Sin ningún aviso, se lee "No tienes avisos pendientes en este filtro"
+### 54. [baja] Sin ningún aviso, se lee "No tienes avisos pendientes en este filtro" — ARREGLADO (2026-12-26)
 - Dónde: src/screens/NotificationsScreen.js:669
 - Cómo: cuenta nueva, chip "Todos", sin haber filtrado nada.
 - Debería: un texto de bandeja vacía para "Todos".
 
-### 55. [baja] La pantalla se llama "Avisos" y los diálogos hablan de "notificaciones"
+### 55. [baja] La pantalla se llama "Avisos" y los diálogos hablan de "notificaciones" — ARREGLADO (2026-12-26)
 - Dónde: src/screens/NotificationsScreen.js:415 y 546
 - Cómo: toca borrar todo en Avisos: "Borrar todas las notificaciones".
 - Debería: "Borrar todos los avisos".
 
-### 56. [baja] "No podrá escribirte": la persona bloqueada sigue escribiendo en chats de club y partido
+### 56. [baja] "No podrá escribirte": la persona bloqueada sigue escribiendo en chats de club y partido — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ProfileScreen.js:399 y 823; alcance declarado en src/services/blockedUsers.js:11-12
 - Cómo: bloquea a un compañero de club; sus mensajes siguen apareciendo en el chat del club.
 - Debería: decir "no podrá escribirte por mensaje directo".
 
-### 57. [baja] Si quitas a un amigo y después lo bloqueas, el chat no dice que está bloqueado
+### 57. [baja] Si quitas a un amigo y después lo bloqueas, el chat no dice que está bloqueado — ARREGLADO (2026-12-26)
 - Dónde: src/services/messages.js, rama `dm` de `getThreadAccess` (línea ~660 en adelante)
 - Cómo: sin fila de amistad, `bloquear_usuario` no crea ninguna y el hilo antiguo dice "Tienen que ser amigos para escribirse" en vez de "Bloqueaste a esta persona".
 - Debería: consultar `isBlockedByMe` aunque no haya amistad.
@@ -413,17 +413,17 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: «Buscar en esta zona» y luego deslizas para actualizar (o cambias un filtro): vuelve la búsqueda por región, mientras que al volver de otra pantalla sí se conserva la zona.
 - Debería: actualizar la misma zona.
 
-### 76. [baja] «Partidos abiertos cerca de ti» muestra todo Chile
+### 76. [baja] «Partidos abiertos cerca de ti» muestra todo Chile — ARREGLADO (2026-12-26)
 - `src/screens/PartidosScreen.js:610`
 - Cómo: con ubicación, sin región ni distancia elegidas, no hay recorte.
 - Debería: decir «Todo Chile, los más cercanos primero».
 
-### 77. [baja] Partidos de clubes muestran requisitos que no corren
+### 77. [baja] Partidos de clubes muestran requisitos que no corren — ARREGLADO (2026-12-26)
 - `src/screens/MatchDetailScreen.js:1436`
 - Cómo: detalle de un partido entre clubes: puntaje mínimo, «cualquiera puede unirse», regla de salida con descuento y confirmación de asistencia, aunque la nómina se gestiona por club.
 - Debería: ocultar lo que no aplica.
 
-### 78. [baja] El número prometido en la lista de espera puede no ser el tuyo
+### 78. [baja] El número prometido en la lista de espera puede no ser el tuyo — ARREGLADO (2026-12-26)
 - `src/screens/MatchDetailScreen.js:1743` y `:1911`
 - Cómo: con prioridad «Muy confiable», «Anotarme como número 3» puede terminar en otro puesto, o empujarte hacia atrás después.
 - Debería: no prometer número, o avisar que hay prioridad.
@@ -438,42 +438,42 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: con el reloj del teléfono atrasado, o una pantalla vieja, `join_match` y `request_join` aceptan un partido ya empezado.
 - Debería: rechazar si `hora <= now()`.
 
-### 81. [baja] Compartir un partido cancelado manda una invitación normal
+### 81. [baja] Compartir un partido cancelado manda una invitación normal — ARREGLADO (2026-12-26)
 - `src/components/partidos/ShareSheet.js:39`
 - Cómo: compartes desde un partido cancelado o jugado: el texto lleva fecha, cupos y cuota, sin decir que no se juega.
 - Debería: esconder Compartir o decirlo en el texto.
 
-### 82. [baja] Los jugadores salen dos veces en la pestaña Confirmados
+### 82. [baja] Los jugadores salen dos veces en la pestaña Confirmados — ARREGLADO (2026-12-26)
 - `src/screens/ManageMatchScreen.js:767` y `:801`
 - Cómo: la lista de asientos ya trae a los con cuenta y debajo se repiten en otra tarjeta.
 - Debería: una sola lista con sus acciones.
 
-### 83. [baja] Las «Sugerencias» de la búsqueda vacía no se pueden tocar
+### 83. [baja] Las «Sugerencias» de la búsqueda vacía no se pueden tocar — ARREGLADO (2026-12-26)
 - `src/components/partidos/StateViews.js:143`
 - Cómo: sin resultados aparece «Ampliar a 10 km · 3 partidos» como fila; tocarla no hace nada. El texto fijo además aconseja distancia o día aunque el filtro sea otro.
 - Debería: que aplique el filtro.
 
-### 84. [baja] Calificar dice que solo vale la confirmación por GPS
+### 84. [baja] Calificar dice que solo vale la confirmación por GPS — ARREGLADO (2026-12-26)
 - `src/screens/RateMatchScreen.js:408`
 - Cómo: con TrueScore, la marca del organizador también habilita; el texto vacío dice que solo por GPS.
 - Debería: «compañeros con asistencia confirmada».
 
-### 85. [baja] La portada del partido no se ve en el detalle
+### 85. [baja] La portada del partido no se ve en el detalle — ARREGLADO (2026-12-26)
 - `src/screens/EditMatchScreen.js:592`
 - Cómo: dice «Visible para los inscritos»; el inscrito abre el partido y no hay foto (solo aparece en la vista previa del Inicio y en la lista de chats).
 - Debería: mostrarla en el detalle.
 
-### 86. [baja] «Te guardaron un asiento» con cualquier link, aunque ya no queden
+### 86. [baja] «Te guardaron un asiento» con cualquier link, aunque ya no queden — ARREGLADO (2026-12-26)
 - `src/screens/PartidoPublicoView.js:95`
 - Cómo: sin cuenta, un `?inv=` gastado o inventado igual lo promete; después de registrarte dice que no quedan.
 - Debería: validar el token o usar un texto condicional.
 
-### 87. [baja] «Lleva en efectivo» no calza con el resto
+### 87. [baja] «Lleva en efectivo» no calza con el resto — ARREGLADO (2026-12-26)
 - `src/screens/MatchSpotScreen.js:348`
 - Cómo: el resto dice que la cuota se acuerda con el organizador; aquí se exige efectivo.
 - Debería: «Cuota (se acuerda con el organizador)».
 
-### 88. [baja] Se puede filtrar y pedir edades bajo la mínima de la app
+### 88. [baja] Se puede filtrar y pedir edades bajo la mínima de la app — ARREGLADO (2026-12-26)
 - `src/screens/PartidosScreen.js:106`, `src/services/matchRules.js:302`
 - Cómo: el filtro de jugadores ofrece «12–17» y un partido admite mínimo 12, pero la cuenta se crea desde los 14.
 - Debería: partir en 14.
@@ -968,42 +968,42 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 
 ### 192. [media] Publicar paso 3: dice «13/14 confirmados» cuando 12 son asientos sin nombre. — ARREGLADO (2026-12-26)
 
-### 193. [baja] Perfil: el título «Mi perfil» se corta («Mi per...») por los botones del encabezado. ProfileScreen
+### 193. [baja] Perfil: el título «Mi perfil» se corta («Mi per...») por los botones del encabezado. ProfileScreen — ARREGLADO (2026-12-26)
 
-### 194. [baja] Perfil: «Sin evaluaciones» se corta en la tarjeta de reputación. ProfileScreen
+### 194. [baja] Perfil: «Sin evaluaciones» se corta en la tarjeta de reputación. ProfileScreen — ARREGLADO (2026-12-26)
 
-### 195. [baja] Perfil: «añade una portada» en minúscula.
+### 195. [baja] Perfil: «añade una portada» en minúscula. — ARREGLADO (2026-12-26)
 
-### 196. [baja] Editar perfil: «Sólo» y «Solo» en la misma pantalla; «guión» (es «guion»).
+### 196. [baja] Editar perfil: «Sólo» y «Solo» en la misma pantalla; «guión» (es «guion»). — ARREGLADO (2026-12-26)
 
-### 197. [baja] Editar perfil: la etiqueta «@username» está en inglés (el campo dice «@usuario»).
+### 197. [baja] Editar perfil: la etiqueta «@username» está en inglés (el campo dice «@usuario»). — ARREGLADO (2026-12-26)
 
-### 198. [baja] Editar perfil: flanco como «Der / Izq» abreviado.
+### 198. [baja] Editar perfil: flanco como «Der / Izq» abreviado. — ARREGLADO (2026-12-26)
 
 ### 199. [baja] Editar perfil: «Volante» y «Mediocampista» son lo mismo y aparecen como dos posiciones.
 
-### 200. [baja] Editar perfil: el subtítulo se corta («...al inscribirse conti...»).
+### 200. [baja] Editar perfil: el subtítulo se corta («...al inscribirse conti...»). — ARREGLADO (2026-12-26)
 
-### 201. [baja] Teléfono usa un encabezado distinto al resto (centrado, sin campana).
+### 201. [baja] Teléfono usa un encabezado distinto al resto (centrado, sin campana). — ARREGLADO (2026-12-26)
 
-### 202. [baja] Publicar partido: la cuota viene en $5.000; una persona puede publicar de pago sin querer.
+### 202. [baja] Publicar partido: la cuota viene en $5.000; una persona puede publicar de pago sin querer. — ARREGLADO (2026-12-26)
 
-### 203. [baja] Paso 1 promete «quiénes ya están», que recién se ve en el paso 3.
+### 203. [baja] Paso 1 promete «quiénes ya están», que recién se ve en el paso 3. — ARREGLADO (2026-12-26)
 
-### 204. [baja] Publicar: los botones de «jugadores totales» y «cupos» se llaman igual («Quitar un cupo») para el lector de pantalla.
+### 204. [baja] Publicar: los botones de «jugadores totales» y «cupos» se llaman igual («Quitar un cupo») para el lector de pantalla. — ARREGLADO (2026-12-26)
 
-### 205. [baja] Publicar paso 3: «Confirmado sin nombre» se corta en todas las filas.
+### 205. [baja] Publicar paso 3: «Confirmado sin nombre» se corta en todas las filas. — ARREGLADO (2026-12-26)
 
-### 206. [baja] Detalle del partido: la dirección es el texto completo del geocodificador (provincia, código postal, país) y repite «Plaza de Armas».
+### 206. [baja] Detalle del partido: la dirección es el texto completo del geocodificador (provincia, código postal, país) y repite «Plaza de Armas». — ARREGLADO (2026-12-26)
 
-### 207. [baja] Crear club no trae la región puesta, Publicar partido sí (Metropolitana).
+### 207. [baja] Crear club no trae la región puesta, Publicar partido sí (Metropolitana). — ARREGLADO (2026-12-26)
 
-### 208. [baja] El club habla de «banner» y «logo»; el perfil, de «portada» y «foto».
+### 208. [baja] El club habla de «banner» y «logo»; el perfil, de «portada» y «foto». — ARREGLADO (2026-12-26)
 
-### 209. [baja] La región se llama «Región Metropolitana de Santiago» en Crear club y «Metropolitana» en Publicar; el orden es alfabético y no geográfico.
+### 209. [baja] La región se llama «Región Metropolitana de Santiago» en Crear club y «Metropolitana» en Publicar; el orden es alfabético y no geográfico. — ARREGLADO (2026-12-26)
 
-### 210. [baja] Tarjeta Premium con 1 integrante: «$10.000 al mes · $10.000 por persona».
+### 210. [baja] Tarjeta Premium con 1 integrante: «$10.000 al mes · $10.000 por persona». — ARREGLADO (2026-12-26)
 
-### 211. [baja] Reservas: el texto de «Mis reservas» y los nombres de los recintos se cortan.
+### 211. [baja] Reservas: el texto de «Mis reservas» y los nombres de los recintos se cortan. — ARREGLADO (2026-12-26)
 
-### 212. [baja] Chat: el chat del partido muestra «26 dic» (fecha del partido) donde los demás muestran la hora del último movimiento.
+### 212. [baja] Chat: el chat del partido muestra «26 dic» (fecha del partido) donde los demás muestran la hora del último movimiento. — ARREGLADO (2026-12-26)

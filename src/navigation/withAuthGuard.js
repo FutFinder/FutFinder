@@ -39,7 +39,7 @@ export default function withAuthGuard(ScreenComponent, routeName, { VistaSinSesi
   const PantallaProtegida = withErrorBoundary(ScreenComponent, routeName);
 
   function GuardedScreen(props) {
-    const { isAuthenticated, setPendingDestination, user } = useAuth();
+    const { isAuthenticated, setPendingDestination, user, mfaPendiente } = useAuth();
     const { navigation, route } = props;
 
     // CON SESIÓN PERO SIN EL ALTA TERMINADA («¿Dónde juegas?»): pasa con
@@ -89,13 +89,15 @@ export default function withAuthGuard(ScreenComponent, routeName, { VistaSinSesi
       // Con vista sin sesión (el partido compartido) se queda acá: se muestra
       // lo público y desde ahí se crea la cuenta o se entra. Al terminar, el
       // destino pendiente devuelve a esta misma pantalla.
-      if (VistaSinSesion) return;
+      // Salvo que ya haya puesto su contraseña y sólo falte el código de dos
+      // pasos: ofrecerle «Crear cuenta» no tenía sentido. Login lo pide.
+      if (VistaSinSesion && !mfaPendiente) return;
       rootNav.reset({ index: 0, routes: [{ name: 'Login' }] });
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isAuthenticated]);
+    }, [isAuthenticated, mfaPendiente]);
 
     if (!isAuthenticated) {
-      if (VistaSinSesion && !esSalidaVoluntaria()) return <VistaSinSesion {...props} />;
+      if (VistaSinSesion && !mfaPendiente && !esSalidaVoluntaria()) return <VistaSinSesion {...props} />;
       return <View style={styles.fallback} />;
     }
 

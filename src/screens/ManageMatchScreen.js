@@ -566,6 +566,41 @@ export default function ManageMatchScreen({ route, navigation }) {
   // Desde la hora de inicio el servidor ya no acepta a nadie.
   const yaEmpezo = match.estado === 'en_curso' || match.estado === 'finalizado' || hasStarted(match);
 
+  // Lo que el organizador ve de cada jugador con cuenta. Con asientos va dentro
+  // de la lista de asientos; sin ellos, en la tarjeta del plantel.
+  const metaDeJugador = (a) => (
+    <View style={styles.metaRow}>
+      <Text style={styles.metaText}>
+        {posLabel(a.posicion_preferida) || 'Sin posición'}
+      </Text>
+      <TrueScoreChip score={a.trust_score} />
+    </View>
+  );
+  const asistenciaDe = (a) => (
+    <>
+      {a.asistencia === 'tarde' ? <Tag label="Llegó tarde" tone="gold" /> : null}
+      {a.estado === 'confirmado_gps' && a.asistencia !== 'tarde' ? <Tag label="Asistió" tone="green" /> : null}
+      {a.estado === 'no_asistio' ? <Tag label="No asistió" tone="danger" /> : null}
+    </>
+  );
+  const botonSacar = (a) => (
+    ts && !a.is_organizer && !canceled && !finished ? (
+      <Pressable
+        onPress={() => {
+          setExpulsando(a);
+          setSheet('expulsar');
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`Sacar a ${a.username} del partido`}
+        hitSlop={6}
+        disabled={!online || busyId === a.user_id}
+        style={({ pressed }) => [styles.iconSquare, pressed && { opacity: 0.8 }]}
+      >
+        <UserMinus color={C.red} size={14} strokeWidth={2.4} />
+      </Pressable>
+    ) : null
+  );
+
   return (
     <View style={styles.root}>
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
@@ -802,6 +837,13 @@ export default function ManageMatchScreen({ route, navigation }) {
                   version={version}
                   onCambio={load}
                   onVerPerfil={(userId) => navigation.navigate('UserProfile', { userId })}
+                  detalleDeCuenta={(a) => (
+                    <>
+                      {metaDeJugador(a)}
+                      {asistenciaDe(a)}
+                    </>
+                  )}
+                  accionDeCuenta={botonSacar}
                 />
               ) : (
               <Card style={{ gap: 9 }} radius={16}>
@@ -827,7 +869,7 @@ export default function ManageMatchScreen({ route, navigation }) {
                   action="Compartir partido"
                   onAction={() => setSheet('share')}
                 />
-              ) : (
+              ) : contadorDeJugadores(match) ? null : (
                 <Card style={{ paddingVertical: 4, paddingHorizontal: 13 }}>
                   {confirmed.map((a, i) => (
                     <View
@@ -840,31 +882,10 @@ export default function ManageMatchScreen({ route, navigation }) {
                           @{a.username}
                           {a.is_organizer ? ' · organizador' : ''}
                         </Text>
-                        <View style={styles.metaRow}>
-                          <Text style={styles.metaText}>
-                            {posLabel(a.posicion_preferida) || 'Sin posición'}
-                          </Text>
-                          <TrueScoreChip score={a.trust_score} />
-                        </View>
+                        {metaDeJugador(a)}
                       </View>
-                      {a.asistencia === 'tarde' ? <Tag label="Llegó tarde" tone="gold" /> : null}
-                      {a.estado === 'confirmado_gps' && a.asistencia !== 'tarde' ? <Tag label="Asistió" tone="green" /> : null}
-                      {a.estado === 'no_asistio' ? <Tag label="No asistió" tone="danger" /> : null}
-                      {ts && !a.is_organizer && !canceled && !finished ? (
-                        <Pressable
-                          onPress={() => {
-                            setExpulsando(a);
-                            setSheet('expulsar');
-                          }}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Sacar a ${a.username} del partido`}
-                          hitSlop={6}
-                          disabled={!online || busyId === a.user_id}
-                          style={({ pressed }) => [styles.iconSquare, pressed && { opacity: 0.8 }]}
-                        >
-                          <UserMinus color={C.red} size={14} strokeWidth={2.4} />
-                        </Pressable>
-                      ) : null}
+                      {asistenciaDe(a)}
+                      {botonSacar(a)}
                       <Pressable
                         onPress={() =>
                           a.user_id !== myId && navigation.navigate('UserProfile', { userId: a.user_id })

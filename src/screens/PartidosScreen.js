@@ -104,7 +104,7 @@ const POS_OPTS = [
 ];
 const EDAD_JUG_OPTS = [
   { label: 'Cualquier edad', value: null },
-  { label: '12–17', value: { min: 12, max: 17 } },
+  { label: '14–17', value: { min: 14, max: 17 } },
   { label: '18–25', value: { min: 18, max: 25 } },
   { label: '26–35', value: { min: 26, max: 35 } },
   { label: '36–45', value: { min: 36, max: 45 } },
@@ -539,11 +539,14 @@ export default function PartidosScreen({ navigation, route }) {
       if (filters.maxKm != null) {
         const wider = DIST_OPTS.filter((d) => d.value == null || d.value > filters.maxKm);
         for (const d of wider) {
-          const n = applyFilterSet({ ...filters, maxKm: d.value }).length;
+          const f = { ...filters, maxKm: d.value };
+          const n = applyFilterSet(f).length;
           if (n > 0) {
             out.push({
               label: d.value == null ? 'Quitar el límite de distancia' : `Ampliar a ${d.label}`,
               count: n,
+              filtros: f,
+              texto: text,
             });
             break;
           }
@@ -578,7 +581,7 @@ export default function PartidosScreen({ navigation, route }) {
         if (out.length >= 3) break;
         const n = await contarPartidos({ filtros: f, texto });
         if (!vivo) return;
-        if (n > 0) out.push({ label, count: n });
+        if (n > 0) out.push({ label, count: n, filtros: f, texto });
       }
 
       if (vivo) setSuggestions(out.slice(0, 3));
@@ -630,7 +633,7 @@ export default function PartidosScreen({ navigation, route }) {
     : filters.region
     ? shorten(filters.region)
     : userCoords
-    ? 'Partidos abiertos cerca de ti'
+    ? 'Todo Chile, los más cercanos primero'
     : 'Elige tu zona para ver partidos cerca';
 
   // Qué está achicando la búsqueda de jugadores, además del texto.
@@ -952,6 +955,10 @@ export default function PartidosScreen({ navigation, route }) {
                     {verMas}
                     <EmptyByFilters
                       suggestions={suggestions}
+                      onAplicar={(s) => {
+                        setFilters(s.filtros);
+                        setText(s.texto);
+                      }}
                       onClearFilters={() => {
                         setFilters(EMPTY_FILTERS);
                         setText('');

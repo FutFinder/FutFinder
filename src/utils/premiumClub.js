@@ -89,6 +89,8 @@ export function textoVigencia(club) {
 export function subtituloPremium(club, integrantes) {
   const vigencia = textoVigencia(club);
   if (vigencia) return vigencia;
+  // Con uno solo, «por persona» repetía el precio completo.
+  if (!(integrantes > 1)) return `${pesosCLP(PRECIO_PREMIUM_CLP)} al mes por club`;
   return `${pesosCLP(PRECIO_PREMIUM_CLP)} al mes · ${pesosCLP(precioPorPersona(integrantes))} por persona`;
 }
 

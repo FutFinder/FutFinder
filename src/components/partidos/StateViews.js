@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import {
   CloudOff,
   SearchX,
@@ -125,7 +125,7 @@ export function OfflineNotice({ at, onRetry }) {
   );
 }
 
-export function EmptyByFilters({ suggestions = [], onClearFilters, onPublish }) {
+export function EmptyByFilters({ suggestions = [], onAplicar, onClearFilters, onPublish }) {
   return (
     <View style={styles.box}>
       <View style={styles.icon}>
@@ -133,8 +133,8 @@ export function EmptyByFilters({ suggestions = [], onClearFilters, onPublish }) 
       </View>
       <Text style={styles.title}>No encontramos partidos</Text>
       <Text style={styles.text}>
-        Hay partidos publicados, pero ninguno cumple estos filtros. Prueba ampliando la
-        distancia o el día.
+        Hay partidos publicados, pero ninguno cumple estos filtros.
+        {suggestions.length > 0 ? ' Toca una sugerencia para ampliar la búsqueda.' : ' Prueba quitando alguno.'}
       </Text>
 
       {suggestions.length > 0 ? (
@@ -143,12 +143,17 @@ export function EmptyByFilters({ suggestions = [], onClearFilters, onPublish }) 
           {suggestions.map((s, i) => (
             <View key={s.label}>
               {i > 0 ? <View style={styles.suggestionDivider} /> : null}
-              <View style={styles.suggestionRow}>
+              <Pressable
+                onPress={() => onAplicar?.(s)}
+                accessibilityRole="button"
+                accessibilityLabel={`${s.label}: ${s.count} ${s.count === 1 ? 'partido' : 'partidos'}`}
+                style={({ pressed }) => [styles.suggestionRow, pressed && { opacity: 0.7 }]}
+              >
                 <Text style={styles.suggestionText}>{s.label}</Text>
                 <Text style={styles.suggestionCount}>
                   {s.count} {s.count === 1 ? 'partido' : 'partidos'}
                 </Text>
-              </View>
+              </Pressable>
             </View>
           ))}
         </View>
@@ -273,7 +278,7 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   suggestionsLabel: { fontSize: 10.5, fontFamily: F.bold, color: C.textGhost, letterSpacing: 0.9 },
-  suggestionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  suggestionRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   suggestionText: { flex: 1, fontSize: 12.5, fontFamily: F.semiBold, color: C.textStrong },
   suggestionCount: { fontSize: 11.5, fontFamily: F.bold, color: C.green },
   suggestionDivider: { height: 1, backgroundColor: C.divider, marginVertical: 9 },

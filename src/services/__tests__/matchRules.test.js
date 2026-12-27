@@ -432,10 +432,10 @@ test('un partido «abierto» que ya pasó sí se califica: lo que manda es el re
 // `matches_edad_check` se podía guardar `edad_min = 5` y estrellarse contra
 // la restricción con el error crudo de Postgres.
 
-test('validarRangoEdad: los límites son los de matches_edad_check (12 a 99)', () => {
-  assert.match(R.validarRangoEdad(5, 40), /entre 12 y 99/);
-  assert.match(R.validarRangoEdad(20, 120), /entre 12 y 99/);
-  assert.equal(R.validarRangoEdad(12, 99), null);
+test('validarRangoEdad: desde los 14, la edad mínima para tener cuenta', () => {
+  assert.match(R.validarRangoEdad(5, 40), /entre 14 y 99/);
+  assert.match(R.validarRangoEdad(20, 120), /entre 14 y 99/);
+  assert.equal(R.validarRangoEdad(14, 99), null);
 });
 
 test('validarRangoEdad: el mínimo tiene que ser ESTRICTAMENTE menor', () => {

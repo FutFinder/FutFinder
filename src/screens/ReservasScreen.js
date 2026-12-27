@@ -372,7 +372,7 @@ export default function ReservasScreen({ navigation, route }) {
                 <Building2 color={C.green} size={18} strokeWidth={2.2} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.recintoNombre} numberOfLines={1}>
+                <Text style={styles.recintoNombre} numberOfLines={2}>
                   {recintos.length === 0
                     ? 'Crear mi recinto'
                     : recintos.length === 1 ? recintos[0].nombre : `${recintos.length} recintos`}
@@ -409,7 +409,7 @@ export default function ReservasScreen({ navigation, route }) {
               <Text style={styles.recintoSub} numberOfLines={1}>
                 {misProximas > 0
                   ? `${misProximas} por jugar`
-                  : 'Lo que reservaste, con la hora y cómo llegar'}
+                  : 'Tus horas y cómo llegar'}
               </Text>
             </View>
             <ChevronRight color={C.textSecondary} size={18} strokeWidth={2.2} />
@@ -467,7 +467,7 @@ export default function ReservasScreen({ navigation, route }) {
                     <Text style={styles.horaTime}>{h.hora}</Text>
                     <Text style={styles.horaHoy}>· hoy</Text>
                   </View>
-                  <Text style={styles.horaNombre} numberOfLines={1}>{h.nombre}</Text>
+                  <Text style={styles.horaNombre} numberOfLines={2}>{h.nombre}</Text>
                   <Text style={styles.horaMeta} numberOfLines={1}>{h.meta}</Text>
                   <View style={styles.horaBottomRow}>
                     {/* Es lo más barato del recinto, no el precio de esa hora: con

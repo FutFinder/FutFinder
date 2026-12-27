@@ -30,7 +30,8 @@ import useConfirmarSalida from '../components/useConfirmarSalida';
 import { irAPestana } from '../utils/navigation';
 import { pickImage, uploadClubLogo, uploadClubBanner } from '../services/storage';
 import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet';
-import { NOMBRES_REGIONES, getComunasOfRegion } from '../data/regiones-chile';
+import { NOMBRES_REGIONES, PRIMERA_REGION, getComunasOfRegion } from '../data/regiones-chile';
+import { shorten } from '../components/partidos/FiltersSheet';
 import { OPCIONES_MODALIDAD } from '../utils/clubMeta';
 import { CATEGORIAS } from '../services/matchRules';
 import { alternarModalidad, modalidadesDe } from '../utils/clubModalidad';
@@ -43,7 +44,7 @@ import { enumerar } from '../utils/passwordStrength';
 export default function CreateClubScreen({ navigation }) {
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
-  const [region, setRegion] = useState(null);
+  const [region, setRegion] = useState(PRIMERA_REGION);
   const [comuna, setComuna] = useState(null);
   // MODALIDAD CON VALOR DE PARTIDA (2026-10-19). Empezaba en `null` y es uno
   // de los cuatro datos que exige `listo`, así que el botón quedaba
@@ -82,7 +83,7 @@ export default function CreateClubScreen({ navigation }) {
   const sucio =
     nombre.trim() !== '' ||
     descripcion.trim() !== '' ||
-    !!region ||
+    region !== PRIMERA_REGION ||
     !!comuna ||
     !!logoAsset ||
     !!bannerAsset;
@@ -160,11 +161,11 @@ export default function CreateClubScreen({ navigation }) {
     const fallos = [];
     if (logoAsset && data?.id) {
       const { error: logoErr } = await uploadClubLogo(data.id, logoAsset);
-      if (logoErr) fallos.push('el logo');
+      if (logoErr) fallos.push('el escudo');
     }
     if (bannerAsset && data?.id) {
       const { error: bannerErr } = await uploadClubBanner(data.id, bannerAsset);
-      if (bannerErr) fallos.push('el banner');
+      if (bannerErr) fallos.push('la portada');
     }
 
     setSaving(false);
@@ -216,7 +217,7 @@ export default function CreateClubScreen({ navigation }) {
           <Pressable
             onPress={handlePickBanner}
             accessibilityRole="button"
-            accessibilityLabel={bannerAsset ? 'Cambiar el banner del club' : 'Subir el banner del club'}
+            accessibilityLabel={bannerAsset ? 'Cambiar la portada del club' : 'Subir la portada del club'}
             style={({ pressed }) => [styles.bannerTap, pressed && { opacity: 0.85 }]}
           >
             {bannerAsset ? (
@@ -224,13 +225,13 @@ export default function CreateClubScreen({ navigation }) {
             ) : (
               <View style={styles.bannerPlaceholder}>
                 <Camera color={C.textMuted} size={20} strokeWidth={2} />
-                <Text style={styles.bannerHint}>Subir banner</Text>
+                <Text style={styles.bannerHint}>Subir portada</Text>
               </View>
             )}
             {bannerAsset && (
               <View style={styles.bannerEditChip}>
                 <Camera color={C.textPrimary} size={13} strokeWidth={2} />
-                <Text style={styles.bannerEditChipText}>Cambiar banner</Text>
+                <Text style={styles.bannerEditChipText}>Cambiar portada</Text>
               </View>
             )}
           </Pressable>
@@ -238,7 +239,7 @@ export default function CreateClubScreen({ navigation }) {
           <Pressable
             onPress={handlePickLogo}
             accessibilityRole="button"
-            accessibilityLabel={logoAsset ? 'Cambiar el logo del club' : 'Subir el logo del club'}
+            accessibilityLabel={logoAsset ? 'Cambiar el escudo del club' : 'Subir el escudo del club'}
             style={({ pressed }) => [styles.logoTap, pressed && { opacity: 0.8 }]}
           >
             {logoAsset ? (
@@ -251,7 +252,7 @@ export default function CreateClubScreen({ navigation }) {
             <View style={styles.logoHintRow}>
               <Camera color={C.textSecondary} size={14} strokeWidth={2} />
               <Text style={styles.logoHint}>
-                {logoAsset ? 'Cambiar logo' : 'Subir logo'}
+                {logoAsset ? 'Cambiar escudo' : 'Subir escudo'}
               </Text>
             </View>
           </Pressable>
@@ -331,7 +332,7 @@ export default function CreateClubScreen({ navigation }) {
               style={({ pressed }) => [styles.select, pressed && { opacity: 0.85 }]}
             >
               <Text style={region ? styles.selectValue : styles.selectPlaceholder}>
-                {region || 'Selecciona una región'}
+                {region ? shorten(region) : 'Selecciona una región'}
               </Text>
               <ChevronDown color={C.textSecondary} size={18} strokeWidth={2} />
             </Pressable>
@@ -425,7 +426,7 @@ export default function CreateClubScreen({ navigation }) {
           <View style={styles.grupo}>
             <FieldLabel>Color del tema</FieldLabel>
             <Text style={styles.temaHelp}>
-              Es solo un acento: se usa en el aro del logo, la línea del banner y los
+              Es solo un acento: se usa en el aro del escudo, la línea de la portada y los
               enlaces. Los botones principales y el resultado de los partidos no cambian.
             </Text>
             <ClubThemePicker value={tema} onChange={setTema} disabled={saving} />
@@ -449,7 +450,7 @@ export default function CreateClubScreen({ navigation }) {
         visible={!!porAjustar}
         asset={porAjustar?.asset}
         proporcion={porAjustar?.proporcion}
-        titulo={porAjustar?.destino === 'logo' ? 'Ajusta el logo' : 'Ajusta el banner'}
+        titulo={porAjustar?.destino === 'logo' ? 'Ajusta el escudo' : 'Ajusta la portada'}
         maxDimension={porAjustar?.destino === 'logo' ? 800 : 1600}
         onCancelar={() => setPorAjustar(null)}
         onListo={(foto) => {

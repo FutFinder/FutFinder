@@ -18,7 +18,7 @@ import {
   fuentes as F,
 } from '../../theme/colors';
 import { formatFechaCorta } from './DateTimeSheets';
-import { cuotaLabel } from '../../services/matchRules';
+import { cuotaLabel, hasFinished } from '../../services/matchRules';
 import { resumenDeJugadores } from '../../utils/asientos.js';
 import { URL_PUBLICA } from '../../utils/direccionPublica';
 
@@ -48,11 +48,16 @@ export function matchShareText(match) {
     (match.cupos_disponibles != null
       ? `${match.cupos_disponibles} ${match.cupos_disponibles === 1 ? 'cupo' : 'cupos'}`
       : '');
+  // Cancelado o ya jugado no se comparte como invitación: sin cupos ni cuota.
+  const cierre = match.estado === 'cancelado'
+    ? 'Partido cancelado'
+    : match.estado === 'finalizado' || hasFinished(match) ? 'Este partido ya se jugó' : null;
   const partes = [
     `${match.titulo}`,
+    cierre,
     when,
     [match.cancha_nombre, match.comuna].filter(Boolean).join(' · '),
-    [cupos, cuotaLabel(match.precio_cuota)].filter(Boolean).join(' · '),
+    cierre ? null : [cupos, cuotaLabel(match.precio_cuota)].filter(Boolean).join(' · '),
     matchShareUrl(match),
   ].filter(Boolean);
   return partes.join('\n');

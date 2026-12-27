@@ -63,7 +63,7 @@ export default function PlayerHeroCard({
         ) : (
           <BannerBackdrop
             variant={mostrarVacio ? 'empty' : 'filled'}
-            emptyLabel={mostrarVacio && onPressBanner ? 'añade una portada' : undefined}
+            emptyLabel={mostrarVacio && onPressBanner ? 'Añade una portada' : undefined}
           />
         )}
         <View style={styles.badgeRow}>
@@ -150,7 +150,7 @@ export default function PlayerHeroCard({
             }
             label="Reputación"
             value={
-              rating.hasRatings ? `${rating.value} · ${rating.count} eval.` : 'Sin evaluaciones'
+              rating.hasRatings ? `${rating.value} · ${rating.count} eval.` : 'Sin notas aún'
             }
             empty={!rating.hasRatings}
             gold={rating.hasRatings}

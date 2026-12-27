@@ -52,6 +52,8 @@ export default function AsientosDelPartido({
   onVerPerfil,
   onUnirme,
   etiquetaUnirme,
+  detalleDeCuenta,
+  accionDeCuenta,
 }) {
   const matchId = match?.id;
   const [sinCuenta, setSinCuenta] = useState([]);
@@ -181,6 +183,8 @@ export default function AsientosDelPartido({
         onVerPerfil={onVerPerfil}
         onUnirme={onUnirme}
         etiquetaUnirme={etiquetaUnirme}
+        detalleDeCuenta={detalleDeCuenta}
+        accionDeCuenta={accionDeCuenta}
       />
 
       {errorDeCarga ? (

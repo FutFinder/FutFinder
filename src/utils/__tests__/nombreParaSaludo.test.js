@@ -61,7 +61,7 @@ test('«Crear cuenta» pasa el nombre, y el Inicio saluda con él', () => {
 test('Editar perfil deja cambiar el nombre y dice que sólo lo ve su dueño', () => {
   const pantalla = leer('src/screens/EditProfileScreen.js');
   assert.match(pantalla, /guardarMiNombre\(/);
-  assert.match(pantalla, /Sólo lo ves tú/);
+  assert.match(pantalla, /Solo lo ves tú/);
   assert.match(leer('src/services/auth.js'), /export async function guardarMiNombre\(/);
   // Nunca a `profiles`: ahí lo leería cualquier cuenta con sesión.
   assert.doesNotMatch(pantalla, /nombre: nombre/);

@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertCircle, ArrowLeft, CheckCircle2, Smartphone } from 'lucide-react-native';
 
+import NotificationBell from '../components/NotificationBell';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import {
   enviarCodigoTelefono,
@@ -135,7 +136,7 @@ export default function VerificarTelefonoScreen({ navigation }) {
           <ArrowLeft color={C.textPrimary} size={20} />
         </Pressable>
         <Text style={styles.headerTitle}>Teléfono</Text>
-        <View style={{ width: 40 }} />
+        <NotificationBell />
       </View>
 
       <View style={styles.body}>
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
@@ -289,7 +290,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.surface,
     alignItems: 'center', justifyContent: 'center',
   },
-  headerTitle: { color: C.textPrimary, fontSize: 18, fontFamily: F.extraBold, letterSpacing: -0.3 },
+  headerTitle: { flex: 1, color: C.textPrimary, fontSize: 18, fontFamily: F.extraBold, letterSpacing: -0.3 },
   body: { paddingHorizontal: 16 },
   card: {
     backgroundColor: C.surfaceAlt,

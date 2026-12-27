@@ -43,6 +43,10 @@ export default function ListaDeAsientos({
   onVerPerfil,
   onUnirme,
   etiquetaUnirme = 'Unirme',
+  // Lo propio de quien gestiona, para los asientos con cuenta: qué va debajo
+  // del nombre y qué botón se suma al final.
+  detalleDeCuenta,
+  accionDeCuenta,
 }) {
   return (
     <View style={styles.lista}>
@@ -65,6 +69,8 @@ export default function ListaDeAsientos({
           onVerPerfil={onVerPerfil}
           onUnirme={onUnirme}
           etiquetaUnirme={etiquetaUnirme}
+          detalleDeCuenta={detalleDeCuenta}
+          accionDeCuenta={accionDeCuenta}
         />
       ))}
     </View>
@@ -88,10 +94,12 @@ function Fila({
   onVerPerfil,
   onUnirme,
   etiquetaUnirme,
+  detalleDeCuenta,
+  accionDeCuenta,
 }) {
   const conCuenta = a.tipo === 'creador' || a.tipo === 'cuenta';
   const titulo = a.falta
-    ? 'Confirmado sin nombre'
+    ? 'Sin nombre'
     : conCuenta
     ? `@${a.username || 'jugador'}`
     : a.tipo === 'nombre'
@@ -151,6 +159,7 @@ function Fila({
         <Text numberOfLines={1} style={[styles.titulo, a.tipo === 'libre' && styles.tituloLibre, a.falta && styles.tituloFalta]}>
           {titulo}
         </Text>
+        {conCuenta && detalleDeCuenta ? detalleDeCuenta(a) : null}
       </View>
       {etiqueta ? <Tag label={etiqueta.label} tone={etiqueta.tone} /> : null}
     </>
@@ -194,6 +203,8 @@ function Fila({
       {puedeLiberar ? (
         <Accion icon={X} label="Liberar este asiento" onPress={() => onLiberar(a)} disabled={ocupado} tono="rojo" />
       ) : null}
+
+      {conCuenta && accionDeCuenta ? accionDeCuenta(a) : null}
 
       {!editable && !libresFijos && a.tipo === 'libre' && !a.guardado && onUnirme ? (
         <Pressable

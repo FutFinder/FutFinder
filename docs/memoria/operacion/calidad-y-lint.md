@@ -36,6 +36,9 @@ verdad** y la puerta significa algo.
   los identificadores en tiempo de ejecución, así que un nombre mal escrito
   solo revienta cuando esa rama corre. Costó una sesión entera de
   diagnóstico (ver [decisión](../decisiones/2026-08-11-contexto-cta-desafio.md)).
+- `react/jsx-no-undef` (2026-12-26) cubre lo que `no-undef` no mira: un
+  componente usado en JSX sin importar. Un `<Pressable>` así pasó el lint y
+  las pruebas, y rompía la pantalla.
 - `react-hooks/rules-of-hooks` en error; `exhaustive-deps` en aviso, porque
   hay dependencias omitidas a propósito y revisarlas es trabajo aparte.
 - `react/jsx-uses-vars` y `jsx-uses-react` no detectan fallos: existen para

@@ -10,8 +10,10 @@ import {
   alfa,
 } from '../../theme/colors';
 
-/** A partir de cuántos caracteres ofrecemos "Ver más". */
-const LIMITE_COLAPSADO = 150;
+import { biografiaPasaDe } from '../../utils/biografia';
+
+/** Renglones que se ven sin tocar "Ver más". */
+const RENGLONES = 3;
 
 /**
  * "Sobre mí": biografía del jugador.
@@ -41,11 +43,11 @@ export default function PlayerBioSection({ bio, isOwnProfile, onEdit }) {
     );
   }
 
-  const esLarga = texto.length > LIMITE_COLAPSADO;
+  const esLarga = biografiaPasaDe(texto, RENGLONES);
 
   return (
     <View style={styles.card}>
-      <Text style={styles.text} numberOfLines={expandida ? undefined : 3}>
+      <Text style={styles.text} numberOfLines={expandida ? undefined : RENGLONES}>
         {texto}
       </Text>
       {esLarga && (

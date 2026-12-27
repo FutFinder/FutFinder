@@ -29,7 +29,7 @@ function almacen() {
   }
 }
 
-export function guardarDatosParaVerificar({ email, fechaNacimiento, registro } = {}) {
+export function guardarDatosParaVerificar({ email, fechaNacimiento, registro, envio } = {}) {
   datos = {
     email: typeof email === 'string' ? email.trim() : '',
     fechaNacimiento: fechaNacimiento ?? null,
@@ -40,6 +40,9 @@ export function guardarDatosParaVerificar({ email, fechaNacimiento, registro } =
   } catch {
     // Sin almacenamiento (modo privado lleno, nativo): basta la memoria.
   }
+  // Cómo salió el envío del código: sólo en memoria. Al recargar la página ya
+  // no dice nada cierto.
+  if (envio?.error || envio?.esperar > 0) datos = { ...datos, envio };
 }
 
 export function leerDatosParaVerificar() {

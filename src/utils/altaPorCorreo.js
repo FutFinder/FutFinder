@@ -27,6 +27,7 @@ export const MENSAJES_ALTA = {
   reenviado: 'Te enviamos un código nuevo. El anterior ya no sirve.',
   esperaParaReenviar: (segundos) =>
     `Ya te enviamos un código hace poco. Podrás pedir otro en ${segundos} s.`,
+  envioFallido: 'No pudimos enviarte el código. Revisa tu conexión y toca «Reenviar código».',
   reenvioFallido: 'No pudimos reenviar el código. Revisa tu conexión e intenta de nuevo.',
 };
 
@@ -112,4 +113,14 @@ export function repartirCodigo(casillas, idx, texto, largo = casillas.length) {
     i += 1;
   }
   return { casillas: nuevas, foco: Math.min(i, largo - 1) };
+}
+
+/**
+ * Lo que se dice al abrir la verificación si el código NO salió. `null` si
+ * salió: la pantalla ya dice a qué correo se envió.
+ */
+export function avisoDeEnvio(envio) {
+  if (!envio) return null;
+  if (envio.esperar > 0) return MENSAJES_ALTA.esperaParaReenviar(envio.esperar);
+  return envio.error ? MENSAJES_ALTA.envioFallido : null;
 }

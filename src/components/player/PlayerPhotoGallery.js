@@ -30,6 +30,8 @@ export default function PlayerPhotoGallery({
   photos = [],
   isOwnProfile,
   onAdd,
+  // Con la galería llena no se ofrece «Añadir»: editar sólo diría que no caben.
+  llena = false,
   onOpenPhoto,
   conError = false,
   onReintentar,
@@ -43,7 +45,7 @@ export default function PlayerPhotoGallery({
 
   return (
     <View style={styles.grid}>
-      {isOwnProfile && (
+      {isOwnProfile && !llena && (
         <Pressable
           onPress={onAdd}
           accessibilityRole="button"

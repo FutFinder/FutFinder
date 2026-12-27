@@ -185,9 +185,9 @@ const sortEs = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' });
 // Pre-ordenamos todo alfabéticamente
 // La Metropolitana primero —es donde está casi todo— y el resto en orden
 // alfabético. Antes quedaba a media lista y había que buscarla siempre.
-const PRIMERA = 'Región Metropolitana de Santiago';
+export const PRIMERA_REGION = 'Región Metropolitana de Santiago';
 export const REGIONES = [...REGIONES_RAW]
-  .sort((a, b) => (a.nombre === PRIMERA ? -1 : b.nombre === PRIMERA ? 1 : sortEs(a.nombre, b.nombre)))
+  .sort((a, b) => (a.nombre === PRIMERA_REGION ? -1 : b.nombre === PRIMERA_REGION ? 1 : sortEs(a.nombre, b.nombre)))
   .map((r) => ({
     ...r,
     comunas: [...r.comunas].sort(sortEs),

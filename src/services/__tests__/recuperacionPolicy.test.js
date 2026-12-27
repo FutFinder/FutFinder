@@ -88,7 +88,14 @@ test('el límite de envíos sí se le dice a la persona', async () => {
     'ana@futfinder.cl',
     clienteFalso({ signInWithOtp: { error: { code: 'over_email_send_rate_limit', message: 'x' } } })
   );
-  assert.equal(r.error.message, MENSAJES.demasiadosIntentos);
+  // Sin segundos en el texto se asume la espera completa; con ellos, esos.
+  assert.equal(r.esperar, 60);
+  assert.match(r.error.message, /Podrás pedir otro en 60 s/);
+  const conSegundos = await pedirCodigo(
+    'ana@futfinder.cl',
+    clienteFalso({ signInWithOtp: { error: { message: 'you can only request this after 38 seconds.' } } })
+  );
+  assert.equal(conSegundos.esperar, 38);
 });
 
 // ── Paso 2: verificar el código ──────────────────────────────────────

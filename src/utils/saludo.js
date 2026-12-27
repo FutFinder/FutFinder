@@ -24,7 +24,9 @@ function conMayusculaInicial(palabra) {
  * «jugador».
  */
 export function nombreParaSaludo(user, username) {
-  const nombre = limpiarNombre(user?.user_metadata?.nombre);
+  // Google no manda `nombre`: manda `full_name` o `name`.
+  const datos = user?.user_metadata;
+  const nombre = limpiarNombre(datos?.nombre) || limpiarNombre(datos?.full_name) || limpiarNombre(datos?.name);
   if (nombre) return conMayusculaInicial(nombre.split(' ')[0]);
   return (username && String(username).trim()) || 'jugador';
 }

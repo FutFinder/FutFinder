@@ -249,10 +249,10 @@ export default function EditClubScreen({ navigation, route }) {
     // que dice cuál fue.
     const pasos = [];
     if (newLogoAsset) {
-      pasos.push({ nombre: 'subir el logo', fn: () => uploadClubLogo(club.id, newLogoAsset) });
+      pasos.push({ nombre: 'subir el escudo', fn: () => uploadClubLogo(club.id, newLogoAsset) });
     }
     if (newBannerAsset) {
-      pasos.push({ nombre: 'subir el banner', fn: () => uploadClubBanner(club.id, newBannerAsset) });
+      pasos.push({ nombre: 'subir la portada', fn: () => uploadClubBanner(club.id, newBannerAsset) });
     }
     pasos.push({
       nombre: 'guardar los cambios',
@@ -395,7 +395,7 @@ export default function EditClubScreen({ navigation, route }) {
               onPress={handlePickBanner}
               accessibilityRole="button"
               accessibilityLabel={
-                newBannerAsset || club?.banner_url ? 'Cambiar banner del club' : 'Subir banner del club'
+                newBannerAsset || club?.banner_url ? 'Cambiar portada del club' : 'Subir portada del club'
               }
               style={({ pressed }) => [styles.bannerTap, pressed && { opacity: 0.85 }]}
             >
@@ -406,13 +406,13 @@ export default function EditClubScreen({ navigation, route }) {
               ) : (
                 <View style={styles.bannerPlaceholder}>
                   <Camera color={C.textMuted} size={20} strokeWidth={2} />
-                  <Text style={styles.bannerHint}>Subir banner (opcional)</Text>
+                  <Text style={styles.bannerHint}>Subir portada (opcional)</Text>
                 </View>
               )}
               {(newBannerAsset || club?.banner_url) && (
                 <View style={styles.bannerEditChip}>
                   <Camera color={C.textPrimary} size={13} strokeWidth={2} />
-                  <Text style={styles.bannerEditChipText}>Cambiar banner</Text>
+                  <Text style={styles.bannerEditChipText}>Cambiar portada</Text>
                 </View>
               )}
             </Pressable>
@@ -421,7 +421,7 @@ export default function EditClubScreen({ navigation, route }) {
               onPress={handlePickLogo}
               accessibilityRole="button"
               accessibilityLabel={
-                newLogoAsset || club?.foto_url ? 'Cambiar logo del club' : 'Subir logo del club'
+                newLogoAsset || club?.foto_url ? 'Cambiar escudo del club' : 'Subir escudo del club'
               }
               style={({ pressed }) => [styles.logoTap, pressed && { opacity: 0.8 }]}
             >
@@ -443,7 +443,7 @@ export default function EditClubScreen({ navigation, route }) {
               <View style={styles.logoHintRow}>
                 <Camera color={C.textMuted} size={14} strokeWidth={2} />
                 <Text style={styles.logoHint}>
-                  {newLogoAsset || club?.foto_url ? 'Cambiar logo' : 'Subir logo (opcional)'}
+                  {newLogoAsset || club?.foto_url ? 'Cambiar escudo' : 'Subir escudo (opcional)'}
                 </Text>
               </View>
             </Pressable>
@@ -661,7 +661,7 @@ export default function EditClubScreen({ navigation, route }) {
           <View style={styles.card}>
             <Text style={styles.label}>Color del tema</Text>
             <Text style={styles.help}>
-              Es solo un acento: se usa en el aro del logo, la línea del banner y los
+              Es solo un acento: se usa en el aro del escudo, la línea de la portada y los
               enlaces. Los botones principales y el resultado de los partidos no cambian.
             </Text>
             <ClubThemePicker value={tema} onChange={setTema} disabled={saving} />
@@ -697,7 +697,7 @@ export default function EditClubScreen({ navigation, route }) {
         visible={!!porAjustar}
         asset={porAjustar?.asset}
         proporcion={porAjustar?.proporcion}
-        titulo={porAjustar?.destino === 'logo' ? 'Ajusta el logo' : 'Ajusta el banner'}
+        titulo={porAjustar?.destino === 'logo' ? 'Ajusta el escudo' : 'Ajusta la portada'}
         maxDimension={porAjustar?.destino === 'logo' ? 800 : 1600}
         onCancelar={() => setPorAjustar(null)}
         onListo={(foto) => {

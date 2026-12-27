@@ -20,7 +20,7 @@ test('MatchDetail sin sesión muestra el partido público en vez de mandar a Log
   const nav = leer('navigation/AppNavigator.js');
   assert.match(nav, /withAuthGuard\(MatchDetailScreen, 'MatchDetail', \{ VistaSinSesion: PartidoPublicoView \}\)/);
   const guarda = leer('navigation/withAuthGuard.js');
-  assert.match(guarda, /if \(VistaSinSesion\) return;/);
+  assert.match(guarda, /if \(VistaSinSesion && !mfaPendiente\) return;/);
   assert.match(guarda, /return <VistaSinSesion \{\.\.\.props\} \/>/);
   assert.match(leer('screens/PartidoPublicoView.js'), /getPartidoPublico\(matchId\)/);
 });
@@ -80,7 +80,7 @@ test('un enlace directo con sesión pero sin el alta terminada manda a «¿Dónd
 });
 
 test('«Ya tengo cuenta» no saluda «te compartieron algo», ni /inicio cuenta como enlace', () => {
-  assert.match(leer('screens/LoginScreen.js'), /route\?\.params\?\.porEnlace !== false/);
+  assert.match(leer('screens/LoginScreen.js'), /String\(route\?\.params\?\.porEnlace\) !== 'false'/);
   assert.match(leer('contexts/AuthContext.js'), /pendingRef\.current\.name !== 'Main'/);
   assert.match(leer('screens/PartidoPublicoView.js'), /navigate\('Login', \{ porEnlace: false \}\)/);
 });

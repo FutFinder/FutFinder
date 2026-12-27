@@ -760,6 +760,11 @@ export default function ChatThreadScreen({ route, navigation }) {
     const important = parsed.command === '/importante';
     const mentionAll = parsed.command === '/todos';
 
+    // Antes del permiso: fuera del club no lo puede usar nadie.
+    if (important && t?.type !== 'club') {
+      notify('No disponible aquí', 'Los avisos /importante solo existen en el chat del club.');
+      return;
+    }
     if (important && !isClubAdmin) {
       notify(
         'Solo los administradores',

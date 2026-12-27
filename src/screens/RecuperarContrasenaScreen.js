@@ -14,6 +14,7 @@ import { ArrowLeft, Eye, EyeOff } from 'lucide-react-native';
 
 import FutFinderMark from '../components/FutFinderMark';
 import Banner from '../components/Banner';
+import useConfirmacion from '../components/useConfirmacion';
 import { Card, IconButton, Button } from '../components/reservas/ui';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import {
@@ -72,6 +73,11 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
       : null
   );
   const [espera, setEspera] = useState(0);
+  // El límite de envíos es por correo: con otro se puede pedir al tiro.
+  const [correoEnEspera, setCorreoEnEspera] = useState(null);
+  const { confirmar, dialogo } = useConfirmacion();
+  const confirmarRef = useRef(confirmar);
+  confirmarRef.current = confirmar;
   const codigoRef = useRef(null);
   const { consumePendingDestination } = useAuth();
   // Desde Ajustes el código se comprueba en un cliente aparte: en el de la app
@@ -110,8 +116,15 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
       if (desdeAjustes) return;
       if (pasoRef.current !== 'mfa' && pasoRef.current !== 'nueva') return;
       e.preventDefault();
-      terminadoRef.current = true;
-      signOut().finally(() => navigation.dispatch(e.data.action));
+      confirmarRef.current(
+        '¿Salir sin elegir tu contraseña?',
+        'Se cerrará tu sesión y tendrás que pedir otro código para entrar.',
+        () => {
+          terminadoRef.current = true;
+          signOut().finally(() => navigation.dispatch(e.data.action));
+        },
+        { confirmar: 'Salir', cancelar: 'Seguir aquí' }
+      );
     });
   }, [navigation, desdeAjustes]);
 
@@ -153,14 +166,19 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
       return;
     }
     setCargando(true);
-    const { error } = await pedirCodigoDeRecuperacion(correo);
+    const { error, esperar } = await pedirCodigoDeRecuperacion(correo);
     setCargando(false);
     if (error) {
+      if (esperar > 0) {
+        setEspera(esperar);
+        setCorreoEnEspera(correo.toLowerCase());
+      }
       mostrar('error', 'No pudimos enviar el código', error.message);
       return;
     }
     setCodigo('');
     setEspera(ESPERA_REENVIO);
+    setCorreoEnEspera(correo.toLowerCase());
     setPaso('codigo');
     mostrar('success', 'Revisa tu correo', MENSAJES_RECUPERACION.codigoEnviado(correo.toLowerCase()));
   };
@@ -259,6 +277,8 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
     navigation.reset({ index: 0, routes: [{ name: desdeAjustes ? 'Main' : 'Welcome' }] });
   };
 
+  const hayQueEsperar = espera > 0 && email.trim().toLowerCase() === correoEnEspera;
+
   const campoCodigo = (onCompleto, etiqueta) => (
     <TextInput
       ref={codigoRef}
@@ -336,7 +356,12 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
                 />
               </Card>
               <View style={{ marginTop: 22 }}>
-                <Button label={cargando ? 'Enviando…' : 'Enviar código'} onPress={enviarCodigo} loading={cargando} />
+                <Button
+                  label={cargando ? 'Enviando…' : hayQueEsperar ? `Podrás pedir otro en ${espera} s` : 'Enviar código'}
+                  onPress={enviarCodigo}
+                  loading={cargando}
+                  disabled={hayQueEsperar}
+                />
               </View>
             </>
           )}
@@ -430,6 +455,7 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
           )}
         </ScrollView>
       </SafeAreaView>
+      {dialogo}
     </KeyboardAvoidingView>
   );
 }

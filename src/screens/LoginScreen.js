@@ -10,7 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Eye, EyeOff, Check } from 'lucide-react-native';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react-native';
 
 import FutFinderMark from '../components/FutFinderMark';
 import Banner from '../components/Banner';
@@ -30,7 +30,7 @@ import { guardarDatosParaVerificar } from '../utils/datosParaVerificar';
 import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
 import { useIsFocused } from '@react-navigation/native';
-import useGoogleActivo from '../utils/useGoogleActivo';
+import useGoogleActivo, { useGoogleBloqueadoAqui } from '../utils/useGoogleActivo';
 
 /** La «G» de Google como texto, en la paleta de la app (firma de icono de `Button`). */
 function MarcaG({ color, size }) {
@@ -53,6 +53,7 @@ function inicialDe(texto) {
 export default function LoginScreen({ navigation, route }) {
   // Sólo con Google encendido en Supabase (ver useGoogleActivo).
   const googleActivo = useGoogleActivo();
+  const googleBloqueado = useGoogleBloqueadoAqui();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -70,7 +71,7 @@ export default function LoginScreen({ navigation, route }) {
   // recibía «Qué bueno verte de vuelta» con «Regístrate» chico al pie.
   // «Ya tengo cuenta» desde la vista pública manda `porEnlace: false`: quien
   // dice que tiene cuenta no tiene por qué ver «crea tu cuenta».
-  const [porEnlace] = useState(() => route?.params?.porEnlace !== false && !!hayDestinoPendiente?.());
+  const [porEnlace] = useState(() => String(route?.params?.porEnlace) !== 'false' && !!hayDestinoPendiente?.());
   const passwordRef = useRef(null);
   const codigoRef = useRef(null);
   const pasoRef = useRef(paso);
@@ -106,11 +107,11 @@ export default function LoginScreen({ navigation, route }) {
     },
   });
 
-  const irAVerificar = (email) => {
-    guardarDatosParaVerificar({ email });
+  const irAVerificar = async (email) => {
     // La pantalla dice «te enviamos un código»: hay que mandarlo de verdad.
-    // Antes sólo se navegaba y había que esperar 60 s para pedir uno.
-    resendOtp({ email }).catch(() => {});
+    // Si no salió (muy seguido, sin red), la verificación lo dice al abrir.
+    const envio = await resendOtp({ email }).catch(() => ({ error: true, esperar: 0 }));
+    guardarDatosParaVerificar({ email, envio });
     navigation.navigate('Verification');
   };
 
@@ -214,6 +215,13 @@ export default function LoginScreen({ navigation, route }) {
 
     const result = await loginWithEmail({ email, password });
 
+    // Cuenta creada o sin confirmar todavía → código de verificación. Va antes
+    // del error: el correo sin confirmar trae las dos cosas.
+    if (result.needsVerification) {
+      await irAVerificar(result.email || email);
+      return;
+    }
+
     if (result.error) {
       // La cuenta queda sin contraseña hasta ingresar el código del alta: quien
       // lo dejó a medias y vuelve por acá ve «incorrectos» sin saber por qué.
@@ -225,12 +233,6 @@ export default function LoginScreen({ navigation, route }) {
           ? `${msg}. Si creaste tu cuenta y no ingresaste el código del correo, vuelve a «Crear cuenta» con el mismo correo.`
           : msg
       );
-      return;
-    }
-
-    // Cuenta creada o sin confirmar todavía → código de verificación.
-    if (result.needsVerification) {
-      irAVerificar(result.email);
       return;
     }
 
@@ -251,7 +253,7 @@ export default function LoginScreen({ navigation, route }) {
     const destino = decideAuthDestination({ session, onboardingDone: done });
 
     if (destino === 'verify-email') {
-      irAVerificar(email);
+      await irAVerificar(email);
       return;
     }
 
@@ -488,12 +490,9 @@ export default function LoginScreen({ navigation, route }) {
             {/* Esta app siempre mantiene la sesión abierta entre usos
                 (`persistSession: true` en services/supabase.js) — no hay
                 una vía para cerrarla "salvo esta vez", así que el control
-                se muestra fijo en vez de fingir que se puede desactivar. */}
+                es sólo un texto: con forma de casilla, parecía que se podía tocar. */}
             <View style={styles.keepSessionRow}>
-              <View style={[styles.checkbox, styles.checkboxOn]}>
-                <Check color={C.textOnGreen} size={13} strokeWidth={3} />
-              </View>
-              <Text style={styles.keepSessionText}>Mantener mi sesión abierta</Text>
+              <Text style={styles.keepSessionText}>Tu sesión queda abierta en este dispositivo.</Text>
             </View>
           </Card>
 
@@ -507,6 +506,12 @@ export default function LoginScreen({ navigation, route }) {
               variant={porEnlace && !remembered ? 'secondary' : 'primary'}
             />
             {porEnlace && !remembered ? null : bloqueGoogle}
+            {googleBloqueado ? (
+              <Text style={styles.keepSessionText}>
+                ¿Creaste tu cuenta con Google? Abre FutFinder en Safari o Chrome: Google no deja
+                entrar desde el navegador de esta app.
+              </Text>
+            ) : null}
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>¿Aún no tienes cuenta?</Text>
               <Text style={styles.footerLink} onPress={() => navigation.navigate('Register')}> Regístrate</Text>
@@ -576,11 +581,6 @@ const styles = StyleSheet.create({
   passwordInput: { flex: 1, minWidth: 0, height: '100%', color: C.textPrimary, fontFamily: F.bold, fontSize: 14.5 },
 
   keepSessionRow: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 16 },
-  checkbox: {
-    width: 20, height: 20, borderRadius: 6, flexShrink: 0,
-    borderWidth: 1.5, borderColor: C.border, alignItems: 'center', justifyContent: 'center',
-  },
-  checkboxOn: { backgroundColor: C.green, borderColor: C.green },
   keepSessionText: { fontFamily: F.semiBold, fontSize: 12.5, color: C.textSecondary },
 
   footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },

@@ -130,7 +130,8 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    // 6 y no 8: con 8, «Mi perfil» se cortaba a 375 px.
+    gap: 6,
     paddingHorizontal: S.screenPadding,
     paddingTop: 4,
     paddingBottom: 12,
@@ -159,8 +160,8 @@ const styles = StyleSheet.create({
     height: S.tapBtn,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
+    gap: 5,
+    paddingHorizontal: 9,
     borderRadius: R.iconBtn,
     borderWidth: 1,
     borderColor: C.border,
