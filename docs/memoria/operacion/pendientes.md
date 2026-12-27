@@ -8,7 +8,7 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 **Quedan 2 de 212** (al 2026-12-26: el 187 y el 199; lo corregido va marcado «ARREGLADO»). El 52, el 79 y el 80 se corrigieron con la **258, aplicada en producción el 2026-12-26** (huellas, disparador y permisos verificados; sin probar con cuentas reales): el aviso agrupado sube en la bandeja; salirse o que te saquen descuenta la asistencia por GPS (lo sumado de más antes no se corrige); a un partido empezado no se entra ni se pide cupo. De los que quedan, el 199 (unir «Volante» y «Mediocampista») cambia datos guardados y es decisión de Vicente. Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.
 
-**Los últimos 39 bajos (2026-12-26):** clubes, reservas, ajustes y legal. **266, sin aplicar en producción** (#179, quitar el teléfono; la app ya funciona sin ella). **Por decidir:** la privacidad ahora nombra a Vercel y Google sin subir `VERSION_LEGAL`; #176 (exportar como archivo en el teléfono) llega con el próximo build y no se probó en un equipo real; un club con reservas en su historial no se puede eliminar (#113).
+**Los últimos 39 bajos (2026-12-26):** clubes, reservas, ajustes y legal. **266, aplicada en producción el 2026-12-26** (#179, quitar el teléfono; huellas y permisos verificados, sin probar con una cuenta real). **Por decidir:** la privacidad ahora nombra a Vercel y Google sin subir `VERSION_LEGAL`; #176 (exportar como archivo en el teléfono) llega con el próximo build y no se probó en un equipo real; un club con reservas en su historial no se puede eliminar (#113).
 
 ### Los medios: corregidos; migraciones 250 a 257 aplicadas en producción (2026-12-26)
 
