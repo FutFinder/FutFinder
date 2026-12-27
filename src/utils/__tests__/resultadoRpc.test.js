@@ -27,6 +27,7 @@ const {
   textoResultadoConfirmado,
   textoResultadoDisputado,
   FALTA_MIGRACION_RESULTADO,
+  nominaPorClub,
 } = require('../resultadoRpc.js');
 
 const RAIZ = path.resolve(__dirname, '..', '..', '..');
@@ -393,4 +394,16 @@ test('el servidor tampoco invita ya a proponer otro resultado (migraciones 50 y 
   assert.match(m50, /cancel_match/);
   const guardas = m50.match(/if v_match\.challenge_proposal_id is not null then/g) || [];
   assert.equal(guardas.length, 2, 'la 50 debería tener las dos guardas');
+});
+
+test('la nómina del resultado se separa por club, y nadie se pierde', () => {
+  const clubes = { local: { id: 'l', nombre: 'Norte' }, visitante: { id: 'v', nombre: 'Sur' } };
+  const filas = [{ id: 1, club_id: 'v' }, { id: 2, club_id: 'l' }, { id: 3, club_id: null }, { id: 4, club_id: 'v' }];
+  const grupos = nominaPorClub(filas, clubes);
+  assert.deepEqual(grupos.map((g) => [g.nombre, g.filas.map((f) => f.id)]), [
+    ['Norte', [2]], ['Sur', [1, 4]], ['Otros', [3]],
+  ]);
+  // Sin datos de los clubes, la lista sale igual.
+  assert.equal(nominaPorClub(filas, {})[0].filas.length, 4);
+  assert.deepEqual(nominaPorClub([], clubes), []);
 });

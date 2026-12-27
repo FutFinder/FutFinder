@@ -60,6 +60,7 @@ import {
   leaveRuleText,
   faltaLabel,
   textoConfirmacionGps,
+  quienCancela,
 } from '../services/matchRules';
 import { contadorDeJugadores } from '../utils/asientos.js';
 
@@ -293,7 +294,7 @@ export default function MatchSpotScreen({ route, navigation }) {
             <Callout
               tone="danger"
               icon={AlertCircle}
-              title="El organizador canceló el partido"
+              title={`${quienCancela(match)} canceló el partido`}
               text={
                 match.motivo_cancelacion
                   ? `Motivo: ${match.motivo_cancelacion}`

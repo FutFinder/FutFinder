@@ -28,7 +28,7 @@ import { getNominaPartido } from '../services/clubRoster';
 import { clubesDelPartido, iniciales } from '../services/clubMatchRules';
 import { refreshChallenge } from '../services/clubChallenges';
 import { proponerResultado, confirmarResultado, getResultadoActivo } from '../services/clubResults';
-import { accionesDeResultado } from '../utils/resultadoRpc';
+import { accionesDeResultado, nominaPorClub } from '../utils/resultadoRpc';
 import { leerUsuarioLocal } from '../services/sesionLocal';
 import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
@@ -316,6 +316,7 @@ export default function ClubResultScreen({ navigation, route }) {
               <ConfirmarPanel
                 resultado={resultado}
                 clubes={clubes}
+                ausentes={inscritos.filter((a) => a.estado === 'no_asistio')}
                 acciones={acciones}
                 enviando={enviando}
                 onAceptar={() => handleConfirmar(true)}
@@ -365,21 +366,31 @@ export default function ClubResultScreen({ navigation, route }) {
 }
 
 /** Marcador propuesto, y sólo el club contrario puede responderlo. */
-function ConfirmarPanel({ resultado, clubes, acciones, enviando, onAceptar, onRechazar }) {
+function ConfirmarPanel({ resultado, clubes, ausentes, acciones, enviando, onAceptar, onRechazar }) {
   return (
     <Card style={styles.card}>
       <SectionLabel>Resultado propuesto</SectionLabel>
       <View style={styles.marcadorRow}>
-        <Text style={styles.equipoNombre} numberOfLines={1}>
+        <Text style={styles.equipoNombre} numberOfLines={2}>
           {clubes.local.nombre}
         </Text>
         <Text style={styles.marcador}>
           {resultado.goles_local} - {resultado.goles_visitante}
         </Text>
-        <Text style={styles.equipoNombre} numberOfLines={1}>
+        <Text style={[styles.equipoNombre, styles.equipoVisita]} numberOfLines={2}>
           {clubes.visitante.nombre}
         </Text>
       </View>
+
+      {/* Quien confirma acepta también la asistencia, y no veía a quién
+          dejaron como ausente. */}
+      {ausentes.length ? (
+        <Text style={styles.ausentes}>
+          {`Marcados como que no llegaron: ${nominaPorClub(ausentes, clubes)
+            .map((g) => `${g.filas.map(nombreDe).join(', ')}${g.nombre ? ` (${g.nombre})` : ''}`)
+            .join(' · ')}.`}
+        </Text>
+      ) : null}
 
       {acciones.puedeConfirmar ? (
         <View style={styles.accionesRow}>
@@ -388,13 +399,13 @@ function ConfirmarPanel({ resultado, clubes, acciones, enviando, onAceptar, onRe
             variant="secondary"
             onPress={onRechazar}
             loading={enviando}
-            style={{ flex: 1 }}
+            style={styles.accion}
           />
           <Button
             label="Confirmar"
             onPress={onAceptar}
             loading={enviando}
-            style={{ flex: 1 }}
+            style={styles.accion}
           />
         </View>
       ) : (
@@ -419,12 +430,16 @@ function ProponerPanel({
   enviando,
   onEnviar,
 }) {
+  // `proponer_resultado()` sólo escribe sobre quien sigue `inscrito`. Tras una
+  // disputa reabierta ya no queda ninguno: las casillas se dejaban tocar y el
+  // servidor ignoraba el cambio sin decirlo.
+  const asistenciaCerrada = inscritos.length > 0 && !inscritos.some((a) => a.estado === 'inscrito');
   return (
     <>
       <Card style={styles.card}>
         <SectionLabel>Marcador final</SectionLabel>
         <View style={styles.marcadorRow}>
-          <Text style={styles.equipoNombre} numberOfLines={1}>
+          <Text style={styles.equipoNombre} numberOfLines={2}>
             {clubes.local.nombre}
           </Text>
           <TextInput
@@ -433,7 +448,8 @@ function ProponerPanel({
             keyboardType="number-pad"
             maxLength={2}
             style={styles.golInput}
-            placeholder="0"
+            accessibilityLabel={`Goles de ${clubes.local.nombre}`}
+            placeholder="–"
             placeholderTextColor={C.textSecondary}
           />
           <Text style={styles.golGuion}>-</Text>
@@ -443,10 +459,11 @@ function ProponerPanel({
             keyboardType="number-pad"
             maxLength={2}
             style={styles.golInput}
-            placeholder="0"
+            accessibilityLabel={`Goles de ${clubes.visitante.nombre}`}
+            placeholder="–"
             placeholderTextColor={C.textSecondary}
           />
-          <Text style={styles.equipoNombre} numberOfLines={1}>
+          <Text style={[styles.equipoNombre, styles.equipoVisita]} numberOfLines={2}>
             {clubes.visitante.nombre}
           </Text>
         </View>
@@ -455,31 +472,42 @@ function ProponerPanel({
       <Card style={styles.card}>
         <SectionLabel>Quién llegó</SectionLabel>
         <Text style={styles.asistenciaAyuda}>
-          Desmarca a quien no se presentó. El resto queda confirmado.
+          {asistenciaCerrada
+            ? 'La asistencia quedó registrada con la primera propuesta. Ahora solo falta el marcador.'
+            : 'Desmarca a quien no se presentó. El resto queda confirmado.'}
         </Text>
         {inscritos.length === 0 ? (
           <Text style={styles.vacio}>No hay nadie inscrito en este partido.</Text>
         ) : (
-          inscritos.map((a) => (
-            <Pressable
-              key={a.id}
-              onPress={() => onToggleAsistio(a.id_jugador)}
-              style={({ pressed }) => [styles.jugadorRow, pressed && { opacity: 0.7 }]}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: !!asistieron[a.id_jugador] }}
-            >
-              <View style={styles.avatar}>
-                <Text style={styles.avatarTxt}>{iniciales(nombreDe(a))}</Text>
-              </View>
-              <Text style={styles.jugadorNombre} numberOfLines={1}>
-                {nombreDe(a)}
-              </Text>
-              <View style={[styles.check, asistieron[a.id_jugador] && styles.checkOn]}>
-                {asistieron[a.id_jugador] ? (
-                  <Check color={C.textOnGreen} size={14} strokeWidth={3} />
-                ) : null}
-              </View>
-            </Pressable>
+          nominaPorClub(inscritos, clubes).map((grupo) => (
+            <View key={grupo.id}>
+              {grupo.nombre ? <Text style={styles.grupoNombre}>{grupo.nombre}</Text> : null}
+              {grupo.filas.map((a) => (
+                <Pressable
+                  key={a.id}
+                  onPress={() => onToggleAsistio(a.id_jugador)}
+                  disabled={a.estado !== 'inscrito'}
+                  style={({ pressed }) => [
+                    styles.jugadorRow,
+                    (pressed || a.estado !== 'inscrito') && { opacity: 0.7 },
+                  ]}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: !!asistieron[a.id_jugador], disabled: a.estado !== 'inscrito' }}
+                >
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarTxt}>{iniciales(nombreDe(a))}</Text>
+                  </View>
+                  <Text style={styles.jugadorNombre} numberOfLines={1}>
+                    {nombreDe(a)}
+                  </Text>
+                  <View style={[styles.check, asistieron[a.id_jugador] && styles.checkOn]}>
+                    {asistieron[a.id_jugador] ? (
+                      <Check color={C.textOnGreen} size={14} strokeWidth={3} />
+                    ) : null}
+                  </View>
+                </Pressable>
+              ))}
+            </View>
           ))
         )}
       </Card>
@@ -522,6 +550,7 @@ const styles = StyleSheet.create({
   card: { gap: 12 },
   marcadorRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   equipoNombre: { flex: 1, fontFamily: F.bold, fontSize: 14, color: C.textPrimary },
+  equipoVisita: { textAlign: 'right' },
   marcador: { fontFamily: F.extraBold, fontSize: 24, color: C.textPrimary },
   golInput: {
     width: 46,
@@ -538,6 +567,7 @@ const styles = StyleSheet.create({
   golGuion: { fontFamily: F.bold, fontSize: 16, color: C.textMuted },
 
   accionesRow: { flexDirection: 'row', gap: 10 },
+  accion: { flex: 1, height: 50 },
   accionBtn: { marginTop: 4 },
   motivo: {
     fontFamily: F.medium,
@@ -550,6 +580,8 @@ const styles = StyleSheet.create({
 
   asistenciaAyuda: { fontFamily: F.medium, fontSize: 11.5, color: C.textSecondary, marginTop: -6, lineHeight: 16.5 },
   vacio: { fontFamily: F.medium, fontSize: 13, color: C.textSecondary },
+  ausentes: { fontFamily: F.medium, fontSize: 13, color: C.textSecondary, lineHeight: 18 },
+  grupoNombre: { fontFamily: F.bold, fontSize: 13, color: C.green, marginTop: 4, marginBottom: 2 },
   jugadorRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 7 },
   avatar: {
     width: 32,

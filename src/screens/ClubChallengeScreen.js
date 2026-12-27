@@ -23,6 +23,8 @@ import { getMisClubesConPermiso } from '../services/clubPermissions';
 import { modalidadInline } from '../utils/clubModalidad';
 import NivelChip from '../components/club/NivelChip';
 import { createChallenge } from '../services/clubChallenges';
+import { getSancionVigente } from '../services/clubSanctions';
+import { textoDeSancion } from '../utils/cancelacionEncuentro';
 import { parseFechaHora } from '../utils/openChallengeBoard';
 
 function formatDate(d) {
@@ -119,6 +121,20 @@ export default function ClubChallengeScreen({ navigation, route }) {
       setLoading(false);
     })();
   }, [rivalClubId, retadorClubId]);
+
+  // Un club sancionado no puede desafiar. El servidor lo dice, pero después
+  // de llenar el formulario entero: se avisa al abrir.
+  const [sancion, setSancion] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    setSancion(null);
+    if (retadorId) {
+      getSancionVigente([retadorId])
+        .then(({ data }) => { if (vivo) setSancion(data || null); })
+        .catch(() => {});
+    }
+    return () => { vivo = false; };
+  }, [retadorId]);
 
   // Mientras no se elija, la modalidad del rival (o fútbol 7).
   const formato = formatoElegido || (FORMATOS.includes(rival?.modalidad) ? rival.modalidad : 'futbol7');
@@ -262,6 +278,10 @@ export default function ClubChallengeScreen({ navigation, route }) {
               </>
             )}
 
+            {sancion ? (
+              <Banner type="error" title="Tu club está sancionado" message={textoDeSancion(sancion)} />
+            ) : null}
+
             {/* Fecha y hora */}
             <View style={styles.row2}>
               <View style={{ flex: 1 }}>
@@ -287,7 +307,7 @@ export default function ClubChallengeScreen({ navigation, route }) {
                 />
               </View>
             </View>
-            <View style={styles.chipsRow}>
+            <View style={[styles.chipsRow, styles.chipsDeHora]}>
               <Chip label="20:00" onPress={() => setHoraStr('20:00')} />
               <Chip label="21:00" onPress={() => setHoraStr('21:00')} />
               <Chip label="22:00" onPress={() => setHoraStr('22:00')} />
@@ -338,7 +358,7 @@ export default function ClubChallengeScreen({ navigation, route }) {
               icon={Swords}
               onPress={handleSend}
               loading={sending}
-              disabled={sent}
+              disabled={sent || !!sancion}
               style={styles.submitBtn}
             />
           </ScrollView>
@@ -412,7 +432,9 @@ const styles = StyleSheet.create({
   },
   inputMultiline: { height: 90, paddingTop: 14, textAlignVertical: 'top' },
   row2: { flexDirection: 'row', gap: 12 },
-  chipsRow: { flexDirection: 'row', gap: 8, marginTop: -8, marginBottom: 16 },
+  chipsRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
+  // Los atajos de hora van pegados a su campo; el formato, bajo su título.
+  chipsDeHora: { marginTop: -8 },
 
   optionsBox: {
     backgroundColor: C.surfaceAlt,

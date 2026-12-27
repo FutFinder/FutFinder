@@ -163,3 +163,27 @@ test('con el horario ocupado, la grilla marca la hora libre más cercana', () =>
   assert.equal(horaLibreMasCercana(horas, null), 0);
   assert.equal(horaLibreMasCercana([{ hora: '20:00', disponible: false }], '20:00'), -1);
 });
+
+test('cancha escrita a mano: ya hay lugar, y nadie promete un pago por la app', () => {
+  const aMano = { estado: 'pendiente', cancha_nombre: 'Complejo Municipal', comuna: 'Ñuñoa', cancha_reservable_id: null };
+  for (const quien of [{ soy_local: true }, { soy_visitante: true }, {}]) {
+    const v = vistaDeLaCancha({ ...base, ...quien, estado_desafio: 'esperando_aprobacion' }, aMano);
+    assert.equal(v.tipo, 'cancha_externa');
+    assert.match(v.texto, /Complejo Municipal, Ñuñoa/);
+  }
+
+  const aprobada = { ...aMano, estado: 'aprobada' };
+  const visita = vistaDeLaCancha({ ...base, estado_desafio: 'publicado', soy_visitante: true }, aprobada);
+  assert.equal(visita.tipo, 'cancha_externa');
+  // Un cambio aceptado pudo mover el partido: el nombre viejo no se repite.
+  assert.doesNotMatch(visita.texto, /Complejo Municipal/);
+
+  const local = vistaDeLaCancha({ ...base, estado_desafio: 'publicado', puedo_reservar: true }, aprobada);
+  assert.deepEqual(local, { tipo: 'reservar', opcional: true });
+});
+
+test('una propuesta rechazada no deja su cancha puesta', () => {
+  const rechazada = { estado: 'rechazada', cancha_nombre: 'Complejo Municipal', cancha_reservable_id: null };
+  assert.equal(vistaDeLaCancha({ ...base, puedo_elegir: true }, rechazada).tipo, 'elegir');
+  assert.equal(vistaDeLaCancha({ ...base, soy_visitante: true }, rechazada).tipo, 'espera_local');
+});

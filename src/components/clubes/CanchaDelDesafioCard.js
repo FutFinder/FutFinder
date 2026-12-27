@@ -110,8 +110,10 @@ export default function CanchaDelDesafioCard({
 
     case 'reservar':
       return (
-        <Tarjeta Icono={MapPin} titulo="Cancha del partido" chip="Falta reservar"
-          texto="Reserva en un recinto de FutFinder y se paga entre los 2 capitanes.">
+        <Tarjeta Icono={MapPin} titulo="Cancha del partido" chip={vista.opcional ? null : 'Falta reservar'}
+          texto={vista.opcional
+            ? 'Ya acordaron un lugar por su cuenta. Si prefieren, pueden reservar en un recinto de FutFinder.'
+            : 'Reserva en un recinto de FutFinder y se paga entre los 2 capitanes.'}>
           <Fila>
             <Boton etiqueta="Ver canchas" Icono={Search} onPress={onVerCanchas} />
             <Boton etiqueta="Reservar cancha" Icono={CalendarPlus} principal onPress={onReservar} />
@@ -159,6 +161,9 @@ export default function CanchaDelDesafioCard({
           <Boton etiqueta="Ver reserva" ancho onPress={onVerReserva} />
         </Tarjeta>
       );
+
+    case 'cancha_externa':
+      return <Tarjeta Icono={MapPin} titulo="Cancha acordada" texto={vista.texto} />;
 
     case 'espera_local':
     case 'solo_lectura':
@@ -212,7 +217,12 @@ function Boton({ etiqueta, Icono, principal, ancho, onPress, deshabilitado, carg
       ]}
     >
       {cargando ? <ActivityIndicator size="small" color={principal ? C.textOnGreen : C.textPrimary} /> : null}
-      {!cargando && Icono ? <Icono color={principal ? C.textOnGreen : C.textPrimary} size={15} strokeWidth={2.2} /> : null}
+      {/* Un texto de dos líneas aplastaba el icono hasta casi borrarlo. */}
+      {!cargando && Icono ? (
+        <View style={{ flexShrink: 0 }}>
+          <Icono color={principal ? C.textOnGreen : C.textPrimary} size={15} strokeWidth={2.2} />
+        </View>
+      ) : null}
       <Text style={[styles.botonTexto, principal && styles.botonTextoPrincipal]} numberOfLines={2}>{etiqueta}</Text>
     </Pressable>
   );

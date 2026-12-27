@@ -394,6 +394,8 @@ test('un plazo ausente no se muestra como vencido: simplemente no hay plazo', ()
 test('los plazos largos se cuentan en días', () => {
   assert.equal(R.plazoRestante('2026-08-13T12:00:00.000Z', AHORA).label, '3 días');
   assert.equal(R.plazoRestante('2026-08-11T12:00:00.000Z', AHORA).label, '1 día');
+  // Recién aceptado: 72 h menos un minuto no son «2 días».
+  assert.equal(R.plazoRestante('2026-08-13T11:59:00.000Z', AHORA).label, '2 días y 23 h');
 });
 
 test('se puede proponer un cambio hasta 2 horas antes del inicio', () => {

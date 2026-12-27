@@ -285,6 +285,8 @@ const styles = StyleSheet.create({
   btnGrave: { borderColor: C.amber },
   btnGraveTxt: {
     color: C.amber,
+    // «Cancelar y asumir la sanción» ocupa dos líneas en un teléfono.
+    textAlign: 'center',
     fontSize: 13,
     fontFamily: F.extraBold,
     includeFontPadding: false,

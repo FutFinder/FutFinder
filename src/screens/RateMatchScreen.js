@@ -397,7 +397,7 @@ export default function RateMatchScreen({ route, navigation }) {
             <Star color={C.textMuted} size={42} strokeWidth={1.5} />
             <Text style={styles.emptyTitle}>Este partido no se jugó</Text>
             <Text style={styles.emptyText}>
-              El organizador lo canceló, así que no hay nada que evaluar.
+              Se canceló, así que no hay nada que evaluar.
             </Text>
           </View>
         ) : attendees.length === 0 ? (

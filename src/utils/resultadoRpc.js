@@ -153,6 +153,21 @@ export function textoResultadoDisputado(payload) {
   return `${base} El encuentro queda en disputa: sólo la moderación puede reabrirlo.`;
 }
 
+/**
+ * Los inscritos separados por club, el local primero. Los diez iban en una
+ * sola lista: para marcar quién no llegó había que saberse el plantel rival.
+ */
+export function nominaPorClub(inscritos, clubes) {
+  const filas = inscritos || [];
+  const grupos = [clubes?.local, clubes?.visitante]
+    .filter((c) => c?.id)
+    .map((c) => ({ id: c.id, nombre: c.nombre, filas: filas.filter((a) => a.club_id === c.id) }));
+  const conocidos = new Set(grupos.map((g) => g.id));
+  const sueltos = filas.filter((a) => !conocidos.has(a.club_id));
+  if (sueltos.length) grupos.push({ id: 'otros', nombre: grupos.length ? 'Otros' : '', filas: sueltos });
+  return grupos.filter((g) => g.filas.length);
+}
+
 /** Los clubes del desafío donde soy administrador. */
 function misClubesDelDesafio(challenge, clubesAdmin) {
   const delDesafio = [challenge?.club_retador_id, challenge?.club_retado_id].filter(Boolean);

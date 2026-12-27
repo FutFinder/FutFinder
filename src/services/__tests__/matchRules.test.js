@@ -590,3 +590,19 @@ test('«Gestionar partido» abre donde hay algo que hacer', () => {
   assert.equal(p(aLas(-300, { aprobacion: 'manual' })), 'asistencia');
   assert.equal(p(aLas(-300, { estado: 'cancelado' })), 'confirmados');
 });
+
+test('partido de clubes terminado: no manda a buscar otro ni culpa a un organizador', () => {
+  const t = R.textoDePartidoDeClubTerminado;
+  assert.match(t({ estado: 'inscrito' }), /administradores de los dos clubes/);
+  assert.match(t(null), /administradores de los dos clubes/);
+  assert.match(t({ estado: 'confirmado_gps' }), /quedó confirmada/);
+  assert.match(t({ estado: 'no_asistio' }), /no llegaste/);
+});
+
+test('un partido entre clubes cancelado no culpa a «el organizador»', () => {
+  const clubes = { estado: 'cancelado', club_local_id: 'a', club_visitante_id: 'b', motivo_cancelacion: 'No juntamos equipo' };
+  assert.equal(R.quienCancela(clubes), 'Uno de los clubes');
+  assert.equal(R.quienCancela({ estado: 'cancelado' }), 'El organizador');
+  assert.equal(R.getBlockReason({ match: clubes }).detail, 'Motivo: No juntamos equipo');
+  assert.doesNotMatch(R.estadoDeMiCupo({ match: clubes }).texto, /organizador/);
+});

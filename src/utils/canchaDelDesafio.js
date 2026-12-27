@@ -12,6 +12,8 @@
  *   espera_local    negociación, visitante: reserva el club local.
  *   solo_lectura    negociación, alguien sin permiso.
  *   cancha_elegida  la propuesta lleva una cancha de FutFinder, sin pagar.
+ *   cancha_externa  la propuesta lleva una cancha escrita a mano: ya hay lugar,
+ *                   pero se coordina por fuera y la app no cobra nada.
  *   reservar_ahora  partido publicado, cancha elegida: un toque.
  *   reservar        partido publicado, sin cancha elegida: buscar.
  *   pagar_local     hay reserva y el local todavía no pone su mitad.
@@ -25,7 +27,13 @@
 
 const ESTADOS_CON_CANCHA = ['negociacion', 'esperando_aprobacion', 'publicado', 'en_juego'];
 
-export function vistaDeLaCancha(info) {
+/**
+ * `propuesta` es la fila de `club_challenge_proposals`. Hace falta porque
+ * `cancha_del_desafio()` sólo conoce canchas RESERVABLES: con una escrita a
+ * mano devolvía «sin cancha» y el hilo decía «Sin cancha todavía» y «te toca
+ * pagar tu mitad» de un lugar que los dos clubes ya habían acordado.
+ */
+export function vistaDeLaCancha(info, propuesta = null) {
   if (!info || !info.ok) return null;
   const estado = info.estado_desafio;
   if (!ESTADOS_CON_CANCHA.includes(estado)) return null;
@@ -45,9 +53,19 @@ export function vistaDeLaCancha(info) {
 
   if (estado === 'en_juego') return null;
 
+  const aMano = !info.cancha_elegida && propuesta && !propuesta.cancha_reservable_id
+    && propuesta.cancha_nombre ? propuesta : null;
+
   if (estado === 'publicado') {
+    const acordada = aMano?.estado === 'aprobada';
     if (info.puedo_reservar) {
-      return info.cancha_elegida ? { tipo: 'reservar_ahora' } : { tipo: 'reservar' };
+      if (info.cancha_elegida) return { tipo: 'reservar_ahora' };
+      return acordada ? { tipo: 'reservar', opcional: true } : { tipo: 'reservar' };
+    }
+    // Sin nombrar el lugar: un cambio aceptado pudo moverlo, y el vigente es
+    // el del partido, no el de la propuesta.
+    if (acordada) {
+      return { tipo: 'cancha_externa', texto: 'La cancha la coordinan los dos clubes por su cuenta. El lugar está en el detalle del partido.' };
     }
     if (info.soy_visitante) {
       return { tipo: 'espera_local', texto: `${local} reserva la cancha. Cuando reserve, aquí te aparece «Pagar mi mitad».` };
@@ -57,6 +75,10 @@ export function vistaDeLaCancha(info) {
 
   // Negociación o esperando aprobación.
   if (info.cancha_elegida) return { tipo: 'cancha_elegida' };
+  if (estado === 'esperando_aprobacion' && aMano?.estado === 'pendiente') {
+    const lugar = [aMano.cancha_nombre, aMano.comuna].filter(Boolean).join(', ');
+    return { tipo: 'cancha_externa', texto: `${lugar}. La coordinan ustedes: no se reserva ni se paga por la app.` };
+  }
   if (estado === 'negociacion' && info.puedo_elegir) return { tipo: 'elegir' };
   if (info.soy_visitante) {
     return { tipo: 'espera_local', texto: `El club local (${local}) reserva la cancha. Te avisamos cuando te toque pagar tu mitad.` };

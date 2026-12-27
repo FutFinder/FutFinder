@@ -126,6 +126,8 @@ import {
   getBlockReason,
   getCtaState,
   textoDeMiPartidoTerminado,
+  textoDePartidoDeClubTerminado,
+  quienCancela,
   hasFinished,
   hasStarted,
   plazoDeAsistencia,
@@ -144,6 +146,7 @@ import {
   trustLabel, categoriaLabel } from '../services/matchRules';
 import { getMyClubIds } from '../services/clubs';
 import { canchaDelPartido } from '../services/reservas';
+import { getResultadoActivo } from '../services/clubResults';
 import { guardarIntencion } from '../utils/intencionDeReserva';
 import {
   esPartidoDeClubes,
@@ -229,6 +232,8 @@ export default function MatchDetailScreen({ route, navigation }) {
   // Si este desafío puede reservar cancha en FutFinder, si ya la reservó y
   // quién es el capitán del otro club (migración 99). `null` = no aplica.
   const [cancha, setCancha] = useState(null);
+  // El marcador del partido de clubes: con el partido jugado va donde decía «VS».
+  const [resultado, setResultado] = useState(null);
 
   const cacheKey = `partidos/detail/${matchId}`;
 
@@ -297,6 +302,11 @@ export default function MatchDetailScreen({ route, navigation }) {
     } else {
       markOnline();
       setMatch(attRes.match);
+      if (attRes.match.challenge_id && attRes.match.estado === 'finalizado') {
+        getResultadoActivo(attRes.match.challenge_id)
+          .then(({ data }) => setResultado(data || null))
+          .catch(() => {});
+      }
       setAttendees(attRes.data || []);
       setFromCache(null);
       setLoadError(null);
@@ -1041,7 +1051,7 @@ export default function MatchDetailScreen({ route, navigation }) {
             <Callout
               tone="danger"
               icon={AlertCircle}
-              title="El organizador canceló este partido"
+              title={`${quienCancela(match)} canceló este partido`}
               text={
                 match.motivo_cancelacion
                   ? `Motivo: ${match.motivo_cancelacion}`
@@ -1057,7 +1067,9 @@ export default function MatchDetailScreen({ route, navigation }) {
               icon={Clock}
               title="Este partido ya terminó"
               text={
-                isOrganizer
+                esDeClubes
+                  ? textoDePartidoDeClubTerminado(myAttendee)
+                  : isOrganizer
                   ? asistencia?.texto
                   : cta?.kind === 'jugado'
                   ? textoDeMiPartidoTerminado(myAttendee, {
@@ -1143,7 +1155,17 @@ export default function MatchDetailScreen({ route, navigation }) {
               <Card>
                 <View style={styles.clubesRow}>
                   <ClubLado club={clubes.local} etiqueta="LOCAL" />
-                  <Text style={styles.clubesVs}>VS</Text>
+                  {resultado?.estado === 'confirmado' ? (
+                    <Text
+                      style={[styles.clubesVs, styles.clubesMarcador]}
+                      numberOfLines={1}
+                      accessibilityLabel={`Resultado final: ${clubes.local.nombre} ${resultado.goles_local}, ${clubes.visitante.nombre} ${resultado.goles_visitante}`}
+                    >
+                      {resultado.goles_local} - {resultado.goles_visitante}
+                    </Text>
+                  ) : (
+                    <Text style={styles.clubesVs}>VS</Text>
+                  )}
                   <ClubLado club={clubes.visitante} etiqueta="VISITANTE" />
                 </View>
                 <View style={{ height: 10 }} />
@@ -1182,7 +1204,9 @@ export default function MatchDetailScreen({ route, navigation }) {
                     dirige el club LOCAL —es el anfitrión, y quien reserve paga
                     su mitad— y el capitán del otro club queda invitado solo.
                     El botón desaparece en cuanto hay una reserva viva. */}
-                {cancha?.puedoReservar ? (
+                {/* El servidor mira el estado, no el reloj: a un partido ya
+                    empezado o jugado le seguía ofreciendo reservar. */}
+                {cancha?.puedoReservar && !yaNoSeEntra ? (
                   <>
                     <View style={{ height: 12 }} />
                     <SurfaceButton
@@ -1315,11 +1339,12 @@ export default function MatchDetailScreen({ route, navigation }) {
                 last
               />
             </Card>
-            <Note>
+            {/* Con cuota 0 la nota hablaba de pagar algo que no existe. */}
+            {Number(match.precio_cuota) > 0 ? <Note>
               {esDeClubes
                 ? 'Cada club paga la cuota completa, vengan los jugadores que vengan. Cómo se reparte dentro del equipo lo define cada club. FutFinder no procesa pagos.'
                 : 'La cuota se acuerda y paga directamente con el organizador. FutFinder no procesa pagos.'}
-            </Note>
+            </Note> : null}
           </Section>
 
           {/* Organizador */}
@@ -2146,6 +2171,7 @@ function capitalize(s) {
 const styles = StyleSheet.create({
   portada: { width: '100%', aspectRatio: 16 / 9, borderRadius: R.cardSm, backgroundColor: C.surface },
   clubesRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  clubesMarcador: { fontSize: 24, letterSpacing: 0, color: C.textPrimary, width: 72 },
   clubesVs: {
     color: C.green,
     fontSize: 15,

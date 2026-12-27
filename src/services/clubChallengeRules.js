@@ -269,7 +269,10 @@ export function plazoRestante(venceAt, ahora = new Date()) {
   }
 
   const d = Math.floor(h / 24);
-  return { ms, vencido: false, label: d === 1 ? '1 día' : `${d} días` };
+  // Con menos de tres días se dicen también las horas: a los segundos de
+  // aceptar, las 72 h ya se leían como «2 días», casi un día menos.
+  const horas = h < 72 ? h % 24 : 0;
+  return { ms, vencido: false, label: `${d === 1 ? '1 día' : `${d} días`}${horas ? ` y ${horas} h` : ''}` };
 }
 
 /** ¿Falta más que el límite para proponer un cambio del partido? */

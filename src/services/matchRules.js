@@ -17,6 +17,7 @@
  */
 
 import { nombrePuntaje } from '../utils/trueScore.js';
+import { esPartidoDeClubes } from './clubMatchRules.js';
 
 /**
  * Umbral de anticipación y castigos de Trust Score.
@@ -702,8 +703,8 @@ export function getBlockReason(ctx) {
       code: 'cancelado',
       title: 'Este partido fue cancelado',
       detail: match.motivo_cancelacion
-        ? `Motivo del organizador: ${match.motivo_cancelacion}`
-        : 'El organizador lo canceló y ya no acepta jugadores.',
+        ? `${esPartidoDeClubes(match) ? 'Motivo' : 'Motivo del organizador'}: ${match.motivo_cancelacion}`
+        : `${quienCancela(match)} lo canceló y ya no acepta jugadores.`,
     };
   }
   if (match.estado === 'finalizado' || hasFinished(match, reloj)) {
@@ -1005,7 +1006,7 @@ export function estadoDeMiCupo({ match, mine, ahora = new Date() } = {}) {
       code: 'sin_cupo',
       titulo: 'No tienes cupo en este partido',
       texto: cancelado
-        ? 'Además, el organizador lo canceló.'
+        ? `Además, ${quienCancela(match).toLowerCase()} lo canceló.`
         : 'Puede que hayas salido o que nunca te inscribieras. Entra al partido para pedir tu cupo.',
       puedeSalir: false,
       puedeConfirmarGps: false,
@@ -1019,7 +1020,7 @@ export function estadoDeMiCupo({ match, mine, ahora = new Date() } = {}) {
       // Cancelado o jugado, ya no hay respuesta que esperar.
       titulo: cancelado || terminado ? 'Tu solicitud quedó sin respuesta' : 'Tu solicitud está pendiente',
       texto: cancelado
-        ? 'El organizador canceló el partido antes de responderla. No tenías cupo reservado.'
+        ? `${quienCancela(match)} canceló el partido antes de responderla. No tenías cupo reservado.`
         : terminado
         ? 'El partido ya terminó. No tenías cupo reservado.'
         : 'El organizador todavía no responde. Tu cupo no está reservado.',
@@ -1034,7 +1035,7 @@ export function estadoDeMiCupo({ match, mine, ahora = new Date() } = {}) {
       code: 'cancelado',
       titulo: 'El partido se canceló',
       texto: match.motivo_cancelacion
-        ? `Motivo del organizador: ${match.motivo_cancelacion}`
+        ? `${esPartidoDeClubes(match) ? 'Motivo' : 'Motivo del organizador'}: ${match.motivo_cancelacion}`
         : 'Ya no se juega. El chat quedó en solo lectura.',
       puedeSalir: false,
       puedeConfirmarGps: false,
@@ -1094,6 +1095,28 @@ export function textoDeMiPartidoTerminado(miAsistencia, { abierta = false, pide 
       return abierta
         ? 'El organizador todavía puede registrar la asistencia.'
         : 'El organizador no registró tu asistencia.';
+  }
+}
+
+/**
+ * Quién canceló, para el título. Entre clubes cancela uno de los dos, no «el
+ * organizador»: esa persona es sólo quien aprobó la propuesta, y a veces del
+ * club que no canceló nada.
+ */
+export function quienCancela(match) {
+  return esPartidoDeClubes(match) ? 'Uno de los clubes' : 'El organizador';
+}
+
+/**
+ * Lo mismo en un partido entre clubes. Ahí no hay organizador que registre la
+ * asistencia: va junto con el resultado, que propone un club y confirma el
+ * otro. Decía «Busca otro partido abierto cerca de ti» a quien venía de jugar.
+ */
+export function textoDePartidoDeClubTerminado(miAsistencia) {
+  switch (miAsistencia?.estado) {
+    case 'no_asistio': return 'Al registrar el resultado marcaron que no llegaste.';
+    case 'confirmado_gps': return 'Tu asistencia quedó confirmada.';
+    default: return 'Los administradores de los dos clubes registran el resultado y la asistencia.';
   }
 }
 

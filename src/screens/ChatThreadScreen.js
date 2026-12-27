@@ -359,6 +359,17 @@ export default function ChatThreadScreen({ route, navigation }) {
   const isPrependingRef = useRef(false);
   const didInitialScrollRef = useRef(false);
 
+  /**
+   * En la web `scrollToEnd` calcula el final con la posición ESTIMADA de la
+   * última fila y sin el relleno de abajo: el globo recién llegado quedaba
+   * cortado. La altura real del contenido no se estima, y el navegador
+   * recorta solo la posición al máximo.
+   */
+  const bajarAlFinal = useCallback((animated, alto = listHeightRef.current) => {
+    if (Platform.OS === 'web') listRef.current?.scrollToOffset?.({ offset: alto, animated });
+    else listRef.current?.scrollToEnd?.({ animated });
+  }, []);
+
   // ── Acuse de lectura (C02): sólo lo que de verdad está a la vista ──
   // Un mensaje que llega con Detalles encima, la app en segundo plano o la
   // lista más arriba queda pendiente y se marca cuando vuelve a verse.
@@ -1572,7 +1583,7 @@ export default function ChatThreadScreen({ route, navigation }) {
     }, [cargarCancha])
   );
 
-  const vistaCancha = useMemo(() => vistaDeLaCancha(canchaInfo), [canchaInfo]);
+  const vistaCancha = useMemo(() => vistaDeLaCancha(canchaInfo, challengeProposal), [canchaInfo, challengeProposal]);
 
   const tituloDelPartido = canchaInfo
     ? `${canchaInfo.club_local?.nombre || 'Local'} vs ${canchaInfo.club_visitante?.nombre || 'Visita'}`
@@ -2098,7 +2109,7 @@ export default function ChatThreadScreen({ route, navigation }) {
             // es justo lo que acaba de pasar.
             onLayout={() => {
               if (didInitialScrollRef.current && nearBottomRef.current) {
-                listRef.current?.scrollToEnd?.({ animated: false });
+                bajarAlFinal(false);
               }
             }}
             onContentSizeChange={(_w, newHeight) => {
@@ -2113,7 +2124,7 @@ export default function ChatThreadScreen({ route, navigation }) {
               if (action.type === 'toOffset') {
                 listRef.current?.scrollToOffset({ offset: action.offset, animated: action.animated });
               } else if (action.type === 'toEnd') {
-                listRef.current?.scrollToEnd?.({ animated: action.animated });
+                bajarAlFinal(action.animated, newHeight);
                 didInitialScrollRef.current = true;
               }
               isPrependingRef.current = false;
