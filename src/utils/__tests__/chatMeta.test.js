@@ -830,7 +830,7 @@ test('createSharedChannel: muchos suscriptores simultáneos (bandeja + badge + v
 
 // ── Datos de jugador: N.A. en vez de valores inventados ─────────
 test('sin asistencias confirmadas el Trust Score es N.A., nunca 100', () => {
-  assert.equal(trustLabel({ trust_score: 100, asistencias_confirmadas: 0 }), 'N.A.');
+  assert.equal(trustLabel({ trust_score: 100, asistencias_confirmadas: 0 }, { ts: false }), 'N.A.');
   assert.equal(trustLabel({ trust_score: null }), 'N.A.');
   assert.equal(trustLabel({}), 'N.A.');
 });

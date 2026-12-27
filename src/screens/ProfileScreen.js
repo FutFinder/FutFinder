@@ -133,6 +133,9 @@ export default function ProfileScreen({ navigation, route }) {
   const [profile, setProfile] = useState(null);
   const [history, setHistory] = useState([]);
   const [photos, setPhotos] = useState([]);
+  // Falló sólo esa parte: se dice, en vez de afirmar que está vacía.
+  const [errorHistorial, setErrorHistorial] = useState(false);
+  const [errorFotos, setErrorFotos] = useState(false);
   const [ratingSummary, setRatingSummary] = useState(null);
   const [accountStatus, setAccountStatus] = useState({ suspended: false, suspended_until: null });
   const [reportesRecibidos, setReportesRecibidos] = useState(0);
@@ -240,27 +243,33 @@ export default function ProfileScreen({ navigation, route }) {
         }
         return;
       }
+      const mismoPerfil = perfilCargadoRef.current === targetId;
       perfilCargadoRef.current = targetId;
 
       // Fixtures de desarrollo: solo rellenan lo que está vacío y solo con el
       // interruptor activado. Los datos reales siempre ganan.
       const demo = usarPerfilDemo();
       setProfile(demo ? getDemoProfile(p) : p);
-      setHistory(demo && h.length === 0 ? getDemoHistory() : h);
-      setPhotos(ph.data || []);
+      // Con error se conserva lo que ya se veía de ESTE perfil.
+      setErrorHistorial(h === null);
+      if (h) setHistory(demo && h.length === 0 ? getDemoHistory() : h);
+      else if (!mismoPerfil) setHistory([]);
+      setErrorFotos(!!ph.error);
+      if (!ph.error) setPhotos(ph.data || []);
+      else if (!mismoPerfil) setPhotos([]);
       setRatingSummary(demo && (rs?.count ?? 0) === 0 ? getDemoRatingSummary() : rs);
       setAccountStatus(acc);
       setReportesRecibidos(reportes.data || 0);
       // Con el historial de ejemplo, el conteo real (0) contradiría a la lista.
-      setConteoAsistencias(demo && h.length === 0 ? null : conteo || null);
+      setConteoAsistencias(demo && h?.length === 0 ? null : conteo || null);
 
       if (propio) {
         setFriendship(null);
         setYaReportado(false);
         setIsBlocked(false);
         const clubs = await getMyClubs();
-        setMisClubs(clubs.data || []);
-        setClubsDelPerfil(clubs.data || []);
+        if (!clubs.error) setMisClubs(clubs.data || []);
+        setClubsDelPerfil(clubs.error ? null : clubs.data || []);
       } else {
         const [f, clubs, suyos, reporteMio, bloqueado] = await Promise.all([
           getFriendshipWith(viewUserId),
@@ -568,7 +577,7 @@ export default function ProfileScreen({ navigation, route }) {
   const invitacionClubEnviada =
     puedeInvitarAClub && clubesQueAdministro.every((c) => clubesInvitados.has(c.club.id));
   // El estado "perfil nuevo" sale de los datos reales, no de una bandera visual.
-  const perfilVacio = perfilIncompleto({ profile, history, photos });
+  const perfilVacio = !errorHistorial && !errorFotos && perfilIncompleto({ profile, history, photos });
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -672,7 +681,16 @@ export default function ProfileScreen({ navigation, route }) {
             hayMasParticipaciones ? () => setVerTodasLasParticipaciones((v) => !v) : null
           }
         />
-        {participaciones.length === 0 ? (
+        {participaciones.length === 0 && errorHistorial ? (
+          <EmptyStateCard
+            icon={<Clock color={C.textSecondary} size={18} strokeWidth={1.9} />}
+            title="No pudimos cargar las participaciones"
+            subtitle="Revisa tu conexión e inténtalo de nuevo."
+            actionLabel="Reintentar"
+            onAction={onRefresh}
+            variant="solid"
+          />
+        ) : participaciones.length === 0 ? (
           <EmptyStateCard
             icon={<Clock color={C.textSecondary} size={18} strokeWidth={1.9} />}
             title={isOwnProfile ? 'Aún no te has inscrito a partidos' : 'Sin participaciones'}
@@ -716,6 +734,8 @@ export default function ProfileScreen({ navigation, route }) {
         />
         <PlayerPhotoGallery
           photos={photos}
+          conError={errorFotos}
+          onReintentar={onRefresh}
           isOwnProfile={isOwnProfile}
           onAdd={goEdit}
           onOpenPhoto={(idx) => setGalleryIndex(idx)}

@@ -487,6 +487,7 @@ export function ClubsHomeProvider({ children }) {
             rol: role,
             clubId: activeId,
             puedeNegociar: role === 'admin' || !!permisosDelegados?.chatClubs,
+            puedeResponder: role === 'admin' || !!permisosDelegados?.answerChallenge,
             ahora,
           }
         );

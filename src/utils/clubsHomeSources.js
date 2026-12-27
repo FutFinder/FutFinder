@@ -327,9 +327,11 @@ export function etiquetaAdminDeClubes(rolEnClubActivo, membresias) {
  *                       muestran con un aviso.
  *   · 'vacio' / 'lista' lo de siempre.
  */
-export function vistaDePartidosCerca({ cuantos = 0, error = null, destacados = 0 } = {}) {
+export function vistaDePartidosCerca({ cuantos = 0, error = null, destacados = 0, cargado = true } = {}) {
   if (error) return cuantos > 0 ? 'lista-con-error' : 'error';
   if (cuantos > 0) return 'lista';
+  // Todavía no responde nadie: no se afirma que no hay partidos.
+  if (!cargado) return 'cargando';
   // I07: el único cercano subió a «Tu club juega». Decir «Sin partidos en
   // tu radio» contradecía al resumen de arriba («1 partido cerca de ti»).
   return destacados > 0 ? 'vacio-con-destacados' : 'vacio';

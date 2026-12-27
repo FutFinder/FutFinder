@@ -8,7 +8,7 @@ import {
   reclamosDelPartido,
   useTrueScoreAjustes,
 } from '../../services/trueScore';
-import { textoEstadoReclamo } from '../../utils/trueScore';
+import { textoEstadoReclamo, textosDelReclamo } from '../../utils/trueScore';
 
 /**
  * Reclamos de asistencia de un partido (TrueScore fase 2).
@@ -18,7 +18,7 @@ import { textoEstadoReclamo } from '../../utils/trueScore';
  * estuvo. Con las confirmaciones necesarias el servidor corrige el puntaje.
  * Qué reclamos ve cada uno lo decide `truescore_reclamos_del_partido`.
  */
-export default function ReclamosDelPartido({ matchId, style }) {
+export default function ReclamosDelPartido({ matchId, attendees = [], style }) {
   const ajustes = useTrueScoreAjustes();
   const activo = !!(ajustes.fase1 && ajustes.fase2);
   const [reclamos, setReclamos] = useState([]);
@@ -62,7 +62,7 @@ export default function ReclamosDelPartido({ matchId, style }) {
         {reclamos.map((r) => (
           <View key={r.id} style={{ gap: 8 }}>
             <Text style={styles.title}>
-              {r.es_mio ? 'Tu reclamo' : `@${r.usuario} dice que sí estuvo a tiempo`}
+              {r.es_mio ? 'Tu reclamo' : textosDelReclamo(r, attendees).titulo}
             </Text>
             <Text style={styles.meta}>
               {textoEstadoReclamo(r)}
@@ -70,7 +70,7 @@ export default function ReclamosDelPartido({ matchId, style }) {
             </Text>
             {r.puedo_confirmar ? (
               <PrimaryButton
-                label="Sí, estuvo a tiempo"
+                label={textosDelReclamo(r, attendees).boton}
                 onPress={() => confirmar(r)}
                 loading={enviando === r.id}
                 height={42}

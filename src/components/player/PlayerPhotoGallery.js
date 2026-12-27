@@ -31,6 +31,8 @@ export default function PlayerPhotoGallery({
   isOwnProfile,
   onAdd,
   onOpenPhoto,
+  conError = false,
+  onReintentar,
 }) {
   const { width } = useWindowDimensions();
   const size = Math.floor((width - S.screenPadding * 2 - GAP * (COLUMNS - 1)) / COLUMNS);
@@ -90,7 +92,12 @@ export default function PlayerPhotoGallery({
             { height: size, width: isOwnProfile ? size * 2 + GAP : '100%' },
           ]}
         >
-          {isOwnProfile ? (
+          {conError ? (
+            <Pressable onPress={onReintentar} accessibilityRole="button" style={{ alignItems: 'center', gap: 4 }}>
+              <Text style={styles.emptyTitle}>No pudimos cargar las fotos</Text>
+              <Text style={[styles.emptySub, { color: C.green }]}>Reintentar</Text>
+            </Pressable>
+          ) : isOwnProfile ? (
             <>
               <Text style={styles.emptyTitle}>Sube fotos desde hoy</Text>
               <Text style={styles.emptySub}>

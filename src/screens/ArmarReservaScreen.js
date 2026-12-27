@@ -12,8 +12,8 @@ import {
   rechazarInvitacion, getMiBalance, salirDeReserva,
 } from '../services/reservas';
 import {
-  avanceDeGrupo, etiquetaDeParticipante, miAccion, motivoLegible, puedeQuitar, puedeRecordar,
-  textosDeModalidad,
+  avanceDeGrupo, cargaParaMiParte, etiquetaDeParticipante, miAccion, motivoLegible, puedeQuitar, puedeRecordar,
+  textoDeAvisados, textosDeModalidad,
 } from '../utils/pagoDividido';
 import { alcanzaPara } from '../utils/saldo';
 import { formatCLP } from '../services/reservasRules';
@@ -135,7 +135,7 @@ export default function ArmarReservaScreen({ navigation, route }) {
   const sacar = (p) => {
     confirmar(
       `¿Sacar a ${p.nombre}?`,
-      'Queda fuera de la reserva y se le avisa. Puedes invitar a otra persona en su lugar.',
+      'Queda fuera de la reserva y se le avisa. Si ya pagó, su parte vuelve a su saldo. Puedes invitar a otra persona en su lugar.',
       async () => {
         // Mismo guardia que `poneMiParte`: sin esto, un doble toque sobre el
         // botón de «Sacar» (a diferencia del diálogo, que sólo protege UN
@@ -155,7 +155,7 @@ export default function ArmarReservaScreen({ navigation, route }) {
     const { data, error: e } = await recordarPago(reservaId);
     soltar();
     setAviso(data?.ok
-      ? { tono: 'success', texto: `Les avisamos a ${data.avisados}.` }
+      ? { tono: 'success', texto: textoDeAvisados(data.avisados) }
       : { tono: 'warning', texto: data?.reason || e?.message || 'No se pudo avisar.' });
   };
 
@@ -228,6 +228,7 @@ export default function ArmarReservaScreen({ navigation, route }) {
   // devuelve null cuando no se sabe, y eso NO bloquea: un error de red no
   // tiene por qué apagar el botón de pagar.
   const saldoCorto = accion?.clave === 'autorizar' && alcanzaPara(saldo, detalle.cuota) === false;
+  const porCargar = cargaParaMiParte(detalle.cuota, saldo);
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
@@ -276,12 +277,22 @@ export default function ArmarReservaScreen({ navigation, route }) {
 
         {aviso ? <NoticeCard tone={aviso.tono}>{aviso.texto}</NoticeCard> : null}
 
+        {armando && detalle.miEstado === 'rechazado' ? (
+          <NoticeCard tone="info" icon={Info}>
+            Rechazaste esta invitación, así que no estás en el grupo. Si cambias de idea, pídele a quien
+            organiza que te invite de nuevo.
+          </NoticeCard>
+        ) : null}
+
         {/* Cerrada (el recinto apagó la cancha, 228/229, o se canceló): sin
             esto quedaba «0 de 2 pusieron su parte» y ningún botón. */}
-        {detalle.estado === 'rechazada' || detalle.estado === 'cancelada' ? (
+        {['rechazada', 'cancelada', 'vencida'].includes(detalle.estado) ? (
           <View style={{ gap: 10 }}>
             <NoticeCard tone="warning">
-              Esta reserva se cerró. Si alguien había puesto su parte, el dinero volvió a su saldo.
+              {detalle.estado === 'vencida'
+                ? 'Se pasó la hora sin completar el grupo, así que la reserva se cerró.'
+                : 'Esta reserva se cerró.'}{' '}
+              Si alguien había puesto su parte, el dinero volvió a su saldo.
             </NoticeCard>
             <Button label="Ir a Mis reservas" onPress={() => navigation.navigate('MisReservas')} />
           </View>
@@ -293,15 +304,17 @@ export default function ArmarReservaScreen({ navigation, route }) {
         {saldoCorto ? (
           <View style={{ gap: 10 }}>
             <NoticeCard tone="warning">
-              Tu saldo es {formatCLP(saldo)} y tu parte son {formatCLP(detalle.cuota)}. Carga lo que
-              falta ({formatCLP(Math.max(0, Number(detalle.cuota) - Number(saldo || 0)))}) y vuelve
-              acá a pagar tu parte.
+              Tu saldo es {formatCLP(saldo)} y tu parte son {formatCLP(detalle.cuota)}.{' '}
+              {porCargar.cargar > porCargar.falta
+                ? `Te faltan ${formatCLP(porCargar.falta)}, y la carga mínima es ${formatCLP(porCargar.cargar)}: el resto queda en tu saldo.`
+                : `Carga lo que falta (${formatCLP(porCargar.falta)}).`}{' '}
+              Después vuelve acá a pagar tu parte.
             </NoticeCard>
             <Button
               variant="secondary"
               icon={Wallet}
               label="Cargar saldo"
-              onPress={() => navigation.navigate('CargarSaldo')}
+              onPress={() => navigation.navigate('CargarSaldo', { monto: porCargar.cargar })}
             />
           </View>
         ) : null}

@@ -87,6 +87,7 @@ import {
   attendanceOpen,
   cancelPenaltyFor,
   hasFinished,
+  hasStarted,
   isPenaltyFree,
   timeUntilLabel,
 } from '../services/matchRules';
@@ -561,6 +562,8 @@ export default function ManageMatchScreen({ route, navigation }) {
 
   const canceled = match.estado === 'cancelado';
   const finished = hasFinished(match);
+  // Desde la hora de inicio el servidor ya no acepta a nadie.
+  const yaEmpezo = match.estado === 'en_curso' || match.estado === 'finalizado' || hasStarted(match);
 
   return (
     <View style={styles.root}>
@@ -664,7 +667,14 @@ export default function ManageMatchScreen({ route, navigation }) {
           {/* ---------------- SOLICITUDES ---------------- */}
           {tab === 'solicitudes' ? (
             <View style={{ gap: 10 }}>
-              {full && requests.length > 0 ? (
+              {yaEmpezo && !canceled && requests.length > 0 ? (
+                <Callout
+                  tone="neutral"
+                  icon={AlertCircle}
+                  title="Estas solicitudes quedaron sin respuesta"
+                  text="El partido ya empezó, así que no se puede aceptar a nadie más."
+                />
+              ) : full && requests.length > 0 ? (
                 <Callout
                   tone="gold"
                   icon={AlertCircle}
@@ -677,14 +687,16 @@ export default function ManageMatchScreen({ route, navigation }) {
                 <InlineEmpty
                   icon={ClipboardList}
                   title="No hay solicitudes por revisar"
-                  text="Cuando alguien pida un cupo aparecerá aquí. Comparte el partido para que llegue a más jugadores."
-                  action="Compartir partido"
-                  onAction={() => setSheet('share')}
+                  text={yaEmpezo || canceled
+                    ? 'Este partido ya no recibe jugadores.'
+                    : 'Cuando alguien pida un cupo aparecerá aquí. Comparte el partido para que llegue a más jugadores.'}
+                  action={yaEmpezo || canceled ? undefined : 'Compartir partido'}
+                  onAction={yaEmpezo || canceled ? undefined : () => setSheet('share')}
                 />
               ) : (
                 <>
                   <SectionLabel right={full ? 'Sin cupos' : `${libres} ${libres === 1 ? 'cupo libre' : 'cupos libres'}`}>
-                    Por revisar
+                    {yaEmpezo || canceled ? 'Sin respuesta' : 'Por revisar'}
                   </SectionLabel>
                   {requests.map((r) => (
                     <Card key={r.user_id} style={{ gap: 12 }}>
@@ -715,7 +727,7 @@ export default function ManageMatchScreen({ route, navigation }) {
                           <Text style={styles.smallBtnText}>Perfil</Text>
                         </Pressable>
                       </View>
-                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                      {yaEmpezo || canceled ? null : <View style={{ flexDirection: 'row', gap: 8 }}>
                         <GhostButton
                           label="Rechazar"
                           icon={X}
@@ -734,8 +746,8 @@ export default function ManageMatchScreen({ route, navigation }) {
                           disabled={full || !online || canceled}
                           onPress={() => accept(r.user_id)}
                         />
-                      </View>
-                      {full ? (
+                      </View>}
+                      {full && !yaEmpezo && !canceled ? (
                         <Note>No puedes aceptar: no quedan cupos disponibles.</Note>
                       ) : null}
                     </Card>

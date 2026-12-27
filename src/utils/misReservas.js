@@ -135,7 +135,7 @@ export function accionesDeReserva(reserva) {
   // después de confirmar es JUSTO cuando uno quiere ver quiénes van, y para
   // un invitado es la única forma de saber con quién juega.
   if (reserva.cupos > 1 && VIVAS.includes(reserva.estado)) {
-    acciones.push({ clave: 'grupo', label: reserva.miEstado === 'aceptado' ? 'Ver el grupo' : 'Poner mi parte' });
+    acciones.push({ clave: 'grupo', label: ['aceptado', 'rechazado'].includes(reserva.miEstado) ? 'Ver el grupo' : 'Poner mi parte' });
   }
 
   if (!reserva.soyOrganizador) return acciones;

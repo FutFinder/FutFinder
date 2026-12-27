@@ -28,7 +28,7 @@ import {
   cancelFriendRequest,
 } from '../services/friends';
 import { notify } from '../utils/notify';
-import { threadTimeLabel } from '../utils/chatMeta';
+import { enviadaHace } from '../utils/chatMeta';
 import { irAPestana } from '../utils/navigation';
 
 /**
@@ -293,7 +293,7 @@ export default function FriendsScreen({ navigation }) {
       <PersonRow
         key={r.friendship_id}
         profile={r}
-        line={`Pendiente desde ${threadTimeLabel(r.sent_at)}`}
+        line={enviadaHace(r.sent_at)}
         onPress={() => openProfile(r.user_id)}
         right={
           <Pressable

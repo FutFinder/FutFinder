@@ -10,7 +10,9 @@ import {
  * partido cercano ya está arriba, en «Tu club juega»: decir «Sin partidos en
  * tu radio» contradecía al resumen («1 partido cerca de ti»).
  */
-export default function EmptyMatchesCard({ comuna, onCreate, soloDestacados = false, conUbicacion = true }) {
+export default function EmptyMatchesCard({
+  comuna, onCreate, soloDestacados = false, conUbicacion = true, radioKm = null, onCambiarRadio = null,
+}) {
   return (
     <View className="items-center gap-3 rounded-[20px] border border-dashed border-verde/28 bg-verde/5 px-5 py-6">
       <View className="h-[46px] w-[46px] items-center justify-center rounded-2xl border border-verde/30 bg-verde/8">
@@ -20,7 +22,7 @@ export default function EmptyMatchesCard({ comuna, onCreate, soloDestacados = fa
         <Text className="text-[16px] font-bold text-white">
           {soloDestacados
             ? (conUbicacion ? 'No hay otros partidos cerca' : 'No hay otros partidos')
-            : conUbicacion ? 'Sin partidos en tu radio' : 'Todavía no hay partidos publicados'}
+            : conUbicacion ? (radioKm ? `Sin partidos a menos de ${radioKm} km` : 'Sin partidos en tu radio') : 'Todavía no hay partidos publicados'}
         </Text>
         <Text className="mt-0.5 text-center text-[13.5px] leading-5 text-white/45">
           {soloDestacados
@@ -33,6 +35,11 @@ export default function EmptyMatchesCard({ comuna, onCreate, soloDestacados = fa
       <Pressable onPress={onCreate} className="h-11 w-full items-center justify-center rounded-[13px] bg-verde active:opacity-80">
         <Text className="text-[14px] font-bold text-verde-ink">Publicar partido</Text>
       </Pressable>
+      {conUbicacion && onCambiarRadio ? (
+        <Pressable onPress={onCambiarRadio} accessibilityRole="button" className="h-9 items-center justify-center px-3 active:opacity-70">
+          <Text className="text-[13px] font-bold text-verde">Buscar más lejos</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

@@ -132,6 +132,8 @@ export default function PermisosClubScreen({ navigation, route }) {
   const [members, setMembers] = useState([]);
   const [soyAdmin, setSoyAdmin] = useState(false);
   const [yoId, setYoId] = useState(null);
+  // No se pudo leer: ni «no eres admin» ni interruptores apagados.
+  const [errorCarga, setErrorCarga] = useState(false);
 
   // Rediseño de Clubes (2026-11-26): «Por rol» es una matriz con las dos
   // columnas a la vista y «Por integrante» la lista de excepciones.
@@ -155,13 +157,19 @@ export default function PermisosClubScreen({ navigation, route }) {
     setLoading(true);
     const user = await getCurrentUser();
 
-    const [{ data: clubData }, { data: miembros }, { data: rolePerms }, { data: allOverrides }] = await Promise.all([
+    const [{ data: clubData }, { data: miembros, error: e1 }, { data: rolePerms, error: e2 }, { data: allOverrides, error: e3 }] = await Promise.all([
       clubDeRuta ? Promise.resolve({ data: clubDeRuta }) : getClubById(clubId),
       listMembers(clubId),
       getRolePermissions(clubId),
       getAllMemberOverrides(clubId),
     ]);
 
+    if (!user || e1 || e2 || e3) {
+      setErrorCarga(true);
+      setLoading(false);
+      return;
+    }
+    setErrorCarga(false);
     setClub(clubData || null);
     setMembers(miembros || []);
     const miMembresia = (miembros || []).find((m) => m.user_id === user?.id);
@@ -383,7 +391,7 @@ export default function PermisosClubScreen({ navigation, route }) {
     );
   }
 
-  if (!soyAdmin) {
+  if (errorCarga || !soyAdmin) {
     return (
       <SafeAreaView edges={['top']} style={styles.root}>
         <View style={styles.header}>
@@ -397,7 +405,16 @@ export default function PermisosClubScreen({ navigation, route }) {
         </View>
         <View style={styles.loadingBox}>
           <Shield color={C.textMuted} size={32} strokeWidth={1.6} />
-          <Text style={styles.emptyText}>Sólo un administrador del club puede gestionar los permisos.</Text>
+          <Text style={styles.emptyText}>
+            {errorCarga
+              ? 'No pudimos cargar los permisos. Revisa tu conexión e inténtalo de nuevo.'
+              : 'Sólo un administrador del club puede gestionar los permisos.'}
+          </Text>
+          {errorCarga ? (
+            <Pressable onPress={cargar} accessibilityRole="button" hitSlop={10}>
+              <Text style={[styles.emptyText, { color: C.green, fontFamily: F.bold }]}>Reintentar</Text>
+            </Pressable>
+          ) : null}
         </View>
       </SafeAreaView>
     );

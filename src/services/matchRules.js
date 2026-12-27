@@ -559,6 +559,26 @@ export function attendanceOpen(match) {
   return Date.now() <= end + ATTENDANCE_WINDOW_HOURS * 3600 * 1000;
 }
 
+/**
+ * En qué va el registro de asistencia, para el organizador: hecho, vencido o
+ * abierto, con UN solo plazo (`horas`, el que rige hoy).
+ */
+export function plazoDeAsistencia(match, { horas = ATTENDANCE_WINDOW_HOURS, ahora = new Date() } = {}) {
+  if (!match || !hasFinished(match, ahora)) return null;
+  if (match.asistencia_confirmada_at) {
+    return { estado: 'hecha', abierta: false, texto: 'Ya registraste quién asistió.' };
+  }
+  const fin = new Date(match.hora).getTime() + (match.duracion_min ?? 90) * 60 * 1000;
+  if (match.asistencia_vencida_at || ahora.getTime() > fin + horas * 3600 * 1000) {
+    return { estado: 'vencida', abierta: false, texto: 'Se venció el plazo para registrar quién asistió.' };
+  }
+  return {
+    estado: 'abierta',
+    abierta: true,
+    texto: `Registra quién asistió: tienes hasta ${horas} h después del partido.`,
+  };
+}
+
 /** Etiqueta del rango de edad de un partido. */
 export function edadLabel(match) {
   const min = match?.edad_min ?? null;

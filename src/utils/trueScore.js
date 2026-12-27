@@ -292,6 +292,19 @@ export function puedeReclamar(evento, { fase2, plazoHoras, reclamo, companeros, 
   return ahora <= creado + Number(plazoHoras) * 3600000;
 }
 
+/**
+ * Qué reclama un compañero: ¿lo marcaron atrasado o ausente? El servidor no lo
+ * manda con el reclamo, así que sale de su marca en la nómina. Sin la marca
+ * (o si ya se corrigió) no se afirma ninguna de las dos.
+ */
+export function textosDelReclamo(reclamo, attendees = []) {
+  const marca = (attendees || []).find((a) => a?.username && a.username === reclamo?.usuario)?.asistencia;
+  const quien = `@${reclamo?.usuario || 'jugador'}`;
+  if (marca === 'tarde') return { titulo: `${quien} dice que llegó a tiempo`, boton: 'Sí, llegó a tiempo' };
+  if (marca === 'no_fue') return { titulo: `${quien} dice que sí fue al partido`, boton: 'Sí, fue al partido' };
+  return { titulo: `${quien} reclama su marca de asistencia`, boton: 'Sí, tiene razón' };
+}
+
 /** El estado de un reclamo dicho en una frase. */
 export function textoEstadoReclamo(reclamo) {
   if (!reclamo) return null;

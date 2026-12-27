@@ -146,6 +146,7 @@ import {
   isGroupType,
   threadHeaderTitle,
   dayLabel,
+  motivoDeEnvio,
 } from '../utils/chatMeta';
 import useConnection from '../utils/useConnection';
 import { leerUsuarioLocal } from '../services/sesionLocal';
@@ -507,6 +508,7 @@ export default function ChatThreadScreen({ route, navigation }) {
   );
 
   // ── Contexto del hilo: nº de jugadores, fecha del partido… ───
+  const [recargaContexto, setRecargaContexto] = useState(0);
   useEffect(() => {
     if (!t?.id) return undefined;
     let alive = true;
@@ -544,7 +546,7 @@ export default function ChatThreadScreen({ route, navigation }) {
     return () => {
       alive = false;
     };
-  }, [t?.id, t?.type, myId]);
+  }, [t?.id, t?.type, myId, recargaContexto]);
 
   // ── Chat de desafío de club ──────────────────────────────────
   // En el hilo grupal se cargan además la bitácora (que se intercala como
@@ -726,9 +728,16 @@ export default function ChatThreadScreen({ route, navigation }) {
       if (!mountedRef.current) return;
 
       if (error) {
+        const motivo = motivoDeEnvio(error);
         setMessages((prev) =>
-          prev.map((m) => (m.id === localId ? { ...m, _status: 'failed' } : m))
+          prev.map((m) => (m.id === localId ? { ...m, _status: 'failed', _motivo: motivo } : m))
         );
+        if (!motivo) return;
+        // Pudo cambiar el permiso con el chat abierto (en pausa, ya no son
+        // amigos): se relee, y el compositor dice por qué no se escribe.
+        getThreadAccess(threadKey, { challengeId })
+          .then((acc) => { if (acc && mountedRef.current) setAccess(acc); })
+          .catch(() => {});
         return;
       }
       setMessages((prev) => {
@@ -739,7 +748,7 @@ export default function ChatThreadScreen({ route, navigation }) {
         return prev.map((m) => (m.id === localId ? { ...data, _status: 'sent' } : m));
       });
     },
-    [threadKey]
+    [threadKey, challengeId]
   );
 
   const offline = connection === 'offline';
@@ -871,6 +880,8 @@ export default function ChatThreadScreen({ route, navigation }) {
     const r = await confirmAttendanceWithGPS(t.id);
     setBusyAction(false);
     const dicho = textoConfirmacionGps(r);
+    // La barra ofrecía GPS de nuevo hasta salir y volver a entrar.
+    if (dicho) setRecargaContexto((n) => n + 1);
     setBanner(
       dicho
         ? { type: 'success', title: dicho.titulo, message: dicho.detalle }

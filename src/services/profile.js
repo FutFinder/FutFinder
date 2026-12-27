@@ -3,7 +3,9 @@ import { estadoDeOnboarding } from '../utils/routing.js';
 import { buildBuscarJugadoresParams } from '../utils/buscarJugadoresParams';
 import { COLUMNAS_PUBLICAS } from './perfilColumnas';
 import { esFaltaDeEsquema } from '../utils/cambioRpc.js';
-import { contadoresDeAsistencia } from '../utils/playerMeta.js';
+import {
+  contadoresDeAsistencia, cuentaComoParticipacion, esProximoPartido, ESTADOS_PARTICIPACION,
+} from '../utils/playerMeta.js';
 import { leerUsuarioLocal } from './sesionLocal';
 
 /**
@@ -276,9 +278,9 @@ export async function saveMyLocation({ latitud, longitud }) {
  * Devuelve si el usuario actual ya completó el onboarding.
  *  - true  → mandar directo a Main
  *  - false → continuar con LocationPermission/Terms
- *  - null  → no hay sesión iniciada
+ *  - null  → no hay sesión iniciada (o no se pudo leer, con `siFalla: null`)
  */
-export async function getOnboardingState() {
+export async function getOnboardingState(opciones) {
   if (!isSupabaseConfigured) return null;
   const { data: { user } } = await leerUsuarioLocal();
   if (!user) return null;
@@ -290,7 +292,7 @@ export async function getOnboardingState() {
   if (error) {
     console.warn('[FutFinder] getOnboardingState:', error.message);
   }
-  return estadoDeOnboarding({ data, error });
+  return estadoDeOnboarding({ data, error }, opciones);
 }
 
 /**
@@ -301,7 +303,7 @@ export async function getMyAttendanceHistory(limit = 8) {
   if (!isSupabaseConfigured) return [];
   const { data: { user } } = await leerUsuarioLocal();
   if (!user) return [];
-  return getAttendanceHistoryFor(user.id, limit);
+  return (await getAttendanceHistoryFor(user.id, limit)) || [];
 }
 
 /**
@@ -314,6 +316,7 @@ export async function getMyAttendanceHistory(limit = 8) {
  * @returns {Array} filas `{ id, estado, inscrito_at, confirmado_at, match }`
  *                  ordenadas por fecha del partido (más reciente primero).
  *                  `match` puede ser null si el partido fue eliminado.
+ *                  `null` si la consulta falló: «no se sabe» no es «nunca jugó».
  */
 export async function getAttendanceHistoryFor(userId, limit = 8) {
   if (!isSupabaseConfigured || !userId) return [];
@@ -334,7 +337,7 @@ export async function getAttendanceHistoryFor(userId, limit = 8) {
 
   if (error) {
     console.error('[FutFinder] getAttendanceHistoryFor:', error.code || '', error.message || error);
-    return [];
+    return null;
   }
 
   // Ordenamos por la hora del partido, no por la fecha de inscripción: para el
@@ -363,7 +366,13 @@ export async function getConteoDeAsistencias(userId) {
     const [c, a, t] = await Promise.all([
       contar('confirmado_gps'),
       contar('no_asistio'),
-      contar('inscrito', 'confirmado_gps', 'no_asistio'),
+      // Un partido cancelado conserva la nómina, pero no se jugó.
+      supabase
+        .from('attendees')
+        .select('id, match:matches!inner(id)', { count: 'exact', head: true })
+        .eq('id_jugador', userId)
+        .in('estado', ESTADOS_PARTICIPACION)
+        .neq('match.estado', 'cancelado'),
     ]);
     if (c.error || a.error) return null;
     return { confirmadas: c.count ?? 0, ausencias: a.count ?? 0, total: t.error ? null : t.count ?? 0 };
@@ -431,17 +440,12 @@ export function deriveStats(profile, history, conteo = null) {
     asistencias_confirmadas: profile.asistencias_confirmadas ?? 0,
     mvps: profile.mvps ?? 0,
     // Inscripciones vigentes (partido futuro, sin cancelar).
-    inscritos: rows.filter(
-      (h) =>
-        (h.estado === 'inscrito' || h.estado === 'pendiente') &&
-        h.match?.hora &&
-        new Date(h.match.hora).getTime() >= Date.now()
-    ).length,
+    inscritos: rows.filter((h) => esProximoPartido(h)).length,
     trust_score: profile.trust_score ?? null,
     // null = todavía no calculable. La vista lo traduce a "N.A.".
     tasa_asistencia: cerrados > 0 ? Math.round((confirmados / cerrados) * 100) : null,
     // Del servidor: el historial cargado son sólo las últimas 20 filas.
-    total_historial: Number.isFinite(conteo?.total) ? conteo.total : rows.length,
+    total_historial: Number.isFinite(conteo?.total) ? conteo.total : rows.filter(cuentaComoParticipacion).length,
     confirmados_historial: confirmados,
     ausencias_historial: ausencias,
   };

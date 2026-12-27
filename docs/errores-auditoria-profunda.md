@@ -1,6 +1,6 @@
 # Auditoría profunda (2026-12-25)
 
-**212 problemas sin arreglar:** 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
+**212 problemas encontrados; al 2026-12-26 quedan 149** (corregidos los 21 altos y los 42 marcados «ARREGLADO»): 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
 
 Cómo se encontraron: seis revisiones de código por zona, más un recorrido en la web contra la base local (registro, perfil, ajustes, publicar un partido, crear un club). Los de «Vistos en pantalla» se observaron en la app; del resto, la mayoría sale de leer el código y **conviene reproducir cada uno antes de arreglarlo**.
 
@@ -54,12 +54,12 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo pasa: "Avisamos a jugadores cerca hasta llenar el equipo". La lista de tipos de aviso (migración 214) no tiene ninguno de "partido nuevo cerca", ni hay disparador que lo mande.
 - Debería: decir que el partido aparece en Partidos y que puedes compartirlo o invitar.
 
-### 5. [media] El Inicio dice "Sin partidos en tu radio" mientras todavía está cargando
+### 5. [media] El Inicio dice "Sin partidos en tu radio" mientras todavía está cargando — ARREGLADO (2026-12-26)
 - Dónde: src/screens/HomeScreen.js:77,105,454-470
 - Cómo pasa: `matches` parte en `[]`, `hayUbicacion` en `true` y no hay estado de carga. En cada arranque (y con red lenta, varios segundos) se ve el vacío con "Publicar partido" y el saludo "jugador".
 - Debería: esqueleto o indicador hasta la primera respuesta.
 
-### 6. [media] Con mala señal al entrar, te saltas "¿Dónde juegas?" durante toda la sesión
+### 6. [media] Con mala señal al entrar, te saltas "¿Dónde juegas?" durante toda la sesión — ARREGLADO (2026-12-26)
 - Dónde: src/utils/routing.js:51, src/navigation/withAuthGuard.js:75-82
 - Cómo pasa: cualquier error distinto de PGRST116 (también un corte de red) devuelve `true` = alta terminada. Splash manda al Inicio y la guarda además memoriza la cuenta en `altaVerificada`. El comentario de la guarda supone que un fallo devuelve `null`; nunca ocurre.
 - Debería: devolver `null` si no se pudo saber y volver a preguntar.
@@ -69,12 +69,12 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo pasa: /unirse/... no pasa por withAuthGuard. Una sesión con el alta incompleta (cuenta de Google, o quien dejó a medias "¿Dónde juegas?") ve "Unirme al club" y `unirse_al_club_por_enlace` (migración 233) solo exige sesión. Recién después la guarda del club la manda al alta; un menor de 14 ya quedó dentro.
 - Debería: mandar al alta antes de unirse.
 
-### 8. [media] Si falla la lectura de tu edad, "¿Dónde juegas?" te deja entrar sin fecha ni casilla de términos (latente)
+### 8. [media] Si falla la lectura de tu edad, "¿Dónde juegas?" te deja entrar sin fecha ni casilla de términos (latente) — ARREGLADO (2026-12-26)
 - Dónde: src/screens/LocationPermissionScreen.js:117-129 y 341-347
 - Cómo pasa: con `pedirEdad = 'desconocida'` y el reintento también fallido, `faltaEdad` queda `false`: se registra la aceptación de términos que nunca se marcaron y se completa el alta. En pantalla dice "que aceptaste al crear tu cuenta".
 - Debería: no dar el alta si no se pudo saber la edad.
 
-### 9. [media] "Ubicación activada" aunque no se guardó
+### 9. [media] "Ubicación activada" aunque no se guardó — ARREGLADO (2026-12-26)
 - Dónde: src/screens/LocationPermissionScreen.js:99-101
 - Cómo pasa: `saveMyLocation` devuelve `{ error }` y no se revisa. Con la red caída se marca el visto verde; el Inicio después no tiene ubicación.
 - Debería: mostrar el fallo y permitir reintentar.
@@ -153,7 +153,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo pasa: @camila, @rodrigo, @javiera, @matias; la regla del proyecto es "@usuario" (la prueba solo revisa placeholders).
 - Debería: usar @usuario o etiquetas neutras.
 
-### 25. [baja] La casilla de términos aparece debajo del botón que la exige
+### 25. [baja] La casilla de términos aparece debajo del botón que la exige — ARREGLADO (2026-12-26)
 - Dónde: src/screens/LocationPermissionScreen.js:314-339
 - Cómo pasa: "Entrar a FutFinder" primero, después el error "Acepta los Términos..." y al final la casilla; en pantallas chicas queda fuera de vista.
 - Debería: casilla encima del botón, como en Crear cuenta.
@@ -162,7 +162,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Dónde: src/screens/LoginScreen.js:488-497
 - Debería: texto informativo sin forma de casilla, o quitarlo.
 
-### 27. [baja] "Sin partidos en tu radio" sin decir cuál es el radio ni cómo ampliarlo
+### 27. [baja] "Sin partidos en tu radio" sin decir cuál es el radio ni cómo ampliarlo — ARREGLADO (2026-12-26)
 - Dónde: src/components/home/EmptyMatchesCard.js, src/screens/HomeScreen.js:122 (10 km por omisión)
 - Cómo pasa: puede haber partidos a 12 km y solo se ofrece "Publicar partido".
 - Debería: decir "en 10 km" y enlazar al radio.
@@ -205,7 +205,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: en un desafío, alguien escribe /todos ("Menciona a todos los participantes del chat"). Solo reciben aviso los administradores; capitanes y quienes tienen el permiso de chat, no.
 - Debería: avisar a la misma gente que puede leer el hilo.
 
-### 35. [media] Un partido cancelado aparece en tu perfil como "Confirmado" o "Sin verificar"
+### 35. [media] Un partido cancelado aparece en tu perfil como "Confirmado" o "Sin verificar" — ARREGLADO (2026-12-26)
 - Dónde: src/utils/playerMeta.js:228-241; src/services/profile.js:433-439
 - Cómo: inscríbete y que el organizador cancele. La cancelación conserva la nómina como "inscrito" y el estado del partido se pide pero no se mira: sale "Confirmado" (luego "Sin verificar") y cuenta en PRÓXIMOS y PARTICIPACIONES.
 - Debería: mostrar "Cancelado" y no contarlo como próximo ni como participación.
@@ -215,17 +215,17 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: organiza, juega sin marcar GPS y confirma la asistencia de todos. Tu fila sigue "inscrito": en tu perfil dice "Sin verificar" y VERIFICADOS no sube.
 - Debería: contar al organizador como presente al confirmar (o decir "Organizaste").
 
-### 37. [media] Puedes ver "1 PRÓXIMO" con "0 PARTICIPACIONES"
+### 37. [media] Puedes ver "1 PRÓXIMO" con "0 PARTICIPACIONES" — ARREGLADO (2026-12-26)
 - Dónde: src/services/profile.js:366 frente a 436
 - Cómo: pide cupo en un partido con aprobación. PRÓXIMOS cuenta las solicitudes pendientes; PARTICIPACIONES las excluye. La lista de abajo también la muestra.
 - Debería: que las dos cifras usen los mismos estados.
 
-### 38. [media] Sin buena señal, el perfil dice que nunca has jugado
+### 38. [media] Sin buena señal, el perfil dice que nunca has jugado — ARREGLADO (2026-12-26)
 - Dónde: src/services/profile.js:335-337; src/screens/ProfileScreen.js:683-689
 - Cómo: falla solo la consulta del historial. Devuelve lista vacía y se muestra "Aún no te has inscrito a partidos", o en un perfil ajeno "Este jugador todavía no ha jugado partidos".
 - Debería: estado de error con Reintentar.
 
-### 39. [media] Un fallo de carga se muestra como "no tienes fotos" o "Sin club"
+### 39. [media] Un fallo de carga se muestra como "no tienes fotos" o "Sin club" — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ProfileScreen.js:250 y 261-263
 - Cómo: si falla la galería, tu perfil dice "Sube fotos desde hoy"; si falla `getMyClubs`, la ficha afirma "Sin club" (en perfil ajeno sí se distingue el error, en el propio no).
 - Debería: mostrar "no pudimos cargar", igual que en el perfil ajeno.
@@ -235,22 +235,22 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: si falla la consulta de la fecha de nacimiento, vuelve a pedirla como si nunca la hubieras puesto; si falla la de fotos, dice "Aún no subes fotos" y "0 de 12".
 - Debería: avisar que no se pudo cargar y no ofrecer el campo vacío.
 
-### 41. [media] El mismo jugador tiene TrueScore 75 en su perfil y "N.A." en Amigos y en los detalles del chat
+### 41. [media] El mismo jugador tiene TrueScore 75 en su perfil y "N.A." en Amigos y en los detalles del chat — ARREGLADO (2026-12-26)
 - Dónde: src/utils/chatMeta.js:871-877 (`trustLabel`), usado por src/components/chat/PersonRow.js:31
 - Cómo: cuenta nueva (puntaje inicial, 0 asistencias), con TrueScore activo. El perfil muestra el número; las listas dicen "TrueScore N.A.".
 - Debería: la misma regla que `trustDisplay`.
 
-### 42. [media] "No se envió" sin decir por qué
+### 42. [media] "No se envió" sin decir por qué — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ChatThreadScreen.js:723-732
 - Cómo: supera el límite de 60 mensajes por minuto, o te ponen en pausa o dejan de ser amigos con el chat abierto. El error se descarta y queda solo "Reintentar", que vuelve a fallar.
 - Debería: mostrar el motivo y releer el acceso.
 
-### 43. [media] Tocar el aviso emergente no lo marca como leído
+### 43. [media] Tocar el aviso emergente no lo marca como leído — ARREGLADO (2026-12-26)
 - Dónde: src/components/NotificationToastHost.js:92-101
 - Cómo: llega una solicitud o un aviso de partido, tocas el popup y vas al destino. La campana sigue contándolo y en Avisos queda sin leer (desde la bandeja y desde el push sí se marca).
 - Debería: `markAsRead` al tocarlo.
 
-### 44. [media] Tocar el aviso emergente de algo que ya no existe no hace nada
+### 44. [media] Tocar el aviso emergente de algo que ya no existe no hace nada — ARREGLADO (2026-12-26)
 - Dónde: src/components/NotificationToastHost.js:97-98 (`onMissing` y `onUnresolved` vacíos)
 - Cómo: el popup apunta a un club o partido borrado. El popup desaparece y no pasa nada.
 - Debería: el mismo mensaje "Este club ya no existe" que usan la bandeja y el push.
@@ -260,7 +260,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: en la web, elige una foto de cámara de 7 MB (el tamaño informado es el del archivo original). "La imagen pesa más de 5 MB", aunque al subir se reduce a 1600 px.
 - Debería: validar el peso después de redimensionar.
 
-### 46. [baja] Tocar un aviso emergente puede apilar otra copia de la app sobre la actual
+### 46. [baja] Tocar un aviso emergente puede apilar otra copia de la app sobre la actual — ARREGLADO (2026-12-26)
 - Dónde: src/components/NotificationToastHost.js:96
 - Cómo: desde una pantalla apilada, toca un popup que lleva a una pestaña (partido cancelado, invitación a club). Navega a "Main" sin `pop` (App.js:117 sí lo pone), así que "atrás" vuelve por pantallas viejas. No probado en ejecución.
 - Debería: `pop: true` al ir a Main.
@@ -275,12 +275,12 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: toca "Añadir" en Mi galería: abre Editar perfil al principio; hay que bajar hasta el final. La celda se ofrece incluso con 12 fotos.
 - Debería: abrir el selector o ir directo a la sección.
 
-### 49. [baja] "Pendiente desde 3 d" / "Pendiente desde 14:32"
+### 49. [baja] "Pendiente desde 3 d" / "Pendiente desde 14:32" — ARREGLADO (2026-12-26)
 - Dónde: src/screens/FriendsScreen.js:296
 - Cómo: mira una solicitud enviada; se reutiliza la etiqueta abreviada de la bandeja.
 - Debería: "Enviada hace 3 días" / "Enviada hoy".
 
-### 50. [baja] Al reportar a una persona, la confirmación habla de "quien lo publicó"
+### 50. [baja] Al reportar a una persona, la confirmación habla de "quien lo publicó" — ARREGLADO (2026-12-26)
 - Dónde: src/components/player/ReportPlayerSheet.js:195-196
 - Cómo: reporta un perfil y llega al último paso (el subtítulo de la línea 103 ya distingue; este texto no).
 - Debería: "No se le avisa quién lo envió".
@@ -320,7 +320,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: sin fila de amistad, `bloquear_usuario` no crea ninguna y el hilo antiguo dice "Tienen que ser amigos para escribirse" en vez de "Bloqueaste a esta persona".
 - Debería: consultar `isBlockedByMe` aunque no haya amistad.
 
-### 58. [baja] El botón "GPS" del chat sigue ahí después de confirmar, y "Calificar" no aparece
+### 58. [baja] El botón "GPS" del chat sigue ahí después de confirmar, y "Calificar" no aparece — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ChatThreadScreen.js:868-878 (no actualiza `context.miAsistencia`, cargado en 525-540)
 - Cómo: al terminar el partido confirma con GPS desde la barra del chat. Sale el éxito, pero la barra no cambia hasta salir y volver a entrar.
 - Debería: recargar mi asistencia tras confirmar.
@@ -343,27 +343,27 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: publicas dos partidos el mismo día y hora, o mueves el tuyo encima de otro donde estás inscrito. Las reglas de agenda saltan al organizador y Publicar no lo revisa. Se publica sin aviso; a uno de los dos grupos lo dejan plantado.
 - Debería: avisar o impedir el choque también al organizador.
 
-### 62. [media] El aviso «Los cupos están tomados» nunca aparece
+### 62. [media] El aviso «Los cupos están tomados» nunca aparece — ARREGLADO (2026-12-26)
 - `src/screens/MatchDetailScreen.js:1049`
 - Cómo: un partido lleno queda en estado `lleno`, pero el aviso exige `abierto`. Nunca se muestra la explicación de la lista de espera.
 - Debería: mostrarse cuando no quedan cupos, en `abierto` o `lleno` (y decir el total igual que el contador, no «13» junto a «14/14»).
 
-### 63. [media] «Te guardaron un asiento» en un partido que ya empezó
+### 63. [media] «Te guardaron un asiento» en un partido que ya empezó — ARREGLADO (2026-12-26)
 - `src/screens/MatchDetailScreen.js:460` y `:986`
 - Cómo: abres el link de invitación con el partido en curso. Ofrece «Tomar mi asiento» y el servidor responde que el partido ya no recibe jugadores.
 - Debería: no ofrecer el asiento desde la hora de inicio.
 
-### 64. [media] «Ya tienes un partido a esta hora» en partidos terminados o cancelados
+### 64. [media] «Ya tienes un partido a esta hora» en partidos terminados o cancelados — ARREGLADO (2026-12-26)
 - `src/screens/MatchDetailScreen.js:1059`
 - Cómo: abres un partido cancelado o ya jugado que se cruza con uno tuyo. Sale el aviso diciendo que para entrar tendrías que salirte del otro.
 - Debería: ocultarlo si no se puede entrar.
 
-### 65. [media] «El organizador revisa cada solicitud» en partidos en curso o pasados
+### 65. [media] «El organizador revisa cada solicitud» en partidos en curso o pasados — ARREGLADO (2026-12-26)
 - `src/screens/MatchDetailScreen.js:1039`
 - Cómo: partido con aprobación manual que quedó en `abierto` y ya empezó o terminó. Sigue prometiendo que te avisarán.
 - Debería: ocultarlo desde la hora de inicio.
 
-### 66. [media] Sigue pidiendo registrar la asistencia cuando ya está hecha o vencida
+### 66. [media] Sigue pidiendo registrar la asistencia cuando ya está hecha o vencida — ARREGLADO (2026-12-26)
 - `src/screens/MatchDetailScreen.js:1032` y `:1582`
 - Cómo: organizador, partido terminado hace días o ya confirmado: «tienes hasta 24 h» y botón «Registrar quién asistió» siguen ahí. El 24 está fijo arriba aunque abajo el plazo puede ser otro (72 h sin TrueScore).
 - Debería: decir «ya la registraste» o «se venció el plazo», con un solo número.
@@ -393,12 +393,12 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: se libera un cupo con gente en espera. Gestionar no pasa `guardados` a los asientos: lo muestra libre con botones, y al usarlos responde «No quedan asientos libres. Sube el total o libera un asiento».
 - Debería: marcarlo «En espera», como en el detalle.
 
-### 72. [media] El reclamo por ausencia se muestra como si fuera por atraso
+### 72. [media] El reclamo por ausencia se muestra como si fuera por atraso — ARREGLADO (2026-12-26)
 - `src/components/partidos/ReclamosDelPartido.js:65` y `:75`
 - Cómo: un compañero reclama que sí fue (lo marcaron ausente). La tarjeta dice «dice que sí estuvo a tiempo» y el botón «Sí, estuvo a tiempo»; el aviso push sí distingue. Confirmas algo que quizá no es cierto.
 - Debería: texto y botón según sea atraso o ausencia.
 
-### 73. [media] «Aceptar» sigue activo en partidos que ya empezaron
+### 73. [media] «Aceptar» sigue activo en partidos que ya empezaron — ARREGLADO (2026-12-26)
 - `src/screens/ManageMatchScreen.js:723`
 - Cómo: solicitud sin responder y el partido pasó. Sigue «Por revisar» con «Aceptar»; al tocar, error «El partido ya empezó».
 - Debería: cerrar las solicitudes y decir que quedaron sin respuesta.
@@ -496,7 +496,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Partido de clubes por selección del admin: un jugador se postula, los admins de su club reciben join_request y al tocarlo abren ManageMatch; si no son el organizador ven el bloqueo. La confirmación vive en la nómina del club.
 - Qué debería pasar: El aviso de un partido de clubes debe abrir ClubMatchRoster.
 
-### 92. [media] Si fallan las consultas, el admin ve 'Sólo un administrador del club puede gestionar los permisos'
+### 92. [media] Si fallan las consultas, el admin ve 'Sólo un administrador del club puede gestionar los permisos' — ARREGLADO (2026-12-26)
 - Archivo: src/screens/PermisosClubScreen.js:156
 - Cómo se reproduce y qué pasa: Abrir Permisos con mala señal. cargar() ignora los errores: sin lista de miembros se concluye que no es admin; si falla la lectura de permisos, todos los interruptores salen apagados como si fuera real.
 - Qué debería pasar: Mostrar error con 'Reintentar'.
@@ -506,17 +506,17 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Club sancionado: tocar 'Revisar'. ClubDetail no muestra motivo, plazo ni apelación.
 - Qué debería pasar: La ficha o una vista propia debe explicar la sanción, hasta cuándo dura y qué hacer.
 
-### 94. [media] A quien tiene permiso para responder desafíos se le dice 'responde un admin'
+### 94. [media] A quien tiene permiso para responder desafíos se le dice 'responde un admin' — ARREGLADO (2026-12-26)
 - Archivo: src/utils/clubsHomeTasks.js:227 y contexts/ClubsHomeContext.js:489
 - Cómo se reproduce y qué pasa: Capitán con 'responder desafíos' delegado: la tarea del desafío muestra 'Ver' y 'responde un admin', aunque puede responder.
 - Qué debería pasar: Pasar el permiso answerChallenge a las tareas.
 
-### 95. [media] Con 3 clubes no se puede rechazar una invitación desde la ficha del club
+### 95. [media] Con 3 clubes no se puede rechazar una invitación desde la ficha del club — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubDetailScreen.js:530
 - Cómo se reproduce y qué pasa: Tener 3 clubes y ser invitado a un cuarto: la ficha esconde Aceptar y también Rechazar, sin explicar (o sin ningún bloque).
 - Qué debería pasar: Mostrar siempre Rechazar y explicar por qué no se puede aceptar.
 
-### 96. [media] En Explorar, con 3 clubes las invitaciones desaparecen
+### 96. [media] En Explorar, con 3 clubes las invitaciones desaparecen — ARREGLADO (2026-12-26)
 - Archivo: src/components/club/ClubExplorer.js:210
 - Cómo se reproduce y qué pasa: Con 3 clubes y una invitación pendiente, Explorar vacía la lista de invitaciones.
 - Qué debería pasar: Mostrarlas con 'Rechazar' disponible.
@@ -531,7 +531,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Expulsar a quien entró por enlace y que lo abra otra vez: entra de nuevo; no hay bloqueo ni rotación.
 - Qué debería pasar: Bloquear a expulsados o renovar el enlace al expulsar (y avisarlo).
 
-### 99. [media] 'Ver todo' y 'Ver N pendientes más' llevan a Avisos, donde esos pendientes no están
+### 99. [media] 'Ver todo' y 'Ver N pendientes más' llevan a Avisos, donde esos pendientes no están — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubsScreen.js:546 y :577
 - Cómo se reproduce y qué pasa: Con más de 4 tareas (nómina, sanción, solicitud) tocar 'Ver 2 pendientes más': abre la bandeja de avisos; las tareas calculadas no aparecen y no hay forma de llegar a ellas.
 - Qué debería pasar: Desplegar el resto de las tareas en la misma pantalla.
@@ -551,7 +551,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Con más de 20 publicaciones, filtrar por comuna o formato puede decir que no hay nada aunque existan más antiguas.
 - Qué debería pasar: Filtrar en el servidor o paginar.
 
-### 103. [media] Editar el club permite dejarlo sin comuna
+### 103. [media] Editar el club permite dejarlo sin comuna — ARREGLADO (2026-12-26)
 - Archivo: src/screens/EditClubScreen.js:535 (y :561)
 - Cómo se reproduce y qué pasa: Cambiar la región borra la comuna y deja guardar; dice 'opcional' aunque al crear es obligatorio. El club queda fuera de filtros y distancias.
 - Qué debería pasar: Exigir región y comuna como al crear.
@@ -576,7 +576,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Invitar con el cupo completo: dice 'Invitación enviada' y el invitado recibe el error al aceptar.
 - Qué debería pasar: Advertir o bloquear antes de invitar.
 
-### 108. [baja] A integrantes en pausa se les ofrece 'Hacer administrador' y 'Nombrar capitán'
+### 108. [baja] A integrantes en pausa se les ofrece 'Hacer administrador' y 'Nombrar capitán' — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubMembersScreen.js:940
 - Cómo se reproduce y qué pasa: Elegirlo termina en 'Esa persona está en pausa en el club'.
 - Qué debería pasar: No ofrecer esas acciones a quien está en pausa.
@@ -616,7 +616,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Un toque la cancela al instante, a diferencia de las demás acciones; el error sale con título 'Error'.
 - Qué debería pasar: Confirmar y avisar el resultado.
 
-### 116. [baja] La misma acción se llama 'Quitar del club' y luego 'Expulsar'
+### 116. [baja] La misma acción se llama 'Quitar del club' y luego 'Expulsar' — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubMembersScreen.js:487
 - Cómo se reproduce y qué pasa: El menú dice 'Quitar del club' y el diálogo '¿Expulsar a ...?' / 'No se pudo expulsar'.
 - Qué debería pasar: Un solo término.
@@ -704,37 +704,37 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: con una reserva confirmada, quitar ese horario (la app avisa «Las reservas ya hechas se mantienen»). El calendario solo dibuja bloques generados por el horario y muestra «Cerrado este día».
 - Debería: mostrar siempre las reservas confirmadas, aunque queden fuera del horario.
 
-### 133. [media] Una reserva vencida no explica nada al grupo
+### 133. [media] Una reserva vencida no explica nada al grupo — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ArmarReservaScreen.js:281
 - Cómo: pasa la hora sin completar el pago (estado 'vencida') y alguien abre el grupo desde un aviso. El mensaje «Esta reserva se cerró» solo cubre rechazada y cancelada; queda «1 de 2 pusieron su parte» sin botón ni salida.
 - Debería: incluir 'vencida' en el aviso de cierre.
 
-### 134. [media] A quien rechazó la invitación se le dice «Esperando a los demás»
+### 134. [media] A quien rechazó la invitación se le dice «Esperando a los demás» — ARREGLADO (2026-12-26)
 - Dónde: src/utils/pagoDividido.js:203-209
 - Cómo: rechazar la invitación y volver a abrir la reserva. La acción principal es «Esperando a los demás», como si ya estuviera dentro.
 - Debería: decir que rechazó la invitación y no ofrecer esperar.
 
-### 135. [media] Mis reservas ofrece «Poner mi parte» a quien ya rechazó
+### 135. [media] Mis reservas ofrece «Poner mi parte» a quien ya rechazó — ARREGLADO (2026-12-26)
 - Dónde: src/utils/misReservas.js:138
 - Cómo: rechazar una invitación y mirar Mis reservas: todo lo que no sea 'aceptado' (incluido 'rechazado') muestra «Poner mi parte».
 - Debería: no ofrecer pagar a quien rechazó.
 
-### 136. [media] «Carga lo que falta ($300)» aunque la carga mínima es $1.000
+### 136. [media] «Carga lo que falta ($300)» aunque la carga mínima es $1.000 — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ArmarReservaScreen.js:297-304
 - Cómo: saldo $4.700, parte $5.000. Pide cargar $300; en Cargar saldo (que abre sin monto) $300 se rechaza con «La carga mínima es $1.000».
 - Debería: proponer al menos $1.000, dejarlo escrito y explicar que el resto queda como saldo.
 
-### 137. [media] Cancelar un desafío desde Reservas promete devolución inmediata y solo manda una solicitud, sin decir nada
+### 137. [media] Cancelar un desafío desde Reservas promete devolución inmediata y solo manda una solicitud, sin decir nada — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ReservasScreen.js:260-283
 - Cómo: tarjeta pendiente de un desafío, «Cancelar». El diálogo dice «Lo que se pagó vuelve al saldo de cada uno en el momento»; el servidor responde 'solicitada', la pantalla no avisa y la tarjeta sigue igual. (Es el mismo problema que #95 ya arreglado, en otra pantalla.)
 - Debería: usar el texto de «pedir la cancelación» y confirmar que se pidió.
 
-### 138. [media] «Limpiar» los filtros deja puestos «Fútbol 7» y «Hasta $30.000»
+### 138. [media] «Limpiar» los filtros deja puestos «Fútbol 7» y «Hasta $30.000» — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ReservasScreen.js:538 (y :313, :443)
 - Cómo: activar los chips, abrir Filtros y tocar Limpiar: solo reinicia la hoja; el contador puede quedar en «Sin resultados» y el número de «Filtros · N» no los cuenta.
 - Debería: limpiar también los chips.
 
-### 139. [media] Un día cerrado en «Fecha y horario» queda en blanco
+### 139. [media] Un día cerrado en «Fecha y horario» queda en blanco — ARREGLADO (2026-12-26)
 - Dónde: src/screens/FechaHoraScreen.js:214-238
 - Cómo: elegir un día en que la cancha no atiende: se ve «Horarios disponibles», nada debajo salvo la leyenda, sin explicación.
 - Debería: «La cancha no atiende este día. Elige otro arriba.»
@@ -759,12 +759,12 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: recinto publicado cuyas canchas activas no tienen horario (o se borró): no aparece ninguna franja y el jugador no puede reservar.
 - Debería: avisar también «sin horarios cargados».
 
-### 144. [baja] Sacar a alguien no dice que se le devuelve lo pagado
+### 144. [baja] Sacar a alguien no dice que se le devuelve lo pagado — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ArmarReservaScreen.js:136-138
 - Cómo: sacar a quien ya puso su parte: la confirmación solo dice «Queda fuera de la reserva y se le avisa».
 - Debería: «Si ya pagó, su parte vuelve a su saldo».
 
-### 145. [baja] «Les avisamos a 1.»
+### 145. [baja] «Les avisamos a 1.» — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ArmarReservaScreen.js:158
 - Cómo: recordar el pago muestra una frase con solo el número.
 - Debería: «Le avisamos a 1 persona» / «Les avisamos a N personas».

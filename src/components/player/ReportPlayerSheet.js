@@ -192,8 +192,8 @@ export default function ReportPlayerSheet({
               </View>
 
               <Text style={styles.warning}>
-                El equipo de FutFinder revisará el reporte. No se le avisa a quien lo publicó
-                quién lo envió.
+                El equipo de FutFinder revisará el reporte.{' '}
+                {queSeReporta ? 'No se le avisa a quien lo publicó quién lo envió.' : 'No se le avisa quién lo envió.'}
               </Text>
 
               <Pressable

@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef } from 'react';
-import { View, ScrollView, RefreshControl, Text, Pressable, Modal, StyleSheet } from 'react-native';
+import { ActivityIndicator, View, ScrollView, RefreshControl, Text, Pressable, Modal, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
@@ -107,6 +107,8 @@ export default function HomeScreen({ navigation }) {
   // Sin ubicación guardada la lista trae los próximos de todo el país:
   // titularla «cerca de ti» era falso.
   const [hayUbicacion, setHayUbicacion] = useState(true);
+  // ¿Ya llegó la primera respuesta? Antes de eso no hay «sin partidos».
+  const [cargado, setCargado] = useState(false);
 
   // Una carga por turno (I04): load corre al enfocar, al refrescar y tras
   // inscribirse, y una respuesta vieja que llega tarde no pisa a la nueva.
@@ -165,6 +167,7 @@ export default function HomeScreen({ navigation }) {
     }
     setProfile(prof);
     setMyUserId(userId);
+    setCargado(true);
 
     // Después del resto: necesita los ids de mis clubes, y nada de lo de
     // arriba necesita esperarla.
@@ -306,6 +309,7 @@ export default function HomeScreen({ navigation }) {
     cuantos: partidosCerca.length,
     error: errorPartidos,
     destacados: partidosDeMiClub.length,
+    cargado,
   });
 
   const renderMatch = useCallback(
@@ -459,7 +463,15 @@ export default function HomeScreen({ navigation }) {
                   </Pressable>
                 </View>
               ) : null}
-              {vistaCerca === 'error' ? null : partidosCerca.length ? (
+              {vistaCerca === 'error' ? null : vistaCerca === 'cargando' ? (
+                <View
+                  className="items-center rounded-[20px] border border-white/8 bg-white/4 px-5 py-8"
+                  accessibilityRole="progressbar"
+                  accessibilityLabel="Buscando partidos"
+                >
+                  <ActivityIndicator color={C.green} />
+                </View>
+              ) : partidosCerca.length ? (
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -472,6 +484,8 @@ export default function HomeScreen({ navigation }) {
                 <EmptyMatchesCard
                   comuna={profile?.comuna}
                   conUbicacion={hayUbicacion}
+                  radioKm={profile?.search_radius_km ?? 10}
+                  onCambiarRadio={() => navigation.navigate('Settings')}
                   soloDestacados={vistaCerca === 'vacio-con-destacados'}
                   onCreate={() => navigation.navigate('CreateMatch', club ? { clubId: club.id } : {})}
                 />

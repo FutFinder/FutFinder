@@ -217,6 +217,12 @@ export default function FechaHoraScreen({ navigation, route }) {
               Por hoy ya no quedan horas. Elige otro día arriba.
             </NoticeCard>
           </View>
+        ) : horas.length === 0 ? (
+          <View style={{ marginTop: 6 }}>
+            <NoticeCard tone="info" icon={Clock}>
+              La cancha no atiende este día. Elige otro arriba.
+            </NoticeCard>
+          </View>
         ) : null}
 
         <View style={styles.slotsGrid}>
@@ -232,11 +238,11 @@ export default function FechaHoraScreen({ navigation, route }) {
           ))}
         </View>
 
-        <View style={styles.legendRow}>
+        {horas.length > 0 ? <View style={styles.legendRow}>
           <Legend color={C.surface} border={C.border} label="Disponible" />
           <Legend color={C.green} label="Seleccionado" />
           <Legend color={C.bg} border={C.dashedBorder} punteado label="Reservada" />
-        </View>
+        </View> : null}
       </ScrollView>
 
       {horaSel ? (

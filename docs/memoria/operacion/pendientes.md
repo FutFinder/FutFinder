@@ -6,7 +6,7 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 ## Auditoría profunda (2026-12-25)
 
-**212 problemas sin arreglar** (21 altos, 87 medios, 104 bajos), además de los 100 ya cerrados. Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.
+**Quedan 149 de 212** (al 2026-12-26: corregidos los 21 altos y 42 medios y bajos, estos marcados «ARREGLADO» en la lista). Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.
 
 ### Los 21 altos: corregidos (2026-12-26), faltan las migraciones
 

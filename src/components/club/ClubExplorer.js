@@ -207,7 +207,9 @@ export default function ClubExplorer({
     setMisClubIds(misIds);
     setHasMaxClubs((mine || []).length >= MAX_CLUBES_POR_JUGADOR);
     // Elegir rival no es momento de responder invitaciones a otros clubes.
-    if (!modoRival && (mine || []).length < MAX_CLUBES_POR_JUGADOR) {
+    // Con el tope de clubes se muestran igual: no se pueden aceptar, pero sí
+    // rechazar, y antes desaparecían sin explicación.
+    if (!modoRival) {
       const [{ data: invs }, { data: pedidas }] = await Promise.all([
         listMyInvitations(),
         // Las que pedí en otra visita: sin esto el club vuelve a decir «Unirme».
@@ -391,6 +393,11 @@ export default function ClubExplorer({
               {invitations.length > 0 && (
                 <View style={styles.section}>
                   <Text style={styles.sectionLabel}>Invitaciones</Text>
+                  {hasMaxClubs ? (
+                    <Text style={styles.invNota}>
+                      Ya estás en {MAX_CLUBES_POR_JUGADOR} clubes, el máximo. Para aceptar una, sal antes de un club.
+                    </Text>
+                  ) : null}
                   {invitations.map((inv) => (
                     <ClubExplorerCard
                       key={inv.request_id}
@@ -398,7 +405,7 @@ export default function ClubExplorer({
                       onPress={() => navigation.navigate('ClubDetail', { clubId: inv.club_id })}
                       rightAccessory={
                         <View style={styles.invActions}>
-                          <Pressable
+                          {hasMaxClubs ? null : <Pressable
                             onPress={() => handleInvitation(inv, true)}
                             hitSlop={6}
                             accessibilityRole="button"
@@ -406,7 +413,7 @@ export default function ClubExplorer({
                             style={({ pressed }) => [styles.invBtn, styles.invAccept, pressed && { opacity: 0.7 }]}
                           >
                             <Check color={C.bg} size={16} strokeWidth={2.6} />
-                          </Pressable>
+                          </Pressable>}
                           <Pressable
                             onPress={() => handleInvitation(inv, false)}
                             hitSlop={6}
@@ -779,6 +786,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     textTransform: 'uppercase',
   },
+  invNota: { color: C.textSecondary, fontSize: 12.5, lineHeight: 17, marginBottom: 8 },
   invActions: { flexDirection: 'row', gap: 8 },
   invBtn: {
     width: 34,

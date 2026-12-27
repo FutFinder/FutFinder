@@ -26,7 +26,7 @@ const altaVerificada = new Set();
 const altaEnCurso = new Map();
 function altaTerminada(uid) {
   if (!altaEnCurso.has(uid)) {
-    altaEnCurso.set(uid, getOnboardingState().finally(() => altaEnCurso.delete(uid)));
+    altaEnCurso.set(uid, getOnboardingState({ siFalla: null }).finally(() => altaEnCurso.delete(uid)));
   }
   return altaEnCurso.get(uid);
 }

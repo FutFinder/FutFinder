@@ -71,7 +71,7 @@ export default function MessageBubble({
         >
           {/* Un aviso que no salió NO promete que llegará a nadie. */}
           {failed
-            ? 'No se envió'
+            ? message._motivo ? `No se envió · ${message._motivo}` : 'No se envió'
             : important
             ? `${time} · Llega también a quienes silenciaron el chat`
             : time}

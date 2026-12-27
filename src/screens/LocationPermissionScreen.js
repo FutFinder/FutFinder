@@ -57,7 +57,7 @@ export default function LocationPermissionScreen({ navigation }) {
   const [comuna, setComuna] = useState('');
   const [regionOpen, setRegionOpen] = useState(false);
   const [comunaOpen, setComunaOpen] = useState(false);
-  const [ubicacion, setUbicacion] = useState(null); // null | 'activa' | 'negada'
+  const [ubicacion, setUbicacion] = useState(null); // null | 'activa' | 'negada' | 'sin-guardar'
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
 
@@ -97,8 +97,8 @@ export default function LocationPermissionScreen({ navigation }) {
     try {
       const r = await getCurrentLocation();
       if (r?.ok) {
-        await saveMyLocation({ latitud: r.latitude, longitud: r.longitude });
-        setUbicacion('activa');
+        const { error: errGuardar } = await saveMyLocation({ latitud: r.latitude, longitud: r.longitude });
+        setUbicacion(errGuardar ? 'sin-guardar' : 'activa');
         return;
       }
     } catch (e) {
@@ -117,14 +117,19 @@ export default function LocationPermissionScreen({ navigation }) {
     let faltaEdad = pedirEdad === true;
     if (pedirEdad === 'cargando' || pedirEdad === 'desconocida') {
       const { edad: edadLeida, error: errLeer } = await miEdadRegistrada().catch((e) => ({ error: e }));
-      if (!errLeer) {
-        faltaEdad = edadLeida == null;
-        setPedirEdad(faltaEdad);
-        if (faltaEdad) {
-          setGuardando(false);
-          setError('Completa tu fecha de nacimiento para entrar.');
-          return;
-        }
+      // Sin saberlo no se da el alta: quedaría sin edad y con los términos
+      // aceptados sin haber visto la casilla.
+      if (errLeer) {
+        setGuardando(false);
+        setError('No pudimos revisar tu cuenta. Revisa tu conexión e inténtalo de nuevo.');
+        return;
+      }
+      faltaEdad = edadLeida == null;
+      setPedirEdad(faltaEdad);
+      if (faltaEdad) {
+        setGuardando(false);
+        setError('Completa tu fecha de nacimiento y acepta los Términos para entrar.');
+        return;
       }
     }
     if (faltaEdad) {
@@ -302,23 +307,17 @@ export default function LocationPermissionScreen({ navigation }) {
                   {ubicacion === 'activa' ? 'Ubicación activada' : 'Usar mi ubicación (opcional)'}
                 </Text>
                 <Text style={styles.ubicacionTexto}>
-                  {ubicacion === 'negada'
+                  {ubicacion === 'sin-guardar'
+                    ? 'No pudimos guardarla. Revisa tu conexión y toca para reintentar.'
+                    : ubicacion === 'negada'
                     ? 'No pudimos leerla. Puedes activarla después desde Partidos.'
                     : 'Sólo mientras usas la app, para ordenar por distancia.'}
                 </Text>
               </View>
             </Pressable>
 
-            <View style={{ height: 18 }} />
-
-            <Button
-              label={guardando ? 'Guardando…' : region ? 'Entrar a FutFinder' : 'Elegir después'}
-              variant={region ? 'primary' : 'secondary'}
-              onPress={terminar}
-              loading={guardando}
-            />
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-
+            {/* La casilla va ANTES del botón: abajo no se veía, y el botón
+                respondía «Acepta los Términos» sin que se supiera dónde. */}
             {pedirEdad === true ? (
               <Pressable
                 onPress={() => setAcceptTerms((v) => !v)}
@@ -337,7 +336,19 @@ export default function LocationPermissionScreen({ navigation }) {
                   {' '}de FutFinder.
                 </Text>
               </Pressable>
-            ) : (
+            ) : null}
+
+            <View style={{ height: 18 }} />
+
+            <Button
+              label={guardando ? 'Guardando…' : region ? 'Entrar a FutFinder' : 'Elegir después'}
+              variant={region ? 'primary' : 'secondary'}
+              onPress={terminar}
+              loading={guardando}
+            />
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+
+            {pedirEdad === false ? (
               <Text style={styles.legal}>
                 Al entrar quedan registrados los{' '}
                 <Text style={styles.legalLink} onPress={() => navigation.navigate('Terminos')}>Términos</Text>
@@ -345,7 +356,7 @@ export default function LocationPermissionScreen({ navigation }) {
                 <Text style={styles.legalLink} onPress={() => navigation.navigate('Privacidad')}>Política de privacidad</Text>
                 {' '}que aceptaste al crear tu cuenta.
               </Text>
-            )}
+            ) : null}
 
             <Text
               style={styles.salir}

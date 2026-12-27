@@ -357,7 +357,7 @@ export default function ClubMembersScreen({ navigation, route }) {
       // hay cupo: se suma como admin sin que yo deje de serlo
       confirmar(
         `¿Hacer admin a ${member.username}?`,
-        'Podrá aceptar solicitudes, invitar jugadores y expulsar miembros.',
+        'Podrá aceptar solicitudes, invitar jugadores y quitar integrantes.',
         async () => {
           const { error } = await promoteToAdmin(member.member_id);
           if (error) {
@@ -484,16 +484,17 @@ export default function ClubMembersScreen({ navigation, route }) {
 
   const handleExpel = (member) => {
     confirmar(
-      `¿Expulsar a ${member.username}?`,
+      `¿Quitar a ${member.username} del club?`,
       'Perderá acceso al chat y dejará de ser parte del club.',
       async () => {
         const { error } = await removeMember(member.member_id);
         if (error) {
-          setBanner({ type: 'error', title: 'No se pudo expulsar', message: error.message });
+          setBanner({ type: 'error', title: 'No se pudo quitar del club', message: error.message });
           return;
         }
         await load();
-      }
+      },
+      { confirmar: 'Quitar' }
     );
   };
 
@@ -935,7 +936,8 @@ export default function ClubMembersScreen({ navigation, route }) {
 
                 {soyAdmin && actionSheet.user_id !== me && actionSheet.rol !== 'admin' && (
                   <>
-                    <SheetAction
+                    {/* En pausa el servidor rechaza los dos nombramientos. */}
+                    {actionSheet.congelado ? null : <SheetAction
                       icon={<Crown color={C.textPrimary} size={18} strokeWidth={2} />}
                       label="Hacer administrador"
                       onPress={() => {
@@ -943,7 +945,7 @@ export default function ClubMembersScreen({ navigation, route }) {
                         setActionSheet(null);
                         handlePromote(member);
                       }}
-                    />
+                    />}
                     {actionSheet.rol === 'capitan' ? (
                       <SheetAction
                         icon={<Star color={C.textPrimary} size={18} strokeWidth={2} />}
@@ -954,7 +956,7 @@ export default function ClubMembersScreen({ navigation, route }) {
                           handleSetCaptain(member, false);
                         }}
                       />
-                    ) : (
+                    ) : actionSheet.congelado ? null : (
                       <SheetAction
                         icon={<Star color={C.textPrimary} size={18} strokeWidth={2} />}
                         label="Nombrar capitán"

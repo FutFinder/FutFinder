@@ -5,7 +5,9 @@ import { Bell, X } from 'lucide-react-native';
 
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { useAuth } from '../contexts/AuthContext';
-import { subscribeToNotifications } from '../services/notifications';
+import { CommonActions } from '@react-navigation/native';
+import { markAsRead, subscribeToNotifications } from '../services/notifications';
+import { notify } from '../utils/notify';
 import { listMutedThreads } from '../services/messages';
 import { navigateToNotification } from '../utils/notificationTargets';
 import { getMatchById } from '../services/matches';
@@ -91,11 +93,15 @@ export default function NotificationToastHost() {
 
   const abrir = async (n) => {
     quitarToast(n.id);
-    const root = navigationRef;
+    // Tocarlo es haberlo leído, igual que en la bandeja y en el push.
+    markAsRead(n.id).catch(() => {});
     await navigateToNotification(n, {
-      navigate: (screen, params) => root.navigate(screen, params),
-      onMissing: () => {},
-      onUnresolved: () => {},
+      // A una pestaña se vuelve a la `Main` de abajo, no se apila otra (App.js).
+      navigate: (screen, params) => navigationRef.dispatch(
+        CommonActions.navigate({ name: screen, params, pop: screen === 'Main' })
+      ),
+      onMissing: (copy) => notify(copy.title, copy.message),
+      onUnresolved: (copy) => notify(copy.title, copy.message),
       getMatchById,
       getClubById,
     });

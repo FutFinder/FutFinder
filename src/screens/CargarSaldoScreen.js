@@ -57,7 +57,11 @@ export default function CargarSaldoScreen({ navigation, route }) {
   const pagoInicial = pagoDeLaRuta(route?.params);
   const [cupo, setCupo] = useState(null);
   const [leyendo, setLeyendo] = useState(true);
-  const [texto, setTexto] = useState('');
+  // Quien viene de una reserva trae escrito lo que le falta.
+  const [texto, setTexto] = useState(() => {
+    const sugerido = montoDeTexto(route?.params?.monto);
+    return sugerido ? String(sugerido) : '';
+  });
   const [errorDeMonto, setErrorDeMonto] = useState(null);
   const [iniciando, setIniciando] = useState(false);
 

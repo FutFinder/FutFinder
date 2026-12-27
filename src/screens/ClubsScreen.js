@@ -505,6 +505,11 @@ function AvisosDelClub({
   onCerrar,
 }) {
   const sinTareas = (tasks || []).length === 0;
+  // Se despliegan acá mismo: estas tareas se calculan y en la bandeja de
+  // Avisos no están.
+  const [todas, setTodas] = useState(false);
+  const hayOcultas = !!reparto.etiquetaVerMas;
+  const tareasALaVista = todas ? tasks : reparto.visibles;
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
@@ -541,14 +546,14 @@ function AvisosDelClub({
                 </View>
               ) : null}
             </View>
-            {sinTareas ? null : (
+            {sinTareas || !hayOcultas ? null : (
               <Pressable
-                onPress={() => irA('Notifications')}
+                onPress={() => setTodas((v) => !v)}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Ver todo lo pendiente"
+                accessibilityLabel={todas ? 'Ver menos pendientes' : 'Ver todo lo pendiente'}
               >
-                <Text style={[styles.verTodo, { color: tema.main }]}>Ver todo</Text>
+                <Text style={[styles.verTodo, { color: tema.main }]}>{todas ? 'Ver menos' : 'Ver todo'}</Text>
               </Pressable>
             )}
           </View>
@@ -561,7 +566,7 @@ function AvisosDelClub({
             <AllClearBanner tema={tema} />
           ) : (
             <View style={styles.pila}>
-              {reparto.visibles.map((tarea, i) => (
+              {tareasALaVista.map((tarea, i) => (
                 <PendingTaskCard
                   key={tarea.id}
                   tarea={tarea}
@@ -572,9 +577,9 @@ function AvisosDelClub({
                   ocupado={respondiendo === tarea.id}
                 />
               ))}
-              {reparto.etiquetaVerMas ? (
+              {hayOcultas && !todas ? (
                 <Pressable
-                  onPress={() => irA('Notifications')}
+                  onPress={() => setTodas(true)}
                   accessibilityRole="button"
                   accessibilityLabel={reparto.etiquetaVerMas}
                   style={({ pressed }) => [styles.verMas, pressed && { opacity: 0.7 }]}

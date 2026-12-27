@@ -123,7 +123,7 @@ test('una reserva confirmada o muerta no ofrece poner plata', () => {
 });
 
 test('el que rechazó no vuelve a ver el botón de pagar', () => {
-  assert.equal(miAccion(DET({ soy_organizador: false, mi_listo: false, mi_estado: 'rechazado' })).clave, 'esperar');
+  assert.equal(miAccion(DET({ soy_organizador: false, mi_listo: false, mi_estado: 'rechazado' })), null, 'ni pagar ni «Esperando a los demás»');
 });
 
 test('«RECONFIRMAR» SOLO SI HUBO UNA CONFIRMACIÓN ANTES', () => {

@@ -17,7 +17,7 @@
 // El hilo de desafío tiene su propio módulo puro (título, acento, cuenta
 // atrás) para no engordar éste con reglas del ciclo de clubes. Extensión
 // explícita: `node --test` resuelve ESM sin las implícitas de Metro.
-import { nombrePuntaje } from './trueScore.js';
+import { nombrePuntaje, nombrePuntajeDe } from './trueScore.js';
 import { challengeThreadTitle, challengeThreadSubtitle } from './challengeThread.js';
 
 // ============================================================
@@ -865,14 +865,15 @@ const POSICION_LABEL = {
 };
 
 /**
- * Trust Score de una fila de jugador. Es 100 por defecto en la BD, así que
- * sin asistencias confirmadas todavía no significa nada: 'N.A.', nunca 100.
+ * El puntaje de una fila de jugador, con la misma regla que su perfil
+ * (`trustDisplay`). Con TrueScore el número es real desde el primer día. Sin
+ * él, es 100 por defecto en la BD y sin asistencias no significa nada: 'N.A.'.
  */
-export function trustLabel(profile) {
+export function trustLabel(profile, { ts = nombrePuntaje() === nombrePuntajeDe(true) } = {}) {
   const confirmadas = profile?.asistencias_confirmadas;
   const score = profile?.trust_score;
   if (score === null || score === undefined) return 'N.A.';
-  if (confirmadas !== undefined && Number(confirmadas) <= 0) return 'N.A.';
+  if (!ts && confirmadas !== undefined && Number(confirmadas) <= 0) return 'N.A.';
   return String(score);
 }
 
@@ -892,6 +893,30 @@ export function playerLine(profile) {
     lugar || 'Comuna N.A.',
     `${nombrePuntaje()} ${trustLabel(profile)}`,
   ].join(' · ');
+}
+
+/** «Enviada hoy» · «Enviada ayer» · «Enviada hace 3 días». */
+export function enviadaHace(iso, now = new Date()) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return 'Enviada';
+  const dias = calendarDaysBetween(d, now);
+  if (dias <= 0) return 'Enviada hoy';
+  if (dias === 1) return 'Enviada ayer';
+  return `Enviada hace ${dias} días`;
+}
+
+/**
+ * Por qué no salió un mensaje, o `null` si no se sabe (la red). Lo que escribe
+ * la base en español llega como P0001; un rechazo de permisos (42501) es que
+ * ya no se puede escribir acá. Los avisos propios de `sendMessage` no traen
+ * código; los de red tampoco, y vienen en inglés.
+ */
+export function motivoDeEnvio(error) {
+  const texto = String(error?.message || '').trim();
+  if (error?.code === '42501') return 'Ya no puedes escribir en este chat.';
+  if (error?.code && error.code !== 'P0001') return null;
+  if (!texto || /fetch|network|load failed|abort|timeout/i.test(texto)) return null;
+  return texto;
 }
 
 /** Inicial del avatar sin foto. */

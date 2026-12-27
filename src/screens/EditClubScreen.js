@@ -227,6 +227,15 @@ export default function EditClubScreen({ navigation, route }) {
       });
       return;
     }
+    // Como al crearlo: sin zona el club no sale en filtros ni distancias.
+    if (!region || !comuna) {
+      setBanner({
+        type: 'error',
+        title: 'Falta la zona del club',
+        message: region ? 'Elige la comuna.' : 'Elige la región y la comuna.',
+      });
+      return;
+    }
     // Dos toques seguidos subían el logo dos veces: el estado tarda un
     // render en deshabilitar el botón; la referencia no.
     if (guardandoRef.current) return;
@@ -508,7 +517,7 @@ export default function EditClubScreen({ navigation, route }) {
 
           {/* ── Ubicación ── */}
           <View style={styles.card}>
-            <Text style={styles.label}>Región (opcional)</Text>
+            <Text style={styles.label}>Región</Text>
             <Pressable
               onPress={() => {
                 setShowRegiones((v) => !v);
@@ -558,7 +567,7 @@ export default function EditClubScreen({ navigation, route }) {
 
             {region && (
               <>
-                <Text style={[styles.label, styles.labelSpaced]}>Comuna (opcional)</Text>
+                <Text style={[styles.label, styles.labelSpaced]}>Comuna</Text>
                 <Pressable
                   onPress={() => {
                     setShowComunas((v) => !v);

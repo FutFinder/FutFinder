@@ -46,9 +46,13 @@ export function elegirDestinoPendiente(actual, nuevo) {
  * ¿Terminó el onboarding esta cuenta? Un error al leer el perfil (sin red, un
  * 5xx) NO es un «no»: mandaba a una cuenta completa a «¿Dónde juegas?», sin
  * salida. Sólo es «no» si lo dice la fila, o si la fila no existe (PGRST116).
+ *
+ * `siFalla` es qué responder cuando no se pudo leer. Las pantallas de entrada
+ * dejan pasar (`true`); la guarda pide `null`, «no se sabe», para volver a
+ * preguntar en vez de dar el alta por hecha el resto de la sesión.
  */
-export function estadoDeOnboarding({ data, error } = {}) {
-  if (error) return error.code !== 'PGRST116';
+export function estadoDeOnboarding({ data, error } = {}, { siFalla = true } = {}) {
+  if (error) return error.code === 'PGRST116' ? false : siFalla;
   return Boolean(data?.onboarding_completed);
 }
 

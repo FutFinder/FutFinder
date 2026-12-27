@@ -259,8 +259,10 @@ export default function ReservasScreen({ navigation, route }) {
   // se pagó vuelve entero al saldo en el momento.
   const cancelarPendiente = useCallback((r) => {
     confirmar(
-      '¿Cancelar esta reserva?',
-      r.listos > 0
+      r.esDesafioClub ? '¿Pedir la cancelación?' : '¿Cancelar esta reserva?',
+      r.esDesafioClub
+        ? 'Es la cancha de un desafío: le pedimos la cancelación al otro club. La reserva sigue en pie hasta que acepte, y ahí se devuelve lo pagado.'
+        : r.listos > 0
         ? 'Lo que se pagó vuelve al saldo de cada uno en el momento, y le avisamos al resto.'
         : 'Nadie pagó todavía, así que no hay nada que devolver.',
       async () => {
@@ -275,6 +277,9 @@ export default function ReservasScreen({ navigation, route }) {
           setErrorPendiente(data?.reason || error?.message || 'No pudimos cancelar la reserva. Inténtalo de nuevo.');
           return;
         }
+        if (data.cancelacion_estado === 'solicitada') {
+          setAvisoPago({ tono: 'info', texto: 'Pedimos la cancelación al otro club. Te avisamos en cuanto responda.' });
+        }
         // Lo devuelto se ve al tiro en la cabecera, y el conteo de «Mis
         // reservas» deja de contar la cancelada.
         refrescarSaldo();
@@ -282,9 +287,9 @@ export default function ReservasScreen({ navigation, route }) {
         setPendientes(pendientesDeArmar(mias || []));
         setMisProximas(separaReservas(mias || []).proximas.length);
       },
-      { confirmar: 'Cancelar reserva', cancelar: 'No' },
+      { confirmar: r.esDesafioClub ? 'Pedirla' : 'Cancelar reserva', cancelar: 'No' },
     );
-  }, [confirmar, refrescarSaldo]);
+  }, [confirmar, refrescarSaldo, setAvisoPago]);
 
   const irAlRecinto = useCallback(() => {
     // CON UNA AUTORIZACIÓN SIN USAR SIEMPRE SE VA A LA LISTA, aunque haya un
@@ -535,7 +540,11 @@ export default function ReservasScreen({ navigation, route }) {
         estadoUbicacion={estadoUbicacion}
         onPedirUbicacion={pedirUbicacion}
         conteo={conteoZonas}
-        onLimpiar={() => setFiltros(FILTROS_INICIALES)}
+        onLimpiar={() => {
+          setFiltros(FILTROS_INICIALES);
+          setSoloFutbol7(false);
+          setHasta30k(false);
+        }}
         resultCount={complejosFiltrados.length}
       />
       {dialogo}

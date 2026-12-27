@@ -312,10 +312,15 @@ export function etiquetaPlazo(plazo) {
  * partido no llevan `threadKey` y `destinoDeTarea()` los manda a un sitio que
  * sí se puede leer — mandarlos al hilo sería cambiar un destino vacío por un
  * muro. Por omisión vale lo conservador, `rol === 'admin'`.
+ *
+ * `puedeResponder` es el permiso `answerChallenge`: un capitán que lo tiene
+ * leía «responde un admin» sobre un desafío que podía responder él.
  */
 export function normalizarTareas(
   fuentes,
-  { rol, clubId = null, puedeNegociar = rol === 'admin', ahora = new Date() } = {}
+  {
+    rol, clubId = null, puedeNegociar = rol === 'admin', puedeResponder = rol === 'admin', ahora = new Date(),
+  } = {}
 ) {
   const f = fuentes || {};
   const esAdmin = rol === 'admin';
@@ -374,8 +379,8 @@ export function normalizarTareas(
       // desafíos cerrados el mismo día serían la misma tarjeta sin esto.
       subtitle: cerrado
         ? d.otroClub?.nombre || cerrado.subtitle
-        : coletilla(esAdmin, d.otroClub?.nombre || 'Un club te desafió', status),
-      cta: cerrado ? null : etiquetaDesafio(esAdmin, hiloDelDesafio(d), d.otroClub?.id),
+        : coletilla(puedeResponder, d.otroClub?.nombre || 'Un club te desafió', status),
+      cta: cerrado ? null : etiquetaDesafio(esAdmin || (puedeResponder && puedeNegociar), hiloDelDesafio(d), d.otroClub?.id),
       // EL HILO DEL DESAFÍO, NO EL TABLERO. `ClubChallenges` es el tablero de
       // publicaciones abiertas y ya no tiene bandeja de directos: «Responder»
       // llevaba a una pantalla que no contiene este desafío por ninguna parte.

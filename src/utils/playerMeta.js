@@ -226,7 +226,26 @@ export const PARTICIPACION_ESTADO = {
   sinVerificar: { label: 'Sin verificar', tone: 'muted' },
 };
 
+/** Estados de `attendees` que cuentan como haber estado en la nómina. */
+export const ESTADOS_PARTICIPACION = ['inscrito', 'confirmado_gps', 'no_asistio'];
+
+/**
+ * ¿Suma en PARTICIPACIONES? Cancelar un partido conserva la nómina tal cual,
+ * así que hay que mirar también el partido. Una solicitud sin responder no es
+ * una participación (ni un próximo partido).
+ */
+export function cuentaComoParticipacion(row) {
+  return ESTADOS_PARTICIPACION.includes(row?.estado) && row?.match?.estado !== 'cancelado';
+}
+
+/** ¿Suma en PRÓXIMOS? Tengo cupo, el partido sigue en pie y no ha empezado. */
+export function esProximoPartido(row, ahora = Date.now()) {
+  if (row?.estado !== 'inscrito' || !cuentaComoParticipacion(row) || !row.match?.hora) return false;
+  return new Date(row.match.hora).getTime() >= ahora;
+}
+
 export function participacionEstado(row) {
+  if (row?.match?.estado === 'cancelado') return PARTICIPACION_ESTADO.cancelado;
   const estado = row?.estado;
   const hora = row?.match?.hora ? new Date(row.match.hora).getTime() : null;
   const yaPaso = hora !== null && Number.isFinite(hora) && hora < Date.now();

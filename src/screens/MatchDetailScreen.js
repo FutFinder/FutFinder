@@ -125,6 +125,8 @@ import {
   getBlockReason,
   getCtaState,
   hasFinished,
+  hasStarted,
+  plazoDeAsistencia,
   isPenaltyFree,
   leavePenaltyFor,
   leaveRuleText,
@@ -457,8 +459,12 @@ export default function MatchDetailScreen({ route, navigation }) {
   // CON EL LINK DE ASIENTO RESERVADO (`?inv=`) el botón de abajo toma ESE
   // asiento: decía «Unirme al partido», y tocarlo daba un cupo público y
   // dejaba la reserva sin dueño (el partido perdía un cupo).
+  // Desde la hora de inicio (o cancelado) ya nadie entra: ni asiento, ni
+  // solicitudes, ni lista de espera, ni choque de horario que resolver.
+  const yaNoSeEntra = !!match
+    && (['cancelado', 'finalizado', 'en_curso'].includes(match.estado) || hasStarted(match, ahora));
   const ofreceAsiento = !!(invToken && match && !isOrganizer && !usaNominaClub
-    && !['cancelado', 'finalizado'].includes(match.estado) && !hasFinished(match)
+    && !yaNoSeEntra
     && (!myAttendee || myAttendee.estado === 'pendiente'));
   const ctaNormal = ofreceAsiento ? ctaDelAsiento(ctaBase) : ctaBase;
   const cta = usaNominaClub
@@ -893,6 +899,10 @@ export default function MatchDetailScreen({ route, navigation }) {
   const modalidad = modalidadLabel(match);
   const closed = ['cancelado', 'finalizado'].includes(match.estado) || hasFinished(match);
   const contador = contadorDeJugadores(match);
+  const asistencia = plazoDeAsistencia(match, {
+    horas: ts ? Number(ajustesTS.confirmacion_plazo_horas) || 24 : ATTENDANCE_WINDOW_HOURS,
+    ahora,
+  });
   const heroColors = closed || libres <= 0 ? C.heroNeutral : C.hero;
 
   return (
@@ -989,7 +999,7 @@ export default function MatchDetailScreen({ route, navigation }) {
           ) : null}
 
           {/* Llegó con el link de invitación y todavía no tiene asiento */}
-          {invToken && !isOrganizer && !usaNominaClub && !closed && (!myAttendee || myAttendee.estado === 'pendiente') ? (
+          {ofreceAsiento ? (
             <Card style={{ gap: 10 }}>
               <View>
                 <Text style={styles.orgName}>Te guardaron un asiento</Text>
@@ -1035,14 +1045,14 @@ export default function MatchDetailScreen({ route, navigation }) {
               title="Este partido ya terminó"
               text={
                 isOrganizer
-                  ? 'Registra quién asistió más abajo: tienes hasta 24 h después del partido.'
+                  ? asistencia?.texto
                   : 'Busca otro partido abierto cerca de ti.'
               }
             />
           ) : null}
 
           {/* Aprobación manual */}
-          {match.aprobacion === 'manual' && !isOrganizer && !myAttendee && match.estado === 'abierto' ? (
+          {match.aprobacion === 'manual' && !isOrganizer && !myAttendee && match.estado === 'abierto' && !yaNoSeEntra ? (
             <Callout
               tone="gold"
               icon={ShieldCheck}
@@ -1052,17 +1062,19 @@ export default function MatchDetailScreen({ route, navigation }) {
           ) : null}
 
           {/* Completo */}
-          {libres <= 0 && match.estado === 'abierto' && !myAttendee && !isOrganizer ? (
+          {/* Un partido lleno pasa a `lleno`: con sólo `abierto` no salía nunca. */}
+          {libres <= 0 && ['abierto', 'lleno'].includes(match.estado) && !yaNoSeEntra
+            && !myAttendee && !myWaitlist && !isOrganizer && !usaNominaClub ? (
             <Callout
               tone="neutral"
               icon={Users}
-              title={`Los ${total} cupos están tomados`}
+              title={contador ? `Partido completo: ${contador.texto}` : `Los ${total} cupos están tomados`}
               text={`Puedes entrar a la lista de espera: si alguien libera su cupo, te avisamos y tienes ${WAITLIST_CONFIRM_MINUTES} min para confirmar.`}
             />
           ) : null}
 
           {/* Choque de horario */}
-          {conflict && !myAttendee && !isOrganizer ? (
+          {conflict && !myAttendee && !isOrganizer && !yaNoSeEntra ? (
             <Callout
               tone="gold"
               icon={Clock}
@@ -1414,7 +1426,7 @@ export default function MatchDetailScreen({ route, navigation }) {
           </Section> : null}
 
           {/* Reclamos de asistencia (TrueScore fase 2) */}
-          {!usaNominaClub ? <ReclamosDelPartido matchId={matchId} /> : null}
+          {!usaNominaClub ? <ReclamosDelPartido matchId={matchId} attendees={attendees} /> : null}
 
           {/* Lista de espera */}
           {!usaNominaClub && waitlist.length > 0 ? (
@@ -1592,14 +1604,12 @@ export default function MatchDetailScreen({ route, navigation }) {
           {isOrganizer && hasFinished(match) && match.estado !== 'cancelado' ? (
             <Section label="Asistencia">
               <SurfaceButton
-                label="Registrar quién asistió"
+                label={asistencia?.abierta ? 'Registrar quién asistió' : 'Ver la asistencia'}
                 icon={ListChecks}
                 onPress={() => navigation.navigate('ManageMatch', { matchId, tab: 'asistencia' })}
                 height={48}
               />
-              <Note>
-                Tienes hasta {ts ? Number(ajustesTS.confirmacion_plazo_horas) || 24 : ATTENDANCE_WINDOW_HOURS} h después del partido para registrarla.
-              </Note>
+              <Note>{asistencia?.texto}</Note>
             </Section>
           ) : null}
         </View>

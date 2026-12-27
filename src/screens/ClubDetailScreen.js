@@ -525,16 +525,18 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
           {/* ── Acción principal de quien no es del club ──
               Solicitar unirme no se esconde porque también pueda desafiar: se
               puede administrar un club y querer sumarse a otro como jugador. */}
-          {!soyMiembro && (!tengoMaxClubs || puedoDesafiar || desafioAbierto) ? (
+          {!soyMiembro && (!tengoMaxClubs || invitacion || puedoDesafiar || desafioAbierto) ? (
             <View style={styles.bloqueAcciones}>
-              {!tengoMaxClubs && invitacion ? (
+              {invitacion ? (
                 <>
-                  <BotonPrincipal
-                    label="Aceptar invitación"
-                    Icono={UserPlus}
-                    onPress={() => ejecutarRespuesta(true)}
-                    disabled={working}
-                  />
+                  {tengoMaxClubs ? null : (
+                    <BotonPrincipal
+                      label="Aceptar invitación"
+                      Icono={UserPlus}
+                      onPress={() => ejecutarRespuesta(true)}
+                      disabled={working}
+                    />
+                  )}
                   <BotonPrincipal
                     label="Rechazar invitación"
                     onPress={rechazarInvitacion}
@@ -567,6 +569,12 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
                   onPress={() => goToChallenge(club)}
                   secundario={!tengoMaxClubs}
                 />
+              ) : null}
+              {tengoMaxClubs && invitacion ? (
+                <Text style={styles.ayuda}>
+                  Este club te invitó, pero ya estás en {MAX_CLUBES_POR_JUGADOR} clubes, el máximo. Para aceptar, sal
+                  antes de uno.
+                </Text>
               ) : null}
               {!tengoMaxClubs ? (
                 <Text style={styles.ayuda}>

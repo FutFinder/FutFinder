@@ -200,13 +200,34 @@ export function miAccion(detalle) {
   if (detalle.estado === 'confirmada') return { clave: 'listo', label: 'Reserva confirmada' };
   if (detalle.estado !== 'armando' && detalle.estado !== 'procesando') return null;
 
-  if (!detalle.miListo && detalle.miEstado !== 'rechazado') {
+  // Quien dijo que no va no tiene nada que poner ni que esperar.
+  if (detalle.miEstado === 'rechazado') return null;
+  if (!detalle.miListo) {
     return { clave: 'autorizar', label: `Poner mi parte · ${formatCLP(detalle.cuota)}` };
   }
   if (detalle.soyOrganizador && detalle.faltanInvitar > 0) {
     return { clave: 'invitar', label: textosDeModalidad(detalle.modalidad).invitar };
   }
   return { clave: 'esperar', label: 'Esperando a los demás' };
+}
+
+/** Lo mínimo que se puede cargar de una vez (migración 219). */
+export const CARGA_MINIMA_CLP = 1000;
+
+/**
+ * Cuánto cargar para completar mi parte. Si falta menos que la carga mínima se
+ * propone la mínima: pedir «$300» llevaba a un cobro que el servidor rechaza.
+ */
+export function cargaParaMiParte(cuota, saldo) {
+  const falta = Math.max(0, Number(cuota || 0) - Number(saldo || 0));
+  return { falta, cargar: falta > 0 ? Math.max(falta, CARGA_MINIMA_CLP) : 0 };
+}
+
+/** «Le avisamos a 1 persona» · «Les avisamos a 3 personas». */
+export function textoDeAvisados(n) {
+  const total = Number(n) || 0;
+  if (total <= 0) return 'No quedaba nadie por avisar.';
+  return total === 1 ? 'Le avisamos a 1 persona.' : `Les avisamos a ${total} personas.`;
 }
 
 /** La etiqueta de cada fila de la nómina. */
