@@ -1,7 +1,6 @@
 -- Arnés de la migración 266. Todo dentro de una transacción que se revierte.
 \set ON_ERROR_STOP on
 begin;
-\i supabase/migrations/266_quitar_el_telefono.sql
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000026601', 'uno266@ejemplo.test'),

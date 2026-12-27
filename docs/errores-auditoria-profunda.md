@@ -1,6 +1,6 @@
 # Auditoría profunda (2026-12-25)
 
-**212 problemas encontrados; al 2026-12-26 quedan 41** (1 medio, el 187, y 40 bajos; lo corregido está marcado «ARREGLADO» o en la nota de los altos). Eran 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
+**212 problemas encontrados; al 2026-12-26 quedan 2** (el 187, medio, y el 199, bajo, que esperan decisión; lo corregido está marcado «ARREGLADO» o en la nota de los altos). Eran 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
 
 Cómo se encontraron: seis revisiones de código por zona, más un recorrido en la web contra la base local (registro, perfil, ajustes, publicar un partido, crear un club). Los de «Vistos en pantalla» se observaron en la app; del resto, la mayoría sale de leer el código y **conviene reproducir cada uno antes de arreglarlo**.
 
@@ -177,7 +177,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo pasa: Google entrega `full_name`/`name`, nunca `nombre`.
 - Debería: usar esos campos como respaldo.
 
-### 30. [baja] La Política de privacidad no incluye a Google como proveedor de inicio de sesión (latente)
+### 30. [baja] La Política de privacidad no incluye a Google como proveedor de inicio de sesión (latente) — ARREGLADO (2026-12-26)
 - Dónde: src/data/legal.js:99-116
 - Cómo pasa: Google solo aparece por las notificaciones push.
 - Debería: agregarlo antes de activar el botón.
@@ -561,17 +561,17 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Desafiar desde la ficha del rival: el formulario no pide fútbol 5/7/11, a diferencia del tablero; el rival responde sin saberlo.
 - Qué debería pasar: Pedir y mostrar el formato.
 
-### 105. [baja] Se ofrece 'Unirme' en Explorar aunque ya tengas 3 clubes
+### 105. [baja] Se ofrece 'Unirme' en Explorar aunque ya tengas 3 clubes — ARREGLADO (2026-12-26)
 - Archivo: src/components/club/ClubExplorer.js:516
 - Cómo se reproduce y qué pasa: Con 3 clubes el botón sigue y solo falla al tocarlo.
 - Qué debería pasar: Ocultarlo o explicar el tope.
 
-### 106. [baja] La pantalla del enlace ofrece 'Unirme al club' aunque esté lleno o ya tengas 3
+### 106. [baja] La pantalla del enlace ofrece 'Unirme al club' aunque esté lleno o ya tengas 3 — ARREGLADO (2026-12-26)
 - Archivo: src/screens/UnirseClubScreen.js:125
 - Cómo se reproduce y qué pasa: El error aparece solo después de tocar (y de registrarse, si es nuevo).
 - Qué debería pasar: Avisarlo antes.
 
-### 107. [baja] Se puede invitar gente con el club lleno
+### 107. [baja] Se puede invitar gente con el club lleno — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubInviteScreen.js:172
 - Cómo se reproduce y qué pasa: Invitar con el cupo completo: dice 'Invitación enviada' y el invitado recibe el error al aceptar.
 - Qué debería pasar: Advertir o bloquear antes de invitar.
@@ -581,37 +581,37 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Elegirlo termina en 'Esa persona está en pausa en el club'.
 - Qué debería pasar: No ofrecer esas acciones a quien está en pausa.
 
-### 109. [baja] El mensaje de tope dice 'máximo de 3 administradores' y el límite es 2 o 5
+### 109. [baja] El mensaje de tope dice 'máximo de 3 administradores' y el límite es 2 o 5 — ARREGLADO (2026-12-26)
 - Archivo: src/services/clubs.js:963 (y :982)
 - Cómo se reproduce y qué pasa: Cuando el servidor rechaza el ascenso aparece una cifra que no corresponde a ningún plan.
 - Qué debería pasar: Usar el límite real del plan.
 
-### 110. [baja] Errores que piden aplicar migraciones a los usuarios
+### 110. [baja] Errores que piden aplicar migraciones a los usuarios — ARREGLADO (2026-12-26)
 - Archivo: src/services/clubs.js:1076; src/screens/EditClubScreen.js:271
 - Cómo se reproduce y qué pasa: Ante un fallo del servidor se lee 'Aplica la migración 12 en Supabase' o 'Falta aplicar la migración del tema'.
 - Qué debería pasar: Mensaje genérico en español para el usuario.
 
-### 111. [baja] Editar club dice 'Solo administradores' aunque se puede delegar
+### 111. [baja] Editar club dice 'Solo administradores' aunque se puede delegar — ARREGLADO (2026-12-26)
 - Archivo: src/screens/EditClubScreen.js:297
 - Cómo se reproduce y qué pasa: Un capitán con permiso lee que solo administradores pueden.
 - Qué debería pasar: Texto acorde al permiso.
 
-### 112. [baja] La categoría del club no se puede quitar
+### 112. [baja] La categoría del club no se puede quitar — ARREGLADO (2026-12-26)
 - Archivo: src/screens/EditClubScreen.js:623
 - Cómo se reproduce y qué pasa: Elegida una categoría, no hay 'sin categoría' ni se desmarca.
 - Qué debería pasar: Permitir dejarla vacía.
 
-### 113. [baja] No hay forma directa de eliminar un club con integrantes
+### 113. [baja] No hay forma directa de eliminar un club con integrantes — ARREGLADO (2026-12-26)
 - Archivo: src/services/clubs.js:1089; src/screens/ClubMembersScreen.js:322
 - Cómo se reproduce y qué pasa: deleteClub no lo usa ninguna pantalla; hay que expulsar uno por uno y salir.
 - Qué debería pasar: Ofrecer 'Eliminar club' con confirmación fuerte.
 
-### 114. [baja] El último admin no se entera de que puede ceder la administración
+### 114. [baja] El último admin no se entera de que puede ceder la administración — ARREGLADO (2026-12-26)
 - Archivo: src/services/clubs.js:926
 - Cómo se reproduce y qué pasa: El mensaje solo habla de expulsar a los miembros o nombrar otro admin; en plan gratis, con el cupo lleno, hay que 'ceder'.
 - Qué debería pasar: Mencionar 'ceder la administración'.
 
-### 115. [baja] Cancelar la solicitud de ingreso no pide confirmación ni se ve resultado
+### 115. [baja] Cancelar la solicitud de ingreso no pide confirmación ni se ve resultado — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubMembersScreen.js:240
 - Cómo se reproduce y qué pasa: Un toque la cancela al instante, a diferencia de las demás acciones; el error sale con título 'Error'.
 - Qué debería pasar: Confirmar y avisar el resultado.
@@ -621,37 +621,37 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: El menú dice 'Quitar del club' y el diálogo '¿Expulsar a ...?' / 'No se pudo expulsar'.
 - Qué debería pasar: Un solo término.
 
-### 117. [baja] Premium vencido en gracia se muestra como 'Tu club es Premium' y debajo 'Premium vencido'
+### 117. [baja] Premium vencido en gracia se muestra como 'Tu club es Premium' y debajo 'Premium vencido' — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubPremiumScreen.js:192; src/utils/premiumClub.js:84
 - Cómo se reproduce y qué pasa: Durante los 7 días de gracia se leen ambos y no hay llamado claro a renovar.
 - Qué debería pasar: Título propio para la gracia con botón de renovar.
 
-### 118. [baja] En desafíos abiertos la distancia dice 'de ti' pero es entre los clubes
+### 118. [baja] En desafíos abiertos la distancia dice 'de ti' pero es entre los clubes — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubChallengesScreen.js:996
 - Cómo se reproduce y qué pasa: La cifra se calcula desde la comuna de tu club, no desde donde estás.
 - Qué debería pasar: Decir 'de tu club'.
 
-### 119. [baja] El contador 'N clubes buscando' cuenta publicaciones, no clubes
+### 119. [baja] El contador 'N clubes buscando' cuenta publicaciones, no clubes — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubChallengesScreen.js:822
 - Cómo se reproduce y qué pasa: Un club con dos publicaciones cuenta como dos; además se corta en 20.
 - Qué debería pasar: Contar clubes únicos o decir 'publicaciones'.
 
-### 120. [baja] El chat del desafío dice que lo ven administradores y capitanes
+### 120. [baja] El chat del desafío dice que lo ven administradores y capitanes — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ChatThreadScreen.js:2368
 - Cómo se reproduce y qué pasa: Quién lo ve depende del permiso 'chatClubs', que se puede quitar a capitanes o dar a jugadores.
 - Qué debería pasar: Decir 'quienes tengan permiso de chat en los dos clubes'.
 
-### 121. [baja] Borrar una foto puede dejar un cuadro roto en la galería
+### 121. [baja] Borrar una foto puede dejar un cuadro roto en la galería — ARREGLADO (2026-12-26)
 - Archivo: src/services/clubGallery.js:108
 - Cómo se reproduce y qué pasa: Se borra primero el archivo y después la fila; si falla lo segundo queda la foto rota.
 - Qué debería pasar: Borrar primero la fila.
 
-### 122. [baja] Al subir varias fotos, el primer fallo abandona las demás
+### 122. [baja] Al subir varias fotos, el primer fallo abandona las demás — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubGalleryScreen.js:138
 - Cómo se reproduce y qué pasa: Una foto inválida a mitad del lote detiene las siguientes, que habrían subido bien.
 - Qué debería pasar: Seguir con el resto e informar cuántas fallaron.
 
-### 123. [baja] Compartir un club manda un enlace que pide cuenta para verlo
+### 123. [baja] Compartir un club manda un enlace que pide cuenta para verlo — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubDetailScreen.js:370
 - Cómo se reproduce y qué pasa: Quien recibe /clubes/{id} sin sesión no ve el club.
 - Qué debería pasar: Vista pública mínima o avisarlo en el mensaje.
@@ -744,17 +744,17 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: tarifa de horario valle menor que el precio base. El pie dice «Desde $18.000» (incluye tarifas) y todas las canchas listan $25.000 (solo precio base); también ocurre al revés con tarifas más caras, donde la tarjeta muestra un precio que puede no existir.
 - Debería: mostrar «desde» por cancha con sus tarifas, o rotular «precio base».
 
-### 141. [baja] La agenda cuenta como «reserva» las que nadie ha pagado
+### 141. [baja] La agenda cuenta como «reserva» las que nadie ha pagado — ARREGLADO (2026-12-26)
 - Dónde: src/utils/recintoPantallas.js:213 (compárese con «reservas hoy» del panel, solo confirmadas)
 - Cómo: con una reserva 'armando' la agenda dice «1 reserva» y el panel 0.
 - Debería: contar aparte las «sin confirmar».
 
-### 142. [baja] El recinto lee que «se le devuelve todo lo que pagó» a quien no ha pagado todo
+### 142. [baja] El recinto lee que «se le devuelve todo lo que pagó» a quien no ha pagado todo — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ReservaRecintoScreen.js:115, :222-227
 - Cómo: una reserva dividida cancelada antes de completarse muestra «Se le devolvió al jugador todo lo que había pagado», en singular, aunque fueran varios o nadie.
 - Debería: texto neutro («lo que se hubiera pagado volvió a cada uno»).
 
-### 143. [baja] Publicado con canchas sin horario no muestra ninguna alerta
+### 143. [baja] Publicado con canchas sin horario no muestra ninguna alerta — ARREGLADO (2026-12-26)
 - Dónde: src/screens/PanelRecintoScreen.js:202
 - Cómo: recinto publicado cuyas canchas activas no tienen horario (o se borró): no aparece ninguna franja y el jugador no puede reservar.
 - Debería: avisar también «sin horarios cargados».
@@ -769,37 +769,37 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: recordar el pago muestra una frase con solo el número.
 - Debería: «Le avisamos a 1 persona» / «Les avisamos a N personas».
 
-### 146. [baja] Cancelar un desafío sin pagos dice «ahí se devuelve lo pagado»
+### 146. [baja] Cancelar un desafío sin pagos dice «ahí se devuelve lo pagado» — ARREGLADO (2026-12-26)
 - Dónde: src/screens/MisReservasScreen.js:191
 - Cómo: reserva de desafío en 'armando' con 0 pagos: el texto de la hoja habla de devolver dinero que no existe.
 - Debería: distinguir si hay partes pagadas.
 
-### 147. [baja] «COMPLEJOS CERCA DE TI» sin saber dónde estás
+### 147. [baja] «COMPLEJOS CERCA DE TI» sin saber dónde estás — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ReservasScreen.js:489
 - Cómo: sin haber dado ubicación el título promete cercanía y la lista no está ordenada por distancia.
 - Debería: «COMPLEJOS» hasta tener posición.
 
-### 148. [baja] «¿Cuándo?» ofrece horas de hoy que ya pasaron
+### 148. [baja] «¿Cuándo?» ofrece horas de hoy que ya pasaron — ARREGLADO (2026-12-26)
 - Dónde: src/components/reservas/CuandoSheet.js:39; src/utils/cuandoReservar.js (HORAS_PARA_ELEGIR)
 - Cómo: a las 21:00 elegir Hoy 09:00; responde «Ningún recinto tiene esa hora libre», como si estuviera todo tomado.
 - Debería: ocultar o apagar las horas pasadas de hoy.
 
-### 149. [baja] Reservar la cancha de un desafío no guarda tu contacto
+### 149. [baja] Reservar la cancha de un desafío no guarda tu contacto — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ResumenReservaScreen.js:292-311 (guardarContacto solo en :343)
 - Cómo: completar nombre y teléfono en una reserva de desafío; en la siguiente reserva vienen vacíos.
 - Debería: guardarlo en ambos caminos.
 
-### 150. [baja] Si te faltan menos de $1.000, se cobran $1.000 sin explicar el vuelto
+### 150. [baja] Si te faltan menos de $1.000, se cobran $1.000 sin explicar el vuelto — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ResumenReservaScreen.js:507-509, :674
 - Cómo: saldo a $300 del total: «Pagas $1.000 con tarjeta y la reserva queda pagada».
 - Debería: agregar que la diferencia queda en tu saldo.
 
-### 151. [baja] Un recinto despublicado se ve como «todavía no tiene canchas cargadas»
+### 151. [baja] Un recinto despublicado se ve como «todavía no tiene canchas cargadas» — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ElegirCanchaScreen.js:76-79
 - Cómo: abrir un enlace a un recinto que ya no está disponible: sin error y sin datos, cae en el texto de canchas vacías (FechaHora y Detalle sí dicen que no está).
 - Debería: «Este recinto ya no está disponible».
 
-### 152. [baja] «Hoy» y las horas pasadas salen del reloj del teléfono, no de Chile
+### 152. [baja] «Hoy» y las horas pasadas salen del reloj del teléfono, no de Chile — ARREGLADO (2026-12-26)
 - Dónde: src/utils/recintoPantallas.js:66 y :118; src/screens/ReservasScreen.js:216
 - Cómo: dueño o jugador de viaje (o con zona horaria mal puesta) ve como «hoy» otro día y bloques marcados como pasados, mientras el servidor usa America/Santiago.
 - Debería: calcular hoy y la hora en America/Santiago.
@@ -894,50 +894,50 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo pasa: escribir el formulario y abandonar en el código: Iniciar sesión ofrece ese correo como cuenta guardada, aunque no sirve para entrar, y pisa la que había.
 - Debería: guardarla solo al verificar.
 
-### 170. [baja] Cambiar región en Ajustes no actualiza Partidos hasta recargar la app
+### 170. [baja] Cambiar región en Ajustes no actualiza Partidos hasta recargar la app — ARREGLADO (2026-12-26)
 - Dónde: src/screens/PartidosScreen.js:166-173
 - Cómo pasa: abrir Partidos, cambiar la región en Ajustes y volver: el filtro anterior sigue (solo se lee al montar).
 - Debería: releer al volver a la pestaña.
 
-### 171. [baja] Los avisos de éxito y error no se anuncian y su botón de cerrar no tiene nombre
+### 171. [baja] Los avisos de éxito y error no se anuncian y su botón de cerrar no tiene nombre — ARREGLADO (2026-12-26)
 - Dónde: src/components/Banner.js:40-55
 - Debería: rol de alerta y accessibilityLabel «Cerrar aviso».
 
-### 172. [baja] Las seis casillas del código no dicen qué dígito son
+### 172. [baja] Las seis casillas del código no dicen qué dígito son — ARREGLADO (2026-12-26)
 - Dónde: src/screens/SettingsScreen.js:235-260
 - Debería: «Dígito 1 de 6».
 
-### 173. [baja] Unas 22 pantallas muestran el título genérico en la pestaña del navegador
+### 173. [baja] Unas 22 pantallas muestran el título genérico en la pestaña del navegador — ARREGLADO (2026-12-26)
 - Dónde: src/navigation/titulos.js (faltan Moderacion, ClubCobros, ClubPremium, ClubNominaFinal, ClubPartidoExterno, ClubProposal, ClubMatchChange, PermisosClub y todas las de administrar recinto)
 - Debería: título propio.
 
-### 174. [baja] «Reportar un problema» dice que envía el dispositivo, y solo envía «web/ios/android»
+### 174. [baja] «Reportar un problema» dice que envía el dispositivo, y solo envía «web/ios/android» — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ReportarProblemaScreen.js:301 · src/services/supportTickets.js (platform: Platform.OS)
 - Debería: enviar modelo/navegador o decir «el tipo de sistema».
 
-### 175. [baja] El archivo exportado puede salir sin historial de partidos y darse por completo
+### 175. [baja] El archivo exportado puede salir sin historial de partidos y darse por completo — ARREGLADO (2026-12-26)
 - Dónde: src/services/dataExport.js:36-57 · src/services/profile.js:335-337
 - Cómo pasa: si esa consulta falla devuelve [] y no se agrega a «incompleto».
 - Debería: distinguir error de vacío.
 
-### 176. [baja] En teléfono, «Exportar mis datos» no entrega un archivo sino un texto gigante para compartir
+### 176. [baja] En teléfono, «Exportar mis datos» no entrega un archivo sino un texto gigante para compartir — ARREGLADO (2026-12-26)
 - Dónde: src/screens/SettingsScreen.js:~762-766
 - Debería: generar un .json y compartir el archivo.
 
-### 177. [baja] La página «Eliminar tu cuenta» omite que hay que escribir ELIMINAR
+### 177. [baja] La página «Eliminar tu cuenta» omite que hay que escribir ELIMINAR — ARREGLADO (2026-12-26)
 - Dónde: src/data/legal.js:337-339 · src/screens/SettingsScreen.js:~1250-1263
 - Debería: incluir ese paso.
 
-### 178. [baja] La política de privacidad no nombra a Vercel, que aloja la web
+### 178. [baja] La política de privacidad no nombra a Vercel, que aloja la web — ARREGLADO (2026-12-26)
 - Dónde: src/data/legal.js:104-111 · vercel.json
 - Debería: agregarlo a los proveedores.
 
-### 179. [baja] La página de teléfono no permite quitar el número
+### 179. [baja] La página de teléfono no permite quitar el número — ARREGLADO (2026-12-26)
 - Dónde: src/screens/VerificarTelefonoScreen.js (solo «Cambiar número»)
 - Cómo pasa: quien lo registró cuando no era obligatorio solo puede reemplazarlo o eliminar la cuenta.
 - Debería: opción «Eliminar número» mientras no sea obligatorio.
 
-### 180. [baja] Moderación muestra los datos de una revisión como código
+### 180. [baja] Moderación muestra los datos de una revisión como código — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ModeracionScreen.js:~266-272 (JSON.stringify de rev.contexto)
 - Debería: campos legibles.
 
