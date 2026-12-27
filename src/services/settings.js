@@ -31,6 +31,21 @@ export async function correoDeLaSesion() {
 }
 
 /**
+ * El usuario según el servidor (con `new_email` si hay un cambio sin
+ * confirmar). La sesión local puede traer todavía el correo anterior, así que
+ * se renueva: es el correo lo que se busca, no el id propio.
+ */
+export async function usuarioVigente() {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const { data } = await supabase.auth.refreshSession();
+    return data?.user ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Paso 1 de "cambiar email": envía un código de 6 dígitos al correo ACTUAL
  * (no al nuevo) para confirmar que quien pide el cambio sigue controlando
  * la cuenta. `shouldCreateUser: false` porque este correo ya es de un

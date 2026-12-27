@@ -202,13 +202,18 @@ export async function countRespuestasPendientes(clubId) {
  * (por comuna, igual que «Buscar rivales») y el historial real V/E/D del
  * club — nunca con nivel ni valoración, que no existen en la base.
  */
-export async function listOpenChallenges({ myClub, excludeClubId, limit = 20 } = {}) {
+export async function listOpenChallenges({
+  myClub, excludeClubId, modalidad = null, region = null, comuna = null, limit = 20,
+} = {}) {
   if (!isSupabaseConfigured) return { data: [], error: null };
   await expireOld();
 
+  // Los filtros van en la consulta: aplicados sobre las 20 más nuevas, decían
+  // «no hay» de publicaciones más antiguas que sí calzaban.
+  const porClub = region || comuna;
   let q = supabase
     .from('club_open_challenges')
-    .select(`*, clubs(${CLUB_COLUMNAS})`)
+    .select(`*, clubs${porClub ? '!inner' : ''}(${CLUB_COLUMNAS})`)
     .eq('estado', 'abierto')
     // Con la fecha ya pasada no hay qué responder, aunque el servidor recién
     // la expire a los 7 días de publicada.
@@ -216,6 +221,9 @@ export async function listOpenChallenges({ myClub, excludeClubId, limit = 20 } =
     .order('created_at', { ascending: false })
     .limit(limit);
   if (excludeClubId) q = q.neq('club_id', excludeClubId);
+  if (modalidad) q = q.eq('modalidad', modalidad);
+  if (region) q = q.eq('clubs.region', region);
+  if (comuna) q = q.eq('clubs.comuna', comuna);
 
   const { data, error } = await q;
   if (error) {

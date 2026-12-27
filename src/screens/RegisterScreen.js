@@ -23,9 +23,7 @@ import {
   passwordStrength,
   validarPassword,
   PISTA_PASSWORD,
-  PISTA_PASSWORD_CORTA,
 } from '../utils/passwordStrength';
-import { saveRememberedAccount } from '../utils/rememberedAccount';
 import { isSupabaseConfigured } from '../services/supabase';
 import { useIsFocused } from '@react-navigation/native';
 import { guardarDatosParaVerificar } from '../utils/datosParaVerificar';
@@ -69,7 +67,13 @@ export default function RegisterScreen({ navigation }) {
     mensaje: 'Si sales ahora, se borra lo que escribiste.',
   });
 
-  const showBanner = (type, title, message = '') => setBanner({ type, title, message });
+  // El aviso va arriba del formulario: con la pantalla desplazada quedaba
+  // fuera de la vista.
+  const scrollRef = useRef(null);
+  const showBanner = (type, title, message = '') => {
+    setBanner({ type, title, message });
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
 
   // «Continuar con Google» (sólo web, ver services/auth.js). Quien entra así
   // no pasa por este formulario: «¿Dónde juegas?» le pide después la fecha de
@@ -161,8 +165,6 @@ export default function RegisterScreen({ navigation }) {
       return;
     }
 
-    await saveRememberedAccount({ email: emailTrim, username });
-
     // El registro manda un código de 6 dígitos al correo y nunca entrega
     // sesión de inmediato (ver `performSignUp` en services/authPolicy.js):
     // la contraseña recién se fija al verificar ese código
@@ -176,7 +178,7 @@ export default function RegisterScreen({ navigation }) {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.root}>
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
             <IconButton icon={ArrowLeft} onPress={volver} accessibilityLabel="Volver" />
             <View style={styles.brandRow}>
@@ -222,6 +224,11 @@ export default function RegisterScreen({ navigation }) {
               onChangeText={setNombre}
               autoCapitalize="words"
             />
+            <Text style={styles.strengthHint}>
+              {nombre.trim().length >= 3
+                ? `Tu @usuario será @${usernameDesdeNombre(nombre.trim(), email.trim())} y lo ven los demás. Si ya está tomado, le sumamos un número. Puedes cambiarlo en Editar perfil.`
+                : 'Con él armamos tu @usuario, que ven los demás. Puedes cambiarlo en Editar perfil.'}
+            </Text>
 
             <FieldLabel style={{ marginTop: 15 }}>Fecha de nacimiento</FieldLabel>
             <CampoFechaNacimiento valor={nacimiento} onCambio={setNacimiento} inputStyle={styles.input} />
@@ -244,7 +251,7 @@ export default function RegisterScreen({ navigation }) {
             <View style={styles.passwordRow}>
               <TextInput
                 style={styles.passwordInput}
-                placeholder={PISTA_PASSWORD_CORTA}
+                placeholder="Crea tu contraseña"
                 placeholderTextColor={C.textMuted}
                 value={password}
                 onChangeText={setPassword}

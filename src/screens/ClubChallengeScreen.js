@@ -40,6 +40,8 @@ function formatTime(d) {
 // como 31/02; la copia local las corría al día siguiente sin avisar.
 const parseDateTime = parseFechaHora;
 
+const FORMATOS = ['futbol5', 'futbol7', 'futbol11'];
+
 /** «2026-12-24» → Date de ese día a las 20:00 (o null si no sirve). */
 function fechaDesdeIso(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
@@ -80,6 +82,7 @@ export default function ClubChallengeScreen({ navigation, route }) {
   const [fechaStr, setFechaStr] = useState(formatDate(defaultDate));
   const [horaStr, setHoraStr] = useState(formatTime(defaultDate));
   const [zona, setZona] = useState('');
+  const [formatoElegido, setFormatoElegido] = useState(null);
   const [mensaje, setMensaje] = useState('');
   const [banner, setBanner] = useState(null);
   const [sending, setSending] = useState(false);
@@ -117,6 +120,9 @@ export default function ClubChallengeScreen({ navigation, route }) {
     })();
   }, [rivalClubId, retadorClubId]);
 
+  // Mientras no se elija, la modalidad del rival (o fútbol 7).
+  const formato = formatoElegido || (FORMATOS.includes(rival?.modalidad) ? rival.modalidad : 'futbol7');
+
   const handleSend = async () => {
     if (enviandoRef.current || sent) return;
     if (!retadorId) {
@@ -141,6 +147,7 @@ export default function ClubChallengeScreen({ navigation, route }) {
       fechaPropuesta: fecha,
       zona,
       mensaje,
+      modalidad: formato,
     });
     setSending(false);
     if (error) {
@@ -284,6 +291,13 @@ export default function ClubChallengeScreen({ navigation, route }) {
               <Chip label="20:00" onPress={() => setHoraStr('20:00')} />
               <Chip label="21:00" onPress={() => setHoraStr('21:00')} />
               <Chip label="22:00" onPress={() => setHoraStr('22:00')} />
+            </View>
+
+            <Text style={styles.label}>Formato</Text>
+            <View style={styles.chipsRow}>
+              {FORMATOS.map((f) => (
+                <Chip key={f} label={modalidadInline(f)} active={formato === f} onPress={() => setFormatoElegido(f)} />
+              ))}
             </View>
 
             {/* Zona (opcional) */}

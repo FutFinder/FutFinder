@@ -60,6 +60,7 @@ import {
   faltaLabel,
   textoConfirmacionGps,
 } from '../services/matchRules';
+import { contadorDeJugadores } from '../utils/asientos.js';
 
 /**
  * Vuelve al detalle de ESTE partido sin apilar otro encima.
@@ -353,7 +354,14 @@ export default function MatchSpotScreen({ route, navigation }) {
 
           {/* Equipo */}
           <View style={{ gap: 9, marginTop: 16 }}>
-            <SectionLabel right={`${squad.length} en el plantel`}>
+            {/* El mismo «10/14» del detalle: cuenta también a invitados y reservados. */}
+            <SectionLabel
+              right={
+                contadorDeJugadores(match)
+                  ? `${contadorDeJugadores(match).texto} confirmados`
+                  : `${squad.length} en el plantel`
+              }
+            >
               Tu equipo para este partido
             </SectionLabel>
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -411,7 +419,7 @@ export default function MatchSpotScreen({ route, navigation }) {
               height={52}
             />
           ) : null}
-          {miCupo?.puedeSalir ? (
+          {miCupo?.code === 'confirmado' ? (
             <>
               <View style={{ flexDirection: 'row', gap: 9 }}>
                 <SurfaceButton
@@ -422,15 +430,19 @@ export default function MatchSpotScreen({ route, navigation }) {
                   style={{ flex: 1 }}
                   disabled={!hayExacta}
                 />
-                <GhostButton
-                  label="Salir del partido"
-                  tone="danger"
-                  onPress={() => setSheet('leave')}
-                  height={46}
-                  style={{ flex: 1 }}
-                />
+                {miCupo.puedeSalir ? (
+                  <GhostButton
+                    label="Salir del partido"
+                    tone="danger"
+                    onPress={() => setSheet('leave')}
+                    height={46}
+                    style={{ flex: 1 }}
+                  />
+                ) : null}
               </View>
-              <Note>{ts ? TEXTO_REGLA_SALIDA_TS : leaveRuleText(match.hora)}</Note>
+              {miCupo.puedeSalir ? (
+                <Note>{ts ? TEXTO_REGLA_SALIDA_TS : leaveRuleText(match.hora)}</Note>
+              ) : null}
             </>
           ) : null}
         </View>

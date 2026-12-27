@@ -59,7 +59,7 @@ function Step2Crear() {
           </View>
           <View style={styles.progressTrack}><View style={[styles.progressFill, { width: '71%' }]} /></View>
         </View>
-        <View style={[styles.previewCtaSoft, { marginTop: 13 }]}><Text style={styles.previewCtaSoftText}>Invitar jugadores cerca</Text></View>
+        <View style={[styles.previewCtaSoft, { marginTop: 13 }]}><Text style={styles.previewCtaSoftText}>Compartir partido</Text></View>
       </View>
     </View>
   );
@@ -157,7 +157,7 @@ function Step5Club() {
 
 const STEPS = [
   { Preview: Step1Partidos, label: '01 · Partidos', title: 'Encuentra un partido cerca de ti', subtitle: 'Filtra por comuna, nivel y precio, y te inscribes en un toque.' },
-  { Preview: Step2Crear, label: '02 · Crear', title: 'O crea el tuyo y completa los cupos', subtitle: 'Publicas hora, cancha y modalidad. Avisamos a jugadores cerca hasta llenar el equipo.' },
+  { Preview: Step2Crear, label: '02 · Crear', title: 'O crea el tuyo y completa los cupos', subtitle: 'Publicas hora, cancha y modalidad. Aparece en Partidos, y puedes compartirlo o invitar para llenar el equipo.' },
   { Preview: Step3Asistencia, label: '03 · Asistencia', title: 'Confirma quién realmente llega', subtitle: 'Al terminar el partido, el organizador confirma quiénes jugaron. Quien no aparece queda registrado.' },
   { Preview: Step4Reputacion, label: '04 · Reputación', title: 'Tu TrueScore te abre mejores partidos', subtitle: 'Jugar y llegar sube tu reputación. Los organizadores la ven antes de aceptarte.' },
   { Preview: Step5Club, label: '05 · Club y personas', title: 'Arma tu club y desafía rivales', subtitle: 'Crea o únete a un club, agrega amigos y manda desafíos a otros equipos de tu comuna.' },

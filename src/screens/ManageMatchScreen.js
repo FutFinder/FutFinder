@@ -83,6 +83,7 @@ import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
 import { hayMarcasSinGuardar } from '../utils/salidaDePantalla';
 import {
+  cuposGuardados,
   ATTENDANCE_WINDOW_HOURS,
   attendanceOpen,
   cancelPenaltyFor,
@@ -617,7 +618,11 @@ export default function ManageMatchScreen({ route, navigation }) {
           <View style={styles.summary}>
             <SummaryCell value={libres} label={libres === 1 ? 'CUPO LIBRE' : 'CUPOS LIBRES'} tone="green" />
             <View style={styles.summaryDivider} />
-            <SummaryCell value={confirmed.length} label="EN EL PLANTEL" />
+            {/* El mismo contador de la lista de asientos (auditoría 69). */}
+            <SummaryCell
+              value={contadorDeJugadores(match)?.texto ?? confirmed.length}
+              label={contadorDeJugadores(match) ? 'CONFIRMADOS' : 'EN EL PLANTEL'}
+            />
             <View style={styles.summaryDivider} />
             <SummaryCell value={requests.length} label={requests.length === 1 ? 'SOLICITUD' : 'SOLICITUDES'} tone="gold" />
           </View>
@@ -793,6 +798,7 @@ export default function ManageMatchScreen({ route, navigation }) {
                   nomina={attendees}
                   editable={isOrganizer && ['abierto', 'lleno'].includes(match.estado) && new Date(match.hora).getTime() > Date.now()}
                   miId={myId}
+                  guardados={cuposGuardados(waitlist)}
                   version={version}
                   onCambio={load}
                   onVerPerfil={(userId) => navigation.navigate('UserProfile', { userId })}

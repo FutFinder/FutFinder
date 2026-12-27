@@ -64,6 +64,14 @@ Con `truescore_fase2`: el historial ofrece «Reclamar» en las tardanzas y ausen
 
 Con `truescore_fase3`: «Calificar jugadores» ofrece «Reportar a este jugador» con motivo; Gestionar partido muestra al organizador las agresiones físicas reportadas para confirmarlas; y la tarjeta de reputación del perfil suma el fair play.
 
+## Arreglos de la auditoría profunda (2026-12-26)
+
+- Desde la hora de inicio no se ofrece salirse; la migración **253** (sin aplicar en producción ese día) lo rechaza en el servidor para un cupo confirmado. Una solicitud pendiente sí se retira.
+- Gestionar y «Mi cupo» usan el mismo «10/14» del detalle; el cupo guardado para la lista de espera sale «En espera» y sin botones.
+- La portada en Editar se guarda apenas se sube, y la pantalla lo dice.
+- El listado se ordena por cercanía sólo cuando ya están todas las páginas; antes va por hora. «Zona del mapa» sobrevive a actualizar y a los filtros, salvo elegir región o comuna.
+- Publicar: accesos rápidos sin días repetidos y con horas de la noche (`utils/accesosDePublicar.js`), aviso si la dirección cambia la comuna, y un asiento sin nombre no se cuenta como confirmado en el paso 3.
+
 ## Pantallas y dependencias
 
 - Pantallas: `PartidosScreen`, `MatchDetailScreen`, `PublishMatchScreen`, `EditMatchScreen`, `ManageMatchScreen`, `MatchRequestStatusScreen` y `MatchSpotScreen`.

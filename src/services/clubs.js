@@ -379,7 +379,7 @@ export async function getClubById(clubId) {
 export async function searchClubs(args = '') {
   if (!isSupabaseConfigured) return { data: [], error: null };
 
-  const { query = '', region = null, comuna = null, categoria = null } =
+  const { query = '', region = null, comuna = null, categoria = null, limit = 30 } =
     typeof args === 'string' ? { query: args } : args || {};
 
   const BASE_COLS =
@@ -392,7 +392,7 @@ export async function searchClubs(args = '') {
       // los verificados tienen prioridad en búsquedas
       .order('verificado', { ascending: false })
       .order('created_at', { ascending: false })
-      .limit(30);
+      .limit(limit);
     if (query.trim()) q = q.ilike('nombre', `%${query.trim()}%`);
     if (region) q = q.eq('region', region);
     if (comuna) q = q.eq('comuna', comuna);
@@ -430,6 +430,30 @@ export async function searchClubs(args = '') {
     data: (data || []).map((c) => ({ ...c, total_miembros: countById.get(c.id) || 0 })),
     error: null,
   };
+}
+
+/**
+ * Región y comuna de TODOS los clubes, para las opciones del filtro de
+ * Explorar: sacadas de la primera página, una comuna con clubes antiguos no
+ * aparecía.
+ */
+export async function listUbicacionesDeClubes() {
+  if (!isSupabaseConfigured) return { data: [], error: null };
+  const filas = [];
+  const TRAMO = 1000;
+  for (let desde = 0; ; desde += TRAMO) {
+    const { data, error } = await supabase
+      .from('clubs')
+      .select('region, comuna')
+      .order('id')
+      .range(desde, desde + TRAMO - 1);
+    if (error) {
+      console.error('[FutFinder] listUbicacionesDeClubes:', error);
+      return { data: filas, error };
+    }
+    filas.push(...(data || []));
+    if ((data || []).length < TRAMO) return { data: filas, error: null };
+  }
 }
 
 /**

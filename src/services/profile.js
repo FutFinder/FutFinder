@@ -324,8 +324,8 @@ export async function getAttendanceHistoryFor(userId, limit = 8) {
   const { data, error } = await supabase
     .from('attendees')
     .select(
-      'id, estado, inscrito_at, confirmado_at, ' +
-      'match:matches(id, titulo, cancha_nombre, comuna, hora, estado)'
+      'id, id_jugador, estado, inscrito_at, confirmado_at, ' +
+      'match:matches(id, id_organizador, titulo, cancha_nombre, comuna, hora, estado)'
     )
     .eq('id_jugador', userId)
     // Por la hora del partido EN la consulta, antes del límite (P01): cortar

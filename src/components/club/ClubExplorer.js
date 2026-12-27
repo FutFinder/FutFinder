@@ -36,7 +36,7 @@ import ClubExplorerCard from './ClubExplorerCard';
 import RivalClubCard from './RivalClubCard';
 import NotificationBell from '../NotificationBell';
 import {
-  searchClubs,
+  searchClubs, listUbicacionesDeClubes,
   getMyClubs,
   listMyInvitations,
   respondToRequest,
@@ -62,6 +62,8 @@ import { CATEGORIAS } from '../../services/matchRules';
  *  - Empujado sobre el stack cuando un integrante quiere conocer otros
  *    clubes (`ExploreClubsScreen`, botón «Buscar rivales», etc.).
  */
+const PAGINA = 30;
+
 export default function ClubExplorer({
   navigation,
   showBackButton = false,
@@ -144,6 +146,9 @@ export default function ClubExplorer({
   // texto que ve la gente — ver el estado vacío de más abajo.
   const [catalogoConClubes, setCatalogoConClubes] = useState(true);
   const [catalogo, setCatalogo] = useState([]);
+  const [limite, setLimite] = useState(PAGINA);
+  const limiteRef = useRef(limite);
+  limiteRef.current = limite;
 
   // `fetchClubs` lee el texto/región/comuna vigentes por referencia, igual
   // que `PartidosScreen`: así no se reconstruye (ni dispara el efecto de
@@ -177,6 +182,7 @@ export default function ClubExplorer({
       region: regionRef.current || null,
       comuna: comunaRef.current || null,
       categoria: categoriaRef.current || null,
+      limit: limiteRef.current,
     };
     const { data: found, error: err } = modoRival
       ? // En modo rival la exclusión viaja dentro de la consulta, no como un
@@ -188,14 +194,14 @@ export default function ClubExplorer({
     setClubs(found || []);
     if (!filtros.query.trim() && !filtros.region && !filtros.comuna && !filtros.categoria) {
       setCatalogoConClubes((found || []).length > 0);
-      // Las opciones de región y comuna salen del catálogo SIN filtros: con
-      // la lista ya filtrada, elegir una región dejaba sólo esa en el selector.
-      setCatalogo(found || []);
     }
     return found || [];
   }, [modoRival, retadorClubId]);
 
   const load = useCallback(async () => {
+    // Las opciones de región y comuna salen de todo el catálogo, no de la
+    // lista filtrada ni de su primera página.
+    listUbicacionesDeClubes().then(({ data }) => setCatalogo(data || []));
     const [, { data: mine }, { data: pendientes }] = await Promise.all([
       fetchClubs(),
       getMyClubs(),
@@ -240,7 +246,7 @@ export default function ClubExplorer({
     }
     const t = setTimeout(() => fetchClubs(), query.trim() ? 350 : 0);
     return () => clearTimeout(t);
-  }, [query, regionSel, comunaSel, categoriaSel, fetchClubs]);
+  }, [query, regionSel, comunaSel, categoriaSel, limite, fetchClubs]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -554,6 +560,13 @@ export default function ClubExplorer({
               </View>
             );
           }}
+          ListFooterComponent={
+            !loading && !error && filteredClubs.length >= limite ? (
+              <Pressable onPress={() => setLimite((n) => n + PAGINA)} accessibilityRole="button" hitSlop={8}>
+                <Text style={styles.clearFiltersText}>Ver más clubes</Text>
+              </Pressable>
+            ) : null
+          }
           ListEmptyComponent={
             loading ? (
               <View style={styles.stateBox}>

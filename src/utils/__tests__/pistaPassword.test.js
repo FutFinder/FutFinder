@@ -22,7 +22,6 @@ const path = require('node:path');
 const {
   MIN_PASSWORD,
   PISTA_PASSWORD,
-  PISTA_PASSWORD_CORTA,
   validarPassword,
 } = require('../passwordStrength.js');
 
@@ -62,12 +61,5 @@ test('las dos pantallas que piden una contraseña muestran la pista, y no una es
       [],
       `${rel} vuelve a escribir la regla a mano`
     );
-  }
-});
-
-test('el marcador de posición también sale de la misma regla', () => {
-  assert.ok(PISTA_PASSWORD_CORTA.startsWith(`${MIN_PASSWORD}+`));
-  for (const tipo of ['mayúscula', 'número', 'símbolo']) {
-    assert.ok(PISTA_PASSWORD_CORTA.includes(tipo), `el marcador no menciona ${tipo}`);
   }
 });

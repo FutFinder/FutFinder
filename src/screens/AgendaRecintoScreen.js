@@ -165,8 +165,8 @@ function FilaReserva({ reserva, onPress }) {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.quien} numberOfLines={1}>
-            {reserva.contacto_nombre
-              ? `${reserva.contacto_nombre} · @${reserva.organizador_username}`
+            {contacto?.nombre
+              ? `${contacto.nombre} · @${reserva.organizador_username}`
               : `@${reserva.organizador_username}`}
           </Text>
           <Text style={styles.donde} numberOfLines={1}>

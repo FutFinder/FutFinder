@@ -67,6 +67,7 @@ import {
   contarFiltrosActivos,
 } from '../utils/openChallengeBoard';
 
+const PAGINA = 20;
 const BLANK_DRAFT = { modalidad: 'futbol7', fechaStr: '', horaStr: '', zona: '', mensaje: '' };
 const CAMPOS_DRAFT = ['modalidad', 'fechaStr', 'horaStr', 'zona', 'mensaje'];
 
@@ -172,6 +173,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
   const [filtroFromHour, setFiltroFromHour] = useState(0);
   const [filtroToHour, setFiltroToHour] = useState(23);
   const [sort, setSort] = useState('cerca');
+  const [limite, setLimite] = useState(PAGINA);
+  // La hora es local y se filtra en el teléfono: con ella puesta se trae más.
+  const limiteEfectivo = filtroFromHour > 0 || filtroToHour < 23 ? Math.max(limite, 100) : limite;
+  // Al cambiar de filtro, una respuesta anterior no debe pisar la nueva.
+  const peticionRef = useRef(0);
   // `prefillFecha` llega del calendario del club («Publicar un desafío
   // para este día»): abre directo el borrador de publicar con esa fecha ya
   // puesta. `abrirPublicar` llega de «Crear partido de club» en Inicio,
@@ -292,10 +298,19 @@ export default function ClubChallengesScreen({ navigation, route }) {
     if (miClub?.nombre) setNombreDeMiClub(miClub.nombre);
     setClubActual(miClub || null);
 
+    const peticion = ++peticionRef.current;
     const [{ data: mias, error: eMias }, { data: browse, error: eBrowse }] = await Promise.all([
       listMyOpenChallenges(clubId),
-      listOpenChallenges({ myClub: miClub, excludeClubId: clubId }),
+      listOpenChallenges({
+        myClub: miClub,
+        excludeClubId: clubId,
+        modalidad: filtroModalidad,
+        region: filtroRegion,
+        comuna: filtroComuna,
+        limit: limiteEfectivo,
+      }),
     ]);
+    if (peticion !== peticionRef.current) return;
     // Un fallo de red no es «no hay desafíos»: antes el tablero decía «Publica
     // el tuyo» y se perdían de vista las publicaciones propias, lo que
     // invitaba a publicar dos veces. Se deja lo último que cargó bien.
@@ -320,7 +335,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
     }
 
     setLoading(false);
-  }, [clubId]);
+  }, [clubId, filtroModalidad, filtroRegion, filtroComuna, limiteEfectivo]);
 
   useFocusEffect(
     useCallback(() => {
@@ -726,7 +741,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
             <Text style={styles.emptyText}>
               {errorTablero
                 ? 'No pudimos cargar los desafíos.\nRevisa tu conexión.'
-                : browsing.length === 0
+                : browsing.length === 0 && !filtrosActivos
                 ? 'Todavía no hay desafíos abiertos de otros clubes.\nPublica el tuyo para que te encuentren.'
                 : 'Ningún desafío calza con tus filtros.\nPrueba con otra región u horario, o quita algún criterio.'}
             </Text>
@@ -741,6 +756,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
             <CandidateCard key={pub.id} pub={pub} tema={tema} miRespuesta={misRespuestas.get(pub.id)} onOpen={() => abrirDetalle(pub)} />
           ))
         )}
+        {browsing.length >= limiteEfectivo ? (
+          <Pressable onPress={() => setLimite(limiteEfectivo + PAGINA)} accessibilityRole="button" hitSlop={8}>
+            <Text style={[styles.emptyText, { color: tema.main }]}>Ver más desafíos</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
 
       <DetailSheet

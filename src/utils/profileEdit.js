@@ -30,6 +30,22 @@ export function getProfileLoadStatus({ loading, error }) {
  * permitir del lado del cliente lo que no permitiríamos en el resto. */
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 
+/**
+ * El chequeo al ELEGIR la foto: tipo y resolución, sin peso. La app la reduce
+ * y comprime antes de subirla, así que el peso del original no dice nada; el
+ * tope se aplica a lo que de verdad se sube (`motivoDePesoExcedido`).
+ */
+export function validarImagenElegida(asset) {
+  return validateImageAsset(asset, { maxBytes: Infinity });
+}
+
+/** El texto del tope de peso, o `null` si lo que se va a subir cabe. */
+export function motivoDePesoExcedido(bytes, maxBytes = MAX_IMAGE_BYTES) {
+  if (!(bytes > maxBytes)) return null;
+  const maxMb = (maxBytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '');
+  return `La imagen pesa más de ${maxMb} MB. Elige una más liviana.`;
+}
+
 /** Mismo set que `allowed_mime_types` del bucket `avatars` (migración 08). */
 export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
@@ -54,10 +70,8 @@ export function validateImageAsset(
 ) {
   if (!asset) return { ok: false, reason: 'No se seleccionó ninguna imagen.' };
 
-  if (typeof asset.fileSize === 'number' && asset.fileSize > maxBytes) {
-    const maxMb = (maxBytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '');
-    return { ok: false, reason: `La imagen pesa más de ${maxMb} MB. Elige una más liviana.` };
-  }
+  const exceso = motivoDePesoExcedido(asset.fileSize, maxBytes);
+  if (exceso) return { ok: false, reason: exceso };
 
   if (asset.mimeType && !allowedMimeTypes.includes(asset.mimeType.toLowerCase())) {
     return { ok: false, reason: 'Formato no soportado. Usa JPG, PNG, WEBP o GIF.' };

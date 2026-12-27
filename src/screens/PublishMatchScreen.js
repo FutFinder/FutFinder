@@ -55,7 +55,6 @@ import {
   TimeSheet,
   formatFechaLarga,
   formatFechaRelativa,
-  nextWeekday,
   startOfDay,
 } from '../components/partidos/DateTimeSheets';
 import ListaDeAsientos from '../components/partidos/ListaDeAsientos';
@@ -75,6 +74,7 @@ import {
   limitesDeFaltan,
   libresDelBorrador,
   resumenDeJugadores,
+  resumenDelBorrador,
   soloIdentificados,
   validarArmado,
   validarIdentificados,
@@ -93,6 +93,7 @@ import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
 import { REGIONES, getComunasOfRegion, matchComuna } from '../data/regiones-chile';
 import {
+  avisoDeCambioDeComuna,
   escribirDireccion,
   formularioConUbicacion,
   seleccionarLugar,
@@ -125,6 +126,7 @@ import {
   validateDraft,
 } from '../services/matchRules';
 import { shorten } from '../components/partidos/FiltersSheet';
+import { fechasRapidas, horasRapidas } from '../utils/accesosDePublicar';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { nombrePuntajeDe } from '../utils/trueScore';
 
@@ -538,6 +540,12 @@ export default function PublishMatchScreen({ navigation, route }) {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
+  const [avisoComuna, setAvisoComuna] = useState(null);
+  const avisarComuna = (nueva) => {
+    const texto = avisoDeCambioDeComuna(draft.comuna, nueva);
+    if (texto) setAvisoComuna({ comuna: nueva, texto });
+  };
+
   const useMyLocation = async () => {
     setLocBusy(true);
     try {
@@ -556,6 +564,7 @@ export default function PublishMatchScreen({ navigation, route }) {
       if (m) {
         patch.region = m.region;
         patch.comuna = m.comuna;
+        avisarComuna(m.comuna);
       }
       set(patch);
       setSubmitError(null);
@@ -1084,7 +1093,10 @@ export default function PublishMatchScreen({ navigation, route }) {
                   placeholder="Busca por dirección o sector"
                   proximity={draft.coords || proximidad}
                   onChangeText={(v) => setUbicacion((u) => escribirDireccion(u, v))}
-                  onSelect={(seleccion) => setUbicacion((u) => seleccionarLugar(u, seleccion))}
+                  onSelect={(seleccion) => {
+                    avisarComuna(seleccionarLugar(ubicacionDelFormulario(draft), seleccion).comuna);
+                    setUbicacion((u) => seleccionarLugar(u, seleccion));
+                  }}
                   inputRowStyle={styles.autoRow}
                   inputStyle={styles.autoInput}
                   dropdownStyle={styles.autoDropdown}
@@ -1133,6 +1145,7 @@ export default function PublishMatchScreen({ navigation, route }) {
                   error={!!errors.comuna}
                 />
                 <ErrorHint>{errors.comuna}</ErrorHint>
+                {avisoComuna?.comuna === draft.comuna ? <Note>{avisoComuna.texto}</Note> : null}
               </Field>
 
               <View style={styles.row} onLayout={registerPos('fecha')}>
@@ -1162,25 +1175,16 @@ export default function PublishMatchScreen({ navigation, route }) {
               <ErrorHint>{errors.fecha || errors.hora}</ErrorHint>
 
               <View style={styles.wrap}>
-                <OptionChip
-                  label="Hoy"
-                  height={36}
-                  active={sameDay(draft.fecha, startOfDay(new Date()))}
-                  onPress={() => elegirFecha(startOfDay(new Date()))}
-                />
-                <OptionChip
-                  label="Mañana"
-                  height={36}
-                  active={sameDay(draft.fecha, addDays(startOfDay(new Date()), 1))}
-                  onPress={() => elegirFecha(addDays(startOfDay(new Date()), 1))}
-                />
-                <OptionChip
-                  label="Sábado"
-                  height={36}
-                  active={sameDay(draft.fecha, nextWeekday(6))}
-                  onPress={() => elegirFecha(nextWeekday(6))}
-                />
-                {['19:00', '20:00', '21:00'].map((h) => (
+                {fechasRapidas().map((f) => (
+                  <OptionChip
+                    key={f.label}
+                    label={f.label}
+                    height={36}
+                    active={sameDay(draft.fecha, f.fecha)}
+                    onPress={() => elegirFecha(f.fecha)}
+                  />
+                ))}
+                {horasRapidas(draft.fecha).map((h) => (
                   <OptionChip
                     key={h}
                     label={h}
@@ -1256,7 +1260,7 @@ export default function PublishMatchScreen({ navigation, route }) {
                   {conAsientos ? (
                     <DetailRow
                       label="Jugadores"
-                      value={`${draft.asientos.length + 1}/${draft.total} confirmados · ${libresPublicos} ${libresPublicos === 1 ? 'cupo libre' : 'cupos libres'}`}
+                      value={resumenDelBorrador(draft.total, draft.asientos)}
                     />
                   ) : (
                     <DetailRow
@@ -1289,7 +1293,9 @@ export default function PublishMatchScreen({ navigation, route }) {
 
               {conAsientos ? (
                 <View style={{ gap: 8 }} onLayout={registerPos('asientos')}>
-                  <FieldLabel right={`${confirmados}/${draft.total} · ${faltan} ${faltan === 1 ? 'libre' : 'libres'}`}>
+                  <FieldLabel
+                    right={`${confirmados - sinIdentificar}/${draft.total} · ${faltan} ${faltan === 1 ? 'libre' : 'libres'}`}
+                  >
                     Tus jugadores
                   </FieldLabel>
                   <ListaDeAsientos
@@ -1576,12 +1582,6 @@ function resolveEdadAsMatch(draft) {
 function sameDay(a, b) {
   if (!a || !b) return false;
   return startOfDay(new Date(a)).getTime() === startOfDay(new Date(b)).getTime();
-}
-
-function addDays(d, n) {
-  const out = new Date(d);
-  out.setDate(out.getDate() + n);
-  return out;
 }
 
 function capitalize(s) {

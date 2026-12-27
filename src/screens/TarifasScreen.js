@@ -15,7 +15,7 @@ import {
 } from '../services/recinto';
 import {
   DIAS_SEMANA, horasDelReloj, rangoLegible, choqueDeTarifa, horaAMinutos,
-  bloquesDeTarifa, preciosDelDia, tramosDelDia, horariosDelDia,
+  bloquesDeTarifa, preciosDelDia, tramosDelDia, horariosDelDia, diaParaPrevisualizar,
 } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 import { puedeEn } from '../utils/permisosAdmin';
@@ -91,14 +91,15 @@ export default function TarifasScreen({ navigation, route }) {
 
   useFocusEffect(useCallback(() => { cargar(); }, [cargar]));
 
-  // El día que se usa de referencia para la barra: lunes si tiene horario, y
-  // si no, el primer día que lo tenga. Sin horario no hay bloques que mostrar.
-  const diaReferencia = useMemo(() => {
-    const conHorario = DIAS_SEMANA.find((d) => horariosDelDia(horarios, d.dia).length > 0);
-    return conHorario?.dia ?? null;
-  }, [horarios]);
-
-  const reglaDelDia = diaReferencia === null ? null : horariosDelDia(horarios, diaReferencia)[0];
+  // La vista previa usa las horas del día de la tarifa, no siempre las del
+  // lunes, y dice de qué día son.
+  const reglaDe = (d) => {
+    const elegido = diaParaPrevisualizar(horarios, d);
+    return elegido === null ? null : horariosDelDia(horarios, elegido)[0];
+  };
+  const nombreDeDia = (d) => DIAS_SEMANA.find((x) => x.dia === d)?.largo?.toLowerCase();
+  const diaReferencia = diaParaPrevisualizar(horarios, null);
+  const reglaDelDia = reglaDe(null);
 
   const bloquesDelDia = useMemo(() => {
     if (!reglaDelDia || !cancha) return [];
@@ -240,7 +241,7 @@ export default function TarifasScreen({ navigation, route }) {
 
             {bloquesDelDia.length > 0 ? (
               <Card>
-                <Text style={styles.seccion}>Cómo queda el día</Text>
+                <Text style={styles.seccion}>Cómo queda el {nombreDeDia(diaReferencia)}</Text>
                 <BarraDelDia bloques={bloquesDelDia} tramos={tramos} regla={reglaDelDia} />
               </Card>
             ) : null}
@@ -254,7 +255,7 @@ export default function TarifasScreen({ navigation, route }) {
                     key={t.id}
                     tarifa={t}
                     cancha={cancha}
-                    regla={reglaDelDia}
+                    regla={reglaDe(t.dia_semana ?? null)}
                     onPress={puedeEditar ? () => abrirEdicion(t) : undefined}
                     onBorrar={puedeEditar ? () => pedirQuitar(t) : undefined}
                   />
@@ -366,8 +367,15 @@ export default function TarifasScreen({ navigation, route }) {
                 hasta={hasta}
                 precio={precioOk ? precioNumero : null}
                 cancha={cancha}
-                regla={reglaDelDia}
+                regla={reglaDe(diaSemanaElegido)}
               />
+            ) : null}
+            {rangoOk && !choque && cancha && reglaDelDia ? (
+              <Text style={styles.baseTexto}>
+                {reglaDe(diaSemanaElegido)
+                  ? `Vista previa con el horario del ${nombreDeDia(diaParaPrevisualizar(horarios, diaSemanaElegido))}.`
+                  : `La cancha no atiende el ${nombreDeDia(diaSemanaElegido)}.`}
+              </Text>
             ) : null}
 
             {errorHoja ? <NoticeCard tone="warning" icon={AlertTriangle}>{errorHoja}</NoticeCard> : null}

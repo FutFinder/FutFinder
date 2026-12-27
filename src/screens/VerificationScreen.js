@@ -23,12 +23,14 @@ import {
   hayRegistroPendiente,
   abandonSignUp,
   signOut,
+  getCurrentProfile,
 } from '../services/auth';
 import { isSessionUsable } from '../services/authPolicy';
 import { notify } from '../utils/notify';
 import { guardarFechaNacimiento, getOnboardingState } from '../services/profile';
 import { isSupabaseConfigured } from '../services/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { saveRememberedAccount } from '../utils/rememberedAccount';
 import { rutasTrasEntrar } from '../utils/routing';
 import { leerDatosParaVerificar, olvidarDatosParaVerificar } from '../utils/datosParaVerificar';
 import {
@@ -99,6 +101,12 @@ export default function VerificationScreen({ navigation, route }) {
   const entrar = async () => {
     terminadoRef.current = true;
     olvidarDatosParaVerificar();
+    // La «cuenta guardada» se anota recién acá, con el correo verificado y el
+    // @ que de verdad quedó (el servidor le suma un número si estaba tomado).
+    if (isSupabaseConfigured) {
+      const perfil = await getCurrentProfile();
+      await saveRememberedAccount({ email, username: perfil?.username });
+    }
     // Quien ya tenía el alta completa (entró por Iniciar sesión con el correo
     // sin confirmar) no repite «¿Dónde juegas?»: va al Inicio, o al link que
     // abrió antes de entrar. Lo mismo que decide Splash (utils/routing.js).

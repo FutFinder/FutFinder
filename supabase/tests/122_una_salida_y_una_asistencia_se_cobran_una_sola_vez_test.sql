@@ -168,8 +168,9 @@ begin
 
   v_res := public.leave_match_penalized(v_curso);
   select estado into v_estado from public.matches where id = v_curso;
+  -- Desde la 253 (auditoría 67) de un partido que ya empezó no se sale.
   insert into r122 values ('N01 un partido en curso no pasa a abierto al salirse',
-    (v_res->>'ok') = 'true' and v_estado = 'en_curso', v_estado || ' / ' || v_res::text);
+    (v_res->>'ok') = 'false' and v_estado = 'en_curso', v_estado || ' / ' || v_res::text);
 
   -- ── N03 ───────────────────────────────────────────────────────
   perform set_config('request.jwt.claims',

@@ -17,6 +17,8 @@
  * sin montar nada. La pantalla solo se suscribe.
  */
 
+import { isPushAllowed } from './notificationPreferences.js';
+
 let cola = [];
 let suscriptores = [];
 
@@ -94,6 +96,15 @@ export function avisoSilenciado(notif, silenciados) {
   if (!threadKey || !silenciados || typeof silenciados.has !== 'function') return false;
   if (notif.data?.important === true || notif.data?.is_important === true) return false;
   return silenciados.has(threadKey);
+}
+
+/**
+ * ¿Se abre la ventana emergente? No, si la persona apagó ese tipo de aviso en
+ * Ajustes o silenció el hilo. La fila de la bandeja queda igual. Sin saber las
+ * preferencias se muestra: mejor un popup de más que uno perdido.
+ */
+export function debeAbrirToast(notif, ajustes, silenciados) {
+  return isPushAllowed(ajustes, notif?.type) && !avisoSilenciado(notif, silenciados);
 }
 
 /** Cuánto dura en pantalla antes de irse solo. */

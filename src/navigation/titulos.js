@@ -34,7 +34,7 @@ export const TITULOS = {
   Friends: 'Amigos',
   Notifications: 'Avisos',
   Settings: 'Ajustes',
-  VerificarTelefono: 'Verificar teléfono',
+  VerificarTelefono: 'Teléfono',
   BlockedUsers: 'Usuarios bloqueados',
   MfaSetup: 'Verificación en dos pasos',
   ReportarProblema: 'Reportar un problema',

@@ -1041,14 +1041,19 @@ export function estadoDeMiCupo({ match, mine, ahora = new Date() } = {}) {
     };
   }
 
+  // Desde el inicio ya no se ofrece salirse (auditoría 67): el cupo que se
+  // liberara no lo puede tomar nadie y quién llegó lo resuelve la asistencia.
+  const empezado = match.estado === 'en_curso' || hasStarted(match, ahora);
+
   return {
     code: 'confirmado',
     titulo: 'Cupo confirmado',
-    texto:
-      match.recordatorio_1h !== false
+    texto: empezado
+      ? 'El partido ya empezó. La asistencia la registra el organizador.'
+      : match.recordatorio_1h !== false
         ? 'Estás en la lista. Te recordamos el partido una hora antes.'
         : 'Estás en la lista. Anota la hora: este partido no envía recordatorio.',
-    puedeSalir: true,
+    puedeSalir: !empezado,
     puedeConfirmarGps: mine.estado === 'inscrito' && enVentanaGps(match, ahora),
     puedeChat: true,
   };

@@ -12,6 +12,7 @@ import { MapPin, Search as SearchIcon, Star } from 'lucide-react-native';
 
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { searchCanchas } from '../services/canchas';
+import { sugerenciasSinRepetir } from '../utils/sugerenciasDeLugar';
 
 /**
  * Buscador de lugares con autocompletado.
@@ -273,7 +274,7 @@ export default function LocationAutocomplete({
         extItems = await searchNominatim(q);
       }
 
-      setResults([...futItems, ...extItems]);
+      setResults(sugerenciasSinRepetir([...futItems, ...extItems]));
     } catch (e) {
       console.warn('[FutFinder] location search:', e?.message || e);
       setResults([]);
@@ -356,7 +357,7 @@ export default function LocationAutocomplete({
                   <MapPin color={accentColor || C.green} size={14} style={{ marginTop: 2 }} />
                 )}
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.optionText, optionTextStyle]} numberOfLines={2}>
+                  <Text style={[styles.optionText, optionTextStyle]} numberOfLines={3}>
                     {item.label}
                   </Text>
                   {isFut && (

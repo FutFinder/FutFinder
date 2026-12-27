@@ -202,6 +202,20 @@ export function payloadDeAsientos(ocupados = []) {
   });
 }
 
+/**
+ * «1/14 confirmados · 12 sin nombre · 1 libre»: un asiento sin nombre ni
+ * cuenta todavía no es un confirmado (auditoría 192).
+ */
+export function resumenDelBorrador(total, ocupados = []) {
+  const sinNombre = asientosSinIdentificar(ocupados).length;
+  const libres = libresDelBorrador(total, ocupados);
+  return [
+    `${ocupados.length + 1 - sinNombre}/${Number(total)} confirmados`,
+    ...(sinNombre ? [`${sinNombre} sin nombre`] : []),
+    `${libres} ${libres === 1 ? 'cupo libre' : 'cupos libres'}`,
+  ].join(' · ');
+}
+
 /** Cuántos asientos quedan libres en el borrador de publicación. */
 export function libresDelBorrador(total, ocupados = []) {
   return Math.max(Number(total) - 1 - ocupados.length, 0);

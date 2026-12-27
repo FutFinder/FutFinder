@@ -55,6 +55,7 @@ export async function createChallenge({
   fechaPropuesta = null,
   zona = null,
   mensaje = null,
+  modalidad = null,
 }) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
   const me = await getMe();
@@ -81,6 +82,7 @@ export async function createChallenge({
       fecha_propuesta: fechaIso,
       zona: zona?.trim() || null,
       mensaje: mensaje?.trim() || null,
+      ...(modalidad ? { modalidad } : {}),
     })
     .select()
     .single();

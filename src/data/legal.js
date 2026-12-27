@@ -65,6 +65,7 @@ const privacidad = {
       titulo: 'Qué datos guardamos',
       lista: [
         'Cuenta: correo, contraseña (cifrada por nuestro proveedor de autenticación; nunca la vemos) y, si lo registras, tu número de celular.',
+        'Nombre y apellido: los pedimos al crear tu cuenta (si entras con Google, nos los entrega Google). Son privados: los usamos para saludarte y para proponer tu nombre de usuario, que sí ven los demás.',
         'Aceptación de estos textos: la versión de los términos y de esta política que aceptaste al crear tu cuenta, y la fecha.',
         'Perfil: nombre de usuario, foto, portada, fecha de nacimiento, edad, biografía, región y comuna, posición, nivel y modalidad que prefieres.',
         'Ubicación: tu posición aproximada, solo si das permiso, para mostrarte partidos cercanos. Puedes usar la app eligiendo una comuna a mano.',
@@ -159,9 +160,9 @@ const privacidad = {
 const cookies = {
   titulo: 'Política de cookies',
   // Cambió después que los otros dos documentos: tiene su propia fecha.
-  actualizado: '19 de noviembre de 2026',
+  actualizado: '26 de diciembre de 2026',
   resumen:
-    'FutFinder no usa cookies de publicidad ni de seguimiento. En la versión web guardamos en tu navegador solo lo necesario para que la app funcione, y antes de que inicies sesión o cierres este aviso no guardamos nada.',
+    'FutFinder no usa cookies de publicidad ni de seguimiento. En la versión web guardamos en tu navegador solo lo necesario para que la app funcione. Algunas de esas cosas se guardan antes de que inicies sesión, como se detalla abajo.',
   secciones: [
     {
       titulo: 'Qué son',
@@ -176,9 +177,12 @@ const cookies = {
       ],
       lista: [
         'Sesión (sb-…-auth-token): el acceso a tu cuenta, para que no tengas que iniciar sesión cada vez. Lo crea Supabase. Dura hasta que cierres sesión o elimines tu cuenta, y se renueva sola mientras usas la app. En el teléfono se guarda cifrada.',
-        'Cuenta recordada (futfinder.rememberedAccount): tu correo y nombre de usuario (nunca la contraseña), para ofrecerte entrar más rápido en este dispositivo. Se mantiene al cerrar sesión, que es justamente para lo que sirve, y se borra al eliminar tu cuenta o al borrar los datos de FutFinder.',
+        'Cuenta recordada (futfinder.rememberedAccount): tu correo y nombre de usuario (nunca la contraseña), que se guarda cuando inicias sesión o verificas tu cuenta, para ofrecerte entrar más rápido en este dispositivo. Se mantiene al cerrar sesión, que es justamente para lo que sirve, y se borra al eliminar tu cuenta o al borrar los datos de FutFinder.',
         'Preferencias de uso (futfinder:clubActivo, club_chat_read:…, futfinder.panelRecintoBienvenida.…): el club que tenías abierto, qué mensajes de club ya leíste y qué avisos de bienvenida ya viste. Se borran al cerrar sesión.',
         'Copia temporal de datos (@futfinder/cache/…): la última lista de partidos que cargaste y el detalle de los partidos que abriste, con sus jugadores, para mostrarlos mientras se actualizan o si pierdes la conexión. Se reemplaza cada vez que se actualiza y se borra al cerrar sesión.',
+        'Enlace que abriste (futfinder.destinoPendiente): solo en la web, si abres el enlace a un partido o a un club sin haber iniciado sesión, recordamos cuál era para llevarte ahí al entrar. Se borra al usarlo o al cerrar la pestaña, y deja de servir a los 30 minutos.',
+        'Alta a medias (futfinder.datosParaVerificar): solo en la web, tu correo y, al crear la cuenta, tu fecha de nacimiento, mientras ingresas el código que te enviamos. Se borra al terminar o abandonar ese paso, o al cerrar la pestaña.',
+        'Contacto de reserva (futfinder.contactoReserva.…): el nombre y teléfono que dejaste al reservar, para no pedírtelos de nuevo. Se borra al cerrar sesión o eliminar tu cuenta.',
         'Aviso de cookies (futfinder.avisoCookies): que ya viste este aviso, para no repetírtelo. Dura hasta que borres los datos de FutFinder; si cambiamos esta política de fondo, te lo mostramos una vez más.',
       ],
       parrafosFinales: [

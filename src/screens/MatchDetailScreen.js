@@ -1658,16 +1658,20 @@ export default function MatchDetailScreen({ route, navigation }) {
                   height={46}
                   style={{ flex: 1 }}
                 />
-                <GhostButton
-                  label="Salir del partido"
-                  tone="danger"
-                  onPress={() => setSheet('leave')}
-                  height={46}
-                  style={{ flex: 1 }}
-                />
+                {yaNoSeEntra ? null : (
+                  <GhostButton
+                    label="Salir del partido"
+                    tone="danger"
+                    onPress={() => setSheet('leave')}
+                    height={46}
+                    style={{ flex: 1 }}
+                  />
+                )}
               </View>
             ) : null}
-            <Note>{ts ? TEXTO_REGLA_SALIDA_TS : leaveRuleText(match.hora)}</Note>
+            {yaNoSeEntra ? null : (
+              <Note>{ts ? TEXTO_REGLA_SALIDA_TS : leaveRuleText(match.hora)}</Note>
+            )}
           </View>
         ) : cta?.kind === 'pendiente' ? (
           <View style={{ gap: 9 }}>

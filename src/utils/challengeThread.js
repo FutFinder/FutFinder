@@ -297,13 +297,15 @@ export function eventoDeApertura(desafio, clubes = {}) {
       fecha: desafio.fecha_propuesta || null,
       zona: desafio.zona || null,
       mensaje: desafio.mensaje || null,
+      modalidad: desafio.modalidad || null,
     },
   };
 }
 
 /** «Club A desafió a Club B. Propone: sábado 26 de diciembre, 20:00 · Ñuñoa. «…»» */
 export function textoDeApertura(p = {}) {
-  const partes = [`${p.retador || 'Un club'} desafió a ${p.retado || 'otro club'}.`];
+  const formato = { futbol5: ' a fútbol 5', futbol7: ' a fútbol 7', futbol11: ' a fútbol 11' }[p.modalidad] || '';
+  const partes = [`${p.retador || 'Un club'} desafió a ${p.retado || 'otro club'}${formato}.`];
   const d = p.fecha ? new Date(p.fecha) : null;
   const cuando =
     d && !Number.isNaN(d.getTime())

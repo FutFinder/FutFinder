@@ -224,6 +224,7 @@ export const PARTICIPACION_ESTADO = {
   ausente: { label: 'Ausente', tone: 'coral' },
   cancelado: { label: 'Cancelado', tone: 'muted' },
   sinVerificar: { label: 'Sin verificar', tone: 'muted' },
+  organizaste: { label: 'Organizaste', tone: 'green' },
 };
 
 /** Estados de `attendees` que cuentan como haber estado en la nómina. */
@@ -255,7 +256,11 @@ export function participacionEstado(row) {
   if (estado === 'cancelado') return PARTICIPACION_ESTADO.cancelado;
   if (estado === 'pendiente') return PARTICIPACION_ESTADO.pendiente;
   if (estado === 'inscrito') {
-    return yaPaso ? PARTICIPACION_ESTADO.sinVerificar : PARTICIPACION_ESTADO.confirmado;
+    if (!yaPaso) return PARTICIPACION_ESTADO.confirmado;
+    // Quien organiza marca la asistencia de los demás, nunca la suya: su fila
+    // queda «inscrito». No suma verificados ni mueve el TrueScore.
+    const organizo = row.id_jugador && row.id_jugador === row.match?.id_organizador;
+    return organizo ? PARTICIPACION_ESTADO.organizaste : PARTICIPACION_ESTADO.sinVerificar;
   }
   return PARTICIPACION_ESTADO.cancelado;
 }

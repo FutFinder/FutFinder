@@ -505,6 +505,17 @@ export function preciosDelDia({
   return bloques;
 }
 
+/**
+ * El día cuyas horas sirven para previsualizar una tarifa: el de la tarifa si
+ * es de un día (null si ese día no atiende); si es de todos, el primero con
+ * horario partiendo por el lunes.
+ */
+export function diaParaPrevisualizar(horarios = [], diaSemana = null) {
+  const atiende = (d) => (horarios || []).some((h) => h.dia_semana === d);
+  if (diaSemana !== null && diaSemana !== undefined) return atiende(diaSemana) ? diaSemana : null;
+  return [1, 2, 3, 4, 5, 6, 0].find(atiende) ?? null;
+}
+
 /** Cuántos bloques hay de cada precio, ordenados de más barato a más caro. */
 export function tramosDelDia(bloques = []) {
   const porPrecio = new Map();

@@ -1,7 +1,7 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { crearRegistroDeColumnas } from '../utils/columnasOpcionales';
 import { cargarClubesDePartido } from '../utils/clubesDePartidoQuery.js';
-import { aplicarOrdenYCursor } from '../utils/paginacionPartidos.js';
+import { ordenarPartidos, aplicarOrdenYCursor } from '../utils/paginacionPartidos.js';
 import { nombrePuntaje } from '../utils/trueScore.js';
 import { cancelarConMotivo } from '../utils/motivoDeCancelacion.js';
 import { cajaDeBusqueda } from '../utils/cajaDeBusqueda.js';
@@ -564,7 +564,7 @@ export function applyFilters(matches, filters, userCoords) {
  *
  * Recibe el objeto de filtros de `FiltersSheet` (`EMPTY_FILTERS`) y devuelve la
  * lista enriquecida con `_distanciaKm`, ya ordenada: por cercanía cuando hay
- * ubicación y por hora cuando no.
+ * ubicación (y `porCercania`) y por hora cuando no.
  *
  * Reglas de los filtros que dependen de datos opcionales:
  *   · modalidad: los partidos antiguos sin `modalidad` no se descartan cuando
@@ -572,7 +572,7 @@ export function applyFilters(matches, filters, userCoords) {
  *   · rango de edad: un partido «sin restricción» siempre entra, porque acepta
  *     a cualquiera.
  */
-export function filterMatches(matches, f = {}, userCoords = null) {
+export function filterMatches(matches, f = {}, userCoords = null, { porCercania = true } = {}) {
   const text = (f.text || '').toLowerCase().trim();
   const enriched = (matches || []).map((m) => ({
     ...m,
@@ -633,12 +633,7 @@ export function filterMatches(matches, f = {}, userCoords = null) {
     return true;
   });
 
-  return out.sort((a, b) => {
-    if (userCoords && a._distanciaKm != null && b._distanciaKm != null) {
-      return a._distanciaKm - b._distanciaKm;
-    }
-    return new Date(a.hora) - new Date(b.hora);
-  });
+  return ordenarPartidos(out, !!userCoords && porCercania);
 }
 
 /** Traduce el preset/rango personalizado de edad del filtro a `{min,max}`. */

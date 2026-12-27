@@ -24,6 +24,7 @@ export const PREFIJOS_DE_LA_CUENTA = [
   'futfinder:clubActivo', // contexts/ClubsHomeContext.js
   'club_chat_read:', // services/messages.js
   'futfinder.panelRecintoBienvenida.', // utils/avisoPanelRecinto.js
+  'futfinder.contactoReserva.', // utils/contactoReserva.js (nombre y teléfono)
 ];
 
 /** De una lista de claves, las que son de la cuenta. */

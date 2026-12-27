@@ -7,8 +7,8 @@ import { ArrowLeft, AlertTriangle, Plus, ChevronDown, ChevronUp } from 'lucide-r
 import { paleta as C, medidas as S, fuentes as F } from '../theme/colors';
 import { Card, IconButton, Chip, Button, NoticeCard, StickyFooter } from '../components/reservas/ui';
 import { Skeleton, WeekStrip, BloqueFila } from '../components/reservas/recintoUi';
-import { canchasDelRecinto, calendarioDeCancha, eliminarBloqueo } from '../services/recinto';
-import { estadoDeBloque } from '../utils/recintoAgenda';
+import { canchasDelRecinto, calendarioDeCancha, agendaDelDia, eliminarBloqueo } from '../services/recinto';
+import { estadoDeBloque, reservasFueraDeHorario } from '../utils/recintoAgenda';
 import { hoyISO, semanaDe, rotuloDeSemana, fechaRelativa, bloqueYaPaso } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 import useConfirmacion from '../components/useConfirmacion';
@@ -72,12 +72,18 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
     // Sin `setCargando(true)`: al volver a enfocar el mismo día el esqueleto
     // tapaba lo que ya se veía. Un día o cancha nuevos ya muestran espera
     // porque `vigente` no coincide (ver `enEspera`).
-    const { data, error: err } = await calendarioDeCancha(canchaId, fecha);
+    // La agenda del día va aparte: trae las reservas que quedaron fuera del
+    // horario de atención y que ningún bloque mostraría.
+    const [{ data, error: err }, { data: agenda, error: errAgenda }] = await Promise.all([
+      calendarioDeCancha(canchaId, fecha),
+      agendaDelDia(complejoId, fecha),
+    ]);
     if (n !== peticionRef.current) return;
-    setCalendario(data ? { ...data, deFecha: fecha, deCancha: canchaId } : null);
+    setCalendario(data ? { ...data, agenda, deFecha: fecha, deCancha: canchaId } : null);
+    setErrorAccion(errAgenda ? 'No pudimos revisar si hay reservas fuera del horario. Revisa la agenda.' : null);
     setError(err?.message || null);
     setCargando(false);
-  }, [canchaId, fecha]);
+  }, [complejoId, canchaId, fecha]);
 
   useFocusEffect(useCallback(() => { cargar(); }, [cargar]));
 
@@ -88,6 +94,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
   // del anterior ni un «Cerrado este día» de un instante.
   const enEspera = cargando || (!!canchaId && !vigente && !error);
   const slots = vigente?.slots || [];
+  const fueraDeHorario = reservasFueraDeHorario(slots, vigente?.agenda, canchaId);
   // Lo que todavía se puede ocupar: un bloque que ya terminó no tiene sentido
   // cerrarlo, y antes se ofrecía «Ocupar» en las 09:00 a las 21:00.
   const primeroVigente = slots.find((s) => !bloqueYaPaso(fecha, s.hora_fin));
@@ -188,6 +195,8 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
             </Text>
           </Card>
         ) : slots.length === 0 ? (
+          <View style={{ gap: 9 }}>
+          <FueraDeHorario reservas={fueraDeHorario} onAbrir={(id) => navigation.navigate('ReservaRecinto', { reservaId: id, complejoId })} />
           <Card>
             <Text style={styles.vacioTitulo}>
               {cancha?.tiene_horario ? 'Cerrado este día' : 'Esta cancha no tiene horario cargado'}
@@ -198,6 +207,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
                 : 'Mientras no tenga horario de atención no se puede reservar ni ocupar ninguna hora.'}
             </Text>
           </Card>
+          </View>
         ) : (
           <View style={{ gap: 9 }}>
             <Text style={styles.diaRotulo}>
@@ -231,6 +241,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
                 onAbrirReserva={(id) => navigation.navigate('ReservaRecinto', { reservaId: id, complejoId })}
               />
             ))}
+            <FueraDeHorario reservas={fueraDeHorario} onAbrir={(id) => navigation.navigate('ReservaRecinto', { reservaId: id, complejoId })} />
           </View>
         )}
       </ScrollView>
@@ -242,6 +253,25 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
       ) : null}
       {dialogo}
     </SafeAreaView>
+  );
+}
+
+/** Reservas confirmadas que el horario actual ya no cubre. Se juegan igual. */
+function FueraDeHorario({ reservas, onAbrir }) {
+  if (reservas.length === 0) return null;
+  return (
+    <View style={{ gap: 9 }}>
+      <Text style={styles.diaRotulo}>Reservas fuera del horario de atención</Text>
+      {reservas.map((r) => (
+        <BloqueFila
+          key={r.id}
+          hora={r.hora_inicio}
+          titulo="Reservada"
+          detalle={[`@${r.organizador_username}`, `${r.hora_inicio} a ${r.hora_fin}`].join(' · ')}
+          onPress={() => onAbrir(r.id)}
+        />
+      ))}
+    </View>
   );
 }
 

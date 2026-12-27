@@ -130,6 +130,20 @@ export async function registerForPushNotifications(userId) {
 }
 
 /**
+ * El permiso de notificaciones del sistema, sin pedirlo. `null` en la web (no
+ * hay push) o si no se pudo saber.
+ */
+export async function estadoDelPermisoPush() {
+  if (Platform.OS === 'web') return null;
+  try {
+    const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+    return { concedido: status === 'granted', sePuedePedir: canAskAgain !== false };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Borra el token del dispositivo actual al hacer logout.
  * (Si no lo borras, ese dispositivo seguirá recibiendo pushes del usuario anterior.)
  */

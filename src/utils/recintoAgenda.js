@@ -157,6 +157,31 @@ export function avancePago(reserva) {
   };
 }
 
+/** Cómo se paga una reserva, para el detalle que mira el recinto. */
+export function textoPagoDeReserva(reserva) {
+  const pago = avancePago(reserva);
+  if (!pago) {
+    return reserva?.medio_pago === 'tarjeta' ? 'Pago único con tarjeta.' : 'Pago único con balance FutFinder.';
+  }
+  const entre = reserva.modalidad === 'capitanes'
+    ? 'Pago dividido entre los dos capitanes'
+    : `Pago dividido entre ${pago.total}`;
+  if (pago.pagadas === null) return `${entre}: todavía lo están juntando.`;
+  if (reserva.modalidad === 'capitanes') return `${entre}: ${pago.pagadas} de ${pago.total} pagaron su parte.`;
+  return `${entre}: ${pago.pagadas} ya pagaron su parte con su balance FutFinder.`;
+}
+
+/**
+ * Las reservas confirmadas del día que ningún bloque del calendario muestra:
+ * el horario se acortó o se borró después de reservadas.
+ */
+export function reservasFueraDeHorario(slots, agenda, canchaId) {
+  const enBloques = new Set((slots || []).map((s) => s?.reserva?.id).filter(Boolean));
+  return (agenda?.reservas || []).filter(
+    (r) => r.cancha_id === canchaId && r.estado === 'confirmada' && !enBloques.has(r.id),
+  );
+}
+
 /**
  * Lee el desglose de la comisión de una reserva. NUNCA lo calcula.
  *
@@ -331,6 +356,10 @@ export function formatoTelefono(telefono) {
 export function enlacesDeContacto(reserva) {
   const tel = reserva?.contacto_telefono;
   if (!tel) return null;
+  // El contacto es de las confirmadas (migración 256). Se filtra también acá
+  // porque sin ella el servidor lo manda igual. Una hora ocupada por el
+  // recinto no trae `estado`: ese contacto lo escribió el propio recinto.
+  if (reserva.estado && reserva.estado !== 'confirmada') return null;
   const soloDigitos = String(tel).replace(/\D/g, '');
   return {
     nombre: reserva.contacto_nombre || null,

@@ -14,12 +14,33 @@
  * filtraría por algo que ningún partido tiene y la lista quedaría vacía. Si es
  * la de Ajustes, se parte en la del perfil, sin comuna.
  *
+ * «Todas las regiones», elegida a propósito en Ajustes, se respeta: sin eso no
+ * había cómo volver a ver todo Chile, porque sin preferencia se parte en la
+ * región del perfil.
+ *
  * @param {object} filtros  los filtros actuales
  * @param {object|null} perfil  fila de `profiles`
  * @param {string[]} regionesValidas  nombres de `REGIONES`
  */
+/** Valor de `pref_region` para quien quiere ver todo Chile. */
+export const TODAS_LAS_REGIONES = 'Todas las regiones';
+
+/**
+ * Lo que la hoja «Región y comuna» de Ajustes trae marcado. La región es la que
+ * de verdad filtra (la de Ajustes o, sin ella, la del perfil); la comuna, sólo
+ * la elegida en Ajustes: precargar la del perfil la guardaba como filtro sin
+ * que nadie la pidiera.
+ */
+export function ubicacionElegible(perfil, regionesValidas, comunasDe) {
+  if (perfil?.pref_region === TODAS_LAS_REGIONES) return { region: TODAS_LAS_REGIONES, comuna: '' };
+  const region = [perfil?.pref_region, perfil?.region]
+    .find((r) => r && regionesValidas.includes(r)) || '';
+  const comuna = perfil?.pref_comuna || '';
+  return { region, comuna: region && comunasDe(region).includes(comuna) ? comuna : '' };
+}
+
 export function filtrosConPreferencia(filtros, perfil, regionesValidas = []) {
-  if (!perfil || filtros?.region) return filtros;
+  if (!perfil || filtros?.region || perfil.pref_region === TODAS_LAS_REGIONES) return filtros;
   const region = [perfil.pref_region, perfil.region].find((r) => r && regionesValidas.includes(r));
   if (!region) return filtros;
   // La comuna elegida pertenece a la región elegida: con la del perfil, no.

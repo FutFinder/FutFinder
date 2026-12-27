@@ -1,6 +1,6 @@
 # Auditoría profunda (2026-12-25)
 
-**212 problemas encontrados; al 2026-12-26 quedan 149** (corregidos los 21 altos y los 42 marcados «ARREGLADO»): 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
+**212 problemas encontrados; al 2026-12-26 quedan 95** (1 medio, el 187, y 94 bajos; lo corregido está marcado «ARREGLADO» o en la nota de los altos). Eran 21 altos, 87 medios y 104 bajos. No repiten los 100 del jugador casual, ya arreglados.
 
 Cómo se encontraron: seis revisiones de código por zona, más un recorrido en la web contra la base local (registro, perfil, ajustes, publicar un partido, crear un club). Los de «Vistos en pantalla» se observaron en la app; del resto, la mayoría sale de leer el código y **conviene reproducir cada uno antes de arreglarlo**.
 
@@ -49,7 +49,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 
 ## Media
 
-### 4. [media] El tutorial promete avisar a jugadores cercanos y eso no existe
+### 4. [media] El tutorial promete avisar a jugadores cercanos y eso no existe — ARREGLADO (2026-12-26)
 - Dónde: src/screens/TutorialScreen.js:160 (y botón de muestra "Invitar jugadores cerca", línea 62)
 - Cómo pasa: "Avisamos a jugadores cerca hasta llenar el equipo". La lista de tipos de aviso (migración 214) no tiene ninguno de "partido nuevo cerca", ni hay disparador que lo mande.
 - Debería: decir que el partido aparece en Partidos y que puedes compartirlo o invitar.
@@ -64,7 +64,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo pasa: cualquier error distinto de PGRST116 (también un corte de red) devuelve `true` = alta terminada. Splash manda al Inicio y la guarda además memoriza la cuenta en `altaVerificada`. El comentario de la guarda supone que un fallo devuelve `null`; nunca ocurre.
 - Debería: devolver `null` si no se pudo saber y volver a preguntar.
 
-### 7. [media] Con un enlace de club puedes unirte sin haber terminado el alta (sin edad ni términos) (latente en su caso principal)
+### 7. [media] Con un enlace de club puedes unirte sin haber terminado el alta (sin edad ni términos) (latente en su caso principal) — ARREGLADO (2026-12-26)
 - Dónde: src/navigation/AppNavigator.js:333, src/screens/UnirseClubScreen.js:49-66
 - Cómo pasa: /unirse/... no pasa por withAuthGuard. Una sesión con el alta incompleta (cuenta de Google, o quien dejó a medias "¿Dónde juegas?") ve "Unirme al club" y `unirse_al_club_por_enlace` (migración 233) solo exige sesión. Recién después la guarda del club la manda al alta; un menor de 14 ya quedó dentro.
 - Debería: mandar al alta antes de unirse.
@@ -79,32 +79,32 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo pasa: `saveMyLocation` devuelve `{ error }` y no se revisa. Con la red caída se marca el visto verde; el Inicio después no tiene ubicación.
 - Debería: mostrar el fallo y permitir reintentar.
 
-### 10. [media] La Política de cookies asegura que antes de iniciar sesión o cerrar el aviso no se guarda nada, y sí se guarda
+### 10. [media] La Política de cookies asegura que antes de iniciar sesión o cerrar el aviso no se guarda nada, y sí se guarda — ARREGLADO (2026-12-26)
 - Dónde: src/data/legal.js:164 y 173-182
 - Cómo pasa: en web, abrir un enlace a un partido guarda `futfinder.destinoPendiente` en sessionStorage; crear la cuenta guarda `futfinder.datosParaVerificar` (correo y fecha de nacimiento) y `futfinder.rememberedAccount` antes de cualquier inicio de sesión (RegisterScreen.js:164,172). Las dos primeras claves tampoco están en la lista.
 - Debería: listar las tres y quitar la frase absoluta (subir fecha y versión del aviso).
 
-### 11. [media] La Política de privacidad no menciona que se guarda tu nombre y apellido
+### 11. [media] La Política de privacidad no menciona que se guarda tu nombre y apellido — ARREGLADO (2026-12-26)
 - Dónde: src/data/legal.js:65-75 (se guarda en src/screens/RegisterScreen.js:155, `user_metadata.nombre`)
 - Cómo pasa: "Qué datos guardamos" nombra correo, teléfono, usuario, fecha de nacimiento, etc., pero no el nombre real que el registro exige.
 - Debería: agregarlo (privado, solo para saludarte).
 
-### 12. [media] Tu nombre y apellido se convierten en tu @usuario público sin avisarte
+### 12. [media] Tu nombre y apellido se convierten en tu @usuario público sin avisarte — ARREGLADO (2026-12-26)
 - Dónde: src/screens/RegisterScreen.js:151-155, src/utils/fechaNacimiento.js:84-94
 - Cómo pasa: "Juan Pérez Soto" queda como @juan_perez_soto, visible para todos. El formulario no lo dice y Editar perfil afirma que el nombre "solo lo ves tú ... Los demás ven tu @username" (EditProfileScreen.js:615).
 - Debería: mostrar y dejar editar el @usuario en el registro, o avisarlo.
 
-### 13. [media] La cuenta "guardada" en Iniciar sesión puede mostrar el @ de otra persona
+### 13. [media] La cuenta "guardada" en Iniciar sesión puede mostrar el @ de otra persona — ARREGLADO (2026-12-26)
 - Dónde: src/screens/RegisterScreen.js:164; el sufijo lo pone la migración 59
 - Cómo pasa: si @juan_perez ya existe, el servidor te deja como @juan_perez2, pero el equipo guarda el @juan_perez sin sufijo. Al cerrar sesión, Login muestra "@juan_perez · GUARDADA". Solo se corrige si alguna vez entras por Login.
 - Debería: guardar el usuario leído del perfil, después de verificar.
 
-### 14. [media] La vista de un partido compartido no dice que tiene restricción de edad
+### 14. [media] La vista de un partido compartido no dice que tiene restricción de edad — ARREGLADO (2026-12-26)
 - Dónde: src/screens/PartidoPublicoView.js:53,87-97 (partido_publico ya entrega `edad_min`/`edad_max`, migración 234)
 - Cómo pasa: un partido para 18 a 30 se muestra como abierto con "Crear cuenta para unirme"; después del registro el servidor responde que la edad no calza (migración 182:180).
 - Debería: mostrar el rango de edad en la vista pública.
 
-### 15. [media] Cancelas o falla Google y vuelves a la bienvenida sin ningún mensaje (latente)
+### 15. [media] Cancelas o falla Google y vuelves a la bienvenida sin ningún mensaje (latente) — ARREGLADO (2026-12-26)
 - Dónde: src/services/auth.js:126-134, src/screens/SplashScreen.js:149-158
 - Cómo pasa: `signInWithOAuth` vuelve al origen con `?error=...` en la dirección; ningún archivo de src lee `error_description`. La persona ve la portada como si nada.
 - Debería: leer el error al volver y explicarlo.
@@ -200,7 +200,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: un admin escribe "/importante Se suspende hoy". El único aviso de chat grupal sale de `chat_notify_mention_all`, que termina si `mention_all` es falso, y un mensaje /importante nunca lo lleva (solo se admite un comando por mensaje). No hay aviso ni push, con o sin silencio. Además la misma pantalla dice "Te avisamos sólo cuando alguien escribe /todos" (línea 199).
 - Debería: que /importante genere aviso y push a los miembros del club, también a quienes silenciaron.
 
-### 34. [media] "/todos" en el chat de un desafío no avisa a los capitanes
+### 34. [media] "/todos" en el chat de un desafío no avisa a los capitanes — ARREGLADO (2026-12-26)
 - Dónde: supabase/migrations/169_...sql:226 (`m.rol = 'admin'`); el chat incluye capitanes desde la 200
 - Cómo: en un desafío, alguien escribe /todos ("Menciona a todos los participantes del chat"). Solo reciben aviso los administradores; capitanes y quienes tienen el permiso de chat, no.
 - Debería: avisar a la misma gente que puede leer el hilo.
@@ -210,7 +210,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: inscríbete y que el organizador cancele. La cancelación conserva la nómina como "inscrito" y el estado del partido se pide pero no se mira: sale "Confirmado" (luego "Sin verificar") y cuenta en PRÓXIMOS y PARTICIPACIONES.
 - Debería: mostrar "Cancelado" y no contarlo como próximo ni como participación.
 
-### 36. [media] Al organizador le queda "Sin verificar" el partido cuya asistencia él mismo confirmó
+### 36. [media] Al organizador le queda "Sin verificar" el partido cuya asistencia él mismo confirmó — ARREGLADO (2026-12-26)
 - Dónde: supabase/migrations/134_truescore_fase1.sql:1502-1507 (`a.id_jugador <> v_match.id_organizador`); src/utils/playerMeta.js:237-238
 - Cómo: organiza, juega sin marcar GPS y confirma la asistencia de todos. Tu fila sigue "inscrito": en tu perfil dice "Sin verificar" y VERIFICADOS no sube.
 - Debería: contar al organizador como presente al confirmar (o decir "Organizaste").
@@ -230,7 +230,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: si falla la galería, tu perfil dice "Sube fotos desde hoy"; si falla `getMyClubs`, la ficha afirma "Sin club" (en perfil ajeno sí se distingue el error, en el propio no).
 - Debería: mostrar "no pudimos cargar", igual que en el perfil ajeno.
 
-### 40. [media] Editar perfil ignora errores y aparenta que no habías guardado nada
+### 40. [media] Editar perfil ignora errores y aparenta que no habías guardado nada — ARREGLADO (2026-12-26)
 - Dónde: src/screens/EditProfileScreen.js:183 y 212
 - Cómo: si falla la consulta de la fecha de nacimiento, vuelve a pedirla como si nunca la hubieras puesto; si falla la de fotos, dice "Aún no subes fotos" y "0 de 12".
 - Debería: avisar que no se pudo cargar y no ofrecer el campo vacío.
@@ -255,7 +255,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: el popup apunta a un club o partido borrado. El popup desaparece y no pasa nada.
 - Debería: el mismo mensaje "Este club ya no existe" que usan la bandeja y el push.
 
-### 45. [media] Rechaza fotos de más de 5 MB que la propia app iba a comprimir
+### 45. [media] Rechaza fotos de más de 5 MB que la propia app iba a comprimir — ARREGLADO (2026-12-26)
 - Dónde: src/utils/profileEdit.js:57-59; src/screens/EditProfileScreen.js:231, 250, 274
 - Cómo: en la web, elige una foto de cámara de 7 MB (el tamaño informado es el del archivo original). "La imagen pesa más de 5 MB", aunque al subir se reduce a 1600 px.
 - Debería: validar el peso después de redimensionar.
@@ -368,27 +368,27 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: organizador, partido terminado hace días o ya confirmado: «tienes hasta 24 h» y botón «Registrar quién asistió» siguen ahí. El 24 está fijo arriba aunque abajo el plazo puede ser otro (72 h sin TrueScore).
 - Debería: decir «ya la registraste» o «se venció el plazo», con un solo número.
 
-### 67. [media] Puedes «salirte» de un partido que se está jugando
+### 67. [media] Puedes «salirte» de un partido que se está jugando — ARREGLADO (2026-12-26)
 - `supabase/migrations/182_asientos_de_partido.sql:243`, `src/services/matchRules.js` (`getCtaState`, `estadoDeMiCupo`)
 - Cómo: ya empezó y estás inscrito: sigue «Salir del partido», con «Falta menos de 2 h», resta puntos y anuncia «vuelve a haber un cupo» que nadie puede tomar.
 - Debería: desde el inicio no ofrecer salirse (la asistencia la resuelve el organizador).
 
-### 68. [media] «Descartar» dice que no se guardó nada, pero la portada ya cambió
+### 68. [media] «Descartar» dice que no se guardó nada, pero la portada ya cambió — ARREGLADO (2026-12-26)
 - `src/screens/EditMatchScreen.js:438` y `:1016`
 - Cómo: en Editar subes otra portada y después descartas (o solo cambias la portada: el pie dice «Todavía no has cambiado nada»). La foto quedó guardada.
 - Debería: guardar la portada con «Guardar cambios», o decir que se aplica al tiro.
 
-### 69. [media] Gestionar dice «1 en el plantel» y abajo «13/14 confirmados»
+### 69. [media] Gestionar dice «1 en el plantel» y abajo «13/14 confirmados» — ARREGLADO (2026-12-26)
 - `src/screens/ManageMatchScreen.js:606`
 - Cómo: partido con invitados por nombre o asientos reservados. El resumen de arriba solo cuenta cuentas; la lista de asientos cuenta todos.
 - Debería: usar el mismo contador en ambos.
 
-### 70. [media] «Mi cupo» no cuenta a los invitados del equipo
+### 70. [media] «Mi cupo» no cuenta a los invitados del equipo — ARREGLADO (2026-12-26)
 - `src/screens/MatchSpotScreen.js:356`
 - Cómo: mismo caso. Dice «2 en el plantel» y el «+N» de libres no suma al total.
 - Debería: mostrar el contador «10/14».
 
-### 71. [media] El organizador ve «libre» un cupo guardado para la lista de espera
+### 71. [media] El organizador ve «libre» un cupo guardado para la lista de espera — ARREGLADO (2026-12-26)
 - `src/screens/ManageMatchScreen.js:768`
 - Cómo: se libera un cupo con gente en espera. Gestionar no pasa `guardados` a los asientos: lo muestra libre con botones, y al usarlos responde «No quedan asientos libres. Sube el total o libera un asiento».
 - Debería: marcarlo «En espera», como en el detalle.
@@ -403,12 +403,12 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: solicitud sin responder y el partido pasó. Sigue «Por revisar» con «Aceptar»; al tocar, error «El partido ya empezó».
 - Debería: cerrar las solicitudes y decir que quedaron sin respuesta.
 
-### 74. [media] «Más cercanos» solo ordena los primeros 50 por hora
+### 74. [media] «Más cercanos» solo ordena los primeros 50 por hora — ARREGLADO (2026-12-26)
 - `src/screens/PartidosScreen.js:829`, `src/services/matches.js:603`
 - Cómo: más de 50 partidos y sin filtro de distancia. Uno a 500 m dentro de una semana no está; con «Ver más» la lista se reordena entera.
 - Debería: traer por cercanía, o decir «Próximos» hasta tener todo.
 
-### 75. [media] Buscar en el mapa se pierde al deslizar para actualizar
+### 75. [media] Buscar en el mapa se pierde al deslizar para actualizar — ARREGLADO (2026-12-26)
 - `src/screens/PartidosScreen.js:689` (`load` borra la zona, `:283`)
 - Cómo: «Buscar en esta zona» y luego deslizas para actualizar (o cambias un filtro): vuelve la búsqueda por región, mientras que al volver de otra pantalla sí se conserva la zona.
 - Debería: actualizar la misma zona.
@@ -501,7 +501,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Abrir Permisos con mala señal. cargar() ignora los errores: sin lista de miembros se concluye que no es admin; si falla la lectura de permisos, todos los interruptores salen apagados como si fuera real.
 - Qué debería pasar: Mostrar error con 'Reintentar'.
 
-### 93. [media] La tarea 'Sanción vigente' lleva a una ficha del club que no dice nada de la sanción
+### 93. [media] La tarea 'Sanción vigente' lleva a una ficha del club que no dice nada de la sanción — ARREGLADO (2026-12-26)
 - Archivo: src/utils/clubsHomeTasks.js:491
 - Cómo se reproduce y qué pasa: Club sancionado: tocar 'Revisar'. ClubDetail no muestra motivo, plazo ni apelación.
 - Qué debería pasar: La ficha o una vista propia debe explicar la sanción, hasta cuándo dura y qué hacer.
@@ -521,12 +521,12 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Con 3 clubes y una invitación pendiente, Explorar vacía la lista de invitaciones.
 - Qué debería pasar: Mostrarlas con 'Rechazar' disponible.
 
-### 97. [media] Al expulsar a alguien, los admins reciben 'abandonó el club' y el expulsado no recibe nada
+### 97. [media] Al expulsar a alguien, los admins reciben 'abandonó el club' y el expulsado no recibe nada — ARREGLADO (2026-12-26)
 - Archivo: supabase/migrations/14_notificaciones_miembros_club.sql:65
 - Cómo se reproduce y qué pasa: Quitar a un integrante: el disparador corre en cualquier DELETE; avisa '👋 X abandonó...' incluso a otros admins y el afectado no se entera.
 - Qué debería pasar: Distinguir salida de expulsión y avisar al expulsado.
 
-### 98. [media] Una persona expulsada puede volver a entrar con el mismo enlace
+### 98. [media] Una persona expulsada puede volver a entrar con el mismo enlace — ARREGLADO (2026-12-26)
 - Archivo: supabase/migrations/233 (unirse_al_club_por_enlace)
 - Cómo se reproduce y qué pasa: Expulsar a quien entró por enlace y que lo abra otra vez: entra de nuevo; no hay bloqueo ni rotación.
 - Qué debería pasar: Bloquear a expulsados o renovar el enlace al expulsar (y avisarlo).
@@ -536,17 +536,17 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Con más de 4 tareas (nómina, sanción, solicitud) tocar 'Ver 2 pendientes más': abre la bandeja de avisos; las tareas calculadas no aparecen y no hay forma de llegar a ellas.
 - Qué debería pasar: Desplegar el resto de las tareas en la misma pantalla.
 
-### 100. [media] El que debe dinero pierde acceso a los cobros al salir del club, pero le siguen llegando recordatorios
+### 100. [media] El que debe dinero pierde acceso a los cobros al salir del club, pero le siguen llegando recordatorios — ARREGLADO (2026-12-26)
 - Archivo: supabase/migrations/225:47; src/screens/ClubCobrosScreen.js:73
 - Cómo se reproduce y qué pasa: Jugador con deuda sale del club: 'No eres integrante de este club'; quien pagó aún puede mandarle 'Le debes...'. Si sale quien pagó, pierde sus cobros.
 - Qué debería pasar: Permitir ver las deudas propias aunque ya no sea integrante.
 
-### 101. [media] Explorar clubes solo llega a 30 y las regiones/comunas del filtro salen solo de esos 30
+### 101. [media] Explorar clubes solo llega a 30 y las regiones/comunas del filtro salen solo de esos 30 — ARREGLADO (2026-12-26)
 - Archivo: src/services/clubs.js:379; src/components/club/ClubExplorer.js:301
 - Cómo se reproduce y qué pasa: Con más de 30 clubes no hay 'ver más' y una comuna con clubes antiguos no aparece en el filtro.
 - Qué debería pasar: Paginar y sacar las opciones de todo el catálogo.
 
-### 102. [media] El tablero de desafíos abiertos filtra solo entre las 20 publicaciones más nuevas
+### 102. [media] El tablero de desafíos abiertos filtra solo entre las 20 publicaciones más nuevas — ARREGLADO (2026-12-26)
 - Archivo: src/screens/ClubChallengesScreen.js:297
 - Cómo se reproduce y qué pasa: Con más de 20 publicaciones, filtrar por comuna o formato puede decir que no hay nada aunque existan más antiguas.
 - Qué debería pasar: Filtrar en el servidor o paginar.
@@ -556,7 +556,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo se reproduce y qué pasa: Cambiar la región borra la comuna y deja guardar; dice 'opcional' aunque al crear es obligatorio. El club queda fuera de filtros y distancias.
 - Qué debería pasar: Exigir región y comuna como al crear.
 
-### 104. [media] El desafío directo no lleva formato de juego
+### 104. [media] El desafío directo no lleva formato de juego — ARREGLADO (2026-12-26)
 - Archivo: src/services/clubChallenges.js (createChallenge)
 - Cómo se reproduce y qué pasa: Desafiar desde la ficha del rival: el formulario no pide fútbol 5/7/11, a diferencia del tablero; el rival responde sin saberlo.
 - Qué debería pasar: Pedir y mostrar el formato.
@@ -684,22 +684,22 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: un jugador paga o cancela. Los avisos van solo a jugadores; ninguna función ni Edge Function notifica a complejo_admins (su único aviso es «Ahora administras un recinto»). El dueño se entera solo si abre la agenda.
 - Debería: avisar a dueño y administradores al confirmarse y al cancelarse.
 
-### 129. [media] La reserva entre capitanes aparece como «Pago único» en el recinto
+### 129. [media] La reserva entre capitanes aparece como «Pago único» en el recinto — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ReservaRecintoScreen.js:204-207
 - Cómo: abrir en el panel una reserva 'capitanes': solo la modalidad 'jugadores' se trata como dividida, el resto dice «Pago único con balance FutFinder».
 - Debería: decir que se divide entre los dos capitanes y cuántos pagaron.
 
-### 130. [media] El recinto ve nombre y teléfono antes de que la reserva se confirme, y el texto dice lo contrario
+### 130. [media] El recinto ve nombre y teléfono antes de que la reserva se confirme, y el texto dice lo contrario — ARREGLADO (2026-12-26)
 - Dónde: supabase/migrations/67_contacto_de_la_reserva.sql:125; src/screens/AgendaRecintoScreen.js:207; src/screens/ReservaRecintoScreen.js:161
 - Cómo: contacto_visible solo excluye canceladas, así que una reserva 'armando' sin pagar entrega el contacto. Las pantallas prometen que «se muestran cuando la reserva quede confirmada».
 - Debería: entregar el contacto solo en confirmadas.
 
-### 131. [media] La vista previa de tarifas usa las horas del lunes para cualquier tarifa
+### 131. [media] La vista previa de tarifas usa las horas del lunes para cualquier tarifa — ARREGLADO (2026-12-26)
 - Dónde: src/screens/TarifasScreen.js:94-101, :251
 - Cómo: horario de lunes 18:00-23:00 y sábado 09:00-23:00, crear tarifa de sábado en la mañana. «Cómo queda el día» y los bloques de cada tarifa salen del primer día con horario (lunes), sin decir cuál.
 - Debería: previsualizar con el día de la tarifa y nombrarlo.
 
-### 132. [media] Las reservas pagadas desaparecen del calendario al acortar o borrar un horario
+### 132. [media] Las reservas pagadas desaparecen del calendario al acortar o borrar un horario — ARREGLADO (2026-12-26)
 - Dónde: supabase/migrations/71_tipo_de_bloqueo_en_el_calendario.sql:25; src/screens/CalendarioCanchaScreen.js:193; src/screens/HorariosScreen.js:90
 - Cómo: con una reserva confirmada, quitar ese horario (la app avisa «Las reservas ya hechas se mantienen»). El calendario solo dibuja bloques generados por el horario y muestra «Cerrado este día».
 - Debería: mostrar siempre las reservas confirmadas, aunque queden fuera del horario.
@@ -739,7 +739,7 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 - Cómo: elegir un día en que la cancha no atiende: se ve «Horarios disponibles», nada debajo salvo la leyenda, sin explicación.
 - Debería: «La cancha no atiende este día. Elige otro arriba.»
 
-### 140. [media] El «Desde» del recinto no calza con el precio de sus canchas
+### 140. [media] El «Desde» del recinto no calza con el precio de sus canchas — ARREGLADO (2026-12-26)
 - Dónde: src/screens/ComplejoDetailScreen.js:175 y :235; src/screens/ElegirCanchaScreen.js:104
 - Cómo: tarifa de horario valle menor que el precio base. El pie dice «Desde $18.000» (incluye tarifas) y todas las canchas listan $25.000 (solo precio base); también ocurre al revés con tarifas más caras, donde la tarjeta muestra un precio que puede no existir.
 - Debería: mostrar «desde» por cancha con sus tarifas, o rotular «precio base».
@@ -824,72 +824,72 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 
 ## Media
 
-### 156. [media] Tu nombre y teléfono de reserva quedan en el equipo al cerrar sesión e incluso al eliminar la cuenta
+### 156. [media] Tu nombre y teléfono de reserva quedan en el equipo al cerrar sesión e incluso al eliminar la cuenta — ARREGLADO (2026-12-26)
 - Dónde: src/utils/contactoReserva.js:12 · src/utils/datosLocales.js:23-28 · src/data/legal.js:173-181
 - Cómo pasa: reservar guarda «futfinder.contactoReserva.<id>» con nombre y teléfono. No está en la lista que se borra al salir, nadie lo borra al eliminar la cuenta y la política de cookies no lo menciona.
 - Debería: borrarlo al cerrar sesión/eliminar y declararlo.
 
-### 157. [media] Un menor de 18 ve el interruptor «Visible en búsquedas» como si pudiera encenderlo, y siempre falla
+### 157. [media] Un menor de 18 ve el interruptor «Visible en búsquedas» como si pudiera encenderlo, y siempre falla — ARREGLADO (2026-12-26)
 - Dónde: src/screens/SettingsScreen.js (fila «Visible en búsquedas», ~896-905) · supabase/migrations/186_reportar_contenido_y_edad_minima.sql:122
 - Cómo pasa: cuenta menor, encender: «No se pudo guardar. Las cuentas de menores de 18 años no aparecen en las búsquedas». La fila no lo anticipa y la política (legal.js:94) tampoco.
 - Debería: mostrarlo deshabilitado con la explicación.
 
-### 158. [media] «Radio de búsqueda» solo cambia Inicio, no la búsqueda de Partidos
+### 158. [media] «Radio de búsqueda» solo cambia Inicio, no la búsqueda de Partidos — ARREGLADO (2026-12-26)
 - Dónde: src/screens/SettingsScreen.js (~965-985) · src/screens/HomeScreen.js:122 (único uso de search_radius_km)
 - Cómo pasa: poner 1 km y abrir Partidos: se ven partidos a cualquier distancia. Además, sin permiso de ubicación tampoco afecta a Inicio.
 - Debería: aplicarlo en Partidos o decir «partidos cerca en Inicio».
 
-### 159. [media] Guardar la región te agrega sin querer tu comuna como filtro
+### 159. [media] Guardar la región te agrega sin querer tu comuna como filtro — ARREGLADO (2026-12-26)
 - Dónde: src/screens/SettingsScreen.js:295-299, 686-694, 960-964
 - Cómo pasa: sin comuna elegida (o habiendo elegido «Toda la región»), al reabrir la hoja viene precargada la comuna de tu perfil; «Guardar preferencia» la escribe en pref_comuna y Partidos queda limitado a esa comuna.
 - Debería: precargar solo pref_comuna.
 
-### 160. [media] Una vez elegida una región no se puede volver a «todo Chile»
+### 160. [media] Una vez elegida una región no se puede volver a «todo Chile» — ARREGLADO (2026-12-26)
 - Dónde: src/screens/SettingsScreen.js:~1205-1213 (opciones = solo REGIONES)
 - Cómo pasa: la comuna tiene opción «Toda la región», la región no tiene opción vacía.
 - Debería: opción «Todas las regiones».
 
-### 161. [media] El resumen explicativo de dos filas se corta a la mitad en el teléfono
+### 161. [media] El resumen explicativo de dos filas se corta a la mitad en el teléfono — ARREGLADO (2026-12-26)
 - Dónde: src/screens/SettingsScreen.js:182 (numberOfLines={1}), ~897 y ~1027
 - Cómo pasa: en 375 px, «Apareces al buscar jugadores. Tu perfil sigue visible desde clubes…» termina en puntos suspensivos justo antes de la advertencia de privacidad; igual la de verificación en dos pasos.
 - Debería: permitir dos o tres líneas.
 
-### 162. [media] Apagar un tipo de aviso no apaga las ventanas emergentes dentro de la app
+### 162. [media] Apagar un tipo de aviso no apaga las ventanas emergentes dentro de la app — ARREGLADO (2026-12-26)
 - Dónde: src/components/NotificationToastHost.js:46-74
 - Cómo pasa: con «Chat» o «Clubes» apagado (también en teléfono), siguen apareciendo los avisos emergentes; solo se respetan los hilos silenciados.
 - Debería: respetar la preferencia o decir que solo corta el push.
 
-### 163. [media] Si rechazaste el permiso de notificaciones, Ajustes muestra todo encendido
+### 163. [media] Si rechazaste el permiso de notificaciones, Ajustes muestra todo encendido — ARREGLADO (2026-12-26)
 - Dónde: App.js:173-183 (resultado ignorado) · src/services/notifications.js:76-85
 - Cómo pasa: en teléfono, negar el permiso; los cuatro interruptores salen activos y no llega nada, sin aviso ni enlace a los ajustes del sistema.
 - Debería: detectar el permiso y ofrecer activarlo.
 
-### 164. [media] Recuperar la contraseña desde Ajustes termina sin ninguna confirmación
+### 164. [media] Recuperar la contraseña desde Ajustes termina sin ninguna confirmación — ARREGLADO (2026-12-26)
 - Dónde: src/screens/RecuperarContrasenaScreen.js:219-224
 - Cómo pasa: Cambiar contraseña → ¿Olvidaste? → código → Guardar: vuelve a Ajustes en silencio.
 - Debería: mostrar «Contraseña actualizada».
 
-### 165. [media] Después de cambiar el correo, la pantalla de ingreso sigue ofreciendo el antiguo
+### 165. [media] Después de cambiar el correo, la pantalla de ingreso sigue ofreciendo el antiguo — ARREGLADO (2026-12-26)
 - Dónde: src/screens/LoginScreen.js:265 (único guardado tras entrar) · src/screens/SettingsScreen.js:613-623
 - Cómo pasa: cambiar y confirmar el correo, cerrar sesión: la «cuenta guardada» es el correo viejo y entrar con ella da «Correo o contraseña incorrectos».
 - Debería: actualizar u olvidar la cuenta guardada al cambiar el correo.
 
-### 166. [media] Una cuenta suspendida igual puede cambiar su foto de perfil y portada
+### 166. [media] Una cuenta suspendida igual puede cambiar su foto de perfil y portada — ARREGLADO (2026-12-26)
 - Dónde: supabase/migrations/194_resolver_reportes.sql (lista de tablas con bloqueo: no está profiles) · src/screens/ModeracionScreen.js:174
 - Cómo pasa: al moderador se le dice que no podrá «subir fotos»; solo se bloquean las galerías. La foto reportada como inapropiada se puede reemplazar por otra igual.
 - Debería: bloquear también el cambio de foto/portada o ajustar el texto.
 
-### 167. [media] El lector de pantalla no sabe qué es cada interruptor
+### 167. [media] El lector de pantalla no sabe qué es cada interruptor — ARREGLADO (2026-12-26)
 - Dónde: src/screens/SettingsScreen.js:204-215
 - Cómo pasa: los cinco interruptores se anuncian como «interruptor, activado», sin nombre.
 - Debería: accessibilityLabel con el título de la fila.
 
-### 168. [media] El radio de búsqueda no se puede cambiar con teclado ni lector de pantalla, ni tocando la barra
+### 168. [media] El radio de búsqueda no se puede cambiar con teclado ni lector de pantalla, ni tocando la barra — ARREGLADO (2026-12-26)
 - Dónde: src/screens/SettingsScreen.js:78-156
 - Cómo pasa: solo responde arrastrar un círculo de 22 px; no hay rol «adjustable», teclas ni toque sobre la línea.
 - Debería: control deslizante accesible o botones −/+.
 
-### 169. [media] Un registro sin verificar reemplaza la «cuenta guardada» del equipo
+### 169. [media] Un registro sin verificar reemplaza la «cuenta guardada» del equipo — ARREGLADO (2026-12-26)
 - Dónde: src/screens/RegisterScreen.js:164
 - Cómo pasa: escribir el formulario y abandonar en el código: Iniciar sesión ofrece ese correo como cuenta guardada, aunque no sirve para entrar, y pisa la que había.
 - Debería: guardarla solo al verificar.
@@ -948,25 +948,25 @@ Cómo se encontraron: seis revisiones de código por zona, más un recorrido en 
 
 ### 182. [alta] Los niveles del partido (Recreativo/Amateur/Intermedio/Competitivo/Élite) no son los del perfil (Nivel A–D).
 
-### 183. [media] Registro: el texto de la contraseña se corta («8+ con mayúscula, número y símbo»). RegisterScreen
+### 183. [media] Registro: el texto de la contraseña se corta («8+ con mayúscula, número y símbo»). RegisterScreen — ARREGLADO (2026-12-26)
 
-### 184. [media] Registro (web): con el formulario desplazado, el aviso de error queda fuera de la pantalla. RegisterScreen
+### 184. [media] Registro (web): con el formulario desplazado, el aviso de error queda fuera de la pantalla. RegisterScreen — ARREGLADO (2026-12-26)
 
-### 185. [media] Editar perfil: posiciones, modalidad y nivel no son botones para el lector de pantalla (accesibilidad).
+### 185. [media] Editar perfil: posiciones, modalidad y nivel no son botones para el lector de pantalla (accesibilidad). — ARREGLADO (2026-12-26)
 
-### 186. [media] La pantalla se llama «Verificar teléfono» (título y URL) pero no verifica nada: solo guarda el número.
+### 186. [media] La pantalla se llama «Verificar teléfono» (título y URL) pero no verifica nada: solo guarda el número. — ARREGLADO (2026-12-26)
 
 ### 187. [media] Publicar partido: por defecto 14 jugadores y 1 cupo, o sea supone que ya tienes 13 personas.
 
-### 188. [media] Publicar: el acceso rápido «Sábado» repite «Mañana» cuando hoy es viernes.
+### 188. [media] Publicar: el acceso rápido «Sábado» repite «Mañana» cuando hoy es viernes. — ARREGLADO (2026-12-26)
 
-### 189. [media] Publicar de noche: «Hoy» deja las tres horas rápidas bloqueadas y no ofrece otra.
+### 189. [media] Publicar de noche: «Hoy» deja las tres horas rápidas bloqueadas y no ofrece otra. — ARREGLADO (2026-12-26)
 
-### 190. [media] Buscador de direcciones: sugerencias repetidas e indistinguibles (tres «Plaza de Armas, Santiago…»).
+### 190. [media] Buscador de direcciones: sugerencias repetidas e indistinguibles (tres «Plaza de Armas, Santiago…»). — ARREGLADO (2026-12-26)
 
-### 191. [media] Publicar: la comuna elegida (Alhué) se reemplaza sola por la de la dirección, sin avisar.
+### 191. [media] Publicar: la comuna elegida (Alhué) se reemplaza sola por la de la dirección, sin avisar. — ARREGLADO (2026-12-26)
 
-### 192. [media] Publicar paso 3: dice «13/14 confirmados» cuando 12 son asientos sin nombre.
+### 192. [media] Publicar paso 3: dice «13/14 confirmados» cuando 12 son asientos sin nombre. — ARREGLADO (2026-12-26)
 
 ### 193. [baja] Perfil: el título «Mi perfil» se corta («Mi per...») por los botones del encabezado. ProfileScreen
 

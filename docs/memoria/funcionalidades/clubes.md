@@ -17,6 +17,14 @@ La pestaña Clubes abre una PORTADA propia, no el detalle de un club: `ClubsScre
 - El aviso de **postulación a un partido de clubes** abre `ClubMatchRoster`: se reconoce por el título que escribe `join_club_match`, y `ManageMatch` redirige allá si se llega sin título (push).
 - Las migraciones 244 y 245 no están aplicadas en producción.
 
+## Medios de la auditoría (#93, #97, #98, #100-#102, #104)
+
+- **Sacar ≠ salir** (migración 254): al sacado se le avisa y queda en `club_expulsados`; el enlace no lo vuelve a meter, una invitación o solicitud aprobada sí (y borra el registro). Borrar el club no avisa. Ojo: `delete_club_as_admin` (sin botón en la app) falla con integrantes por el candado del último administrador.
+- **Cobros** (255): quien salió del club sigue viendo lo que debe y lo que le deben; la ficha se lo ofrece.
+- La ficha explica la sanción vigente. Explorar pagina de a 30 y saca región/comuna de todo el catálogo. El tablero filtra formato/región/comuna en el servidor («Ver más»); la hora, en el teléfono.
+- El desafío directo pide formato (`club_challenges.modalidad`); el título del aviso lo dice (257).
+- Las migraciones 254, 255 y 257 no están aplicadas en producción.
+
 ## Rediseño de Clubes (2026-11-26, primera fase)
 
 Se implementó la primera vuelta de Claude Design: **reordenar, sin quitar ni agregar funciones**, salvo el nivel del club, que pidió Vicente.
@@ -720,7 +728,7 @@ La tab mantiene un loader hasta resolver membresía y refresca al aceptar invita
 
 ## Invitación por enlace y categoría (2026-12-23, migraciones 232 y 233)
 
-- **Enlace de invitación** (`club_enlaces`, uno vigente por club): quien puede invitar (`invite`) lo ve en «Invitar jugadores» y lo comparte; «Crear uno nuevo» corta el anterior. `futfinder.cl/unirse/<token>` abre `UnirseClubScreen`, que se ve con o sin sesión (`club_por_enlace`, también para `anon`); sin cuenta deja el enlace como destino pendiente y manda a crearla. `unirse_al_club_por_enlace` entra como jugador; los topes (3 clubes, 15/26 integrantes) los ponen los disparadores de `club_members` y su mensaje sube tal cual; borra la solicitud pendiente de esa persona en ese club.
+- **Enlace de invitación** (`club_enlaces`, uno vigente por club): quien puede invitar (`invite`) lo ve en «Invitar jugadores» y lo comparte; «Crear uno nuevo» corta el anterior. `futfinder.cl/unirse/<token>` abre `UnirseClubScreen`, que se ve con o sin sesión (`club_por_enlace`, también para `anon`); sin cuenta deja el enlace como destino pendiente y manda a crearla; con el alta a medias manda primero a terminarla (la migración 250, por aplicar en producción, lo exige también en el servidor). `unirse_al_club_por_enlace` entra como jugador; los topes (3 clubes, 15/26 integrantes) los ponen los disparadores de `club_members` y su mensaje sube tal cual; borra la solicitud pendiente de esa persona en ese club.
 - **Categoría** (`clubs.categoria`: masculino / mixto / femenino, o NULL = sin definir): obligatoria al crear (el formulario dice «Falta elegir la categoría» si es lo único que falta), editable, y filtro en Explorar clubes. Las opciones de región y comuna del explorador salen ahora del catálogo sin filtros.
 
 ## El desafío, de punta a punta (2026-12-25)

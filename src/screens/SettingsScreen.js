@@ -10,6 +10,8 @@ import {
   ActivityIndicator,
   PanResponder,
   Share,
+  AppState,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -37,6 +39,8 @@ import {
   Smartphone,
   Gavel,
   ShieldCheck,
+  Minus,
+  Plus,
 } from 'lucide-react-native';
 
 import { useActionSheet } from '@expo/react-native-action-sheet';
@@ -57,7 +61,9 @@ import {
   verifyPassword,
   requestEmailChangeOtp,
   verifyEmailChangeOtp,
+  usuarioVigente,
 } from '../services/settings';
+import { estadoDelPermisoPush, registerForPushNotifications } from '../services/notifications';
 import { getProfileLoadStatus } from '../utils/profileEdit';
 import { crearSecuencia } from '../utils/paginacionPartidos';
 import { crearGuardadoDeAjustes } from '../utils/guardadoDeAjustes';
@@ -67,7 +73,9 @@ import { validarPassword, PISTA_PASSWORD } from '../utils/passwordStrength';
 import { describeAuthError } from '../services/authPolicy';
 import { buildMyDataExport } from '../services/dataExport';
 import useConfirmacion from '../components/useConfirmacion';
-import { forgetRememberedAccount } from '../utils/rememberedAccount';
+import { forgetRememberedAccount, getRememberedAccount, saveRememberedAccount } from '../utils/rememberedAccount';
+import { cuentaARecordar } from '../utils/cuentaARecordar.js';
+import { ubicacionElegible, TODAS_LAS_REGIONES } from '../utils/filtrosIniciales.js';
 import { descargarArchivo, nombreArchivoExport } from '../utils/descargaWeb';
 import { confirmaBorrado, PALABRA_PARA_BORRAR } from '../utils/seguridadDeLaCuenta';
 import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
@@ -97,14 +105,22 @@ function RadiusSlider({ value, onValueChange, onValueCommit }) {
     return Math.round(MIN + (clamped / getInner()) * (MAX - MIN));
   };
 
+  // Toda la barra responde, no sólo el círculo: un toque salta a ese punto y
+  // arrastrar parte desde donde se apoyó el dedo. `locationX` es relativo a la
+  // barra porque sus hijos no reciben toques.
+  const inicialRef = useRef(value);
   const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
-        startXRef.current = valToX(valueRef.current);
+      onPanResponderGrant: (e) => {
+        inicialRef.current = valueRef.current;
+        startXRef.current = e.nativeEvent.locationX - THUMB / 2;
       },
+      // Si la lista se lleva el gesto (desplazamiento), no queda un valor a medias.
+      onPanResponderTerminate: () => onChangeRef.current(inicialRef.current),
       onPanResponderMove: (_, { dx }) => {
+        if (Math.abs(dx) < 4) return;
         const x = Math.max(0, Math.min(startXRef.current + dx, getInner()));
         onChangeRef.current(xToVal(x));
       },
@@ -121,6 +137,7 @@ function RadiusSlider({ value, onValueChange, onValueCommit }) {
 
   return (
     <View
+      {...pan.panHandlers}
       style={{ height: THUMB, justifyContent: 'center', marginTop: 13 }}
       onLayout={(e) => {
         const w = e.nativeEvent.layout.width;
@@ -128,19 +145,19 @@ function RadiusSlider({ value, onValueChange, onValueCommit }) {
         setWidth(w);
       }}
     >
-      <View style={{
+      <View pointerEvents="none" style={{
         position: 'absolute', left: 0, right: 0,
         height: 5, backgroundColor: '#20261F', borderRadius: 999,
         top: (THUMB - 5) / 2,
       }} />
-      <View style={{
+      <View pointerEvents="none" style={{
         position: 'absolute', left: 0,
         width: Math.max(0, thumbX + THUMB / 2),
         height: 5, backgroundColor: C.green, borderRadius: 999,
         top: (THUMB - 5) / 2,
       }} />
       <View
-        {...pan.panHandlers}
+        pointerEvents="none"
         style={{
           position: 'absolute',
           left: thumbX, top: 0,
@@ -181,7 +198,7 @@ function Row({ icon, title, subtitle, subtitleColor, value, showChevron, right, 
         {subtitle ? (
           <Text
             style={[styles.rowSubtitle, subtitleColor && { color: subtitleColor }]}
-            numberOfLines={1}
+            numberOfLines={3}
           >
             {subtitle}
           </Text>
@@ -203,13 +220,15 @@ function Row({ icon, title, subtitle, subtitleColor, value, showChevron, right, 
   );
 }
 
-function Toggle({ value, onToggle }) {
+function Toggle({ value, onToggle, label, disabled }) {
   return (
     <Pressable
       onPress={() => onToggle(!value)}
+      disabled={disabled}
       accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
-      style={[styles.toggleTrack, value ? styles.toggleOn : styles.toggleOff]}
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value, disabled: !!disabled }}
+      style={[styles.toggleTrack, value ? styles.toggleOn : styles.toggleOff, disabled && { opacity: 0.4 }]}
     >
       <View style={[styles.toggleKnob, value ? styles.toggleKnobOn : styles.toggleKnobOff]} />
     </Pressable>
@@ -293,13 +312,7 @@ function HojaAjustes({ visible, title, onClose, error, onCerrarError, descartand
   );
 }
 
-/** Lo guardado, sólo si está en la lista: el texto libre de antes no se arrastra. */
-function ubicacionElegible(profile) {
-  const region = [profile?.pref_region, profile?.region]
-    .find((r) => r && REGIONES.some((x) => x.nombre === r)) || '';
-  const comuna = profile?.pref_comuna || profile?.comuna || '';
-  return { region, comuna: region && getComunasOfRegion(region).includes(comuna) ? comuna : '' };
-}
+const NOMBRES_DE_REGION = REGIONES.map((r) => r.nombre);
 
 /** Lista desplegable de valores fijos, como la de Editar perfil. */
 function SelectorDeLista({ etiqueta, valor, vacio, opciones, onElegir }) {
@@ -414,12 +427,48 @@ export default function SettingsScreen({ navigation }) {
   // Preferences
   const [radiusKm, setRadiusKm] = useState(10);
   const secuenciaRadio = useRef(crearSecuencia()).current;
+  // Los guardados del radio van de a uno: con «−» y «+» seguidos podían llegar
+  // en otro orden y dejar en la base un valor distinto del que se ve.
+  const colaRadio = useRef(Promise.resolve());
 
   useEffect(() => {
     return () => {
       if (emailOtpTimerRef.current) clearInterval(emailOtpTimerRef.current);
     };
   }, []);
+
+  // Permiso de notificaciones del teléfono: sin él los interruptores no traen
+  // nada. Se vuelve a mirar al regresar de los ajustes del sistema.
+  const [permisoPush, setPermisoPush] = useState(null);
+  const permisoRef = useRef(null);
+  const userId = profile?.id;
+  const revisarPermiso = useCallback(async () => {
+    const estado = await estadoDelPermisoPush();
+    if (!montadoRef.current) return;
+    // Recién activado: sin registrar el token no llegaría nada hasta volver a entrar.
+    if (permisoRef.current && !permisoRef.current.concedido && estado?.concedido && userId) {
+      registerForPushNotifications(userId);
+    }
+    permisoRef.current = estado;
+    setPermisoPush(estado);
+  }, [userId]);
+
+  useEffect(() => {
+    revisarPermiso();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') revisarPermiso(); });
+    return () => sub.remove();
+  }, [revisarPermiso]);
+
+  const activarNotificaciones = async () => {
+    if (!permisoRef.current?.sePuedePedir) {
+      Linking.openSettings();
+      return;
+    }
+    await registerForPushNotifications(userId);
+    // Ya quedó registrado: que la revisión no lo registre de nuevo.
+    permisoRef.current = null;
+    revisarPermiso();
+  };
 
   const load = useCallback(async () => {
     setLoadStatus('loading');
@@ -518,7 +567,9 @@ export default function SettingsScreen({ navigation }) {
     const turno = secuenciaRadio.abrir();
     const anterior = profile?.search_radius_km ?? 10;
     setRadiusKm(km);
-    const { error } = await updateMyProfile({ search_radius_km: km });
+    const guardado = colaRadio.current.then(() => updateMyProfile({ search_radius_km: km }));
+    colaRadio.current = guardado.catch(() => {});
+    const { error } = await guardado;
     if (!secuenciaRadio.vigente(turno)) return;
     if (error) {
       setRadiusKm(anterior);
@@ -625,6 +676,9 @@ export default function SettingsScreen({ navigation }) {
       setEmailOtpError(false);
       return;
     }
+    // La cuenta guardada del equipo apunta al correo que está por dejar de
+    // servir: se olvida y se vuelve a guardar al salir o al entrar.
+    await forgetRememberedAccount();
     closeEmailModal();
     showBanner('success', 'Revisa tu bandeja', 'Te enviamos un enlace de confirmación al correo nuevo para terminar el cambio.');
   });
@@ -720,7 +774,7 @@ export default function SettingsScreen({ navigation }) {
     if (modal === 'email') return Boolean(emailInput.trim() || currentPwdForEmail || emailStep === 'code');
     if (modal === 'password') return Boolean(currentPwdInput || passwordInput || password2Input);
     if (modal === 'location') {
-      const guardada = ubicacionElegible(profile);
+      const guardada = ubicacionElegible(profile, NOMBRES_DE_REGION, getComunasOfRegion);
       return regionInput !== guardada.region || comunaInput !== guardada.comuna;
     }
     return false;
@@ -742,12 +796,22 @@ export default function SettingsScreen({ navigation }) {
     descartarHoja();
   };
 
+  // Antes de salir, la cuenta guardada queda con el correo que de verdad sirve.
+  const recordarCorreoVigente = async () => {
+    const { guardar, olvidar } = cuentaARecordar(await usuarioVigente());
+    if (olvidar) await forgetRememberedAccount();
+    if (!guardar) return;
+    const recordada = await getRememberedAccount();
+    await saveRememberedAccount({ email: guardar, username: profile?.username || recordada?.username });
+  };
+
   const handleLogout = () => {
     confirmar(
       'Cerrar sesión',
       '¿Seguro que quieres salir de tu cuenta?',
       () => unaVez(async () => {
         setSaving(true);
+        await recordarCorreoVigente();
         const { error } = await signOut();
         if (error) {
           // La sesión sigue viva: no se manda a la bienvenida como si no.
@@ -878,6 +942,9 @@ export default function SettingsScreen({ navigation }) {
     );
   }
 
+  // La base no deja que un menor aparezca en las búsquedas (migración 186).
+  const esMenor = profile?.edad != null && profile.edad < 18;
+
   const friendRequestLabel = profile?.privacy_friend_requests === 'nobody' ? 'Nadie' : 'Todos';
 
   const nombre = profile?.nombre?.trim();
@@ -889,10 +956,10 @@ export default function SettingsScreen({ navigation }) {
   // La comuna sólo si es de esa región y se eligió acá: mezclar la del perfil
   // con la región elegida daba «Ñuñoa, Valparaíso», y Partidos no filtra por
   // la comuna donde vive.
-  const ubicacion = ubicacionElegible(profile);
+  const ubicacion = ubicacionElegible(profile, NOMBRES_DE_REGION, getComunasOfRegion);
   const regionDefinida = Boolean(ubicacion.region);
   const regionValue = regionDefinida
-    ? [profile?.pref_comuna ? ubicacion.comuna : null, ubicacion.region].filter(Boolean).join(', ')
+    ? [ubicacion.comuna, ubicacion.region].filter(Boolean).join(', ')
     : 'Elige dónde buscar partidos';
 
   return (
@@ -925,10 +992,14 @@ export default function SettingsScreen({ navigation }) {
           <Row
             icon={Eye}
             title="Visible en búsquedas"
-            subtitle="Apareces al buscar jugadores. Tu perfil sigue visible desde clubes, partidos y chats"
+            subtitle={esMenor
+              ? 'Disponible desde los 18 años: las cuentas de menores no aparecen en las búsquedas'
+              : 'Apareces al buscar jugadores. Tu perfil sigue visible desde clubes, partidos y chats'}
             right={
               <Toggle
-                value={profile?.privacy_visible_in_search ?? true}
+                label="Visible en búsquedas"
+                disabled={esMenor}
+                value={!esMenor && (profile?.privacy_visible_in_search ?? true)}
                 onToggle={(v) => toggleField('privacy_visible_in_search', v)}
               />
             }
@@ -944,31 +1015,42 @@ export default function SettingsScreen({ navigation }) {
 
         {/* ── NOTIFICACIONES ──────────────────────────────── */}
         <SectionLabel>Notificaciones</SectionLabel>
+        {permisoPush && !permisoPush.concedido ? (
+          <Banner
+            type="error"
+            title="Las notificaciones están desactivadas"
+            message="Tu teléfono no tiene permiso para mostrarlas: aunque estos interruptores estén encendidos, no te va a llegar ninguna."
+            accion={{
+              label: permisoPush.sePuedePedir ? 'Activar notificaciones' : 'Abrir ajustes del teléfono',
+              onPress: activarNotificaciones,
+            }}
+          />
+        ) : null}
         <Card padded={false} style={styles.card}>
           <Row
             icon={Bell}
             title="Partidos"
             subtitle="Invitaciones, cambios y recordatorios"
-            right={<Toggle value={profile?.notif_matches ?? true} onToggle={(v) => toggleField('notif_matches', v)} />}
+            right={<Toggle label="Partidos" value={profile?.notif_matches ?? true} onToggle={(v) => toggleField('notif_matches', v)} />}
           />
           <Row
             icon={Shield}
             title="Clubes"
             subtitle="Desafíos, propuestas y nóminas"
-            right={<Toggle value={profile?.notif_clubs ?? true} onToggle={(v) => toggleField('notif_clubs', v)} />}
+            right={<Toggle label="Clubes" value={profile?.notif_clubs ?? true} onToggle={(v) => toggleField('notif_clubs', v)} />}
           />
           <Row
             icon={MessageCircle}
             title="Chat"
             subtitle="Mensajes de coordinación"
-            right={<Toggle value={profile?.notif_chat ?? true} onToggle={(v) => toggleField('notif_chat', v)} />}
+            right={<Toggle label="Chat" value={profile?.notif_chat ?? true} onToggle={(v) => toggleField('notif_chat', v)} />}
           />
           <Row
             icon={UserPlus}
             title="Solicitudes de amistad"
             subtitle="Cuando alguien te quiere agregar"
             last
-            right={<Toggle value={profile?.notif_friends ?? true} onToggle={(v) => toggleField('notif_friends', v)} />}
+            right={<Toggle label="Solicitudes de amistad" value={profile?.notif_friends ?? true} onToggle={(v) => toggleField('notif_friends', v)} />}
           />
         </Card>
         {/* No hay interruptor de Reservas a propósito (PUSH_SIEMPRE en
@@ -985,7 +1067,7 @@ export default function SettingsScreen({ navigation }) {
             subtitleColor={regionDefinida ? C.green : undefined}
             showChevron
             onPress={() => {
-              const guardada = ubicacionElegible(profile);
+              const guardada = ubicacionElegible(profile, NOMBRES_DE_REGION, getComunasOfRegion);
               setRegionInput(guardada.region);
               setComunaInput(guardada.comuna);
               abrirHoja('location');
@@ -994,10 +1076,25 @@ export default function SettingsScreen({ navigation }) {
           <View style={[styles.row, { flexDirection: 'column', alignItems: 'stretch' }]}>
             <View style={styles.rowTop}>
               <IconBubble icon={SlidersHorizontal} />
-              <Text style={[styles.rowTitle, { flex: 1 }]}>Radio de búsqueda</Text>
-              <View style={styles.radiusBadge}>
-                <Text style={styles.radiusBadgeText}>{radiusKm} km</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>Radio de búsqueda</Text>
+                <Text style={styles.rowSubtitle}>Partidos cerca de ti en Inicio. Necesita tu ubicación</Text>
               </View>
+              <View style={styles.radiusBadge}>
+                <Text style={styles.radiusBadgeText} accessibilityLiveRegion="polite">{radiusKm} km</Text>
+              </View>
+            </View>
+            <View style={styles.radiusSteps}>
+              <IconButton
+                icon={Minus}
+                onPress={() => handleRadiusRelease(Math.max(1, radiusKm - 1))}
+                accessibilityLabel="Disminuir el radio de búsqueda"
+              />
+              <IconButton
+                icon={Plus}
+                onPress={() => handleRadiusRelease(Math.min(50, radiusKm + 1))}
+                accessibilityLabel="Aumentar el radio de búsqueda"
+              />
             </View>
             <RadiusSlider
               value={radiusKm}
@@ -1234,7 +1331,7 @@ export default function SettingsScreen({ navigation }) {
           etiqueta="Región"
           valor={regionInput}
           vacio="Selecciona una región"
-          opciones={REGIONES.map((r) => r.nombre)}
+          opciones={[TODAS_LAS_REGIONES, ...NOMBRES_DE_REGION]}
           onElegir={(r) => {
             setRegionInput(r);
             if (!getComunasOfRegion(r).includes(comunaInput)) setComunaInput('');
@@ -1243,8 +1340,8 @@ export default function SettingsScreen({ navigation }) {
         <SelectorDeLista
           etiqueta="Comuna"
           valor={comunaInput}
-          vacio={regionInput ? 'Toda la región' : 'Primero elige una región'}
-          opciones={regionInput ? ['', ...getComunasOfRegion(regionInput)] : []}
+          vacio={regionInput === TODAS_LAS_REGIONES ? 'Todas las comunas' : regionInput ? 'Toda la región' : 'Primero elige una región'}
+          opciones={getComunasOfRegion(regionInput).length ? ['', ...getComunasOfRegion(regionInput)] : []}
           onElegir={setComunaInput}
         />
         <Button
@@ -1399,6 +1496,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   radiusBadgeText: { fontFamily: F.extraBold, color: C.green, fontSize: 12.5 },
+  radiusSteps: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 10 },
   sliderTicks: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, paddingBottom: 14 },
   tickLabel: { fontFamily: F.semiBold, color: C.textMuted, fontSize: 11 },
 

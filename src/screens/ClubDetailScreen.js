@@ -39,6 +39,9 @@ import ClubPhotoGallery from '../components/club/ClubPhotoGallery';
 import AccesoEstadisticas from '../components/club/AccesoEstadisticas';
 import EmptyStateCard from '../components/ds/EmptyStateCard';
 import { getCurrentUser } from '../services/auth';
+import { getSancionVigente } from '../services/clubSanctions';
+import { getCobrosClub } from '../services/nominaFinal';
+import { textoDeSancion } from '../utils/cancelacionEncuentro';
 import {
   getClubById,
   listMembers,
@@ -129,6 +132,8 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   const [chatSinLeer, setChatSinLeer] = useState(false);
   const [solicitudesPendientes, setSolicitudesPendientes] = useState(0);
   const [banner, setBanner] = useState(initialBanner || null);
+  const [sancion, setSancion] = useState(null);
+  const [tengoCobros, setTengoCobros] = useState(false);
   const [working, setWorking] = useState(false);
   // El mismo botón alterna «Solicitar unirme» / «Cancelar solicitud»: con
   // sólo el estado, un doble toque mandaba la solicitud y la cancelaba.
@@ -223,6 +228,17 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
     setDesafiosPorRival(retados || {});
 
     const yo = (ms || []).find((m) => m.user_id === myId);
+
+    // La sanción del club (migración 47): la tarea «Sanción vigente» llega acá.
+    // Un fallo de lectura deja lo que había.
+    const { data: vigente, error: errSancion } = yo ? await getSancionVigente([clubId]) : { data: null };
+    // Salir del club no borra las deudas (migración 255). Sin ella la función
+    // rechaza a quien no es integrante y no se ofrece nada.
+    const { data: cobros } = !yo && myId ? await getCobrosClub(clubId) : { data: null };
+    if (token !== loadTokenRef.current) return;
+    if (!errSancion) setSancion(vigente);
+    setTengoCobros((cobros?.debes?.length || 0) + (cobros?.teDeben?.length || 0) > 0);
+
     if (yo) {
       // El punto rojo del chat sale del mismo contador de no leídos que usa
       // la bandeja de Chat (`get_chat_unread_counts`): no hay un dato nuevo.
@@ -515,6 +531,27 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
               title="No pudimos actualizar el club"
               message="Lo que ves puede estar desactualizado. Desliza hacia abajo para reintentar."
               onClose={() => setClubError(null)}
+            />
+          ) : null}
+
+          {sancion && soyMiembro ? (
+            <Banner
+              type="error"
+              title="Sanción vigente"
+              message={`${textoDeSancion(sancion)} Se levanta sola al cumplirse el plazo. Si crees que es un error, un administrador puede pedir una revisión desde el chat del desafío.`}
+              accion={soyAdmin && sancion.challenge_id ? {
+                label: 'Ir al chat del desafío',
+                onPress: () => navigation.navigate('ChatThread', { threadKey: `challenge:${sancion.challenge_id}` }),
+              } : undefined}
+            />
+          ) : null}
+
+          {tengoCobros ? (
+            <Banner
+              type="info"
+              title="Tienes cobros pendientes en este club"
+              message="Aunque ya no seas integrante, puedes revisarlos."
+              accion={{ label: 'Ver mis cobros', onPress: () => navigation.navigate('ClubCobros', { clubId }) }}
             />
           ) : null}
 

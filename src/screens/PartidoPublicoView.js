@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CalendarDays, MapPin, Users, Wallet } from 'lucide-react-native';
+import { CalendarDays, MapPin, UserRound, Users, Wallet } from 'lucide-react-native';
 
 import FutFinderMark from '../components/FutFinderMark';
 import { Card, Button, NoticeCard } from '../components/reservas/ui';
 import { paleta as C, fuentes as F } from '../theme/colors';
 import { getPartidoPublico } from '../services/matches';
-import { modalidadLabel, nivelLabel, cuotaLabel, categoriaLabel, motivoDeCierre } from '../services/matchRules';
+import { modalidadLabel, nivelLabel, cuotaLabel, categoriaLabel, motivoDeCierre, edadLabel } from '../services/matchRules';
 
 /**
  * El partido compartido, para quien abre `futfinder.cl/p/<id>` SIN cuenta
@@ -94,6 +94,9 @@ export default function PartidoPublicoView({ navigation, route }) {
                 icono={Users}
                 texto={cerrado ? cierre : conAsiento ? 'Te guardaron un asiento' : libres > 0 ? `${libres} ${libres === 1 ? 'cupo libre' : 'cupos libres'}` : 'Completo · hay lista de espera'}
               />
+              {partido.edad_min != null || partido.edad_max != null ? (
+                <Fila icono={UserRound} texto={`Edad: ${edadLabel(partido).toLowerCase()}`} />
+              ) : null}
               <Fila icono={Wallet} texto={`Cuota: ${cuotaLabel(partido.precio_cuota)}`} />
             </Card>
           </>

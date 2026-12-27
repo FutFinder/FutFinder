@@ -60,6 +60,7 @@ import {
   listMatchesInBounds,
 } from '../services/matches';
 import {
+  zonaSigueVigente,
   crearSecuencia,
   cursorDePagina,
   resultadoDeCargarMas,
@@ -379,6 +380,17 @@ export default function PartidosScreen({ navigation, route }) {
     setCargandoMas(false);
   }, [cargandoMas, hayMas, matches, secuencia]);
 
+  // Actualizar lo que se está mirando: la zona del mapa si hay una, o la
+  // búsqueda general. `load` suelta la zona, así que al deslizar o al cambiar
+  // un filtro se volvía a la región (auditoría 75).
+  const buscarEnZonaRef = useRef(null);
+  const recargar = async (opciones = { silent: true }) => {
+    if (!zonaRef.current) return load(opciones);
+    await buscarEnZonaRef.current(zonaRef.current);
+    setRefreshing(false);
+  };
+  const lugarRef = useRef({ region: filters.region, comuna: filters.comuna });
+
   // Cambiar un filtro o el texto vuelve a preguntarle a la base. El texto se
   // deja reposar: si no, cada letra sería una consulta. La primera vuelta se
   // salta: la carga inicial ya pidió lo mismo, y sin esto entrar al buscador
@@ -389,8 +401,12 @@ export default function PartidosScreen({ navigation, route }) {
       yaPregunto.current = true;
       return undefined;
     }
-    const t = setTimeout(() => load({ silent: true }), text.trim() ? 350 : 0);
+    // Elegir otra región o comuna sí es pedir otra búsqueda.
+    if (!zonaSigueVigente(lugarRef.current, filters)) zonaRef.current = null;
+    lugarRef.current = { region: filters.region, comuna: filters.comuna };
+    const t = setTimeout(() => recargar(), text.trim() ? 350 : 0);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, text]);
 
   // Cuándo se pidió el listado por última vez. El `focus` también se dispara
@@ -432,6 +448,7 @@ export default function PartidosScreen({ navigation, route }) {
     setHayMas(false);
     return true;
   }, [secuencia]);
+  buscarEnZonaRef.current = buscarEnZona;
 
   // Al volver de publicar/gestionar, el listado se refresca solo, con la
   // misma vista que había: la zona del mapa, o todas las páginas ya abiertas.
@@ -485,8 +502,14 @@ export default function PartidosScreen({ navigation, route }) {
   // ------------------------------------------------------------ filtros
 
   const applyFilterSet = useCallback(
-    (f) => filterMatches(matches, { ...f, text, ...(porZona ? { region: null, comuna: null } : {}) }, userCoords),
-    [matches, text, userCoords, porZona]
+    (f) => filterMatches(
+      matches,
+      { ...f, text, ...(porZona ? { region: null, comuna: null } : {}) },
+      userCoords,
+      // Con páginas pendientes, «cercanos» sería sólo entre las primeras.
+      { porCercania: !hayMas }
+    ),
+    [matches, text, userCoords, porZona, hayMas]
   );
 
   const filtered = useMemo(() => applyFilterSet(filters), [applyFilterSet, filters]);
@@ -688,7 +711,7 @@ export default function PartidosScreen({ navigation, route }) {
               refreshing={refreshing}
               onRefresh={() => {
                 setRefreshing(true);
-                load();
+                recargar({});
               }}
               tintColor={C.green}
               colors={[C.green]}
@@ -826,7 +849,7 @@ export default function PartidosScreen({ navigation, route }) {
                 </View>
                 <View style={styles.statusRight}>
                   <ArrowDownUp color={C.green} size={13} strokeWidth={2} />
-                  <Text style={styles.sort}>{userCoords ? 'Más cercanos' : 'Próximos en hora'}</Text>
+                  <Text style={styles.sort}>{userCoords && !hayMas ? 'Más cercanos' : 'Próximos en hora'}</Text>
                   <Pressable
                     onPress={() => setView(view === 'lista' ? 'mapa' : 'lista')}
                     hitSlop={8}
@@ -1152,7 +1175,11 @@ export default function PartidosScreen({ navigation, route }) {
         searchPlaceholder="Buscar región…"
         allowClear
         clearLabel="Cualquier región"
-        onSelect={(v) => setFilters((f) => ({ ...f, region: v, comuna: null }))}
+        onSelect={(v) => {
+          // Elegir la misma región también saca de «Zona del mapa».
+          zonaRef.current = null;
+          setFilters((f) => ({ ...f, region: v, comuna: null }));
+        }}
       />
       <PickerSheet
         visible={picker === 'comuna'}

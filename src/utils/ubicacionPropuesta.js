@@ -84,6 +84,15 @@ export function seleccionarLugar(estado = UBICACION_VACIA, seleccion = {}) {
 }
 
 /**
+ * La dirección manda sobre la comuna (es con lo que la app busca), pero se
+ * dice: antes la comuna elegida se reemplazaba sin avisar (auditoría 191).
+ */
+export function avisoDeCambioDeComuna(antes, despues) {
+  if (!antes || !despues || antes === despues) return null;
+  return `Cambiamos la comuna de ${antes} a ${despues}, que es la de la dirección. Si no corresponde, elígela de nuevo.`;
+}
+
+/**
  * Cambió el texto de la dirección.
  *
  * Lo dispara tanto el teclado del usuario como el eco del propio componente

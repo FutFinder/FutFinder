@@ -120,10 +120,12 @@ function Fila({
 
   const perfil = conCuenta && a.user_id && a.user_id !== miId && onVerPerfil ? () => onVerPerfil(a.user_id) : null;
 
-  // Qué puede hacer el organizador con este asiento.
-  const puedeAmigo = editable && onAmigo && (a.tipo === 'libre' || a.tipo === 'reservado' || a.tipo === 'nombre');
-  const puedeNombre = editable && onNombre && nombresActivos && a.tipo !== 'creador' && a.tipo !== 'cuenta';
-  const puedeReservar = editable && onReservar && a.tipo === 'libre';
+  // Qué puede hacer el organizador con este asiento. El cupo guardado para la
+  // lista de espera no se toca: el servidor respondería que no hay libres.
+  const manejable = editable && !a.guardado;
+  const puedeAmigo = manejable && onAmigo && (a.tipo === 'libre' || a.tipo === 'reservado' || a.tipo === 'nombre');
+  const puedeNombre = manejable && onNombre && nombresActivos && a.tipo !== 'creador' && a.tipo !== 'cuenta';
+  const puedeReservar = manejable && onReservar && a.tipo === 'libre';
   const puedeLiberar =
     editable &&
     onLiberar &&

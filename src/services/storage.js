@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { recorteParaProporcion, PROPORCION_PORTADA } from '../utils/encuadre';
-import { computeTargetDimensions, rutaDeFotoDePerfil } from '../utils/profileEdit';
+import { computeTargetDimensions, rutaDeFotoDePerfil, motivoDePesoExcedido } from '../utils/profileEdit';
 import { leerUsuarioLocal } from './sesionLocal';
 import { conLimite } from '../utils/pasosDeGuardado';
 import { base64ABytes, fotoEnMemoria } from '../utils/fotoEnMemoria';
@@ -279,6 +279,8 @@ export async function uploadAvatarFile(asset) {
   const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
 
   const body = await getUploadBody(processed);
+  const exceso = motivoDePesoExcedido(body.size ?? body.byteLength);
+  if (exceso) return { error: { message: exceso } };
   const { error, url } = await uploadToBucket('avatars', path, body, contentType);
   if (error) {
     console.error('[FutFinder] uploadAvatarFile:', error);
@@ -307,10 +309,11 @@ export async function uploadMatchCover(matchId, asset) {
     return { error };
   }
 
-  await supabase
+  const { error: errorDeFila } = await supabase
     .from('matches')
     .update({ foto_url: url })
     .eq('id', matchId);
+  if (errorDeFila) return { error: errorDeFila };
 
   return { url };
 }
@@ -400,6 +403,8 @@ export async function uploadBannerFile(asset) {
   const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
 
   const body = await getUploadBody(processed);
+  const exceso = motivoDePesoExcedido(body.size ?? body.byteLength);
+  if (exceso) return { error: { message: exceso } };
   const { error, url } = await uploadToBucket('avatars', path, body, contentType);
   if (error) {
     console.error('[FutFinder] uploadBannerFile:', error);

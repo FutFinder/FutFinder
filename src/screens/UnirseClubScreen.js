@@ -10,6 +10,7 @@ import { clubPorEnlace, unirseAlClubPorEnlace } from '../services/clubs';
 import { categoriaLabel } from '../services/matchRules';
 import { modalidadInline } from '../utils/clubModalidad';
 import { useAuth } from '../contexts/AuthContext';
+import { getOnboardingState } from '../services/profile';
 
 /**
  * «Te invitaron a <club>»: lo que abre `futfinder.cl/unirse/<token>`
@@ -56,6 +57,20 @@ export default function UnirseClubScreen({ navigation, route }) {
     uniendoRef.current = true;
     setUniendo(true);
     setError(null);
+    // Con el alta a medias (sin edad ni términos) primero se termina; el
+    // último paso trae de vuelta a esta invitación.
+    const altaLista = await getOnboardingState({ siFalla: null });
+    if (altaLista !== true) {
+      uniendoRef.current = false;
+      setUniendo(false);
+      if (altaLista === false) {
+        setPendingDestination({ name: 'UnirseClub', params: { token } });
+        navigation.navigate('LocationPermission');
+      } else {
+        setError('No pudimos revisar tu cuenta. Revisa tu conexión e inténtalo de nuevo.');
+      }
+      return;
+    }
     const { data, error: e } = await unirseAlClubPorEnlace(token);
     uniendoRef.current = false;
     setUniendo(false);

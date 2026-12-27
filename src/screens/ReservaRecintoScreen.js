@@ -10,7 +10,7 @@ import {
   Skeleton, SkeletonLineas, ContactActions, MoneyBreakdown, FieldLabel, TextField,
 } from '../components/reservas/recintoUi';
 import { detalleDeReserva, cancelarReserva } from '../services/recinto';
-import { estadoOperativo, desgloseComision, enlacesDeContacto, avancePago } from '../utils/recintoAgenda';
+import { estadoOperativo, desgloseComision, enlacesDeContacto, textoPagoDeReserva } from '../utils/recintoAgenda';
 import {
   fechaLarga, etiquetaDeReserva, duracionEnMinutos, etiquetaDuracion,
   motivoDeCancelacionValido, MINIMO_MOTIVO,
@@ -107,7 +107,8 @@ export default function ReservaRecintoScreen({ navigation, route }) {
   const rotulo = etiquetaDeReserva(estado);
   const dinero = desgloseComision(reserva);
   const contacto = enlacesDeContacto(reserva);
-  const pago = avancePago(reserva);
+  // El nombre sigue la misma regla que el teléfono (migración 256).
+  const nombreContacto = contacto?.nombre || null;
   const cobros = reserva.cobros || [];
   const duracion = etiquetaDuracion(duracionEnMinutos(reserva.hora_inicio, reserva.hora_fin));
   // El servidor rechaza cancelar un partido ya empezado; se anticipa acá solo
@@ -136,12 +137,12 @@ export default function ReservaRecintoScreen({ navigation, route }) {
             <View style={styles.organizador}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarTexto}>
-                  {String(reserva.contacto_nombre || reserva.organizador_username || '?').slice(0, 2).toUpperCase()}
+                  {String(nombreContacto || reserva.organizador_username || '?').slice(0, 2).toUpperCase()}
                 </Text>
               </View>
               <View style={{ flex: 1 }}>
-                {reserva.contacto_nombre ? (
-                  <Text style={styles.organizadorNombre}>{reserva.contacto_nombre}</Text>
+                {nombreContacto ? (
+                  <Text style={styles.organizadorNombre}>{nombreContacto}</Text>
                 ) : null}
                 <Text style={styles.organizadorUsuario}>
                   @{reserva.organizador_username} · organiza la reserva
@@ -200,13 +201,7 @@ export default function ReservaRecintoScreen({ navigation, route }) {
               }
             />
             <Text style={styles.pagoNota}>
-              {reserva.modalidad === 'jugadores' && pago
-                ? (pago.pagadas === null
-                  ? `Pago dividido entre ${pago.total}: todavía lo están juntando.`
-                  : `Pago dividido entre ${pago.total}: ${pago.pagadas} ya pagaron su parte con su balance FutFinder.`)
-                : reserva.medio_pago === 'tarjeta'
-                  ? 'Pago único con tarjeta.'
-                  : 'Pago único con balance FutFinder.'}
+              {textoPagoDeReserva(reserva)}
             </Text>
           </Card>
           ) : null}

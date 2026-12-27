@@ -45,7 +45,7 @@ import {
 import { isSupabaseConfigured } from '../services/supabase';
 import { REGIONES, getComunasOfRegion } from '../data/regiones-chile';
 import { OPCIONES_MODALIDAD, OPCIONES_NIVEL, inicialDe, modalidadesDe, alternarModalidad } from '../utils/playerMeta';
-import { validateImageAsset, commitProfileSave, getProfileLoadStatus } from '../utils/profileEdit';
+import { validarImagenElegida, commitProfileSave, getProfileLoadStatus } from '../utils/profileEdit';
 import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet';
 import { validarFechaNacimiento, fechaLegible } from '../utils/fechaNacimiento';
 import CampoFechaNacimiento, { FECHA_VACIA } from '../components/CampoFechaNacimiento';
@@ -80,7 +80,10 @@ function Pill({ label, active, onPress, disabled, flex }) {
       onPress={disabled ? undefined : onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ selected: !!active, disabled: !!disabled }}
+      // La web ignora `accessibilityState`: sin esto el lector no dice cuál está marcada.
+      aria-pressed={!!active}
       style={({ pressed }) => [
         styles.pill,
         flex && { flex: 1 },
@@ -100,8 +103,10 @@ function NivelRow({ label, sub, active, onPress }) {
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected: active }}
+      // Botón con estado y no «radio»: tocar el elegido lo quita.
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
+      aria-pressed={!!active}
       accessibilityLabel={`${label}, ${sub}`}
       style={({ pressed }) => [styles.nivelRow, active && styles.nivelRowActive, pressed && { opacity: 0.85 }]}
     >
@@ -149,6 +154,10 @@ export default function EditProfileScreen({ navigation }) {
   // rango de edad de un partido.
   const edad = initialProfile?.edad ?? null;
   const [fechaGuardada, setFechaGuardada] = useState(null);
+  // «No se pudo consultar» no es «no la has puesto»: ni se pide de nuevo la
+  // fecha ni se dice que no hay fotos.
+  const [fechaFallo, setFechaFallo] = useState(false);
+  const [fotosFallo, setFotosFallo] = useState(false);
   const [nacimiento, setNacimiento] = useState(FECHA_VACIA);
   const escribioFecha = Boolean(nacimiento.dd || nacimiento.mm || nacimiento.yyyy);
   const [bio, setBio] = useState('');
@@ -177,10 +186,23 @@ export default function EditProfileScreen({ navigation }) {
   const [galleryPhotos, setGalleryPhotos] = useState([]);
   const [uploadingGallery, setUploadingGallery] = useState(false);
 
+  const ponerFecha = ({ fecha, error }) => {
+    setFechaFallo(!!error);
+    if (!error) setFechaGuardada(fecha);
+  };
+
+  const cargarFecha = async () => ponerFecha(await miFechaNacimiento());
+
+  const cargarFotos = async (id) => {
+    const { data: photos, error } = await getProfilePhotos(id);
+    setFotosFallo(!!error);
+    if (!error) setGalleryPhotos(photos || []);
+  };
+
   const loadProfile = async () => {
     setLoadStatus('loading');
     setLoadError(null);
-    const [{ data: p, error }, { fecha }] = await Promise.all([getMyProfileWithStatus(), miFechaNacimiento()]);
+    const [{ data: p, error }, nacimientoGuardado] = await Promise.all([getMyProfileWithStatus(), miFechaNacimiento()]);
     if (error) {
       setLoadError(error);
       setLoadStatus(getProfileLoadStatus({ loading: false, error }));
@@ -190,7 +212,7 @@ export default function EditProfileScreen({ navigation }) {
     if (p) {
       setUserId(p.id);
       setUsername(p.username || '');
-      setFechaGuardada(fecha);
+      ponerFecha(nacimientoGuardado);
       setBio(p.bio || '');
       if (Array.isArray(p.posicion_preferida) && p.posicion_preferida.length) {
         setPosiciones(p.posicion_preferida);
@@ -209,8 +231,7 @@ export default function EditProfileScreen({ navigation }) {
       setPendingAvatar(null);
       setPendingBanner(null);
 
-      const { data: photos } = await getProfilePhotos(p.id);
-      setGalleryPhotos(photos || []);
+      await cargarFotos(p.id);
     }
     setLoadStatus('ready');
   };
@@ -228,7 +249,7 @@ export default function EditProfileScreen({ navigation }) {
       }
       return;
     }
-    const { ok: valid, reason: invalidReason } = validateImageAsset(asset);
+    const { ok: valid, reason: invalidReason } = validarImagenElegida(asset);
     if (!valid) {
       setBanner({ type: 'error', title: 'Imagen no válida', message: invalidReason });
       return;
@@ -247,7 +268,7 @@ export default function EditProfileScreen({ navigation }) {
       }
       return;
     }
-    const { ok: valid, reason: invalidReason } = validateImageAsset(asset);
+    const { ok: valid, reason: invalidReason } = validarImagenElegida(asset);
     if (!valid) {
       setBanner({ type: 'error', title: 'Imagen no válida', message: invalidReason });
       return;
@@ -271,7 +292,7 @@ export default function EditProfileScreen({ navigation }) {
       }
       return;
     }
-    const { ok: valid, reason: invalidReason } = validateImageAsset(asset);
+    const { ok: valid, reason: invalidReason } = validarImagenElegida(asset);
     if (!valid) {
       setBanner({ type: 'error', title: 'Imagen no válida', message: invalidReason });
       return;
@@ -646,6 +667,13 @@ export default function EditProfileScreen({ navigation }) {
                         <Text style={{ color: C.green }}>Escríbenos</Text>
                       </Text>
                     </>
+                  ) : fechaFallo ? (
+                    <>
+                      <Text style={styles.fieldHint}>No pudimos cargar tu fecha de nacimiento.</Text>
+                      <Text style={styles.reintentar} accessibilityRole="button" onPress={cargarFecha}>
+                        Reintentar
+                      </Text>
+                    </>
                   ) : (
                     <>
                       <CampoFechaNacimiento valor={nacimiento} onCambio={setNacimiento} inputStyle={styles.input} />
@@ -830,9 +858,20 @@ export default function EditProfileScreen({ navigation }) {
               {/* Galería */}
               <View style={styles.rowBetween}>
                 <SectionLabel>Galería de fotos</SectionLabel>
-                <Text style={styles.galleryCount}>{galleryPhotos.length} de {MAX_PHOTOS}</Text>
+                {fotosFallo ? null : (
+                  <Text style={styles.galleryCount}>{galleryPhotos.length} de {MAX_PHOTOS}</Text>
+                )}
               </View>
               <Card>
+                {fotosFallo ? (
+                  <>
+                    <Text style={styles.fieldHint}>No pudimos cargar tus fotos.</Text>
+                    <Text style={styles.reintentar} accessibilityRole="button" onPress={() => cargarFotos(userId)}>
+                      Reintentar
+                    </Text>
+                  </>
+                ) : (
+                <>
                 <View style={editGalleryStyles.grid}>
                   {galleryPhotos.map((photo) => (
                     <View key={photo.id} style={editGalleryStyles.thumbWrap}>
@@ -876,6 +915,8 @@ export default function EditProfileScreen({ navigation }) {
                     <Images color={C.textMuted} size={14} />
                     <Text style={editGalleryStyles.emptyText}>Aún no subes fotos a tu galería</Text>
                   </View>
+                )}
+                </>
                 )}
               </Card>
 
@@ -968,6 +1009,7 @@ const styles = StyleSheet.create({
     color: C.textPrimary, fontFamily: F.bold, fontSize: 14.5,
   },
   fieldHint: { fontFamily: F.medium, color: C.textMuted, fontSize: 11, lineHeight: 15, marginTop: 8 },
+  reintentar: { fontFamily: F.bold, color: C.green, fontSize: 12.5, marginTop: 8 },
   fechaFija: { fontFamily: F.semiBold, color: C.textPrimary, fontSize: 15, marginTop: 9 },
   row2: { flexDirection: 'row', gap: 11, marginTop: 16 },
 

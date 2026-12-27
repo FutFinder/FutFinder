@@ -108,15 +108,16 @@ export const PUSH_SIEMPRE = [
 ];
 
 /**
- * La línea bajo los interruptores de Ajustes. En la web no hay push, así que
- * hay que decir qué cortan: sin eso se apagaba «Chat», se guardaba, y los
- * avisos seguían llegando igual a la bandeja y en pantalla.
+ * La línea bajo los interruptores de Ajustes: qué cortan (el push y la ventana
+ * emergente dentro de la app; la bandeja no). En la web no hay push.
  */
 export function notaDeNotificaciones(plataforma) {
   const reservas = 'Los avisos de reservas y pagos siempre llegan: tienen plazos y no conviene perderlos.';
-  if (plataforma !== 'web') return reservas;
-  return 'Estos interruptores controlan las notificaciones de tu teléfono. En la web los avisos '
-    + `te siguen llegando a la bandeja y en pantalla. ${reservas}`;
+  if (plataforma !== 'web') {
+    return `Al apagar uno tampoco se abre su aviso emergente; en la bandeja quedan todos. ${reservas}`;
+  }
+  return 'Estos interruptores controlan las notificaciones de tu teléfono y los avisos emergentes. '
+    + `En la web, todo te sigue llegando a la bandeja. ${reservas}`;
 }
 
 /** Devuelve la columna de preferencia para un tipo, o null si no está mapeado. */

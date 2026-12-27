@@ -9,12 +9,13 @@ import { CommonActions } from '@react-navigation/native';
 import { markAsRead, subscribeToNotifications } from '../services/notifications';
 import { notify } from '../utils/notify';
 import { listMutedThreads } from '../services/messages';
+import { misAjustes } from '../services/profile';
 import { navigateToNotification } from '../utils/notificationTargets';
 import { getMatchById } from '../services/matches';
 import { getClubById } from '../services/clubs';
 import { ICON, TAG, FALLBACK_TAG } from './notifications/NotificationCard';
 import {
-  empujarToast, quitarToast, limpiarToasts, suscribirseAToasts, toastsDelUsuario, avisoSilenciado, DURACION_TOAST_MS, avisoDelChatAbierto } from '../utils/notificationToasts';
+  empujarToast, quitarToast, limpiarToasts, suscribirseAToasts, toastsDelUsuario, debeAbrirToast, DURACION_TOAST_MS, avisoDelChatAbierto } from '../utils/notificationToasts';
 import { navigationRef } from '../navigation/AppNavigator';
 
 /**
@@ -56,20 +57,18 @@ export default function NotificationToastHost() {
       const rutaActual = navigationRef.getCurrentRoute?.();
       if (rutaActual?.name === 'Notifications') return;
       if (avisoDelChatAbierto(notif, rutaActual)) return;
-      // Un hilo silenciado no abre popups (C05). Se pregunta en el momento
-      // —es raro y barato— para no depender de una caché que quede vieja
-      // cuando alguien silencia o reactiva desde Detalles del chat.
+      // Un tipo apagado en Ajustes o un hilo silenciado no abren popup (C05).
+      // Se pregunta en el momento —es raro y barato— para no depender de una
+      // caché que quede vieja cuando alguien cambia la preferencia.
       (async () => {
-        if (notif.type === 'message_new' || notif.type === 'chat_mention_all') {
-          let silenciados = null;
-          try {
-            ({ data: silenciados } = await listMutedThreads());
-          } catch {
-            // Sin saber, se muestra: mejor un popup de más que uno perdido.
-          }
-          if (!vigente) return;
-          if (avisoSilenciado(notif, silenciados)) return;
-        }
+        const esDeChat = notif.type === 'message_new' || notif.type === 'chat_mention_all';
+        // Si una consulta falla se muestra: mejor un popup de más que uno perdido.
+        const [ajustes, silenciados] = await Promise.all([
+          misAjustes().catch(() => ({})),
+          esDeChat ? listMutedThreads().then((r) => r.data).catch(() => null) : null,
+        ]);
+        if (!vigente) return;
+        if (!debeAbrirToast(notif, ajustes, silenciados)) return;
         empujarToast(notif);
       })();
     });

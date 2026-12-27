@@ -262,7 +262,7 @@ export default function LoginScreen({ navigation, route }) {
     }
 
     const profile = await getCurrentProfile();
-    await saveRememberedAccount({ email, username: profile?.username || remembered?.username });
+    await saveRememberedAccount({ email, username: profile?.username || (remembered?.email === email ? remembered.username : null) });
 
     // Ya adentro: sin retorno. Con `navigate` «atrás» volvía a este Login
     // con la sesión abierta.

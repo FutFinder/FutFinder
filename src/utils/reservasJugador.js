@@ -158,6 +158,10 @@ export function comoCancha(fila) {
     fotoUrl: fila.foto_url || null,
     base,
     total: base,
+    // Lo que se muestra en las tarjetas: la franja más barata, igual que el
+    // «Desde» del pie y del listado.
+    desde: desdeDeCanchas([fila]) ?? base,
+    desdeVaria: (fila.cancha_tarifas || []).some((t) => Number(t.precio) !== base),
   };
 }
 

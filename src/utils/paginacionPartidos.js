@@ -120,3 +120,27 @@ export function crearSecuencia() {
     },
   };
 }
+
+/**
+ * Orden del listado: por cercanía sólo cuando están TODOS los partidos de la
+ * búsqueda. La consulta pagina por hora, así que con páginas pendientes
+ * «Más cercanos» ordenaba apenas las primeras y «Ver más» revolvía la lista
+ * entera (auditoría 74).
+ */
+export function ordenarPartidos(lista = [], porCercania = false) {
+  return [...lista].sort((a, b) => {
+    if (porCercania && a._distanciaKm != null && b._distanciaKm != null) {
+      return a._distanciaKm - b._distanciaKm;
+    }
+    return new Date(a.hora) - new Date(b.hora);
+  });
+}
+
+/**
+ * ¿La zona buscada en el mapa sigue valiendo? Sólo elegir otra región o
+ * comuna la suelta; los demás filtros se aplican sobre ella (auditoría 75).
+ */
+export function zonaSigueVigente(antes, ahora) {
+  return (antes?.region ?? null) === (ahora?.region ?? null)
+    && (antes?.comuna ?? null) === (ahora?.comuna ?? null);
+}

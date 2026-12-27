@@ -55,9 +55,6 @@ const SIMBOLOS = /[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/;
 export const PISTA_PASSWORD =
   `${MIN_PASSWORD}+ caracteres, con minúscula, mayúscula, número y símbolo.`;
 
-/** La misma regla, cortita, para un marcador de posición. */
-export const PISTA_PASSWORD_CORTA = `${MIN_PASSWORD}+ con mayúscula, número y símbolo`;
-
 /** «a, b y c». */
 export function enumerar(cosas) {
   if (cosas.length === 1) return cosas[0];

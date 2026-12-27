@@ -63,6 +63,8 @@ begin
   insert into public.profiles (id, username)
   select u, 'r233' || substr(replace(u::text, '-', ''), 1, 10) from unnest(array[u_admin, u_jug, u_nuevo, u_lleno]) u
   on conflict (id) do nothing;
+  -- Desde la 250, unirse pide el alta terminada.
+  update public.profiles set onboarding_completed = true where id in (u_nuevo, u_lleno);
 
   insert into public.clubs (nombre, slug, created_by)
   values ('r233 club ' || left(u_admin::text, 8), 'r233-club-' || left(u_admin::text, 8), u_admin)

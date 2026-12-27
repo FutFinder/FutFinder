@@ -172,7 +172,7 @@ export default function ComplejoDetailScreen({ navigation, route }) {
                         de 60 de una de 90. */}
                     <Text style={styles.canchaNota} numberOfLines={2}>{k.tipo} · {k.nota}</Text>
                     <Text style={styles.canchaPrecio}>
-                      {formatCLP(k.total)}<Text style={styles.canchaPrecioSub}> / {unidadDePrecio(k.duracionSlotMin)}</Text>
+                      {k.desdeVaria ? 'Desde ' : ''}{formatCLP(k.desde)}<Text style={styles.canchaPrecioSub}> / {unidadDePrecio(k.duracionSlotMin)}</Text>
                     </Text>
                   </View>
                   <Pressable

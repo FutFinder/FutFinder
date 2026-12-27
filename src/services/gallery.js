@@ -5,6 +5,7 @@ import {
   computeTargetDimensions,
   uploadGalleryPhotoWithCleanup,
   deletePhotoWithCompensation,
+  motivoDePesoExcedido,
 } from '../utils/profileEdit';
 
 const MAX_PHOTOS = 12;
@@ -103,6 +104,8 @@ export async function uploadGalleryPhoto(asset, userId) {
       const path = `${userId}/${Date.now()}.${ext}`;
       const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
       const body = await getUploadBody(processed);
+      const exceso = motivoDePesoExcedido(body.size ?? body.byteLength);
+      if (exceso) return { error: { message: exceso } };
 
       const { error: uploadError } = await supabase.storage
         .from('profile-gallery')

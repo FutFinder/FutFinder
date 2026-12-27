@@ -6,7 +6,15 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 ## Auditoría profunda (2026-12-25)
 
-**Quedan 149 de 212** (al 2026-12-26: corregidos los 21 altos y 42 medios y bajos, estos marcados «ARREGLADO» en la lista). Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.
+**Quedan 95 de 212** (al 2026-12-26: 1 medio, el 187, y 94 bajos; lo corregido va marcado «ARREGLADO»). Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.
+
+### Los medios: corregidos; migraciones 250 a 257 sin aplicar (2026-12-26)
+
+- 250 (#7): sin terminar el alta no se entra a un club por enlace. 251 (#34): «/todos» del desafío avisa a quien puede leerlo. 252 (#166): cuenta suspendida no cambia foto ni portada. 253 (#67): no se sale de un partido empezado. 254 (#97, #98, va después de la 250): sacar no es «abandonó» y el enlace no readmite. 255 (#100): quien salió ve sus cobros. 256 (#130): contacto sólo en reservas confirmadas. 257 (#104): el aviso del desafío dice el formato.
+
+**Por decidir:** la política de privacidad ahora menciona nombre y apellido pero `VERSION_LEGAL` no subió; #187 (el borrador de 14 jugadores con 1 cupo) se dejó como estaba por ser decisión previa.
+
+**Visto al arreglar, sin corregir:** `delete_club_as_admin` puede fallar con «El club se quedaría sin administrador» si hay integrantes (disparador de la 111; ninguna pantalla lo llama); una cuenta suspendida aún cambia la bio, la portada de un partido y el escudo.
 
 ### Los 21 altos: corregidos y en producción (2026-12-26)
 

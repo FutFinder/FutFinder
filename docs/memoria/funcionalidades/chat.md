@@ -28,6 +28,8 @@ En el desafío se separan dos permisos: `chat_puede_ver_desafio()` deja leer a u
 
 **`/importante` avisa (migración 241, sin aplicar en producción).** `chat_notify_mention_all()` también corre con `is_important`: un aviso nuevo por mensaje (no se agrupa, porque el push sale en el INSERT), tipo `chat_mention_all` con `data.important`, también para quien silenció el chat; `notif_chat` apagado sigue frenando el push. Antes de la 241 un `/importante` no avisaba a nadie.
 
+**En el desafío, `/todos` avisa a quien puede leer el hilo** (migración 251, pendiente en producción): permiso `chatClubs`, no sólo `rol = 'admin'`.
+
 ## Pantallas y dependencias
 
 - Pantallas: `ChatScreen`, `ChatThreadScreen`, `ChatDetailsScreen` y `src/components/chat/`.

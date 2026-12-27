@@ -34,6 +34,7 @@ import { correoDeLaSesion } from '../services/settings';
 import { consumirCorreoParaRecuperar } from '../utils/correoParaRecuperar';
 import { useAuth } from '../contexts/AuthContext';
 import { rutasTrasEntrar } from '../utils/routing';
+import { notify } from '../utils/notify';
 
 const ESPERA_REENVIO = 60;
 
@@ -220,6 +221,8 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
       setCargando(false);
       if (navigation.canGoBack?.()) navigation.goBack();
       else navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+      // Global: la pantalla se cierra, y sin esto volvía a Ajustes en silencio.
+      notify('Contraseña actualizada', 'Úsala la próxima vez que inicies sesión.', 'exito');
       return;
     }
 

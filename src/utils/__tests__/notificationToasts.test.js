@@ -159,7 +159,8 @@ test('C05: el host consulta el silencio antes de encolar un popup de chat', () =
     'utf8'
   );
   assert.match(src, /listMutedThreads\(\)/, 'el popup no pregunta qué hilos están silenciados');
-  const ini = src.indexOf('avisoSilenciado(');
+  // `debeAbrirToast` junta el silencio del hilo y las preferencias (#162).
+  const ini = src.indexOf('!debeAbrirToast(notif, ajustes, silenciados)');
   assert.ok(ini > 0, 'el popup no mira si el hilo está silenciado');
   assert.ok(ini < src.lastIndexOf('empujarToast(notif)'), 'el silencio se mira después de encolar');
 });

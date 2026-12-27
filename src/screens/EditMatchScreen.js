@@ -53,6 +53,7 @@ import { traducirChoqueDeAgenda } from '../utils/erroresDeAgenda';
 import { mensajeDeChoquePropio } from '../utils/agendaPropia.js';
 import { equivalenciaEnPerfil } from '../utils/equivalenciaNivel.js';
 import {
+  avisoDeCambioDeComuna,
   cambioDeLugar,
   escribirDireccion,
   formularioConUbicacion,
@@ -133,6 +134,9 @@ export default function EditMatchScreen({ route, navigation }) {
   const [sheet, setSheet] = useState(null);
   const [coverUrl, setCoverUrl] = useState(null);
   const [uploadingCover, setUploadingCover] = useState(false);
+  // La portada no espera «Guardar»: se dice en la nota, en el pie y al descartar.
+  const [portadaGuardada, setPortadaGuardada] = useState(false);
+  const [avisoComuna, setAvisoComuna] = useState(null);
   // Guardado con éxito: «Guardar cambios» queda apagado mientras se sale.
   // Antes seguía activo 900 ms y un segundo toque guardaba otra vez y
   // reenviaba el aviso a los confirmados (auditoría de flujos, 2026-12-20).
@@ -465,7 +469,13 @@ export default function EditMatchScreen({ route, navigation }) {
       return;
     }
     setCoverUrl(url);
-    setFeedback({ tone: 'success', title: 'Portada actualizada', text: '' });
+    setPortadaGuardada(true);
+    setFeedback({ tone: 'success', title: 'Portada actualizada', text: 'Ya quedó guardada.' });
+  };
+
+  const avisarComuna = (nueva) => {
+    const texto = avisoDeCambioDeComuna(form?.comuna, nueva);
+    if (texto) setAvisoComuna({ comuna: nueva, texto });
   };
 
   const useMyLocation = async () => {
@@ -487,6 +497,7 @@ export default function EditMatchScreen({ route, navigation }) {
     if (m) {
       patch.region = m.region;
       patch.comuna = m.comuna;
+      avisarComuna(m.comuna);
     }
     set(patch);
   };
@@ -612,7 +623,9 @@ export default function EditMatchScreen({ route, navigation }) {
                 </View>
               ) : null}
             </Pressable>
-            <Note>Visible para los inscritos y en el chat del partido.</Note>
+            <Note>
+              Visible para los inscritos y en el chat del partido. La foto se guarda apenas la subes.
+            </Note>
           </Group>
 
           {/* Qué se juega */}
@@ -746,7 +759,10 @@ export default function EditMatchScreen({ route, navigation }) {
                 value={form.direccion}
                 placeholder="Busca por dirección o sector"
                 onChangeText={(v) => setUbicacion((u) => escribirDireccion(u, v))}
-                onSelect={(seleccion) => setUbicacion((u) => seleccionarLugar(u, seleccion))}
+                onSelect={(seleccion) => {
+                  avisarComuna(seleccionarLugar(ubicacionDelFormulario(form), seleccion).comuna);
+                  setUbicacion((u) => seleccionarLugar(u, seleccion));
+                }}
                 inputRowStyle={styles.autoRow}
                 inputStyle={styles.autoInput}
                 dropdownStyle={styles.autoDropdown}
@@ -784,6 +800,7 @@ export default function EditMatchScreen({ route, navigation }) {
                 error={!!errors.comuna}
               />
               <ErrorHint>{errors.comuna}</ErrorHint>
+              {avisoComuna?.comuna === form.comuna ? <Note>{avisoComuna.texto}</Note> : null}
             </Field>
           </Group>
 
@@ -950,7 +967,13 @@ export default function EditMatchScreen({ route, navigation }) {
               style={{ flex: 1.6 }}
             />
           </View>
-          {!dirty ? <Note>Todavía no has cambiado nada.</Note> : null}
+          {!dirty ? (
+            <Note>
+              {portadaGuardada
+                ? 'La portada ya quedó guardada. No hay otros cambios por guardar.'
+                : 'Todavía no has cambiado nada.'}
+            </Note>
+          ) : null}
         </View>
       </SafeAreaView>
 
@@ -1046,7 +1069,11 @@ export default function EditMatchScreen({ route, navigation }) {
           </View>
         }
       >
-        <Note>Lo que editaste no se guardó. El partido queda como estaba antes.</Note>
+        <Note>
+          {portadaGuardada
+            ? 'Lo que editaste no se guardó, salvo la portada nueva: esa ya quedó puesta.'
+            : 'Lo que editaste no se guardó. El partido queda como estaba antes.'}
+        </Note>
       </Sheet>
     </KeyboardAvoidingView>
   );

@@ -101,7 +101,7 @@ export default function ElegirCanchaScreen({ navigation, route }) {
                       </View>
                       <Text style={styles.nota} numberOfLines={1}>{k.nota}</Text>
                       <Text style={styles.precio}>
-                        {formatCLP(k.total)}<Text style={styles.precioSub}> / {unidadDePrecio(k.duracionSlotMin)}</Text>
+                        {k.desdeVaria ? 'Desde ' : ''}{formatCLP(k.desde)}<Text style={styles.precioSub}> / {unidadDePrecio(k.duracionSlotMin)}</Text>
                       </Text>
                     </View>
                     <View style={[styles.check, on && styles.checkOn]}>

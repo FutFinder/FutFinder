@@ -36,6 +36,8 @@ Editar distingue carga, error y formulario listo para no mostrar datos vacíos. 
 
 **Revisión como jugador (2026-11-30).** «N.A.» salió del perfil: los chips dicen «SIN MODALIDAD / SIN POSICIÓN / SIN NIVEL» y las cifras sin dato, «—». Rendimiento muestra PARTICIPACIONES · VERIFICADOS · PRÓXIMOS: antes decía «0 jugados · 0 inscritos» encima de partidos listados, y MVPs (que nada incrementa) era siempre 0. En el perfil propio el club es el activo, el mismo «Mi club» del Inicio, con «+N» si hay más (`clubDelPerfil`). Se quitó la tarjeta «Auditoría y soporte», que era relleno.
 
+**Editar perfil y participaciones (2026-12-26).** Si falla la consulta de la fecha de nacimiento o de las fotos, se dice y se ofrece reintentar; nunca se muestra como vacío. Las fotos no se rechazan por el peso del original: el tope de 5 MB se aplica a lo que se sube, ya reducido. En el historial, quien organizó un partido pasado ve «Organizaste» (su fila sigue `inscrito`: no suma verificados ni toca el TrueScore).
+
 ## Notas relacionadas
 
 - [Seguridad y privacidad](../arquitectura/seguridad-y-privacidad.md)
