@@ -101,6 +101,20 @@ export function computeTargetDimensions(width, height, maxDimension = MAX_IMAGE_
 // ============================================================
 
 /**
+ * La ruta en Storage de una foto de perfil o portada nueva, distinta en cada
+ * subida. La carpeta es la de la persona: es lo que miran las políticas del
+ * bucket y lo que limpia «Eliminar mi cuenta».
+ *
+ * @param {string} userId
+ * @param {'avatar'|'banner'} tipo
+ * @param {string} ext
+ */
+export function rutaDeFotoDePerfil(userId, tipo, ext) {
+  const version = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return `${userId}/${tipo}-${version}.${ext}`;
+}
+
+/**
  * Orquesta el guardado cuando hay 0, 1 o 2 imágenes nuevas en espera
  * (avatar y/o portada, cargados como "cambio local" desde que se
  * escogieron hasta este momento).
@@ -113,9 +127,10 @@ export function computeTargetDimensions(width, height, maxDimension = MAX_IMAGE_
  *   3. Si `updateProfile` falla, se borra lo recién subido (huérfano) y
  *      se devuelve el error — el perfil anterior sigue siendo el vigente,
  *      tanto en Storage como en la fila de `profiles`.
- *   4. Solo si `updateProfile` tuvo éxito se borra la imagen ANTERIOR —y
- *      solo la que de verdad cambió de archivo (mismo path = ya se
- *      sobrescribió con upsert, no hay nada que borrar aparte).
+ *   4. Solo si `updateProfile` tuvo éxito se borra la imagen ANTERIOR. Las
+ *      garantías 1 y 3 exigen que cada subida vaya a un archivo NUEVO
+ *      (`rutaDeFotoDePerfil`): con un nombre fijo, subir ya pisaba la foto
+ *      vigente y limpiar «lo recién subido» la borraba.
  *
  * Todas las operaciones de I/O vienen inyectadas para poder probar el
  * control de flujo con operaciones falsas.
@@ -171,9 +186,8 @@ export async function commitProfileSave({
     return { error: updateError, stage: 'profile_update' };
   }
 
-  // Confirmado: recién ahora es seguro borrar la imagen anterior — y solo si
-  // el archivo nuevo quedó en un path distinto (mismo path ya se sobrescribió
-  // con upsert al subir, así que no hay un "anterior" separado que borrar).
+  // Confirmado: recién ahora es seguro borrar la imagen anterior. La
+  // comparación de rutas es la última red: nunca se borra la que quedó en uso.
   if (newAvatar && oldAvatarPath && oldAvatarPath !== newAvatar.path) {
     await removeFile(oldAvatarPath).catch(() => {});
   }

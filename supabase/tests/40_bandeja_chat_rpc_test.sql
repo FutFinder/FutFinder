@@ -464,7 +464,8 @@ begin
       latitud, longitud, hora, cupos_totales, cupos_disponibles
     ) values
       (v_me, 'Partido Escala ' || i, 'Metropolitana', 'Ñuñoa', 'Cancha E' || i,
-       -33.45, -70.60, now() + interval '10 days', 10, 10)
+       -- Cada uno a su hora: desde la 243 nadie organiza dos a la vez.
+       -33.45, -70.60, now() + interval '10 days' + make_interval(hours => i * 2), 10, 10)
     returning id into v_scale_club;
 
     v_scale_ids := array_append(v_scale_ids, v_scale_club);

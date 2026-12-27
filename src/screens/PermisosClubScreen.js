@@ -7,7 +7,8 @@ import { paleta as C, radios as R, medidas as S, fuentes as F, alfa } from '../t
 import Banner from '../components/Banner';
 import useConfirmacion from '../components/useConfirmacion';
 import { getCurrentUser } from '../services/auth';
-import { getClubById, listMembers, setCaptain } from '../services/clubs';
+import { getClubById, listMembers, setCaptain, quitarAdministracion } from '../services/clubs';
+import { puedeQuitarAdministracion } from '../utils/clubAdmins';
 import {
   PERMISOS_CLUB,
   getRolePermissions,
@@ -130,6 +131,7 @@ export default function PermisosClubScreen({ navigation, route }) {
   const [club, setClub] = useState(clubDeRuta || null);
   const [members, setMembers] = useState([]);
   const [soyAdmin, setSoyAdmin] = useState(false);
+  const [yoId, setYoId] = useState(null);
 
   // Rediseño de Clubes (2026-11-26): «Por rol» es una matriz con las dos
   // columnas a la vista y «Por integrante» la lista de excepciones.
@@ -164,6 +166,7 @@ export default function PermisosClubScreen({ navigation, route }) {
     setMembers(miembros || []);
     const miMembresia = (miembros || []).find((m) => m.user_id === user?.id);
     setSoyAdmin(miMembresia?.rol === 'admin');
+    setYoId(user?.id || null);
 
     setRolesOriginal(clonarRoles(rolePerms));
     setRoles(clonarRoles(rolePerms));
@@ -260,6 +263,30 @@ export default function PermisosClubScreen({ navigation, route }) {
     },
     [sheetMember, sheetIsAdmin, flash]
   );
+
+  const puedeQuitarAdmin = puedeQuitarAdministracion({ club, yoId, miembro: sheetMember, miembros: members });
+
+  const pedirQuitarAdmin = useCallback(() => {
+    const miembro = sheetMember;
+    if (!miembro) return;
+    const nombre = miembro.apodo || miembro.username;
+    // La hoja es un Modal: se cierra antes de abrir la confirmación.
+    setSheetUserId(null);
+    confirmar(
+      `¿Quitar la administración a ${nombre}?`,
+      'Pasará a ser jugador y tendrá sólo los permisos de ese rol. Sigue en el club.',
+      async () => {
+        const { error } = await quitarAdministracion(miembro.member_id);
+        if (error) {
+          setBanner({ type: 'error', title: 'No se pudo quitar la administración', message: error.message });
+          return;
+        }
+        setMembers((prev) => prev.map((m) => (m.member_id === miembro.member_id ? { ...m, rol: 'jugador' } : m)));
+        flash(`${nombre} ya no es administrador`);
+      },
+      { confirmar: 'Quitar administración' }
+    );
+  }, [sheetMember, confirmar, flash]);
 
   const toggleOverride = useCallback(
     (key) => {
@@ -590,8 +617,19 @@ export default function PermisosClubScreen({ navigation, route }) {
                 {sheetIsAdmin ? (
                   <View style={styles.lockedBox}>
                     <Text style={styles.lockedText}>
-                      El administrador tiene todos los permisos del club. Para limitarlo, primero cámbiale el rol.
+                      {puedeQuitarAdmin
+                        ? 'El administrador tiene todos los permisos del club. Para limitarlo, quítale la administración.'
+                        : 'El administrador tiene todos los permisos del club. Sólo quien creó el club puede quitarle la administración a otro administrador.'}
                     </Text>
+                    {puedeQuitarAdmin && (
+                      <Pressable
+                        onPress={pedirQuitarAdmin}
+                        accessibilityRole="button"
+                        style={styles.quitarAdminBtn}
+                      >
+                        <Text style={styles.quitarAdminLabel}>Quitar administración</Text>
+                      </Pressable>
+                    )}
                   </View>
                 ) : (
                   <View style={styles.grupoCard}>
@@ -898,6 +936,17 @@ const styles = StyleSheet.create({
   },
   lockedText: { color: C.textFaint, fontSize: 12.5, lineHeight: 19, fontFamily: F.semiBold },
 
+  quitarAdminBtn: {
+    marginTop: 14,
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: R.cardSm,
+    borderWidth: 1,
+    borderColor: C.loss,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quitarAdminLabel: { color: C.loss, fontSize: 14, fontFamily: F.bold },
   sheetCloseBtn: {
     marginTop: 18,
     height: 52,

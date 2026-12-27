@@ -132,7 +132,7 @@ export default function CanchasScreen({ navigation, route }) {
           <Card>
             <Text style={styles.vacioTitulo}>Sin canchas todavía</Text>
             <Text style={styles.vacioTexto}>
-              Una cancha es cada superficie que arriendas por hora. Crea la primera con su tipo, su
+              Una cancha es cada superficie que arriendas por bloques. Crea la primera con su tipo, su
               precio y cuánto dura cada bloque.
             </Text>
           </Card>

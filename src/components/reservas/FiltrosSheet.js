@@ -207,7 +207,7 @@ export default function FiltrosSheet({
           </View>
         </Section>
 
-        <Section label="Precio por hora">
+        <Section label="Precio por bloque">
           <Text style={styles.valor}>{etiquetaPrecio(filtros.precioMax)}</Text>
           <SliderPasos
             pasos={PASOS_PRECIO}
@@ -215,7 +215,7 @@ export default function FiltrosSheet({
             onChange={(precioMax) => set({ precioMax })}
             etiqueta={etiquetaPrecio}
             puntas={['$15.000', 'Sin límite']}
-            accessibilityLabel="Precio máximo por hora"
+            accessibilityLabel="Precio máximo por bloque"
           />
         </Section>
       </ScrollView>

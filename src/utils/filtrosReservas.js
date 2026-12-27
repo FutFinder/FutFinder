@@ -23,7 +23,7 @@ import { REGIONES, matchComuna } from '../data/regiones-chile.js';
 /** Pasos de la barra de distancia. `null` = sin límite. */
 export const PASOS_DISTANCIA_KM = [2, 5, 10, 15, 25, 50, null];
 
-/** Pasos de la barra de precio por hora. `null` = sin límite. */
+/** Pasos de la barra de precio por bloque. `null` = sin límite. */
 export const PASOS_PRECIO = [15000, 20000, 25000, 30000, 40000, 50000, null];
 
 export const TIPOS_DE_CANCHA = ['Todas', 'Fútbol 5', 'Fútbol 7', 'Fútbol 11'];
@@ -46,7 +46,7 @@ export function etiquetaDistancia(radioKm) {
 }
 
 export function etiquetaPrecio(precioMax) {
-  return precioMax == null ? 'Cualquier precio' : `Hasta ${pesos(precioMax)} la hora`;
+  return precioMax == null ? 'Cualquier precio' : `Hasta ${pesos(precioMax)} por bloque`;
 }
 
 /** Kilómetros en línea recta entre dos puntos {lat, lng}. */

@@ -248,7 +248,8 @@ const terminos = {
     {
       titulo: 'Clubes y desafíos',
       lista: [
-        'Puedes pertenecer hasta a tres clubes. Cada club admite hasta 26 integrantes y 3 administradores.',
+        'Puedes pertenecer hasta a tres clubes. Un club en el plan gratis admite hasta 15 integrantes, 2 administradores y 2 capitanes. Con Premium, hasta 26 integrantes, 5 administradores y 5 capitanes.',
+        'Premium es un plan mensual de pago que se contrata por club, con más cupos y funciones; su precio se muestra en la app. Si un club deja de pagarlo, tiene 7 días para renovarlo; después vuelve a los topes del plan gratis y los integrantes que sobren quedan en pausa hasta que renueven o se libere un cupo.',
         'Los administradores gestionan el club, sus integrantes y sus desafíos, y son responsables de su uso.',
         'El resultado de un desafío lo proponen los administradores de un club y lo confirma el otro. Si no hay acuerdo, el resultado queda en disputa hasta que lo revise FutFinder.',
         'Un club que cancela un desafío con menos de 2 horas de aviso puede quedar sancionado para nuevos desafíos durante 14 días.',

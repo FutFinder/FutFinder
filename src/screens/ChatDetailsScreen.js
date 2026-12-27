@@ -193,10 +193,13 @@ export default function ChatDetailsScreen({ route, navigation }) {
                     {muted
                       ? 'Silenciado hasta que lo reactives'
                       // En los grupos el servidor sólo avisa con «/todos»
-                      // (migración 169).
+                      // (migración 169) y, en el del club, con «/importante»
+                      // (migración 241).
                       : t?.type === 'dm'
                         ? 'Recibes aviso de los mensajes nuevos'
-                        : 'Te avisamos sólo cuando alguien escribe /todos'}
+                        : t?.type === 'club'
+                          ? 'Te avisamos sólo con /todos o /importante'
+                          : 'Te avisamos sólo cuando alguien escribe /todos'}
                   </Text>
                 </View>
               </View>

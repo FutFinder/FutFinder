@@ -190,8 +190,11 @@ export function comoRetomarPago(reserva, saldo) {
  *
  * Solo aparece para el club que NO la pidió: el que pidió ya dijo lo suyo.
  */
-export function solicitudDeCancelacion(reserva) {
+export function solicitudDeCancelacion(reserva, ahora = new Date()) {
   if (!reserva || !reserva.puedoResponderCancelacion) return null;
+  // Ni jugada ni con el plazo cerrado: ahí ya no hay nada que responder.
+  if (reserva.inicio && new Date(reserva.inicio) <= ahora) return null;
+  if (cancelacionVencida(reserva, ahora)) return null;
   return {
     titulo: 'El otro club quiere cancelar',
     texto: reserva.estado === 'confirmada'
@@ -202,6 +205,19 @@ export function solicitudDeCancelacion(reserva) {
     aceptar: 'Aceptar y cancelar',
     rechazar: 'No cancelar',
   };
+}
+
+/**
+ * La solicitud de cancelación de un desafío vence 12 horas antes del partido,
+ * el mismo plazo que para pedirla (migración 246). Sólo en una confirmada: la
+ * que todavía se está armando no tiene cobro del recinto que proteger.
+ */
+export function cancelacionVencida(reserva, ahora = new Date()) {
+  if (!reserva || reserva.estado !== 'confirmada') return false;
+  const limite = reserva.cancelacionHasta
+    ? new Date(reserva.cancelacionHasta).getTime()
+    : new Date(reserva.inicio).getTime() - 12 * 60 * 60 * 1000;
+  return ahora.getTime() > limite;
 }
 
 /**
@@ -227,6 +243,9 @@ export function textoDeCancelacion(reserva, ahora = new Date()) {
   // En un desafío pedido y sin responder, lo que hay que contar es que se
   // está esperando al otro club — no la regla de las 12 horas.
   if (reserva.cancelacionEstado === 'solicitada') {
+    if (cancelacionVencida(reserva, ahora)) {
+      return 'La solicitud de cancelación venció 12 horas antes del partido: la cancha sigue reservada.';
+    }
     return reserva.puedoResponderCancelacion
       ? null
       : 'Pediste cancelar: falta que el otro club responda.';

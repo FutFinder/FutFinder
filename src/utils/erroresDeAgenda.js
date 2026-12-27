@@ -21,6 +21,13 @@ const PATRON = /CHOQUE_AGENDA_INSCRITOS:(\d+)/;
 export function traducirChoqueDeAgenda(error) {
   if (!error) return null;
   const msg = typeof error === 'string' ? error : String(error.message || '');
+  // Migraciones 242 y 243.
+  if (msg.includes('PARTIDO_TERMINADO')) {
+    return 'Este partido ya terminó: no se puede cambiar su fecha, hora ni duración.';
+  }
+  if (msg.includes('CHOQUE_AGENDA_ORGANIZADOR')) {
+    return 'Ya tienes otro partido a esa hora. Elige otro horario, o cancela o sal de ese partido primero.';
+  }
   const m = msg.match(PATRON);
   if (!m) return null;
 

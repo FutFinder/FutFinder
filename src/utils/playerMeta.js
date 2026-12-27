@@ -26,16 +26,17 @@ import {
   modalidadesDe,
   alternarModalidad,
 } from './clubModalidad.js';
+import { equivalenciaEnPartidos } from './equivalenciaNivel.js';
 
 export { MODALIDADES, OPCIONES_MODALIDAD, modalidadesDe, alternarModalidad };
 
 /** Valores válidos de `profiles.nivel` (migración 30). Autodeclarado. */
-export const OPCIONES_NIVEL = [
-  { value: 'A', label: 'Nivel A', hint: 'Competitivo' },
-  { value: 'B', label: 'Nivel B', hint: 'Intermedio alto' },
-  { value: 'C', label: 'Nivel C', hint: 'Intermedio' },
-  { value: 'D', label: 'Nivel D', hint: 'Recreativo' },
-];
+// El `hint` dice a qué niveles de partido equivale cada letra (auditoría 182).
+export const OPCIONES_NIVEL = ['A', 'B', 'C', 'D'].map((value) => ({
+  value,
+  label: `Nivel ${value}`,
+  hint: `En los partidos: ${equivalenciaEnPartidos(value)}`,
+}));
 
 export const POSICION_LABEL = {
   arquero: 'Arquero',

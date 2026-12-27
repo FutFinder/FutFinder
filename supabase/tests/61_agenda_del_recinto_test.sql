@@ -128,6 +128,10 @@ begin
          case when row_number() over (order by u.email) <= 7 then 'aceptado' else 'pendiente' end
     from auth.users u
    where u.email like 'r61-p%@futfinder.test';
+  -- Desde la 248 «aceptados» son partes PUESTAS: los 8 con su autorización.
+  insert into public.autorizaciones_cobro (reserva_id, user_id, monto)
+  select reserva_id, user_id, 2000 from public.reserva_participantes
+   where reserva_id = v_res_arm and estado = 'aceptado';
 
   -- Reserva VENCIDA a las 14:00 — no debe salir en la agenda
   insert into public.reservas (id, cancha_id, organizador_id, fecha, hora_inicio, hora_fin, precio_total, precio_cancha, modalidad, medio_pago, estado)

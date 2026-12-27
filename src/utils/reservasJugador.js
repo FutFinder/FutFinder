@@ -106,13 +106,18 @@ export function horasLibresDeHoy(complejos, limite = 6) {
 
 /**
  * La unidad del precio de una cancha. El precio es POR BLOQUE
- * (`precio_de_bloque`), así que en una de 90 minutos «$80.000 / hora» decía
- * lo que no es: el jugador paga $80.000 por el bloque de hora y media.
+ * (`precio_de_bloque` no multiplica por la duración), así que «/ hora» decía
+ * lo que no es en una de 90 minutos, donde se paga eso por hora y media.
  */
 export function unidadDePrecio(minutos) {
   const n = Number(minutos);
-  if (!Number.isFinite(n) || n <= 0 || n === 60) return 'hora';
-  return `${n} min`;
+  return Number.isFinite(n) && n > 0 ? `bloque de ${n} min` : 'bloque';
+}
+
+/** Lo mismo para una frase: «por bloque de 90 minutos». */
+export function precioPorBloque(minutos) {
+  const n = Number(minutos);
+  return Number.isFinite(n) && n > 0 ? `por bloque de ${n} minutos` : 'por bloque';
 }
 
 /**

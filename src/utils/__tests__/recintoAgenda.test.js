@@ -188,13 +188,28 @@ test('estadoDeBloque: bloqueada no está disponible y conserva el motivo', () =>
   assert.equal(b.bloqueo.motivo, 'Mantención');
 });
 
-test('avancePago: 8 de 10 deja 2 por pagar y no está completo', () => {
-  const a = avancePago({ participantes_total: 10, participantes_aceptados: 8 });
-  assert.deepEqual(a, { aceptados: 8, total: 10, faltan: 2, completo: false });
+test('avancePago: cuenta partes pagadas sobre los cupos, no sobre los invitados', () => {
+  const a = avancePago({ modalidad: 'jugadores', n_jugadores: 10, partes_total: 10, partes_pagadas: 8 });
+  assert.deepEqual(a, { pagadas: 8, total: 10, faltan: 2, completo: false });
+});
+
+test('avancePago: el organizador que no ha pagado no cuenta, aunque figure aceptado', () => {
+  // Lo que manda hoy producción: sin `partes_pagadas`. No se puede saber
+  // cuántos pagaron, así que no se afirma ningún número.
+  const a = avancePago({
+    estado: 'armando', modalidad: 'jugadores', n_jugadores: 10,
+    participantes_total: 1, participantes_aceptados: 1,
+  });
+  assert.deepEqual(a, { pagadas: null, total: 10, faltan: null, completo: false });
+});
+
+test('avancePago: confirmada es que pagaron todos; entre capitanes son 2', () => {
+  assert.deepEqual(avancePago({ estado: 'confirmada', modalidad: 'capitanes', participantes_total: 2 }),
+    { pagadas: 2, total: 2, faltan: 0, completo: true });
 });
 
 test('avancePago: en pago único no aplica', () => {
-  assert.equal(avancePago({ participantes_total: 0 }), null);
+  assert.equal(avancePago({ modalidad: 'completa', participantes_total: 1, participantes_aceptados: 1 }), null);
 });
 
 // ---------------------------------------------------------------------------

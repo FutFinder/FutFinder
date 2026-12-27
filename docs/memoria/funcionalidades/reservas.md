@@ -322,3 +322,11 @@ Comprobado tocándolo: pedir desde un club, ver la tarjeta en el otro, rechazar,
 - **Revisión con desafíos reales (2026-11-27):** el chat no tiene Realtime para `club_challenge_events`; pagos y soltados llegan por el sondeo de 15 s, y la tarjeta también se recarga al volver a la pantalla. Mientras no paguen los dos, el horario sigue libre para otros («Si otro equipo reserva ese horario antes, lo pierdes» es verdad).
 
 **«¿Cuándo?» en la portada de Reservas** (2026-12-01; migración 207 aplicada en producción el mismo día). El chip fijo «Libre hoy» pasa a ser «¿Cuándo?»: se elige un día (hoy y seis más) y, si se quiere, una hora en punto (08:00–23:00), y la lista la arma el servidor con `complejos_libres_en(fecha, hora)` — función nueva y aparte de `buscar_complejos`, mismas columnas, sólo los recintos con ese bloque libre (horario, sin reserva confirmada, sin bloqueo). Con un día elegido se oculta «Juega hoy» y la tarjeta dice «libre 20:00». **Orden:** primero la 207 en producción, después la app. **Ojo:** la hoja «Filtros» (ubicación, tipo, horario, precio) sigue siendo decorativa: no filtra nada.
+
+## Auditoría 124–128 (migraciones 246–249, sin aplicar en producción)
+
+- **246:** la solicitud de cancelación de un desafío vence 12 horas antes del partido. La pantalla ya la esconde sin la migración.
+- **247:** `00:00` como término es la medianoche (bloquear, corregir un bloqueo y calendario del recinto). La app ofrece «24:00», que la base actual ya acepta.
+- El precio de una cancha es **por bloque** (`precio_de_bloque` no multiplica por la duración) y así se rotula.
+- **248:** la agenda y el detalle del recinto traen `partes_pagadas`/`partes_total` (cupos: `n_jugadores`, 2 capitanes); sin la migración la app no afirma cuántos pagaron.
+- **249:** dueño y administradores reciben `reserva_confirmada`/`reserva_cancelada` con `data.paraRecinto`, que abre `ReservaRecinto`. No requiere desplegar `send-push`.

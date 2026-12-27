@@ -50,6 +50,8 @@ La pantalla muestra error y devuelve la UI al valor anterior si un cambio optimi
 
 **Ajustes (2026-11-30).** Bajo Notificaciones se dice que los avisos de reservas y pagos siempre llegan: no tienen interruptor a propósito (`PUSH_SIEMPRE`). «Región y comuna» cuenta como definida con la región sola y, sin nada, dice «Elige dónde buscar partidos»; Partidos parte ahí.
 
+**Avisos de Ajustes, notificaciones en web y contraseña (2026-12-26).** El aviso de la pantalla va fijo sobre el `ScrollView` (las opciones de Cuenta están al final y arriba del contenido no se veía). En la web, la nota bajo Notificaciones (`notaDeNotificaciones()`) dice que los interruptores controlan las notificaciones del teléfono. Cambiar la contraseña desde Ajustes cierra las otras sesiones (`signOut({ scope: 'others' })`, igual que la recuperación); si ese cierre falla, la contraseña queda cambiada y el aviso lo dice con un botón «Reintentar».
+
 ## Notas relacionadas
 
 - [Seguridad y privacidad](../arquitectura/seguridad-y-privacidad.md)

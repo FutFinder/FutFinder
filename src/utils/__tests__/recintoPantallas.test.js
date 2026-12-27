@@ -587,3 +587,22 @@ test('bloqueYaPaso: hoy, sólo lo que ya terminó; ayer todo; mañana nada', () 
   assert.equal(bloqueYaPaso('2026-12-08', '10:00', ahora), false);
   assert.equal(bloqueYaPaso('2026-12-07', null, ahora), false);
 });
+
+/* ── #125: 00:00 como término es la medianoche ──────────────────── */
+
+const NOCHE = [
+  { hora_inicio: '22:00', hora_fin: '23:00', estado: 'libre', reserva: null },
+  // La cancha cierra a las 24:00 y el calendario devuelve el fin como '00:00'.
+  { hora_inicio: '23:00', hora_fin: '00:00', estado: 'libre', reserva: null },
+];
+
+test('el cierre a medianoche se ofrece como 24:00, que el servidor acepta', () => {
+  assert.deepEqual(horasElegibles(NOCHE).terminos, ['23:00', '24:00']);
+});
+
+test('un rango que termina a medianoche tiene bloques', () => {
+  for (const fin of ['24:00', '00:00']) {
+    assert.deepEqual(bloquesEnRango(NOCHE, '23:00', fin).map((s) => s.hora_inicio), ['23:00'], fin);
+    assert.deepEqual(bloquesEnRango(NOCHE, '22:00', fin).map((s) => s.hora_inicio), ['22:00', '23:00'], fin);
+  }
+});

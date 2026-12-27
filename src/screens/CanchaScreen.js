@@ -17,6 +17,7 @@ import { pickImage, uploadFotoCancha } from '../services/storage';
 import EncuadreSheet from '../components/reservas/EncuadreSheet';
 import { queSobra, PROPORCION_PORTADA } from '../utils/encuadre';
 import { formatCLP } from '../services/reservasRules';
+import { precioPorBloque } from '../utils/reservasJugador';
 
 const TIPOS = [
   { valor: 'futbol_5', numero: '5', etiqueta: 'fútbol 5' },
@@ -282,7 +283,7 @@ export default function CanchaScreen({ navigation, route }) {
             </Card>
 
             <Card>
-              <FieldLabel>{esNueva ? 'Precio base por hora' : 'Precio por hora'}</FieldLabel>
+              <FieldLabel>{`${esNueva ? 'Precio base' : 'Precio'} ${precioPorBloque(duracion)}`}</FieldLabel>
               <TextField
                 value={precio}
                 onChangeText={(t) => setPrecio(t.replace(/\D/g, ''))}
@@ -291,7 +292,7 @@ export default function CanchaScreen({ navigation, route }) {
                 maxLength={7}
               />
               <Text style={styles.ayuda}>
-                {precioOk && precioNumero > 0 ? `${formatCLP(precioNumero)} por hora. ` : ''}
+                {precioOk && precioNumero > 0 ? `${formatCLP(precioNumero)} ${precioPorBloque(duracion)}. ` : ''}
                 Este es el precio base: se usa cuando ninguna tarifa por horario aplica.
               </Text>
             </Card>

@@ -8,6 +8,19 @@ Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios
 
 **212 problemas sin arreglar** (21 altos, 87 medios, 104 bajos), además de los 100 ya cerrados. Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.
 
+### Los 21 altos: corregidos (2026-12-26), faltan las migraciones
+
+**Sin aplicar en producción** (piden el sí de Vicente; la app funciona igual mientras tanto):
+
+- 241: «/importante» avisa (#33).
+- 242 y 243: un partido terminado no se mueve; el organizador no queda con dos a la misma hora (#60, #61; la app ya lo frena en pantalla).
+- 244 y 245: quitar la administración sólo lo hace quien creó el club; el escudo lo cambia quien puede editar el club (#89, **#90 sigue fallando hasta aplicar la 245**).
+- 246 a 249: vence la cancelación del desafío, bloquear hasta las 24:00, «pagaron» real en la agenda y avisos al recinto (#124, #125, #127, #128).
+
+**Decisiones que tomé y conviene confirmar:** regla de «solo el creador» (#89; Integrantes todavía deja a cualquier admin expulsar a otro, incluido el creador); equivalencia Recreativo…Élite ↔ Nivel A–D en `src/utils/equivalenciaNivel.js` (#182); botón «dejar cupos libres» en vez de cambiar el borrador de 14 jugadores (#181); `VERSION_LEGAL` no subió aunque cambiaron los topes en los Términos (#2).
+
+**Visto al arreglar:** `fijarNuevaPassword` (`src/services/recuperacionPolicy.js`) no nota si falla el cierre de las otras sesiones, porque `signOut` devuelve el error sin lanzarlo.
+
 ## Los 100 errores del jugador casual (2026-12-25)
 
 **Los 100 están arreglados** (25 altas, 58 medias y 17 bajas). La lista se retiró; está en el historial de git (`docs/errores-jugador-casual.md`, commit `3e020c7`). Lo que falta abrir en la app está en [por-probar](por-probar.md).

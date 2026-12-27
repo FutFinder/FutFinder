@@ -244,6 +244,17 @@ export default function ManageMatchScreen({ route, navigation }) {
     [attendees]
   );
   const isOrganizer = !!(match && myId && match.id_organizador === myId);
+  // Partido de clubes: las postulaciones se confirman en la nómina del club.
+  // Llegar acá a resolverlas (un push no trae el título del aviso) o sin ser
+  // el organizador lleva allá en vez de un bloqueo sin salida.
+  const vaALaNomina = !!(
+    match?.challenge_proposal_id &&
+    myId &&
+    (!isOrganizer || route?.params?.tab === 'solicitudes')
+  );
+  useEffect(() => {
+    if (vaALaNomina) navigation.replace('ClubMatchRoster', { matchId });
+  }, [vaALaNomina, navigation, matchId]);
   // Ver la nota de MatchDetailScreen: `cupos_totales` son las plazas ofrecidas
   // a otros jugadores; el plantel (`confirmed`) incluye al organizador.
   const total = match?.cupos_totales ?? 0;
@@ -474,7 +485,7 @@ export default function ManageMatchScreen({ route, navigation }) {
 
   // ------------------------------------------------------------- render
 
-  if (loading) {
+  if (loading || vaALaNomina) {
     return (
       <View style={styles.root}>
         <SafeAreaView edges={['top']} style={{ flex: 1 }}>

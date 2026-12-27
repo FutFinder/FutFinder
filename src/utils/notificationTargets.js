@@ -43,6 +43,18 @@ export function resolveNotificationTarget(n) {
     // Al organizador le sirve más caer directo en la pestaña de solicitudes
     // que en el detalle público del partido.
     case 'join_request':
+      // En un partido de clubes por selección, quien decide son los
+      // administradores del club del postulante y lo hacen en la nómina:
+      // «Gestionar partido» es sólo del organizador. `data` no lo distingue
+      // (tampoco en los avisos ya guardados), así que se mira el título que
+      // escribe `join_club_match` (migración 45).
+      if (data.matchId && n.title === 'Nueva postulación para el partido de clubes') {
+        return {
+          screen: 'ClubMatchRoster',
+          params: { matchId: data.matchId },
+          resource: { kind: 'match', id: data.matchId },
+        };
+      }
       return data.matchId
         ? { screen: 'ManageMatch', params: { matchId: data.matchId, tab: 'solicitudes' } }
         : null;
@@ -139,6 +151,13 @@ export function resolveNotificationTarget(n) {
 
     case 'reserva_confirmada':
     case 'reserva_cancelada':
+      // Al recinto (migración 249) le llega el mismo tipo con `paraRecinto`:
+      // abre ESA reserva en su panel.
+      if (data.paraRecinto && data.reservaId) {
+        return { screen: 'ReservaRecinto', params: { reservaId: data.reservaId, complejoId: data.complejoId } };
+      }
+      return { screen: 'MisReservas' };
+
     case 'reserva_invitacion_rechazada':
     case 'reserva_participante_quitado':
     case 'reserva_cancelacion_solicitada':

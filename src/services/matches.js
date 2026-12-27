@@ -5,6 +5,7 @@ import { aplicarOrdenYCursor } from '../utils/paginacionPartidos.js';
 import { nombrePuntaje } from '../utils/trueScore.js';
 import { cancelarConMotivo } from '../utils/motivoDeCancelacion.js';
 import { cajaDeBusqueda } from '../utils/cajaDeBusqueda.js';
+import { choqueDeAgendaPropia } from '../utils/agendaPropia.js';
 import { aceptaACualquiera, rangoDeFecha } from './matchRules';
 import { leerUsuarioLocal } from './sesionLocal';
 
@@ -72,10 +73,41 @@ export async function getMisInscripcionesYProximo(userId) {
 }
 
 /**
+ * El partido propio que se encima con ese horario, o `null` (auditoría 61).
+ * Si la consulta falla devuelve `null`: no bloquea, y el servidor decide.
+ */
+export async function getChoqueDeMiAgenda({ hora, duracionMin }, exclusiones) {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const { data: { user } } = await leerUsuarioLocal();
+    if (!user) return null;
+    const inicio = new Date(hora).getTime();
+    const { data: filas } = await supabase
+      .from('attendees')
+      .select('id_partido')
+      .eq('id_jugador', user.id)
+      .in('estado', ['inscrito', 'confirmado_gps']);
+    const ids = (filas || []).map((r) => r.id_partido);
+    if (ids.length === 0) return null;
+    // Un día hacia atrás cubre cualquier duración que siga en curso.
+    const { data } = await supabase
+      .from('matches')
+      .select('id, titulo, hora, duracion_min, estado, client_token')
+      .in('id', ids)
+      .gt('hora', new Date(inicio - 24 * 3600 * 1000).toISOString())
+      .lt('hora', new Date(inicio + (duracionMin ?? 90) * 60 * 1000).toISOString());
+    return choqueDeAgendaPropia(data, { hora, duracionMin }, exclusiones);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Lista partidos abiertos cerca del usuario, ordenados por hora.
  * Si pasas comuna filtra por comuna.
  */
 export async function listOpenMatches({
+  region = null,
   comuna = null,
   limit = 50,
   estados = ['abierto'],
@@ -100,6 +132,7 @@ export async function listOpenMatches({
     .order('hora', { ascending: true })
     .limit(limit);
 
+  if (region) q = q.eq('region', region);
   if (comuna) q = q.eq('comuna', comuna);
   // `cerca: { lat, lng, km }`: sólo los partidos dentro de una caja alrededor
   // del jugador, ANTES del límite. Sin esto Inicio pedía los N más próximos

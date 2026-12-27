@@ -75,10 +75,14 @@ import {
   limitesDeFaltan,
   libresDelBorrador,
   resumenDeJugadores,
+  soloIdentificados,
   validarArmado,
   validarIdentificados,
 } from '../utils/asientos.js';
-import { createMatch, translateSchemaError } from '../services/matches';
+import { createMatch, getChoqueDeMiAgenda, translateSchemaError } from '../services/matches';
+import { mensajeDeChoquePropio } from '../utils/agendaPropia.js';
+import { traducirChoqueDeAgenda } from '../utils/erroresDeAgenda.js';
+import { equivalenciaEnPerfil } from '../utils/equivalenciaNivel.js';
 import { getChallenge, linkChallengeMatch } from '../services/clubChallenges';
 import { esIntentoDeVolver } from '../utils/salidaDePantalla';
 import { getCurrentLocation } from '../services/location';
@@ -637,6 +641,20 @@ export default function PublishMatchScreen({ navigation, route }) {
       return;
     }
 
+    // Antes de crear: que no quede con dos partidos a la misma hora.
+    const choque = await getChoqueDeMiAgenda(
+      { hora: dt, duracionMin: Number(draft.duracion) },
+      { excluirToken: clientToken.current }
+    );
+    if (choque) {
+      setSubmitting(false);
+      setStep(2);
+      setTouchedStep(null);
+      setErrors({ hora: mensajeDeChoquePropio(choque) });
+      setSubmitError(mensajeDeChoquePropio(choque));
+      return;
+    }
+
     const { data, error, duplicate } = conAsientos
       ? await publicarPartidoConAsientos(payload, draft.asientos)
       : await createMatch(payload);
@@ -646,7 +664,8 @@ export default function PublishMatchScreen({ navigation, route }) {
       setSubmitError(
         isNetworkError(error)
           ? 'Se cortó la conexión al publicar. Vuelve a intentarlo: no se creó ningún partido duplicado.'
-          : translateSchemaError(error) ||
+          : traducirChoqueDeAgenda(error) ||
+            translateSchemaError(error) ||
             error.message ||
             'No pudimos publicar el partido. Intenta de nuevo.'
       );
@@ -931,7 +950,7 @@ export default function PublishMatchScreen({ navigation, route }) {
                   <RadioRow
                     key={n.value}
                     label={n.label}
-                    desc={n.desc}
+                    desc={`${n.desc} · En el perfil: ${equivalenciaEnPerfil(n.value)}`}
                     selected={draft.nivel === n.value}
                     onPress={() => set({ nivel: n.value })}
                     error={!!errors.nivel}
@@ -1298,6 +1317,18 @@ export default function PublishMatchScreen({ navigation, route }) {
                           } Los cupos libres son los que se publican.`
                         : 'Los cupos libres son los que se publican. Si ya tienes jugadores confirmados, vuelve al paso 1 y baja los que faltan.'}
                     </Note>
+                  ) : null}
+                  {sinIdentificar > 0 ? (
+                    <GhostButton
+                      label={
+                        sinIdentificar === 1
+                          ? 'No sé quién es: dejarlo como cupo libre'
+                          : `No sé quiénes son: dejar ${sinIdentificar} cupos libres`
+                      }
+                      onPress={() => set({ asientos: soloIdentificados(draft.asientos) })}
+                      height={46}
+                      style={{ marginTop: 8 }}
+                    />
                   ) : null}
                 </View>
               ) : null}

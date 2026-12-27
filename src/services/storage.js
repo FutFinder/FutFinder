@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { recorteParaProporcion, PROPORCION_PORTADA } from '../utils/encuadre';
-import { computeTargetDimensions } from '../utils/profileEdit';
+import { computeTargetDimensions, rutaDeFotoDePerfil } from '../utils/profileEdit';
 import { leerUsuarioLocal } from './sesionLocal';
 import { conLimite } from '../utils/pasosDeGuardado';
 import { base64ABytes, fotoEnMemoria } from '../utils/fotoEnMemoria';
@@ -15,7 +15,7 @@ import { base64ABytes, fotoEnMemoria } from '../utils/fotoEnMemoria';
  *  - uploadMatchCover: sube portada del partido al bucket `match-covers`
  *
  * Paths:
- *   avatars/<userId>/avatar.<ext>
+ *   avatars/<userId>/avatar-<versión>.<ext> y banner-<versión>.<ext>
  *   match-covers/<matchId>/cover.<ext>
  *
  * Las políticas RLS de storage.objects validan que solo el dueño escriba.
@@ -275,7 +275,7 @@ export async function uploadAvatarFile(asset) {
 
   const processed = await resizeAndCompress(asset);
   const ext = extFromAsset(processed);
-  const path = `${user.id}/avatar.${ext}`;
+  const path = rutaDeFotoDePerfil(user.id, 'avatar', ext);
   const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
 
   const body = await getUploadBody(processed);
@@ -378,8 +378,8 @@ export async function uploadClubBanner(clubId, asset) {
 
 /**
  * Redimensiona/comprime y sube la portada del perfil al bucket `avatars`,
- * en `<user_id>/banner.<ext>` — mismo espacio del avatar, hereda sus
- * políticas de acceso.
+ * en `<user_id>/banner-<versión>.<ext>` — mismo espacio del avatar, hereda
+ * sus políticas de acceso.
  *
  * Igual que `uploadAvatarFile`, NO escribe `profiles.banner_url`: eso lo
  * hace `commitProfileSave` recién cuando confirma que todo lo demás salió
@@ -396,7 +396,7 @@ export async function uploadBannerFile(asset) {
 
   const processed = await resizeAndCompress(asset);
   const ext = extFromAsset(processed);
-  const path = `${user.id}/banner.${ext}`;
+  const path = rutaDeFotoDePerfil(user.id, 'banner', ext);
   const contentType = processed.mimeType || `image/${ext === 'jpg' ? 'jpeg' : ext}`;
 
   const body = await getUploadBody(processed);

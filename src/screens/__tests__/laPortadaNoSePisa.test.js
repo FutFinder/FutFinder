@@ -52,7 +52,8 @@ test('I02: con error y datos previos, se conservan y se avisa', () => {
 
 test('I02: Inicio lee el error de listOpenMatches y no pisa la lista con él', () => {
   const load = cuerpoDeLoad();
-  assert.match(load, /const \{ data: list, error: errorLista \} = await listOpenMatches\(/);
+  // Con GPS va directo a listOpenMatches; sin él, por la zona guardada.
+  assert.match(load, /const \{ data: list, error: errorLista \} = await \(userCoords\s*\? listOpenMatches\(/);
   assert.match(SRC, /vistaDePartidosCerca\(/);
   assert.match(SRC, /No pudimos cargar los partidos/);
 });

@@ -32,6 +32,37 @@ export async function conClienteAparte(crearCliente, accion) {
   }
 }
 
+/**
+ * Cierra las sesiones abiertas en otros equipos, sin tocar la de este.
+ *
+ * `signOut` de Supabase NO lanza cuando el servidor no pudo: devuelve el
+ * error. Un `try/catch` solo se lo traga, así que se miran las dos cosas.
+ *
+ * @returns {Promise<{ error: any }>}
+ */
+export async function cerrarOtrasSesiones(auth) {
+  try {
+    const respuesta = await auth.signOut({ scope: 'others' });
+    return { error: respuesta?.error ?? null };
+  } catch (error) {
+    return { error };
+  }
+}
+
+/**
+ * Cambia la contraseña y deja fuera a quien siga adentro en otro equipo,
+ * igual que la recuperación con código (`fijarNuevaPassword`).
+ *
+ * Si el cierre falla, la contraseña YA quedó cambiada: `error` va en null y
+ * `otrasSinCerrar` en true, para avisarlo sin decir que no se cambió.
+ */
+export async function cambiarPasswordCerrandoOtras(auth, password) {
+  const { data, error } = await auth.updateUser({ password });
+  if (error) return { data, error, otrasSinCerrar: false };
+  const cierre = await cerrarOtrasSesiones(auth);
+  return { data, error: null, otrasSinCerrar: Boolean(cierre.error) };
+}
+
 /** Lo que hay que escribir para confirmar que se quiere borrar la cuenta. */
 export const PALABRA_PARA_BORRAR = 'ELIMINAR';
 

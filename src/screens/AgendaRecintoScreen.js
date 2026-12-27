@@ -180,7 +180,9 @@ function FilaReserva({ reserva, onPress }) {
       {enCurso && pago ? (
         <View style={styles.avisoEnCurso}>
           <Text style={styles.avisoEnCursoTexto}>
-            Están juntando el pago dividido: {pago.aceptados} de {pago.total} pagaron.{' '}
+            {pago.pagadas === null
+              ? `Están juntando el pago dividido entre ${pago.total}.`
+              : `Están juntando el pago dividido: ${pago.pagadas} de ${pago.total} pagaron.`}{' '}
             <Text style={styles.avisoEnCursoFuerte}>Esta hora sigue disponible</Text> — si otro grupo
             completa el pago primero, se la lleva.
           </Text>

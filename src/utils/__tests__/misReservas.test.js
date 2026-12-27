@@ -314,3 +314,27 @@ test('el tipo de cancha se lee como persona: «Fútbol 7», no «futbol_7»', ()
   assert.equal(comoReserva({ id: 'c', cancha_tipo: 'futbol_7' }).canchaTipo, 'Fútbol 7');
   assert.equal(comoReserva({ id: 'd' }).canchaTipo, null);
 });
+
+/* ── #124: la solicitud de cancelación vence 12 horas antes ─────── */
+
+test('la solicitud de cancelación vence 12 horas antes del partido', () => {
+  const ahora = new Date('2026-09-14T18:00:00Z');
+  const pedida = (extra) => desafio({ cancelacionEstado: 'solicitada', puedoResponderCancelacion: true, ...extra });
+  // Faltan 13 horas: todavía se puede responder. Faltan 11, o ya se jugó: no.
+  assert.ok(solicitudDeCancelacion(pedida({ inicio: '2026-09-15T07:00:00Z' }), ahora));
+  assert.equal(solicitudDeCancelacion(pedida({ inicio: '2026-09-15T05:00:00Z' }), ahora), null);
+  assert.equal(solicitudDeCancelacion(pedida({ inicio: '2026-09-10T18:00:00Z' }), ahora), null);
+  // Manda el plazo que calcula el servidor cuando viene.
+  assert.equal(solicitudDeCancelacion(pedida({
+    inicio: '2026-09-15T07:00:00Z', cancelacionHasta: '2026-09-14T17:00:00Z',
+  }), ahora), null);
+});
+
+test('con la solicitud vencida no se sigue diciendo «falta que respondan»', () => {
+  const ahora = new Date('2026-09-14T18:00:00Z');
+  for (const puedoResponderCancelacion of [true, false]) {
+    assert.match(textoDeCancelacion(desafio({
+      cancelacionEstado: 'solicitada', puedoResponderCancelacion, inicio: '2026-09-15T05:00:00Z',
+    }), ahora), /venció/);
+  }
+});

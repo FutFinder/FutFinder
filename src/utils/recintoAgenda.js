@@ -129,16 +129,32 @@ export function estadoOperativo(reserva, ahora = new Date()) {
 /**
  * ¿Cuánto falta para que una reserva dividida quede pagada?
  *
- * Devuelve `null` cuando no aplica (pago único). El texto que acompaña esto en
- * la interfaz NO debe decir que la hora está tomada: sigue disponible hasta que
- * paguen todos (regla 1 del encabezado).
+ * Devuelve `null` cuando no aplica (pago único). El total son los cupos de la
+ * reserva (`n_jugadores`, o 2 capitanes), no los invitados: entre ésos están
+ * el organizador que todavía no paga y quienes rechazaron.
+ *
+ * `pagadas` es `null` cuando no se sabe: antes de la migración 248 el servidor
+ * no manda cuántos pagaron (`participantes_aceptados` cuenta al organizador
+ * aunque no haya puesto un peso). Una confirmada sí se sabe: pagaron todos.
+ *
+ * El texto que acompaña esto en la interfaz NO debe decir que la hora está
+ * tomada: sigue disponible hasta que paguen todos (regla 1 del encabezado).
  */
 export function avancePago(reserva) {
-  if (!reserva) return null;
-  const total = Number(reserva.participantes_total) || 0;
+  if (!reserva || reserva.modalidad === 'completa') return null;
+  const total = Number(reserva.partes_total)
+    || (reserva.modalidad === 'capitanes' ? 2 : Number(reserva.n_jugadores))
+    || 0;
   if (total === 0) return null;
-  const aceptados = Number(reserva.participantes_aceptados) || 0;
-  return { aceptados, total, faltan: Math.max(0, total - aceptados), completo: aceptados >= total };
+  const pagadas = reserva.partes_pagadas != null
+    ? Number(reserva.partes_pagadas)
+    : (reserva.estado === 'confirmada' ? total : null);
+  return {
+    pagadas,
+    total,
+    faltan: pagadas === null ? null : Math.max(0, total - pagadas),
+    completo: pagadas !== null && pagadas >= total,
+  };
 }
 
 /**

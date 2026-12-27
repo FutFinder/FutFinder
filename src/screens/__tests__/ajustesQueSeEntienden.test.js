@@ -18,8 +18,12 @@ const path = require('node:path');
 
 const fuente = fs.readFileSync(path.join(__dirname, '..', 'SettingsScreen.js'), 'utf8');
 
-test('se explica que los avisos de reservas y pagos siempre llegan', () => {
-  assert.match(fuente, /Los avisos de reservas y pagos siempre llegan/);
+test('se explica que los avisos de reservas y pagos siempre llegan', async () => {
+  const { notaDeNotificaciones } = await import('../../utils/notificationPreferences.js');
+  for (const plataforma of ['web', 'ios', 'android']) {
+    assert.match(notaDeNotificaciones(plataforma), /Los avisos de reservas y pagos siempre llegan/);
+  }
+  assert.match(fuente, /notaDeNotificaciones\(Platform\.OS\)/);
 });
 
 test('la región sola cuenta como definida, y se dice para qué sirve', () => {

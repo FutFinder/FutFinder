@@ -122,6 +122,16 @@ export function asientosSinIdentificar(ocupados = []) {
 }
 
 /**
+ * La salida cuando no se sabe quiénes son: se quedan sólo los identificados y
+ * el resto vuelve a ser cupo libre (auditoría 181: el borrador abre con 12 por
+ * identificar).
+ */
+export function soloIdentificados(ocupados = []) {
+  const faltan = new Set(asientosSinIdentificar(ocupados));
+  return ocupados.filter((_, i) => !faltan.has(i));
+}
+
+/**
  * El mensaje para el último paso si falta identificar a alguien, o `null`.
  * `nombres` dice si todavía se pueden escribir nombres (bandera
  * `asientos_por_nombre`); sin ellos, la única forma es la cuenta de un amigo.

@@ -1,6 +1,10 @@
 import { supabase, isSupabaseConfigured, crearClienteEfimero } from './supabase';
 import { describirCodigoDeCorreo, describirContrasenaActual } from './authPolicy';
-import { conClienteAparte } from '../utils/seguridadDeLaCuenta.js';
+import {
+  conClienteAparte,
+  cambiarPasswordCerrandoOtras,
+  cerrarOtrasSesiones,
+} from '../utils/seguridadDeLaCuenta.js';
 
 export async function verifyPassword(email, password) {
   if (!isSupabaseConfigured) return { error: null };
@@ -74,11 +78,20 @@ export async function changeEmail(newEmail) {
   return { data, error };
 }
 
+/** Cambia la contraseña y cierra las otras sesiones (ver `otrasSinCerrar`). */
 export async function changePassword(newPassword) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
-  const { data, error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) console.error('[FutFinder] changePassword:', error);
-  return { data, error };
+  const resultado = await cambiarPasswordCerrandoOtras(supabase.auth, newPassword);
+  if (resultado.error) console.error('[FutFinder] changePassword:', resultado.error);
+  return resultado;
+}
+
+/** Reintento, cuando la contraseña cambió pero las otras sesiones quedaron. */
+export async function closeOtherSessions() {
+  if (!isSupabaseConfigured) return { error: null };
+  const { error } = await cerrarOtrasSesiones(supabase.auth);
+  if (error) console.error('[FutFinder] closeOtherSessions:', error);
+  return { error };
 }
 
 const NO_SE_PUDO_BORRAR = 'No pudimos borrar tu cuenta. Intenta de nuevo en un rato.';

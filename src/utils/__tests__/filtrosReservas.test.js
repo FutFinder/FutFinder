@@ -59,7 +59,7 @@ test('tipo y precio filtran de verdad', () => {
 test('textos', () => {
   assert.equal(F.etiquetaDistancia(10), 'Hasta 10 km de ti');
   assert.equal(F.etiquetaDistancia(null), 'Sin límite de distancia');
-  assert.equal(F.etiquetaPrecio(30000), 'Hasta $30.000 la hora');
+  assert.equal(F.etiquetaPrecio(30000), 'Hasta $30.000 por bloque');
   assert.equal(F.textoResultados(1), 'Ver 1 complejo');
   assert.equal(F.textoResultados(3), 'Ver 3 complejos');
   assert.equal(F.resumenZona({ region: null }), 'Todas las regiones');

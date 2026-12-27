@@ -820,6 +820,12 @@ export default function MatchDetailScreen({ route, navigation }) {
         setSheet('waitlist');
         break;
       case 'tomar_cupo':
+        // Con otro partido a esa hora, unirse directo lo rechaza el servidor y
+        // el turno se pierde: se ofrece el cambio, igual que en «Unirme».
+        if (conflict) {
+          pedirCambio();
+          return;
+        }
         if (cta.via === 'solicitar') doRequest();
         else doJoin();
         break;
@@ -1681,8 +1687,9 @@ export default function MatchDetailScreen({ route, navigation }) {
               height={50}
               onPress={onCta}
               loading={busy}
-              disabled={cta.disabled || busy}
+              disabled={cta.disabled || busy || !!sinCambio}
             />
+            {sinCambio ? <Note>{sinCambio}</Note> : null}
             <GhostButton
               label="Salir de la lista de espera"
               onPress={doLeaveWaitlist}

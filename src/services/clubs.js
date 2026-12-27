@@ -1057,6 +1057,31 @@ export async function setApodo(memberId, apodo) {
 }
 
 /**
+ * Le quita la administración a otro administrador: queda como jugador.
+ * Quién puede lo dice `puedeQuitarAdministracion` (y la migración 244).
+ */
+export async function quitarAdministracion(memberId) {
+  if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
+  if (!memberId) return { error: { message: 'memberId requerido' } };
+
+  const { data, error } = await supabase
+    .from('club_members')
+    .update({ rol: 'jugador' })
+    .eq('id', memberId)
+    .eq('rol', 'admin')
+    .select('id, rol');
+
+  if (error) {
+    console.error('[FutFinder] quitarAdministracion:', error);
+    return { data: null, error };
+  }
+  if (!data || data.length === 0) {
+    return { error: { message: 'No se pudo quitar la administración. Vuelve a cargar el club.' } };
+  }
+  return { data: data[0], error: null };
+}
+
+/**
  * Cede MI administración a otro miembro: yo paso a jugador y él a admin.
  * Es una RPC atómica (transfer_club_admin) porque con el cupo de admins
  * lleno no se puede promover primero ni degradarse primero (la RLS

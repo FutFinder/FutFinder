@@ -201,7 +201,9 @@ export default function ReservaRecintoScreen({ navigation, route }) {
             />
             <Text style={styles.pagoNota}>
               {reserva.modalidad === 'jugadores' && pago
-                ? `Pago dividido entre ${pago.total}: ${pago.aceptados} ya pagaron su parte con su balance FutFinder.`
+                ? (pago.pagadas === null
+                  ? `Pago dividido entre ${pago.total}: todavía lo están juntando.`
+                  : `Pago dividido entre ${pago.total}: ${pago.pagadas} ya pagaron su parte con su balance FutFinder.`)
                 : reserva.medio_pago === 'tarjeta'
                   ? 'Pago único con tarjeta.'
                   : 'Pago único con balance FutFinder.'}

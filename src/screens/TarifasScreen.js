@@ -19,6 +19,7 @@ import {
 } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 import { puedeEn } from '../utils/permisosAdmin';
+import { precioPorBloque } from '../utils/reservasJugador';
 
 const HORAS = horasDelReloj();
 const HORAS_FIN = horasDelReloj({ incluirMedianoche: true });
@@ -263,7 +264,9 @@ export default function TarifasScreen({ navigation, route }) {
 
             {cancha ? (
               <Card>
-                <Text style={styles.baseTitulo}>Precio base {formatCLP(cancha.precio_hora)}</Text>
+                <Text style={styles.baseTitulo}>
+                  Precio base {formatCLP(cancha.precio_hora)} {precioPorBloque(cancha.duracion_slot_min)}
+                </Text>
                 <Text style={styles.baseTexto}>
                   Se usa en las horas que ninguna tarifa cubre. Por eso una cancha sin tarifas no se
                   rompe: se sigue arrendando a este precio.
@@ -318,7 +321,7 @@ export default function TarifasScreen({ navigation, route }) {
             </View>
 
             <View>
-              <FieldLabel>Precio por hora</FieldLabel>
+              <FieldLabel>{`Precio ${precioPorBloque(cancha?.duracion_slot_min)}`}</FieldLabel>
               <TextField
                 value={precio}
                 onChangeText={(t) => setPrecio(t.replace(/\D/g, ''))}
@@ -573,7 +576,7 @@ function VistaPrevia({ desde, hasta, precio, cancha, regla }) {
       {precio ? (
         <View style={styles.comisionCaja}>
           <View style={styles.comisionFila}>
-            <Text style={styles.comisionEtiqueta}>Cobras por la hora</Text>
+            <Text style={styles.comisionEtiqueta}>{`Cobras ${precioPorBloque(cancha?.duracion_slot_min)}`}</Text>
             <Text style={styles.comisionMonto}>{formatCLP(precio)}</Text>
           </View>
           <View style={[styles.comisionFila, styles.comisionTotal]}>
@@ -595,7 +598,9 @@ function Vacio({ cancha, regla }) {
   return (
     <Card>
       <Text style={styles.vacioTitulo}>
-        {cancha ? `${formatCLP(cancha.precio_hora)} todo el día` : 'Precio único'}
+        {cancha
+          ? `${formatCLP(cancha.precio_hora)} ${precioPorBloque(cancha.duracion_slot_min)}, todo el día`
+          : 'Precio único'}
       </Text>
       <Text style={styles.vacioSub}>
         Precio base{regla ? `, de ${String(regla.hora_apertura).slice(0, 5)} a ${String(regla.hora_cierre).slice(0, 5)}` : ''}.

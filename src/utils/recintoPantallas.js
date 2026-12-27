@@ -294,7 +294,9 @@ export function horasElegibles(slots = []) {
   const inicios = (slots || []).map((s) => s.hora_inicio).filter(Boolean);
   const ultimo = (slots || [])[slots.length - 1];
   const terminos = inicios.slice(1);
-  if (ultimo?.hora_fin) terminos.push(ultimo.hora_fin);
+  // Una cancha que cierra a las 24:00 devuelve el fin de su último bloque como
+  // '00:00'; como término se ofrece '24:00', que el servidor acepta.
+  if (ultimo?.hora_fin) terminos.push(ultimo.hora_fin === '00:00' ? '24:00' : ultimo.hora_fin);
   return { inicios, terminos };
 }
 
@@ -306,7 +308,8 @@ export function horasElegibles(slots = []) {
  */
 export function bloquesEnRango(slots = [], desde, hasta) {
   const a = horaAMinutos(desde);
-  const b = horaAMinutos(hasta);
+  // Como término, 00:00 es la medianoche con la que acaba el día.
+  const b = horaAMinutos(hasta) === 0 ? 24 * 60 : horaAMinutos(hasta);
   if (a === null || b === null || b <= a) return [];
   return (slots || []).filter((s) => {
     const i = horaAMinutos(s.hora_inicio);

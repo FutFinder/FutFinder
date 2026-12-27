@@ -540,3 +540,49 @@ test('una respuesta a un desafío abierto abre las respuestas de esa publicació
   assert.match(pantalla, /respuestasDe/);
   assert.match(pantalla, /abrirRespuestas\(\{ id: respuestasDeAviso \}\)/);
 });
+
+test('el aviso de reserva al recinto abre esa reserva en el panel', () => {
+  // Mismo tipo que el del jugador (una app vieja cae en «Mis reservas»), y
+  // `paraRecinto` dice que quien lo lee administra la cancha.
+  for (const type of ['reserva_confirmada', 'reserva_cancelada']) {
+    assert.deepEqual(
+      resolveNotificationTarget({ type, data: { paraRecinto: true, reservaId: 'r1', complejoId: 'k1' } }),
+      { screen: 'ReservaRecinto', params: { reservaId: 'r1', complejoId: 'k1' } },
+      type,
+    );
+  }
+});
+
+// Auditoría profunda #91: la postulación a un partido de clubes se confirma en
+// la nómina, no en «Gestionar partido», que es sólo del organizador. Los avisos
+// ya guardados no traen ninguna marca en `data`: se reconocen por el título.
+test('join_request de un partido de clubes abre la nómina, también en avisos antiguos', () => {
+  const target = resolveNotificationTarget({
+    type: 'join_request',
+    title: 'Nueva postulación para el partido de clubes',
+    data: { matchId: 'm1', playerId: 'u1' },
+  });
+  assert.deepEqual(target, {
+    screen: 'ClubMatchRoster',
+    params: { matchId: 'm1' },
+    resource: { kind: 'match', id: 'm1' },
+  });
+});
+
+test('el título que reconoce el resolver es el que escribe el servidor', () => {
+  const sql = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '../../../supabase/migrations/45_inscripcion_por_club.sql'),
+    'utf8'
+  );
+  assert.ok(sql.includes("'Nueva postulación para el partido de clubes'"));
+});
+
+// El push tocado desde fuera no trae título: lo ataja «Gestionar partido».
+test('Gestionar partido manda a la nómina una postulación de clubes', () => {
+  const src = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '../../screens/ManageMatchScreen.js'),
+    'utf8'
+  );
+  assert.match(src, /navigation\.replace\('ClubMatchRoster', \{ matchId \}\)/);
+  assert.match(src, /challenge_proposal_id/);
+});

@@ -94,6 +94,13 @@ Se muestran estados de carga, vacío, sin red, sin ubicación y bloqueos acciona
 - **Categoría** (`matches.categoria`: masculino / mixto / femenino, o NULL para lo publicado antes): se pide en el paso 1 de «Publicar partido» (sin valor por defecto), se edita en «Editar partido», sale como etiqueta en la tarjeta y el detalle, y es un filtro de Partidos (resuelto en el servidor).
 - **El enlace `/p/<id>` se ve sin cuenta**: `withAuthGuard(…, { VistaSinSesion })` muestra `PartidoPublicoView` (de `partido_publico`, sólo partidos abiertos que no son de clubes) con «Crear cuenta para unirme» y «Ya tengo cuenta»; el destino pendiente devuelve al partido al terminar. La guarda de `Main`, que va debajo, espera mientras haya una vista pública encima (`navigation/pantallasPublicas.js`).
 
+## Agenda, partido terminado y niveles (2026-12-26, migraciones 242 y 243; sin aplicar en producción)
+
+- **Un partido terminado no cambia de fecha, hora ni duración** (242, `tg_matches_a_terminado`; `EditMatchScreen` deja esos campos bloqueados). El resto se sigue editando.
+- **Quien organiza no queda con dos partidos a la misma hora** (243, `tg_matches_organizador_agenda`), ni al publicar ni al mover. Publicar y Editar lo revisan antes con `getChoqueDeMiAgenda()` (`utils/agendaPropia.js`), así que la app lo frena aunque la base no tenga la 243. Los dos disparadores miran `current_setting('role') = 'authenticated'`: el SQL de mantenimiento y los arneses que preparan datos como `postgres` quedan libres.
+- **Publicar sin saber quiénes son**: el borrador sigue abriendo con 14 y falta 1, y bajo la lista hay un botón que deja como cupos libres a los sin identificar (`soloIdentificados`).
+- **Niveles**: partido (cinco) y perfil (A–D) no se cambian; se muestra la equivalencia en Publicar, Editar y Editar perfil (`utils/equivalenciaNivel.js`).
+
 ## Notas relacionadas
 
 - [Reglas de negocio](../producto/reglas-de-negocio.md)

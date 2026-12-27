@@ -15,12 +15,16 @@ begin
 end $$;
 grant execute on function pg_temp.soy(uuid) to authenticated;
 
+-- Cada partido a su hora: desde la 243 nadie organiza dos a la vez.
+create temp sequence turno;
+grant usage on sequence turno to authenticated;
+
 create or replace function pg_temp.partido(p_titulo text, p_modalidad text, p_total int)
 returns jsonb language sql as $$
     select jsonb_build_object(
         'titulo', p_titulo, 'region', 'Región Metropolitana de Santiago', 'comuna', 'Ñuñoa',
         'cancha_nombre', 'Cancha ficticia ' || gen_random_uuid(), 'latitud', -33.4569, 'longitud', -70.6107,
-        'hora', now() + interval '20 days', 'duracion_min', 60, 'jugadores_total', p_total,
+        'hora', now() + interval '20 days' + nextval('pg_temp.turno') * interval '2 hours', 'duracion_min', 60, 'jugadores_total', p_total,
         'modalidad', p_modalidad, 'client_token', gen_random_uuid());
 $$;
 grant execute on function pg_temp.partido(text, text, int) to authenticated;

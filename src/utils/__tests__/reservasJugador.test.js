@@ -237,10 +237,25 @@ test('desdeDeCanchas cuenta la franja más barata, igual que el listado', () => 
   assert.equal(desdeDeCanchas(null), null);
 });
 
-test('unidadDePrecio: el precio es por bloque, no siempre por hora', () => {
-  const { unidadDePrecio } = require('../reservasJugador.js');
-  assert.equal(unidadDePrecio(60), 'hora');
-  assert.equal(unidadDePrecio(90), '90 min');
-  assert.equal(unidadDePrecio(120), '120 min');
-  assert.equal(unidadDePrecio(undefined), 'hora');
+test('unidadDePrecio: el precio es por bloque, también cuando dura 60 minutos', () => {
+  const { unidadDePrecio, precioPorBloque } = require('../reservasJugador.js');
+  assert.equal(unidadDePrecio(60), 'bloque de 60 min');
+  assert.equal(unidadDePrecio(90), 'bloque de 90 min');
+  assert.equal(unidadDePrecio(undefined), 'bloque');
+  assert.equal(precioPorBloque(90), 'por bloque de 90 minutos');
+  assert.equal(precioPorBloque(undefined), 'por bloque');
 });
+
+test('ninguna pantalla rotula el precio de una cancha «por hora»', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  for (const archivo of [
+    'screens/CanchaScreen.js', 'screens/TarifasScreen.js', 'screens/CanchasScreen.js',
+    'components/reservas/FiltrosSheet.js', 'utils/filtrosReservas.js',
+  ]) {
+    const codigo = fs.readFileSync(path.join(__dirname, '..', '..', archivo), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(codigo, /(precio[^'"`<>\n]{0,20}por hora|\} por hora|por la hora|la hora`|arriendas por hora)/i, archivo);
+  }
+});
+

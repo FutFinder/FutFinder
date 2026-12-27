@@ -50,6 +50,8 @@ import { DateSheet, TimeSheet, formatFechaLarga, startOfDay } from '../component
 import { LoadingList, ErrorState } from '../components/partidos/StateViews';
 import LocationAutocomplete, { reverseGeocode } from '../components/LocationAutocomplete';
 import { traducirChoqueDeAgenda } from '../utils/erroresDeAgenda';
+import { mensajeDeChoquePropio } from '../utils/agendaPropia.js';
+import { equivalenciaEnPerfil } from '../utils/equivalenciaNivel.js';
 import {
   cambioDeLugar,
   escribirDireccion,
@@ -59,6 +61,7 @@ import {
   ubicacionFijada,
 } from '../utils/ubicacionPropuesta';
 import {
+  getChoqueDeMiAgenda,
   getMatchAttendees,
   getMatchRequests,
   translateSchemaError,
@@ -87,6 +90,7 @@ import {
   opcionesDeTrustMinimo,
   combineDateTime,
   cuotaLabel,
+  hasFinished,
   validarRangoEdad,
 } from '../services/matchRules';
 
@@ -210,6 +214,8 @@ export default function EditMatchScreen({ route, navigation }) {
   // Partido normal: se edita el TOTAL de jugadores (plazas + el organizador).
   // Los partidos entre clubes siguen con su conteo propio.
   const usaAsientos = !!contadorDeJugadores(original);
+  // Un partido que ya terminó no se reprograma (auditoría 60, migración 242).
+  const terminado = !!original && hasFinished(original);
 
   const dirty = useMemo(() => {
     if (!form || !original) return false;
@@ -272,7 +278,9 @@ export default function EditMatchScreen({ route, navigation }) {
     // 2026-12-20). Se compara al minuto, que es lo que guarda el formulario.
     const horaCambio =
       !dt || Math.floor(dt.getTime() / 60000) !== Math.floor(new Date(original.hora).getTime() / 60000);
-    if (!dt) e.fecha = 'La fecha o la hora no son válidas';
+    if (terminado) {
+      // Fecha y hora bloqueadas: no hay nada que validar.
+    } else if (!dt) e.fecha = 'La fecha o la hora no son válidas';
     else if (horaCambio && dt.getTime() <= Date.now()) e.hora = 'La hora ya pasó. Elige una hora futura.';
 
     const cupos = Number(form.cupos);
@@ -340,6 +348,25 @@ export default function EditMatchScreen({ route, navigation }) {
     const dt = combineDateTime(form.fecha, form.hora);
     const edad = resolveEdad(form);
     const nuevosTotales = Number(form.cupos);
+    const mismaHora =
+      original?.hora &&
+      Math.floor(dt.getTime() / 60000) === Math.floor(new Date(original.hora).getTime() / 60000);
+    const mismaDuracion = Number(form.duracion) === Number(original.duracion_min ?? 90);
+    // Sólo si cambia el horario de un partido normal: los de clubes no sientan
+    // solo a quien los administra.
+    if (!terminado && (!mismaHora || !mismaDuracion) && !original.challenge_proposal_id) {
+      const choque = await getChoqueDeMiAgenda(
+        { hora: dt, duracionMin: Number(form.duracion) },
+        { excluirId: matchId }
+      );
+      if (choque) {
+        guardandoRef.current = false;
+        setSaving(false);
+        setErrors({ hora: mensajeDeChoquePropio(choque) });
+        setFeedback({ tone: 'error', title: 'Choca con otro partido tuyo', text: mensajeDeChoquePropio(choque) });
+        return;
+      }
+    }
     // `cupos_disponibles` ya no se manda: lo recalcula el servidor con la
     // nómina vigente al momento de guardar. Esta pantalla se abrió hace rato y
     // su conteo puede estar viejo (migración 104).
@@ -360,15 +387,11 @@ export default function EditMatchScreen({ route, navigation }) {
       // Sin cambio de hora se reenvía la original tal cual: redondear al
       // minuto la movería unos segundos y el servidor lo tomaría como un
       // cambio de horario (aviso a los confirmados, revisión de agenda).
-      hora:
-        original?.hora &&
-        Math.floor(dt.getTime() / 60000) === Math.floor(new Date(original.hora).getTime() / 60000)
-          ? original.hora
-          : dt.toISOString(),
+      hora: terminado ? original.hora : mismaHora ? original.hora : dt.toISOString(),
       cupos_totales: nuevosTotales,
       precio_cuota: form.cuota === '' ? 0 : Number(form.cuota),
       nivel: form.nivel,
-      duracion_min: Number(form.duracion),
+      duracion_min: terminado ? original.duracion_min : Number(form.duracion),
       min_trust_score: Number(form.minTrust),
       aprobacion: form.aprobacion,
       edad_min: edad.min,
@@ -647,6 +670,7 @@ export default function EditMatchScreen({ route, navigation }) {
                   />
                 ))}
               </View>
+              <Note>En el perfil equivale a {equivalenciaEnPerfil(form.nivel)}.</Note>
             </Field>
 
             <Field label="Duración">
@@ -658,7 +682,9 @@ export default function EditMatchScreen({ route, navigation }) {
                     flex
                     height={46}
                     active={Number(form.duracion) === d}
-                    onPress={() => set({ duracion: d })}
+                    onPress={() => {
+                      if (!terminado) set({ duracion: d });
+                    }}
                   />
                 ))}
               </View>
@@ -770,7 +796,9 @@ export default function EditMatchScreen({ route, navigation }) {
                   icon={Calendar}
                   value={capitalize(formatFechaLarga(form.fecha))}
                   placeholder="Elige el día"
-                  onPress={() => setSheet('fecha')}
+                  onPress={() => {
+                    if (!terminado) setSheet('fecha');
+                  }}
                   error={!!errors.fecha}
                   chevron={false}
                 />
@@ -781,13 +809,18 @@ export default function EditMatchScreen({ route, navigation }) {
                   icon={Clock}
                   value={form.hora}
                   placeholder="Elige la hora"
-                  onPress={() => setSheet('hora')}
+                  onPress={() => {
+                    if (!terminado) setSheet('hora');
+                  }}
                   error={!!errors.hora}
                   chevron={false}
                 />
               </View>
             </View>
             <ErrorHint>{errors.fecha || errors.hora}</ErrorHint>
+            {terminado ? (
+              <Note>Este partido ya terminó: la fecha, la hora y la duración quedan como están.</Note>
+            ) : null}
           </Group>
 
           {/* Acceso */}

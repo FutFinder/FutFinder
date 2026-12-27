@@ -52,6 +52,7 @@ import { soyModerador } from '../services/moderacion';
 import {
   changeEmail,
   changePassword,
+  closeOtherSessions,
   deleteAccount,
   verifyPassword,
   requestEmailChangeOtp,
@@ -61,6 +62,7 @@ import { getProfileLoadStatus } from '../utils/profileEdit';
 import { crearSecuencia } from '../utils/paginacionPartidos';
 import { crearGuardadoDeAjustes } from '../utils/guardadoDeAjustes';
 import { APP_VERSION } from '../utils/appVersion';
+import { notaDeNotificaciones } from '../utils/notificationPreferences.js';
 import { validarPassword, PISTA_PASSWORD } from '../utils/passwordStrength';
 import { describeAuthError } from '../services/authPolicy';
 import { buildMyDataExport } from '../services/dataExport';
@@ -370,6 +372,8 @@ export default function SettingsScreen({ navigation }) {
   }, []);
 
   const [banner, setBanner] = useState(null);
+  const bannerTimerRef = useRef(null);
+  useEffect(() => () => clearTimeout(bannerTimerRef.current), []);
 
   // Modal state
   const [modal, setModal] = useState(null); // 'email' | 'password' | 'location' | 'delete'
@@ -433,15 +437,17 @@ export default function SettingsScreen({ navigation }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const showBanner = (type, title, message = '') => {
+  const showBanner = (type, title, message = '', accion = null) => {
     // Con una hoja abierta, el error va dentro de ella: el de la pantalla
     // queda tapado y la persona no se entera de por qué no pasó nada.
     if (type === 'error' && modalRef.current) {
       setErrorHoja({ type, title, message });
       return;
     }
-    setBanner({ type, title, message });
-    if (type !== 'error') setTimeout(() => setBanner(null), 4000);
+    // El plazo de un aviso anterior no puede llevarse éste.
+    clearTimeout(bannerTimerRef.current);
+    setBanner({ type, title, message, accion });
+    if (type !== 'error') bannerTimerRef.current = setTimeout(() => setBanner(null), 4000);
   };
 
   const abrirHoja = (nombre) => {
@@ -664,13 +670,30 @@ export default function SettingsScreen({ navigation }) {
       showBanner('error', verifyErr.titulo, verifyErr.message);
       return;
     }
-    const { error } = await changePassword(passwordInput);
+    const { error, otrasSinCerrar } = await changePassword(passwordInput);
     setSaving(false);
     // Traducido, nunca el texto crudo del proveedor: Supabase responde en
     // inglés y con la lista entera de símbolos permitidos.
     if (error) { showBanner('error', 'No se pudo cambiar', describeAuthError(error)); return; }
     closePasswordModal();
-    showBanner('success', 'Contraseña actualizada');
+    if (otrasSinCerrar) avisarSesionesSinCerrar();
+    else showBanner('success', 'Contraseña actualizada', 'Cerramos tus otras sesiones.');
+  });
+
+  // La contraseña ya cambió: no se dice que falló, sino qué quedó pendiente.
+  // Es de tipo error para que no se borre solo.
+  const avisarSesionesSinCerrar = () => showBanner(
+    'error',
+    'Contraseña actualizada',
+    'No pudimos cerrar tus otras sesiones: si tienes la cuenta abierta en otro equipo, sigue abierta.',
+    { label: 'Reintentar', onPress: reintentarCierreDeSesiones },
+  );
+
+  const reintentarCierreDeSesiones = () => unaVez(async () => {
+    setBanner(null);
+    const { error } = await closeOtherSessions();
+    if (error) avisarSesionesSinCerrar();
+    else showBanner('success', 'Cerramos tus otras sesiones');
   });
 
   // Quien no recuerda la contraseña actual no puede usar el formulario de
@@ -876,12 +899,18 @@ export default function SettingsScreen({ navigation }) {
     <SafeAreaView edges={['top']} style={styles.root}>
       <Header navigation={navigation} subtitle={headerSubtitle} />
 
+      {/* Fuera del scroll: las opciones de Cuenta están al final, y arriba
+          del contenido el aviso quedaba donde nadie lo veía. */}
+      {banner && (
+        <View style={styles.avisoFijo} accessibilityLiveRegion="polite">
+          <Banner {...banner} onClose={() => setBanner(null)} />
+        </View>
+      )}
+
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        {banner && <Banner {...banner} onClose={() => setBanner(null)} />}
-
         {/* ── PRIVACIDAD ───────────────────────────────────── */}
         <SectionLabel>Privacidad</SectionLabel>
         <Card padded={false} style={styles.card}>
@@ -944,9 +973,7 @@ export default function SettingsScreen({ navigation }) {
         </Card>
         {/* No hay interruptor de Reservas a propósito (PUSH_SIEMPRE en
             notificationPreferences.js): esos avisos tienen plazo y plata. */}
-        <Text style={styles.notaSeccion}>
-          Los avisos de reservas y pagos siempre llegan: tienen plazos y no conviene perderlos.
-        </Text>
+        <Text style={styles.notaSeccion}>{notaDeNotificaciones(Platform.OS)}</Text>
 
         {/* ── PREFERENCIAS ─────────────────────────────────── */}
         <SectionLabel>Preferencias</SectionLabel>
@@ -1333,6 +1360,7 @@ const styles = StyleSheet.create({
   },
   retryLabel: { fontFamily: F.extraBold, color: C.textOnGreen, fontSize: 14 },
 
+  avisoFijo: { paddingHorizontal: 16, paddingTop: 6 },
   scroll: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 32, gap: 11 },
 
   card: { paddingHorizontal: 15, marginBottom: 2 },

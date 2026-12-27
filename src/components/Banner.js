@@ -8,7 +8,7 @@ import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
  * Tipos: 'success' | 'error' | 'info'
  * Usar arriba en una pantalla, controlado por estado.
  */
-export default function Banner({ type = 'info', title, message, onClose }) {
+export default function Banner({ type = 'info', title, message, onClose, accion }) {
   const palette = {
     success: {
       bg: C.greenSoft,
@@ -45,6 +45,11 @@ export default function Banner({ type = 'info', title, message, onClose }) {
           </Text>
         ) : null}
         {message ? <Text style={styles.message}>{message}</Text> : null}
+        {accion ? (
+          <Pressable onPress={accion.onPress} accessibilityRole="button" hitSlop={8}>
+            <Text style={[styles.accion, { color: palette.titleColor }]}>{accion.label}</Text>
+          </Pressable>
+        ) : null}
       </View>
       {onClose ? (
         <Pressable onPress={onClose} hitSlop={8} style={styles.close}>
@@ -69,5 +74,6 @@ const styles = StyleSheet.create({
   content: { flex: 1 },
   title: { fontSize: 13, fontFamily: F.bold },
   message: { color: C.textPrimary, fontSize: 13, lineHeight: 18, marginTop: 2 },
+  accion: { fontSize: 13, fontFamily: F.bold, marginTop: 8 },
   close: { padding: 2 },
 });

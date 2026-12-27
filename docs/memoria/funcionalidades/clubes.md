@@ -10,6 +10,13 @@ Gestionar clubes, membresías, administración, galería, desafíos y partidos e
 
 La pestaña Clubes abre una PORTADA propia, no el detalle de un club: `ClubsScreen` deja de embeber `ClubDetailScreen` y el detalle queda a un toque explícito, desde «Mi club» o «Ver club». Con membresía muestra pendientes, próximo partido, accesos rápidos, resumen, actividad y rivales; sin ella, el estado de invitado con «Crear club» y «Explorar clubes». El estado lo sirve `ClubsHomeContext`, que es un contexto y no un hook suelto porque la portada y el badge de la barra inferior necesitan el MISMO número: con un hook por consumidor serían dos cargas completas y dos conteos que tarde o temprano discrepan. Creación agrega al fundador como administrador; solicitudes e invitaciones se resuelven en `club_join_requests`, cuyo trigger crea la membresía aprobada. Administra miembros, fotos, desafíos y la publicación de partido asociado.
 
+## Administradores, escudo y postulaciones (auditoría profunda #89-91)
+
+- **Quitar la administración** a otro admin se hace en Permisos → Por integrante y sólo lo puede quien creó el club (`puedeQuitarAdministracion`). La migración 244 lo hace cumplir en las escrituras directas e impide dejar el club sin admin por UPDATE (comprobación diferida, para que ceder siga funcionando). Sin la 244 el servidor deja a cualquier admin. **Expulsar** a otro admin desde Integrantes sigue abierto a cualquier admin.
+- **Storage `club-logos`** sigue el permiso `editClub` (migración 245), igual que `clubs_update`.
+- El aviso de **postulación a un partido de clubes** abre `ClubMatchRoster`: se reconoce por el título que escribe `join_club_match`, y `ManageMatch` redirige allá si se llega sin título (push).
+- Las migraciones 244 y 245 no están aplicadas en producción.
+
 ## Rediseño de Clubes (2026-11-26, primera fase)
 
 Se implementó la primera vuelta de Claude Design: **reordenar, sin quitar ni agregar funciones**, salvo el nivel del club, que pidió Vicente.

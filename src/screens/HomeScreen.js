@@ -40,6 +40,8 @@ import { useTrueScoreAjustes } from '../services/trueScore';
 import { nombrePuntajeDe } from '../utils/trueScore';
 import { etiquetaAdminDeClubes, vistaDePartidosCerca } from '../utils/clubsHomeSources';
 import { crearSecuencia } from '../utils/paginacionPartidos';
+import { proximosPrimeroEnTuZona, zonaDelPerfil } from '../utils/partidosDeTuZona';
+import { REGIONES } from '../data/regiones-chile';
 
 function greetingFor(d = new Date()) {
   const h = d.getHours();
@@ -48,6 +50,8 @@ function greetingFor(d = new Date()) {
   if (h < 20) return 'Buenas tardes';
   return 'Buenas noches';
 }
+
+const NOMBRES_DE_REGION = REGIONES.map((r) => r.nombre);
 
 export default function HomeScreen({ navigation }) {
   const { user } = useAuth();
@@ -122,10 +126,14 @@ export default function HomeScreen({ navigation }) {
     const radiusKm = prof?.search_radius_km ?? 10;
     // Con ubicación, la consulta ya trae sólo lo que cae cerca: pedir 20 del
     // país y filtrar después dejaba fuera al partido cercano (I01).
-    const { data: list, error: errorLista } = await listOpenMatches({
-      limit: 20,
-      cerca: userCoords ? { ...userCoords, km: radiusKm } : null,
-    });
+    // Sin ubicación, primero los de la comuna y región guardadas.
+    const { data: list, error: errorLista } = await (userCoords
+      ? listOpenMatches({ limit: 20, cerca: { ...userCoords, km: radiusKm } })
+      : proximosPrimeroEnTuZona({
+          zona: zonaDelPerfil(prof, NOMBRES_DE_REGION),
+          listar: listOpenMatches,
+          limit: 20,
+        }));
     if (!secuenciaCarga.vigente(turno)) return;
     const filtered = userCoords
       ? applyFilters(list || [], { maxKm: radiusKm }, userCoords)
