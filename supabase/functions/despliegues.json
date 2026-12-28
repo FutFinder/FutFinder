@@ -29,6 +29,13 @@
         "_shared/flowPagos.ts": "24bc537ee7a06914de96d37ee5681706cf9ea677397eb8c0cf5ee936872c8571",
         "_shared/pagarReserva.ts": "51ce470c6dbf453aaf4cc15d2cc12ac2a400a63dc4e6623c730bbc7be8d9f92d",
         "_shared/cargarSaldo.ts": "8f673991642b426158037322f5f1e98b84659542e4a8c50cc084523d3d7860ad"
+      },
+      "pendiente": {
+        "motivo": "2026-12-28: si Flow rechaza el correo de la persona (código 1620) se le dice qué cambiar. Falta desplegar.",
+        "archivos": {
+          "cargar-saldo/index.ts": "2259590e6ad2a09fa8eaa30858b721a3d7ce751294d139a178006691f462bfea",
+          "_shared/cargarSaldo.ts": "c348c2910aaad7f874288b41563ff62adc74faa41a1f482cb1396f9264f24c55"
+        }
       }
     },
     "conciliar-pagos": {
@@ -94,6 +101,12 @@
       "archivos": {
         "flow-retorno/index.ts": "3456fed961042df9d98b3b510d16e9d8575a654b6b30e7be1b8135a72d15b254",
         "_shared/cargarSaldo.ts": "8f673991642b426158037322f5f1e98b84659542e4a8c50cc084523d3d7860ad"
+      },
+      "pendiente": {
+        "motivo": "Sólo cambió _shared/cargarSaldo.ts (texto que esta función no usa): puede ir en el mismo despliegue que cargar-saldo.",
+        "archivos": {
+          "_shared/cargarSaldo.ts": "c348c2910aaad7f874288b41563ff62adc74faa41a1f482cb1396f9264f24c55"
+        }
       }
     },
     "pagar-reserva": {

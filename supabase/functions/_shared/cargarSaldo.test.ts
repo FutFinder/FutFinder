@@ -1,6 +1,8 @@
 // deno test supabase/functions/_shared/cargarSaldo.test.ts
 import { assertEquals } from "https://deno.land/std@0.208.0/assert/mod.ts";
-import { ASUNTO_DE_CARGA, ASUNTO_DE_PAGO_DE_RESERVA, MONTO_MAXIMO_DE_CORDURA, montoDeLaPeticion, peticionDeCarga } from "./cargarSaldo.ts";
+import { ASUNTO_DE_CARGA, ASUNTO_DE_PAGO_DE_RESERVA, MONTO_MAXIMO_DE_CORDURA, montoDeLaPeticion, peticionDeCarga,
+  motivoDeCobroRechazado,
+} from "./cargarSaldo.ts";
 
 Deno.test("el monto: un entero positivo razonable pasa tal cual", () => {
   assertEquals(montoDeLaPeticion({ monto: 5000 }), 5000);
@@ -73,4 +75,12 @@ Deno.test("flow-retorno devuelve al cobro, siempre dentro del dominio de la app"
   // Con un retorno de esquema propio no se inventa un dominio web.
   assertEquals(destinoDeRetorno(`${fn}?pago=${pago}`, "futfinder://saldo"), "futfinder://saldo");
   assertEquals(destinoDeRetorno("no es url", app), app);
+});
+
+Deno.test("si Flow no reconoce el correo (1620), se le dice a la persona qué cambiar", () => {
+  assertEquals(motivoDeCobroRechazado(1620).includes("correo de tu cuenta"), true);
+  assertEquals(motivoDeCobroRechazado("1620"), motivoDeCobroRechazado(1620));
+  // Cualquier otro código va con el texto general, sin detalles del comercio.
+  assertEquals(motivoDeCobroRechazado(108), "El proveedor de pago rechazó la operación.");
+  assertEquals(motivoDeCobroRechazado(undefined), "El proveedor de pago rechazó la operación.");
 });

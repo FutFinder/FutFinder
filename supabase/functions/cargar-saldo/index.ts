@@ -34,6 +34,7 @@ import { registrarCobro } from "../_shared/flowPagos.ts";
 import { estaEnPausa, referenciaAnotada } from "../_shared/pagarReserva.ts";
 import {
   ASUNTO_DE_CARGA, ASUNTO_DE_PAGO_DE_RESERVA, MOTIVO_PAUSA_DE_CARGA, peticionDeCarga, urlDeRetornoDeCarga,
+  motivoDeCobroRechazado,
 } from "../_shared/cargarSaldo.ts";
 
 const corsHeaders = {
@@ -221,7 +222,7 @@ Deno.serve(async (req) => {
       // El mensaje de Flow va al log, no a la persona: puede traer detalles
       // de la cuenta de comercio.
       console.error("[flow] payment/create", resp.status, creado?.code ?? "", creado?.message ?? "");
-      return json({ ok: false, reason: "El proveedor de pago rechazó la operación." }, 502);
+      return json({ ok: false, reason: motivoDeCobroRechazado(creado?.code) }, 502);
     }
   } catch (e) {
     console.error("[flow] payment/create no respondió:", e instanceof Error ? e.name : "error");

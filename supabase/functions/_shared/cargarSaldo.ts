@@ -105,3 +105,16 @@ export function destinoDeRetorno(urlPedida: string, porOmision: string): string 
   if (reserva && UUID.test(reserva)) q.set("reservaId", reserva);
   return `${app.origin}/saldo/cargar?${q.toString()}`;
 }
+
+/**
+ * Por qué Flow no aceptó crear el cobro, dicho a la persona. El mensaje de
+ * Flow no se muestra (puede traer detalles del comercio); el código 1620 sí
+ * se traduce: es SU correo, y sin decirlo reintentaba para siempre. Flow
+ * revisa que la casilla exista (visto en el sandbox el 2026-12-28).
+ */
+export function motivoDeCobroRechazado(codigo: unknown): string {
+  if (Number(codigo) === 1620) {
+    return "Flow no reconoce el correo de tu cuenta. Cámbialo en Ajustes por uno que uses y vuelve a intentarlo.";
+  }
+  return "El proveedor de pago rechazó la operación.";
+}

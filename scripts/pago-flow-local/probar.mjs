@@ -24,7 +24,7 @@
  * FLOW_AMBIENTE=sandbox (llaves de SANDBOX; ese archivo no se sube a git).
  *
  * El enlace dura 15 minutos: abre el navegador antes de correrlo.
- * Uso: node scripts/pago-flow-local/probar.mjs [--carga]
+ * Uso: node scripts/pago-flow-local/probar.mjs [--carga | --cambio]
  */
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -41,9 +41,15 @@ const ANON =
   '.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9' +
   '.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
 const MARCA = `flowe2e${Date.now()}`;
-const SOLO_CARGA = process.argv.includes('--carga');
+// `--cambio`: pedir $1.000, volver sin pagar y pedir $2.000 (migración 227).
+// Tiene que salir un enlace NUEVO por $2.000. No hay que pagar nada.
+const CAMBIO = process.argv.includes('--cambio');
+const SOLO_CARGA = CAMBIO || process.argv.includes('--carga');
 const MONTO_CARGA = 1000;
-const EMAIL = `${MARCA}@gmail.com`; // Flow rechaza dominios como .test
+// Flow rechaza dominios como .test y, desde el 2026-12-28, también casillas
+// inventadas de gmail («1620 userEmail is not valid»): va el correo de contacto
+// público de FutFinder con un sufijo por corrida. Se cambia con FLOW_PRUEBA_EMAIL.
+const EMAIL = process.env.FLOW_PRUEBA_EMAIL || `futfindercl+${MARCA}@gmail.com`;
 
 const sql = (t) => execFileSync('docker',
   ['exec', '-i', CT, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-t', '-A'],
@@ -129,6 +135,18 @@ try {
   r = await fetch('http://127.0.0.1:8801/', { method: 'POST', headers: hu, body: JSON.stringify(SOLO_CARGA ? { monto: MONTO_CARGA } : { reservaId: reserva.reserva_id }) });
   const pago = await r.json();
   if (!pago.url) throw new Error('cargar-saldo no dio enlace: ' + JSON.stringify(pago));
+  if (CAMBIO) {
+    const pedir = async (monto) => (await fetch('http://127.0.0.1:8801/', { method: 'POST', headers: hu, body: JSON.stringify({ monto }) })).json();
+    const otro = await pedir(2000);
+    const mismo = await pedir(2000);
+    console.log(`$1.000 → ${pago.monto} · $2.000 → ${otro.monto} · repetir $2.000 → ${mismo.monto}`);
+    const bienCambio = Number(pago.monto) === 1000 && Number(otro.monto) === 2000
+      && !!otro.url && otro.url !== pago.url && mismo.url === otro.url;
+    console.log(bienCambio
+      ? '✔ Otro monto da un enlace nuevo, y repetir el mismo reutiliza el enlace.'
+      : '✖ No quedó como debía: ' + JSON.stringify({ otro, mismo }));
+    salir(bienCambio ? 0 : 1);
+  }
   const token = new URL(pago.url).searchParams.get('token');
   console.log(`\nPaga aquí (tienes 15 minutos):\n${pago.url}\nOrden ${pago.ordenComercio} · $${pago.monto} · ${pago.ambiente}\nEsperando el pago...`);
 
