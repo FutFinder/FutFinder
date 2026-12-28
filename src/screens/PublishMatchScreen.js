@@ -1474,6 +1474,7 @@ function PublishedView({ match, reservados = 0, onOpen, onShare, onInvitar, onBa
               {match?.modalidad ? (
                 <Tag label={modalidadLabel(match)} tone="green" />
               ) : null}
+              {categoriaLabel(match?.categoria) ? <Tag label={categoriaLabel(match.categoria)} /> : null}
               <Tag label={nivelLabel(match?.nivel)} />
               <Tag label={`${match?.duracion_min} min`} />
             </View>

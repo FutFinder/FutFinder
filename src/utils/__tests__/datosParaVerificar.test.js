@@ -56,3 +56,28 @@ test('EN WEB SOBREVIVEN A LA RECARGA (SESSIONSTORAGE) Y SE BORRAN AL OLVIDARLOS'
     else globalThis.sessionStorage = previo;
   }
 });
+
+test('recargar la página a mitad de la verificación vuelve a pedir el código, no a la portada', () => {
+  const previo = globalThis.sessionStorage;
+  const caja = new Map();
+  globalThis.sessionStorage = {
+    getItem: (k) => (caja.has(k) ? caja.get(k) : null),
+    setItem: (k, v) => caja.set(k, String(v)),
+    removeItem: (k) => caja.delete(k),
+  };
+  try {
+    const { hayVerificacionAMedias, guardarDatosParaVerificar: guardar, olvidarDatosParaVerificar: olvidar } = require('../datosParaVerificar.js');
+    olvidar();
+    assert.equal(hayVerificacionAMedias(), false);
+    guardar({ email: 'usuario@correo.cl', registro: true });
+    assert.equal(hayVerificacionAMedias(), true);
+    assert.equal(hayVerificacionAMedias(Date.now() + 31 * 60 * 1000), false, 'una vieja no se retoma');
+    olvidar();
+    assert.equal(hayVerificacionAMedias(), false, 'abandonar o terminar el alta la borra');
+  } finally {
+    if (previo === undefined) delete globalThis.sessionStorage;
+    else globalThis.sessionStorage = previo;
+  }
+  const splash = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../screens/SplashScreen.js'), 'utf8');
+  assert.match(splash, /hayVerificacionAMedias\(\)\) \{[\s\S]*?name: 'Welcome' \}, \{ name: 'Verification' \}/);
+});

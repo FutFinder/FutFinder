@@ -194,7 +194,7 @@ async function leerClubActivoGuardado() {
   }
 }
 
-async function guardarClubActivo(id) {
+export async function guardarClubActivo(id) {
   try {
     await AsyncStorage.setItem(CLUB_ACTIVO_KEY, id);
   } catch (e) {

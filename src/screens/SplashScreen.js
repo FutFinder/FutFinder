@@ -18,6 +18,7 @@ import { getOnboardingState } from '../services/profile';
 import { getInitialRouteName, rutasTrasEntrar } from '../utils/routing';
 import { useAuth } from '../contexts/AuthContext';
 import { conTecho } from '../utils/conTecho';
+import { hayVerificacionAMedias } from '../utils/datosParaVerificar';
 import { consumirErrorDeOAuth } from '../utils/errorDeOAuth';
 import { notify } from '../utils/notify';
 
@@ -155,6 +156,10 @@ export default function SplashScreen({ navigation }) {
           navigation.reset(rutasTrasEntrar(consumePendingDestination()));
         } else if (dest === 'LocationPermission') {
           navigation.reset({ index: 0, routes: [{ name: 'LocationPermission' }] });
+        } else if (hayVerificacionAMedias()) {
+          // La página se recargó con el código pedido: se sigue ahí. Con la
+          // portada debajo, «volver» abandona el alta como siempre.
+          navigation.reset({ index: 1, routes: [{ name: 'Welcome' }, { name: 'Verification' }] });
         } else {
           navigation.replace('Welcome');
           // Volvió de Google sin sesión: se dice por qué.

@@ -17,6 +17,7 @@ import {
 import { paleta as C, fuentes as F, alfa } from '../../theme/colors';
 import { temaClub } from '../../theme/clubThemes';
 import { modalidadInline } from '../../utils/clubModalidad';
+import { categoriaLabel } from '../../services/matchRules';
 import BannerBackdrop from '../ds/BannerBackdrop';
 import ClubLogo from './ClubLogo';
 import NivelChip from './NivelChip';
@@ -63,7 +64,7 @@ export default function ClubHeader({
   onMiembros,
 }) {
   const modalidad = modalidadInline(club?.modalidad);
-  const lugar = [club?.comuna, modalidad].filter(Boolean);
+  const lugar = [club?.comuna, modalidad, categoriaLabel(club?.categoria)].filter(Boolean);
   const palabraIntegrantes = totalMiembros === 1 ? 'integrante' : 'integrantes';
 
   return (

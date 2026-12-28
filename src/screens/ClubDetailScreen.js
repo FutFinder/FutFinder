@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  Share,
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
@@ -32,6 +31,7 @@ import Banner from '../components/Banner';
 import ClubHeader from '../components/club/ClubHeader';
 import ReportPlayerSheet from '../components/player/ReportPlayerSheet';
 import useConfirmacion from '../components/useConfirmacion';
+import { compartirTexto } from '../utils/compartirTexto';
 import { goBackOrPartidos } from '../utils/navigation';
 import { reportarContenido } from '../services/reports';
 import RivalClubCard, { ANCHO_TARJETA_RIVAL } from '../components/club/RivalClubCard';
@@ -387,13 +387,12 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
 
   const handleShare = async () => {
     if (!club) return;
-    try {
-      await Share.share({
-        // Con el enlace: antes se mandaba sólo el nombre y quien lo recibía no
-        // tenía cómo llegar al club.
-        message: mensajeCompartirClub(club, `${URL_PUBLICA}/clubes/${club.id}`),
-      });
-    } catch {
+    // Con el enlace: antes se mandaba sólo el nombre y quien lo recibía no
+    // tenía cómo llegar al club.
+    const como = await compartirTexto(mensajeCompartirClub(club, `${URL_PUBLICA}/clubes/${club.id}`));
+    if (como === 'copiado') {
+      setBanner({ type: 'success', title: 'Enlace copiado', message: 'Pégalo donde quieras compartirlo.' });
+    } else if (como === 'error') {
       setBanner({
         type: 'error',
         title: 'No se pudo compartir',

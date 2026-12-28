@@ -7,7 +7,6 @@ import {
   Pressable,
   Image,
   Modal,
-  Share,
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -69,6 +68,7 @@ import { isBlockedByMe, blockUser, unblockUser } from '../services/blockedUsers'
 import { isSupabaseConfigured } from '../services/supabase';
 // `irAPestana`: mi propio perfil también se abre apilado (UserProfile con mi
 // id) y ahí `navigate('ClubsTab')` no tenía a dónde ir.
+import { compartirTexto } from '../utils/compartirTexto';
 import { goBackOrPartidos, irAPestana } from '../utils/navigation';
 import { useTrueScoreAjustes } from '../services/trueScore';
 import { useClubsHome } from '../contexts/ClubsHomeContext';
@@ -336,13 +336,14 @@ export default function ProfileScreen({ navigation, route }) {
 
   const handleShare = async () => {
     if (!profile) return;
-    try {
-      await Share.share({
-        message: `Mira el perfil de @${profile.username || 'jugador'} en FutFinder${
+    const como = await compartirTexto(
+      `Mira el perfil de @${profile.username || 'jugador'} en FutFinder${
           profile.comuna ? ` · ${profile.comuna}` : ''
-        }${profile.id ? `\n${URL_PUBLICA}/jugador/${profile.id}` : ''}`,
-      });
-    } catch {
+        }${profile.id ? `\n${URL_PUBLICA}/jugador/${profile.id}` : ''}`
+    );
+    if (como === 'copiado') {
+      showBanner('success', 'Enlace copiado', 'Pégalo donde quieras compartirlo.');
+    } else if (como === 'error') {
       showBanner('error', 'No se pudo compartir', 'Inténtalo de nuevo en unos segundos.');
     }
   };
