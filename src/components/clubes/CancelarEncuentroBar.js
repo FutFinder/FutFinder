@@ -52,6 +52,8 @@ export default function CancelarEncuentroBar({
 }) {
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState('');
+  // Un error de un intento anterior no recibe a quien vuelve a abrir el panel.
+  const [enviado, setEnviado] = useState(false);
 
   // Sin encuentro publicado no hay nada que cancelar y tampoco nada que
   // explicar: la barra no existe. Un aviso acá sería ruido en un hilo que
@@ -122,7 +124,7 @@ export default function CancelarEncuentroBar({
             accessibilityLabel="Motivo de la cancelación, obligatorio"
           />
 
-          {!!error && (
+          {!!error && enviado && !ocupado && (
             <View style={styles.errorBox}>
               <TriangleAlert color={C.amber} size={13} strokeWidth={2.2} />
               <Text style={styles.errorTxt}>{error}</Text>
@@ -140,6 +142,7 @@ export default function CancelarEncuentroBar({
                 onPress={() => {
                   setAbierto(false);
                   setMotivo('');
+                  setEnviado(false);
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="Volver sin cancelar el encuentro"
@@ -148,7 +151,10 @@ export default function CancelarEncuentroBar({
                 <Text style={styles.btnTxt}>Volver</Text>
               </Pressable>
               <Pressable
-                onPress={() => onCancelar?.(revision.motivo)}
+                onPress={() => {
+                  setEnviado(true);
+                  onCancelar?.(revision.motivo);
+                }}
                 disabled={!revision.ok}
                 accessibilityRole="button"
                 accessibilityLabel="Confirmar la cancelación del encuentro"

@@ -89,6 +89,10 @@ export function contarFiltrosActivos({ modalidad, region, comuna, fromHour = 0, 
  * La hora también se lee sin los dos puntos («2130», «21.30»): se escribe a
  * mano, y en varios teclados numéricos los dos puntos no están a la vista.
  */
+export function modalidadInicial(club) {
+  return ['futbol5', 'futbol7', 'futbol11'].includes(club?.modalidad) ? club.modalidad : 'futbol7';
+}
+
 export function parseFechaHora(fechaStr, horaStr) {
   const dParts = (fechaStr || '').split('/');
   const tParts = /^(\d{1,2})\s*[:.]?\s*(\d{2})$/.exec((horaStr || '').trim());

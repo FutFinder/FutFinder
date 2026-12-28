@@ -50,6 +50,9 @@ export default function IncomparecenciaYRevisionBar({
 }) {
   const [abierto, setAbierto] = useState(null); // 'incomparecencia' | 'revision' | null
   const [texto, setTexto] = useState('');
+  // El error es del padre y sobrevive al panel: sólo se muestra si es del
+  // envío de este formulario, no de uno anterior.
+  const [enviado, setEnviado] = useState(false);
 
   const puedeInformar = !!incomparecencia?.puedeInformar;
   const yaInformada = !!incomparecencia?.yaInformada;
@@ -69,13 +72,18 @@ export default function IncomparecenciaYRevisionBar({
   const cerrar = () => {
     setAbierto(null);
     setTexto('');
+    setEnviado(false);
   };
 
-  const confirmar = () => {
+  // Se cierra cuando se sabe que llegó. Antes se cerraba al tocar: si fallaba,
+  // el error se dibujaba en un panel que ya no estaba y lo escrito se perdía.
+  const confirmar = async () => {
     if (!revisado.ok) return;
-    if (esRevision) onSolicitar?.(revisado.motivo, revision?.sancionId || null);
-    else onInformar?.(revisado.motivo);
-    cerrar();
+    setEnviado(true);
+    const listo = esRevision
+      ? await onSolicitar?.(revisado.motivo, revision?.sancionId || null)
+      : await onInformar?.(revisado.motivo);
+    if (listo) cerrar();
   };
 
   return (
@@ -104,7 +112,7 @@ export default function IncomparecenciaYRevisionBar({
                 style={({ pressed }) => [styles.row, styles.tocable, pressed && styles.pressed]}
               >
                 <UserX color={C.amber} size={15} strokeWidth={2.2} />
-                <Text style={styles.accionTxt}>Informar incomparecencia</Text>
+                <Text style={styles.accionTxt}>El rival no se presentó</Text>
               </Pressable>
             ) : (
               <View style={styles.row}>
@@ -172,7 +180,7 @@ export default function IncomparecenciaYRevisionBar({
               : 'Qué pasó en el partido, obligatorio'}
           />
 
-          {!!error && (
+          {!!error && enviado && !ocupado && (
             <View style={styles.errorBox}>
               <TriangleAlert color={C.amber} size={13} strokeWidth={2.2} />
               <Text style={styles.errorTxt}>{error}</Text>
@@ -307,5 +315,5 @@ const styles = StyleSheet.create({
   },
   btnInactivo: { opacity: 0.45 },
   btnTxt: { color: C.textPrimary, fontSize: 12.5, fontFamily: F.extraBold },
-  btnGraveTxt: { color: C.amber, fontSize: 12.5, fontFamily: F.extraBold },
+  btnGraveTxt: { color: C.amber, textAlign: 'center', fontSize: 12.5, fontFamily: F.extraBold },
 });

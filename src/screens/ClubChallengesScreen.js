@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
   ArrowUpDown,
   Plus,
+  ChevronRight,
 } from 'lucide-react-native';
 
 import Banner from '../components/Banner';
@@ -54,10 +55,13 @@ import {
 import { modalidadInline } from '../utils/clubMeta';
 import { distanciaEntreClubes } from '../utils/distancia';
 import { textoClubesBuscando } from '../utils/clubAvisos';
+import { getSancionVigente } from '../services/clubSanctions';
+import { textoDeSancion } from '../utils/cancelacionEncuentro';
 import { resumenEstadisticas } from '../utils/historialClub';
 import { haceCuanto } from '../utils/tiempoRelativo';
 import {
   parseFechaHora,
+  modalidadInicial,
   formatFecha,
   formatHora,
   borradorListo,
@@ -117,7 +121,8 @@ function fmtFecha(iso) {
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const hh = String(d.getHours()).padStart(2, '0');
   const mi = String(d.getMinutes()).padStart(2, '0');
-  return `${dd}/${mm} · ${hh}:${mi}`;
+  const dia = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()];
+  return `${dia} ${dd}/${mm} · ${hh}:${mi}`;
 }
 
 /**
@@ -163,6 +168,9 @@ export default function ClubChallengesScreen({ navigation, route }) {
   const [clubesResp, setClubesResp] = useState(null);
   const [nombreDeMiClub, setNombreDeMiClub] = useState('Mi club');
   const [clubActual, setClubActual] = useState(null);
+  // Un club sancionado no puede publicar, responder ni aceptar: se dice al
+  // entrar, no después de llenar el formulario.
+  const [sancion, setSancion] = useState(null);
 
   // ── Tablero abierto ────────────────────────────────────────────
   const [misPublicaciones, setMisPublicaciones] = useState([]);
@@ -191,6 +199,8 @@ export default function ClubChallengesScreen({ navigation, route }) {
   );
   // Cómo se abrió el borrador: contra esto se decide si hay algo que perder.
   const draftBaseRef = useRef(draft);
+  const editIdRef = useRef(null);
+  editIdRef.current = editId;
   // Se llegó directo a una sub-vista (desde el calendario, Inicio o un
   // aviso): ahí el atrás sale de la pantalla, porque la lista nunca se vio.
   const entradaDirectaRef = useRef(subScreen !== 'lista');
@@ -289,15 +299,26 @@ export default function ClubChallengesScreen({ navigation, route }) {
   }, [subScreen, clubesPub, puedoPublicar]);
 
   const load = useCallback(async () => {
-    const [{ data: clubesPubData }, { data: clubesRespData }, { data: miClub }] = await Promise.all([
+    const [{ data: clubesPubData }, { data: clubesRespData }, { data: miClub }, { data: vigente }] = await Promise.all([
       getMisClubesConPermiso(['pubChallenge']),
       getMisClubesConPermiso(['answerChallenge']),
       getClubById(clubId),
+      getSancionVigente([clubId]),
     ]);
+    setSancion(vigente || null);
     setClubesPub(clubesPubData ?? null);
     setClubesResp(clubesRespData ?? null);
     if (miClub?.nombre) setNombreDeMiClub(miClub.nombre);
     setClubActual(miClub || null);
+    // Entrando directo al borrador, la modalidad del club se sabe recién acá;
+    // sólo se pone si la persona no ha tocado nada.
+    setDraft((d) => {
+      if (d !== draftBaseRef.current) return d;
+      if (editIdRef.current) return d;
+      const conModalidad = { ...d, modalidad: modalidadInicial(miClub) };
+      draftBaseRef.current = conModalidad;
+      return conModalidad;
+    });
 
     const peticion = ++peticionRef.current;
     const [{ data: mias, error: eMias }, { data: browse, error: eBrowse }] = await Promise.all([
@@ -368,8 +389,10 @@ export default function ClubChallengesScreen({ navigation, route }) {
 
   // ── Tablero abierto: acciones ─────────────────────────────────
   const abrirPublicar = () => {
-    draftBaseRef.current = BLANK_DRAFT;
-    setDraft(BLANK_DRAFT);
+    const enBlanco = { ...BLANK_DRAFT, modalidad: modalidadInicial(clubActual) };
+    draftBaseRef.current = enBlanco;
+    setDraft(enBlanco);
+    setBanner(null);
     setEditId(null);
     setSubScreen('publicar');
   };
@@ -566,6 +589,13 @@ export default function ClubChallengesScreen({ navigation, route }) {
 
   const cerrarDetalle = () => setDetalle(null);
 
+  // Para decidir hay que poder mirar al otro club: su historial y su gente.
+  const verClub = (id) => {
+    if (!id) return;
+    setDetalle(null);
+    navigation.navigate('ClubDetail', { clubId: id });
+  };
+
   // La hoja sigue a la lista, no a la copia del momento en que se abrió: si el
   // otro club la edita se ve lo nuevo, y si la retira no se ofrece responder.
   const detalleVivo = detalle ? browsing.find((b) => b.id === detalle.id) : null;
@@ -646,7 +676,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
     return (
       <SafeAreaView edges={['top']} style={styles.root}>
         <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
+          <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Volver" hitSlop={8} style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
             <ArrowLeft color={C.textPrimary} size={18} strokeWidth={2.2} />
           </Pressable>
           <Text style={styles.headerTitle}>Desafíos abiertos</Text>
@@ -668,6 +698,8 @@ export default function ClubChallengesScreen({ navigation, route }) {
           puedoResponder={puedoResponder}
           working={working}
           banner={banner}
+          sancion={sancion}
+          onVerClub={verClub}
           onCloseBanner={() => setBanner(null)}
           onBack={volverALista}
           draft={draft}
@@ -681,6 +713,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
             if (pub) handleCancelPublicacion(pub);
           }}
           respuestas={respuestas}
+          pubDeRespuestas={misPublicaciones.find((p) => p.id === respuestasDe) || null}
           estadoRespuestas={estadoRespuestas}
           onReintentarRespuestas={() => abrirRespuestas({ id: respuestasDe })}
           onAceptar={handleAceptarRespuesta}
@@ -700,9 +733,11 @@ export default function ClubChallengesScreen({ navigation, route }) {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={tema.main} colors={[tema.main]} />}
       >
-        {banner && <Banner {...banner} onClose={() => setBanner(null)} />}
+        {/* Con la hoja abierta el aviso va en ella, no también detrás. */}
+        {banner && !detalle ? <Banner {...banner} onClose={() => setBanner(null)} /> : null}
+        {sancion ? <Banner type="error" title="Tu club está sancionado" message={textoDeSancion(sancion)} /> : null}
 
-        {puedoPublicar ? <PublicarBoton onPublicar={abrirPublicar} /> : null}
+        {puedoPublicar && !sancion ? <PublicarBoton onPublicar={abrirPublicar} /> : null}
 
         <MisDesafiosCarrusel
           tema={tema}
@@ -719,6 +754,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
         <View style={styles.controlsRow}>
           <Pressable
             onPress={() => setFiltroSheetOpen(true)}
+            accessibilityRole="button"
             style={({ pressed }) => [styles.filterBtnBig, pressed && { opacity: 0.85 }]}
           >
             <SlidersHorizontal color={C.textPrimary} size={16} strokeWidth={2.1} />
@@ -726,6 +762,8 @@ export default function ClubChallengesScreen({ navigation, route }) {
           </Pressable>
           <Pressable
             onPress={() => setSort((s) => (s === 'cerca' ? 'pronto' : 'cerca'))}
+            accessibilityRole="button"
+            accessibilityLabel={`Orden: ${sort === 'cerca' ? 'más cerca' : 'fecha más próxima'}. Toca para cambiarlo`}
             style={({ pressed }) => [styles.sortBtnBig, pressed && { opacity: 0.85 }]}
           >
             <ArrowUpDown color={C.textSecondary} size={14} strokeWidth={2.1} />
@@ -779,6 +817,8 @@ export default function ClubChallengesScreen({ navigation, route }) {
         onRetirar={handleRetirarMiRespuesta}
         onReconsiderar={handleReconsiderarMiRespuesta}
         banner={banner}
+        sancion={sancion}
+        onVerClub={verClub}
         onCloseBanner={() => setBanner(null)}
       />
 
@@ -834,7 +874,7 @@ export default function ClubChallengesScreen({ navigation, route }) {
 function Header({ navigation, buscando }) {
   return (
     <View style={styles.header}>
-      <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
+      <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Volver" hitSlop={8} style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
         <ArrowLeft color={C.textPrimary} size={18} strokeWidth={2.2} />
       </Pressable>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -950,6 +990,7 @@ function MisDesafiosCarrusel({ tema, puedoPublicar, puedoResponder, misPublicaci
               <View style={styles.mineActionsRow}>
                 <Pressable
                   onPress={() => onVerRespuestas(pub)}
+                  accessibilityRole="button"
                   style={({ pressed }) => [
                     styles.mineCta,
                     { backgroundColor: hayRespuestas ? tema.main : C.chip },
@@ -961,7 +1002,7 @@ function MisDesafiosCarrusel({ tema, puedoPublicar, puedoResponder, misPublicaci
                   </Text>
                 </Pressable>
                 {puedoPublicar ? (
-                  <Pressable onPress={() => onEditar(pub)} style={({ pressed }) => [styles.mineEditBtn, pressed && { opacity: 0.7 }]}>
+                  <Pressable onPress={() => onEditar(pub)} accessibilityRole="button" accessibilityLabel="Editar publicación" style={({ pressed }) => [styles.mineEditBtn, pressed && { opacity: 0.7 }]}>
                     <Text style={styles.mineEditBtnText}>Editar</Text>
                   </Pressable>
                 ) : null}
@@ -989,7 +1030,7 @@ function CandidateCard({ pub, tema, miRespuesta, onOpen }) {
   const miniLabel = miRespuesta ? RESPUESTA_MINI_LABEL[miRespuesta.estado] : null;
 
   return (
-    <Pressable onPress={onOpen} style={({ pressed }) => [styles.browseCard, pressed && { borderColor: tema.border }]}>
+    <Pressable onPress={onOpen} accessibilityRole="button" style={({ pressed }) => [styles.browseCard, pressed && { borderColor: tema.border }]}>
       <View style={styles.browseHeaderRow}>
         {pub.club?.foto_url ? (
           <Image source={{ uri: pub.club.foto_url }} style={styles.logo} />
@@ -1041,7 +1082,7 @@ function CandidateCard({ pub, tema, miRespuesta, onOpen }) {
 
 /* ── Tablero abierto: hoja de detalle + responder ───────────────── */
 
-function DetailSheet({ visible, pub, cerrada, tema, puedoResponder, miRespuesta, mensaje, setMensaje, working, onClose, onEnviar, onRetirar, onReconsiderar, banner, onCloseBanner }) {
+function DetailSheet({ visible, pub, cerrada, tema, puedoResponder, miRespuesta, mensaje, setMensaje, working, onClose, onEnviar, onRetirar, onReconsiderar, banner, onCloseBanner, sancion, onVerClub }) {
   const facts = pub
     ? [
         { k: 'Formato', v: modalidadInline(pub.modalidad) },
@@ -1063,7 +1104,12 @@ function DetailSheet({ visible, pub, cerrada, tema, puedoResponder, miRespuesta,
           {pub && banner ? <Banner {...banner} onClose={onCloseBanner} /> : null}
           {pub && (
             <>
-              <View style={styles.sheetHeaderRow}>
+              <Pressable
+                onPress={() => onVerClub(pub.club_id)}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver el club ${pub.club?.nombre || ''}`.trim()}
+                style={({ pressed }) => [styles.sheetHeaderRow, pressed && { opacity: 0.7 }]}
+              >
                 {pub.club?.foto_url ? (
                   <Image source={{ uri: pub.club.foto_url }} style={styles.logoLg} />
                 ) : (
@@ -1076,7 +1122,8 @@ function DetailSheet({ visible, pub, cerrada, tema, puedoResponder, miRespuesta,
                   <Text style={styles.sheetSubtitle} numberOfLines={1}>{resumenEstadisticas(pub.estadisticas) || 'Sin partidos jugados'}</Text>
                 </View>
                 <NivelChip nivel={pub.club?.nivel} compacto />
-              </View>
+                <ChevronRight color={C.textMuted} size={18} strokeWidth={2.2} />
+              </Pressable>
 
               <View style={styles.factsGrid}>
                 {facts.map((fa) => (
@@ -1106,13 +1153,20 @@ function DetailSheet({ visible, pub, cerrada, tema, puedoResponder, miRespuesta,
                 </View>
               ) : null}
 
-              {!cerrada && puedoResponder && (
+              {!cerrada && puedoResponder && sancion && miRespuesta?.estado !== 'pendiente' ? (
+                <View style={styles.sheetRespondedBox}>
+                  <Text style={styles.sheetRespondedTextMuted}>{textoDeSancion(sancion)}</Text>
+                </View>
+              ) : null}
+
+              {!cerrada && puedoResponder && (!sancion || miRespuesta?.estado === 'pendiente') && (
                 miRespuesta ? (
                   miRespuesta.estado === 'pendiente' ? (
                     <View style={styles.sheetRespondedBox}>
                       <Text style={styles.sheetRespondedText}>Ya enviaste tu respuesta. {pub.club?.nombre || 'El club'} todavía no elige.</Text>
                       <Pressable
                         onPress={() => onRetirar(miRespuesta)}
+                        accessibilityRole="button"
                         disabled={working}
                         style={({ pressed }) => [styles.withdrawFullBtn, pressed && !working && { opacity: 0.7 }]}
                       >
@@ -1122,6 +1176,7 @@ function DetailSheet({ visible, pub, cerrada, tema, puedoResponder, miRespuesta,
                   ) : miRespuesta.estado === 'retirada' ? (
                     <Pressable
                       onPress={() => onReconsiderar(miRespuesta)}
+                      accessibilityRole="button"
                       disabled={working}
                       style={({ pressed }) => [styles.sheetPrimary, { backgroundColor: C.green }, pressed && !working && { opacity: 0.85 }]}
                     >
@@ -1137,7 +1192,7 @@ function DetailSheet({ visible, pub, cerrada, tema, puedoResponder, miRespuesta,
                     <TextInput
                       value={mensaje}
                       onChangeText={setMensaje}
-                      placeholder="Cuéntales por qué les sirve (opcional)"
+                      placeholder="Cuéntales por qué les sirve (opcional)" accessibilityLabel="Mensaje para el otro club, opcional"
                       placeholderTextColor={C.textMuted}
                       multiline
                       maxLength={300}
@@ -1145,6 +1200,7 @@ function DetailSheet({ visible, pub, cerrada, tema, puedoResponder, miRespuesta,
                     />
                     <Pressable
                       onPress={onEnviar}
+                      accessibilityRole="button"
                       disabled={working}
                       style={({ pressed }) => [styles.sheetPrimary, { backgroundColor: C.green }, pressed && !working && { opacity: 0.85 }, working && { opacity: 0.6 }]}
                     >
@@ -1208,7 +1264,7 @@ function FilterSheet({
               <Text style={styles.sheetTitle}>Filtros</Text>
               <Text style={styles.sheetSubtitle}>{count} {count === 1 ? 'coincide' : 'coinciden'}</Text>
             </View>
-            <Pressable onPress={onLimpiar} style={({ pressed }) => [styles.clearBtn, pressed && { opacity: 0.7 }]}>
+            <Pressable onPress={onLimpiar} accessibilityRole="button" style={({ pressed }) => [styles.clearBtn, pressed && { opacity: 0.7 }]}>
               <Text style={styles.clearBtnText}>Limpiar</Text>
             </Pressable>
           </View>
@@ -1222,6 +1278,8 @@ function FilterSheet({
                   <Pressable
                     key={o.label}
                     onPress={() => setFiltroModalidad(o.value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: filtroModalidad === o.value }}
                     style={[styles.optionChip, activo && { backgroundColor: tema.soft, borderColor: tema.main }]}
                   >
                     <Text style={[styles.optionChipText, activo && { color: tema.main }]}>{o.label}</Text>
@@ -1231,7 +1289,7 @@ function FilterSheet({
             </View>
 
             <Text style={styles.fieldLabel}>Región</Text>
-            <Pressable onPress={onAbrirPickerRegion} style={({ pressed }) => [styles.pickerField, pressed && { opacity: 0.85 }]}>
+            <Pressable onPress={onAbrirPickerRegion} accessibilityRole="button" accessibilityLabel={`Región: ${filtroRegion || 'todas'}`} style={({ pressed }) => [styles.pickerField, pressed && { opacity: 0.85 }]}>
               <Text style={[styles.pickerFieldText, !filtroRegion && { color: C.textMuted }]} numberOfLines={1}>
                 {filtroRegion || 'Todas las regiones'}
               </Text>
@@ -1240,6 +1298,8 @@ function FilterSheet({
             <Text style={styles.fieldLabel}>Comuna</Text>
             <Pressable
               onPress={onAbrirPickerComuna}
+              accessibilityRole="button"
+              accessibilityLabel={`Comuna: ${filtroComuna || 'todas'}`}
               disabled={!filtroRegion}
               style={({ pressed }) => [styles.pickerField, pressed && filtroRegion && { opacity: 0.85 }, !filtroRegion && { opacity: 0.5 }]}
             >
@@ -1277,6 +1337,8 @@ function HourBound({ label, value, min, max, onChange, tema }) {
         <Pressable
           disabled={atMin}
           onPress={() => onChange(value - 1)}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: una hora menos`}
           style={({ pressed }) => [styles.hourBoundBtn, pressed && !atMin && { opacity: 0.7 }, atMin && { opacity: 0.35 }]}
         >
           <Text style={styles.hourBoundBtnText}>−</Text>
@@ -1285,6 +1347,8 @@ function HourBound({ label, value, min, max, onChange, tema }) {
         <Pressable
           disabled={atMax}
           onPress={() => onChange(value + 1)}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: una hora más`}
           style={({ pressed }) => [styles.hourBoundBtn, pressed && !atMax && { opacity: 0.7, borderColor: tema.main }, atMax && { opacity: 0.35 }]}
         >
           <Text style={[styles.hourBoundBtnText, !atMax && { color: tema.main }]}>+</Text>
@@ -1313,10 +1377,13 @@ function TableroSubScreen({
   onCancelPublicacion,
   respuestas,
   estadoRespuestas,
+  pubDeRespuestas,
   onReintentarRespuestas,
   onAceptar,
   onRechazar,
   onReconsiderar,
+  sancion,
+  onVerClub,
 }) {
   const patch = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
   const listo = borradorListo(draft);
@@ -1328,8 +1395,12 @@ function TableroSubScreen({
       ? `${publicadaHace(editingPub.created_at)}${
           editingPub.respuestasCount ? ` · ${editingPub.respuestasCount} ${editingPub.respuestasCount === 1 ? 'respuesta' : 'respuestas'}` : ''
         }`
-      : subScreen === 'respuestas' && respuestas.length
-      ? `${respuestas.length} ${respuestas.length === 1 ? 'respuesta' : 'respuestas'}`
+      : subScreen === 'respuestas'
+      ? [
+          // De cuál publicación: un club puede tener varias abiertas.
+          pubDeRespuestas && `${modalidadInline(pubDeRespuestas.modalidad)} · ${fmtFecha(pubDeRespuestas.fecha_propuesta)}`,
+          respuestas.length > 0 && `${respuestas.length} ${respuestas.length === 1 ? 'respuesta' : 'respuestas'}`,
+        ].filter(Boolean).join(' · ')
       : '';
 
   // Como quedó entendida, no como se escribió: «2130» se publica 21:30.
@@ -1341,7 +1412,7 @@ function TableroSubScreen({
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.subHeaderRow}>
-        <Pressable onPress={onBack} hitSlop={8} style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Volver" hitSlop={8} style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
           <ArrowLeft color={C.textPrimary} size={18} strokeWidth={2.2} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -1357,15 +1428,16 @@ function TableroSubScreen({
       </View>
 
       {banner && <Banner {...banner} onClose={onCloseBanner} />}
+      {sancion ? <Banner type="error" title="Tu club está sancionado" message={textoDeSancion(sancion)} /> : null}
 
       {(subScreen === 'publicar' || subScreen === 'editar') && (
         <>
           <Text style={styles.fieldLabel}>Modalidad</Text>
-          <View style={styles.chipsRow}>
+          <View style={[styles.chipsRow, styles.chipsDeModalidad]}>
             {['futbol5', 'futbol7', 'futbol11'].map((m) => {
               const activo = draft.modalidad === m;
               return (
-                <Pressable key={m} onPress={() => patch('modalidad', m)} style={[styles.optionChip, activo && { backgroundColor: tema.soft, borderColor: tema.main }]}>
+                <Pressable key={m} onPress={() => patch('modalidad', m)} accessibilityRole="radio" accessibilityState={{ checked: activo }} style={[styles.optionChip, activo && { backgroundColor: tema.soft, borderColor: tema.main }]}>
                   <Text style={[styles.optionChipText, activo && { color: tema.main }]}>{modalidadInline(m)}</Text>
                 </Pressable>
               );
@@ -1375,33 +1447,34 @@ function TableroSubScreen({
           <View style={styles.row2}>
             <View style={{ flex: 1 }}>
               <Text style={styles.fieldLabel}>Fecha propuesta</Text>
-              <TextInput style={styles.input} placeholder="DD/MM/AAAA" placeholderTextColor={C.textMuted} value={draft.fechaStr} onChangeText={(v) => patch('fechaStr', v)} keyboardType="numbers-and-punctuation" />
+              <TextInput style={styles.input} placeholder="DD/MM/AAAA" accessibilityLabel="Fecha propuesta, día mes y año" placeholderTextColor={C.textMuted} value={draft.fechaStr} onChangeText={(v) => patch('fechaStr', v)} keyboardType="numbers-and-punctuation" />
             </View>
             <View style={{ width: 110 }}>
               <Text style={styles.fieldLabel}>Hora</Text>
-              <TextInput style={styles.input} placeholder="HH:MM" placeholderTextColor={C.textMuted} value={draft.horaStr} onChangeText={(v) => patch('horaStr', v)} keyboardType="numbers-and-punctuation" />
+              <TextInput style={styles.input} placeholder="HH:MM" accessibilityLabel="Hora propuesta" placeholderTextColor={C.textMuted} value={draft.horaStr} onChangeText={(v) => patch('horaStr', v)} keyboardType="numbers-and-punctuation" />
             </View>
           </View>
           <View style={styles.chipsRow}>
             {['20:00', '21:00', '22:00'].map((h) => (
-              <Pressable key={h} onPress={() => patch('horaStr', h)} style={styles.hourChip}>
+              <Pressable key={h} onPress={() => patch('horaStr', h)} accessibilityRole="button" style={styles.hourChip}>
                 <Text style={styles.hourChipText}>{h}</Text>
               </Pressable>
             ))}
           </View>
 
           <Text style={styles.fieldLabel}>Zona / cancha (opcional)</Text>
-          <TextInput style={styles.input} placeholder="Ej: Cancha La Reina — o déjalo para acordar por chat" placeholderTextColor={C.textMuted} value={draft.zona} onChangeText={(v) => patch('zona', v)} maxLength={120} />
+          <TextInput style={styles.input} placeholder="Ej: Cancha La Reina — o déjalo para acordar por chat" accessibilityLabel="Zona o recinto, opcional" placeholderTextColor={C.textMuted} value={draft.zona} onChangeText={(v) => patch('zona', v)} maxLength={120} />
 
           <Text style={styles.fieldLabel}>Mensaje (opcional)</Text>
-          <TextInput style={[styles.input, styles.inputMultiline]} placeholder="Un saludo o detalles del reto..." placeholderTextColor={C.textMuted} value={draft.mensaje} onChangeText={(v) => patch('mensaje', v)} multiline maxLength={300} />
+          <TextInput style={[styles.input, styles.inputMultiline]} placeholder="Un saludo o detalles del reto..." accessibilityLabel="Mensaje, opcional" placeholderTextColor={C.textMuted} value={draft.mensaje} onChangeText={(v) => patch('mensaje', v)} multiline maxLength={300} />
 
           <Text style={styles.formSummary}>{resumenTexto}</Text>
 
           <Pressable
             onPress={onSubmitDraft}
-            disabled={!listo || working}
-            style={({ pressed }) => [styles.submitBtn, { backgroundColor: listo ? tema.main : C.chip }, pressed && listo && !working && { opacity: 0.85 }]}
+            accessibilityRole="button"
+            disabled={!listo || working || (!!sancion && !editId)}
+            style={({ pressed }) => [styles.submitBtn, { backgroundColor: listo ? tema.main : C.chip }, !!sancion && !editId && { opacity: 0.45 }, pressed && listo && !working && { opacity: 0.85 }]}
           >
             {working ? (
               <ActivityIndicator color={listo ? tema.ink : C.textMuted} />
@@ -1413,7 +1486,7 @@ function TableroSubScreen({
           </Pressable>
 
           {editId && (
-            <Pressable onPress={onCancelPublicacion} style={({ pressed }) => [styles.withdrawFullBtn, pressed && { opacity: 0.7 }]}>
+            <Pressable onPress={onCancelPublicacion} accessibilityRole="button" style={({ pressed }) => [styles.withdrawFullBtn, pressed && { opacity: 0.7 }]}>
               <Text style={styles.withdrawFullBtnText}>Retirar publicación</Text>
             </Pressable>
           )}
@@ -1438,8 +1511,14 @@ function TableroSubScreen({
           </View>
         ) : (
           respuestas.map((r) => (
-            <View key={r.id} style={[styles.responseCard, r.estado === 'rechazada' && { opacity: 0.55 }]}>
-              <View style={styles.browseHeaderRow}>
+            <View key={r.id} style={styles.responseCard}>
+              {/* Atenuado lo rechazado, no «Reconsiderar»: parecía apagado. */}
+              <Pressable
+                onPress={() => onVerClub(r.club_id)}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver el club ${r.club?.nombre || ''}`.trim()}
+                style={({ pressed }) => [styles.browseHeaderRow, (pressed || r.estado === 'rechazada') && { opacity: 0.55 }]}
+              >
                 {r.club?.foto_url ? (
                   <Image source={{ uri: r.club.foto_url }} style={styles.logo} />
                 ) : (
@@ -1452,19 +1531,20 @@ function TableroSubScreen({
                   <Text style={styles.metaText} numberOfLines={1}>{resumenEstadisticas(r.estadisticas) || 'Sin partidos jugados'}</Text>
                 </View>
                 {r.estado === 'rechazada' && <EstadoBadge estado="rechazado" />}
-              </View>
-              {r.mensaje ? <Text style={styles.responseMensaje}>&quot;{r.mensaje}&quot;</Text> : null}
+                <ChevronRight color={C.textMuted} size={18} strokeWidth={2.2} />
+              </Pressable>
+              {r.mensaje ? <Text style={[styles.responseMensaje, r.estado === 'rechazada' && { opacity: 0.55 }]}>&quot;{r.mensaje}&quot;</Text> : null}
               {puedoResponder && r.estado === 'pendiente' ? (
                 <View style={styles.mineActionsRow}>
-                  <Pressable onPress={() => onRechazar(r)} disabled={working} style={({ pressed }) => [styles.rejectBtn, (pressed || working) && { opacity: 0.7 }]}>
+                  <Pressable onPress={() => onRechazar(r)} accessibilityRole="button" disabled={working} style={({ pressed }) => [styles.rejectBtn, (pressed || working) && { opacity: 0.7 }]}>
                     <Text style={styles.rejectBtnText}>Rechazar</Text>
                   </Pressable>
-                  <Pressable onPress={() => onAceptar(r)} disabled={working} style={({ pressed }) => [styles.mineCta, { backgroundColor: C.green, flex: 1 }, (pressed || working) && { opacity: 0.85 }]}>
+                  <Pressable onPress={() => onAceptar(r)} accessibilityRole="button" disabled={working || !!sancion} style={({ pressed }) => [styles.mineCta, { backgroundColor: C.green, flex: 1 }, (pressed || working) && { opacity: 0.85 }]}>
                     <Text style={[styles.mineCtaText, { color: C.textOnGreen }]}>Aceptar</Text>
                   </Pressable>
                 </View>
               ) : puedoResponder && r.estado === 'rechazada' ? (
-                <Pressable onPress={() => onReconsiderar(r)} disabled={working} style={({ pressed }) => [styles.mineEditBtn, styles.reconsiderBtn, (pressed || working) && { opacity: 0.7 }]}>
+                <Pressable onPress={() => onReconsiderar(r)} accessibilityRole="button" disabled={working} style={({ pressed }) => [styles.mineEditBtn, styles.reconsiderBtn, (pressed || working) && { opacity: 0.7 }]}>
                   <Text style={styles.reconsiderBtnText}>Reconsiderar</Text>
                 </Pressable>
               ) : null}
@@ -1596,6 +1676,7 @@ const styles = StyleSheet.create({
   tagChip: { borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
   tagChipText: { fontSize: 9.5, fontFamily: F.extraBold, letterSpacing: 0.6, textTransform: 'uppercase' },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 12 },
+  chipsDeModalidad: { marginTop: 0, marginBottom: 10 },
   infoChip: { backgroundColor: C.chip, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 6, maxWidth: 200 },
   infoChipText: { color: C.textSecondary, fontSize: 11, fontFamily: F.bold },
 
@@ -1649,7 +1730,7 @@ const styles = StyleSheet.create({
   sheetTitle: { color: C.textPrimary, fontSize: 17, fontFamily: F.extraBold, letterSpacing: -0.3 },
   sheetSubtitle: { color: C.textSecondary, fontSize: 12.5, marginTop: 4 },
   factsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 16 },
-  factCard: { width: '47%', backgroundColor: C.chip, borderWidth: 1, borderColor: C.borderSoft, borderRadius: R.iconBtn, padding: 12 },
+  factCard: { flexGrow: 1, flexBasis: '45%', backgroundColor: C.chip, borderWidth: 1, borderColor: C.borderSoft, borderRadius: R.iconBtn, padding: 12 },
   factLabel: { color: C.textMuted, fontSize: 9.5, fontFamily: F.extraBold, letterSpacing: 1, textTransform: 'uppercase' },
   factValue: { color: C.textPrimary, fontSize: 13.5, fontFamily: F.bold, marginTop: 5 },
   sheetMensaje: { color: C.textSecondary, fontSize: 12.5, fontStyle: 'italic', marginTop: 14 },

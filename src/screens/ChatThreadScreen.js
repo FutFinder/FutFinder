@@ -1391,6 +1391,7 @@ export default function ChatThreadScreen({ route, navigation }) {
 
       if (mountedRef.current) {
         setCancelBusy(false);
+        setAccionesOpen(false);
         notify(
           data?.sanciona
             ? 'Encuentro cancelado. Tu club queda sancionado 14 días.'
@@ -1430,17 +1431,17 @@ export default function ChatThreadScreen({ route, navigation }) {
 
   const informarIncomparecencia = useCallback(
     async (motivo) => {
-      if (revisionBusy || !challengeId) return;
+      if (revisionBusy || !challengeId) return false;
       setRevisionBusy(true);
       setRevisionError(null);
 
       const { error } = await reportarIncomparecencia(challengeId, motivo);
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) return false;
 
       if (error) {
         setRevisionBusy(false);
         setRevisionError(error.message);
-        return;
+        return false;
       }
 
       // Se recarga todo lo que el informe movió: la bitácora del hilo, la
@@ -1452,25 +1453,28 @@ export default function ChatThreadScreen({ route, navigation }) {
 
       if (mountedRef.current) {
         setRevisionBusy(false);
+        // La hoja tapa el aviso: se cierra para que se lea.
+        setAccionesOpen(false);
         notify('Incomparecencia informada. El club rival queda sancionado mientras se revisa.');
       }
+      return true;
     },
     [revisionBusy, challengeId, refrescarDesafio]
   );
 
   const pedirRevision = useCallback(
     async (motivo, sancionId) => {
-      if (revisionBusy || !challengeId) return;
+      if (revisionBusy || !challengeId) return false;
       setRevisionBusy(true);
       setRevisionError(null);
 
       const { error } = await solicitarRevisionSancion(challengeId, motivo, sancionId);
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) return false;
 
       if (error) {
         setRevisionBusy(false);
         setRevisionError(error.message);
-        return;
+        return false;
       }
 
       // Pedir la revisión SÍ congela el desafío: hay que releer la fila o la
@@ -1481,10 +1485,13 @@ export default function ChatThreadScreen({ route, navigation }) {
 
       if (mountedRef.current) {
         setRevisionBusy(false);
+        // La hoja tapa el aviso: se cierra para que se lea.
+        setAccionesOpen(false);
         // No se promete plazo: la resolución la hace una persona y todavía no
         // hay una pieza de moderación que pueda comprometer uno.
         notify('Revisión enviada. Te avisaremos acá cuando esté resuelta.');
       }
+      return true;
     },
     [revisionBusy, challengeId, refrescarDesafio]
   );

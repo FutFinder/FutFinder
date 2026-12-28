@@ -91,13 +91,13 @@ export default function MatchHistoryCard({
       <View style={styles.center}>
         <View style={styles.scoreRow}>
           <ClubLogo uri={miLogoUrl} size={22} borderRadius={7} />
-          <Text style={styles.mine} numberOfLines={1}>
+          <Text style={styles.mine} numberOfLines={2}>
             {miNombre}
           </Text>
           <Text style={styles.score} numberOfLines={1}>
             {marcador}
           </Text>
-          <Text style={styles.rival} numberOfLines={1}>
+          <Text style={styles.rival} numberOfLines={2}>
             {rivalNombre}
           </Text>
           <ClubLogo uri={rivalLogoUrl} size={22} borderRadius={7} />
@@ -149,7 +149,6 @@ const styles = StyleSheet.create({
     color: C.textPrimary,
     fontSize: 13.5,
     fontFamily: F.bold,
-    maxWidth: 96,
     flexShrink: 1,
   },
   // El marcador nunca se comprime ni se parte en dos líneas: si falta
