@@ -58,7 +58,9 @@ begin
     created_at, updated_at, raw_app_meta_data, raw_user_meta_data, confirmation_token, email_change,
     email_change_token_new, recovery_token)
   select '00000000-0000-0000-0000-000000000000', u, 'authenticated', 'authenticated',
-         'r233-' || u || '@futfinder.test', 'x', now(), now() - interval '30 days', now(), '{}', '{}', '', '', '', ''
+         'r233-' || u || '@futfinder.test', 'x', now(), now() - interval '30 days', now(), '{}',
+         -- Con su usuario, como el registro por correo: desde la 236 ya no sale del correo.
+         jsonb_build_object('username', 'r233' || substr(replace(u::text, '-', ''), 1, 10)), '', '', '', ''
     from unnest(array[u_admin, u_jug, u_nuevo, u_lleno]) u;
   insert into public.profiles (id, username)
   select u, 'r233' || substr(replace(u::text, '-', ''), 1, 10) from unnest(array[u_admin, u_jug, u_nuevo, u_lleno]) u
