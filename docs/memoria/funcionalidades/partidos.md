@@ -36,6 +36,8 @@ El buscador pagina por el par `(hora, id)`, no sólo por la hora: dos partidos c
 
 Cambiarse de partido no se ofrece cuando `swap_match` lo va a rechazar (`motivoSinCambio`: faltan menos de 2 horas para el otro, o es de clubes); el organizador del otro lee «cancelar», no «salir» (`iAmHost` del conflicto). Con link de asiento, el botón de abajo toma ESE asiento (`ctaDelAsiento`). «Mi solicitud» también mira el estado del partido (`estadoDeMiSolicitud`).
 
+**Partido de punta a punta (2026-12-28):** al editar, el título armado por la app sigue a la modalidad y a la comuna (`conTituloAlDia`; uno escrito a mano no se toca) y el total no baja de los asientos ocupados. El motivo elegido al cancelar («Lluvia», «Cierre de cancha») se guarda como `motivo_cancelacion` junto al detalle escrito (`motivoParaLosJugadores`): antes sólo viajaba como tipo y el jugador leía «No dejó un motivo». Quien quedó atrasado o ausente tiene en el detalle del partido el camino a su historial, donde se reclama (`accesoAlReclamo`; sólo menciona el reclamo si hay compañeros suficientes). La migración 269 hace que «Cambió tu partido» diga la nueva fecha y hora: **preparada y probada en local, sin aplicar en producción**.
+
 ## Asientos: «10/14» en vez de «faltan 4» (migración 182, 2026-11-14)
 
 Un partido normal muestra **confirmados sobre total**. El total es `cupos_totales + 1` (las plazas más el organizador) y los confirmados `total - cupos_disponibles`: no hay columna nueva y los partidos anteriores se leen igual (uno de «falta 1» es «1/2»). Los partidos entre clubes no usan asientos.

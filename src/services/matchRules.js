@@ -125,6 +125,28 @@ export function tituloDelPartido(draft) {
   return comuna ? `${modalidad} en ${comuna}` : modalidad;
 }
 
+/**
+ * Al editar, el título armado por la app sigue a la modalidad y a la comuna:
+ * un «Fútbol 5 en Ñuñoa» que pasaba a Fútbol 7 seguía llamándose Fútbol 5.
+ * Un título escrito a mano no se toca.
+ */
+export function conTituloAlDia(antes, despues) {
+  const titulo = (antes?.titulo || '').trim();
+  if (!titulo || despues?.titulo !== antes.titulo) return despues;
+  if (titulo !== tituloDelPartido({ ...antes, titulo: '' })) return despues;
+  return { ...despues, titulo: tituloDelPartido({ ...despues, titulo: '' }) };
+}
+
+/**
+ * Cuántos inscritos hay sin contar a quien organiza. «1 confirmado» en Editar
+ * contra «4/10 confirmados» en Gestionar parecían números que no cuadraban.
+ */
+export function otrosInscritos(n, { esOrganizador = true } = {}) {
+  const base = `${n} ${n === 1 ? 'jugador inscrito' : 'jugadores inscritos'}`;
+  if (!esOrganizador) return base;
+  return n > 0 ? `${base} además de ti` : 'Todavía no se inscribe nadie más';
+}
+
 /** La modalidad con que abre el formulario de publicar. */
 export const MODALIDAD_INICIAL = 'futbol7';
 
@@ -1082,6 +1104,25 @@ export function estadoDeMiCupo({ match, mine, ahora = new Date() } = {}) {
     puedeSalir: !empezado,
     puedeConfirmarGps: mine.estado === 'inscrito' && enVentanaGps(match, ahora),
     puedeChat: true,
+  };
+}
+
+/**
+ * El camino al reclamo para quien quedó como atrasado o ausente. El botón de
+ * reclamar vive en el historial y ni el aviso ni el partido lo decían. Sólo se
+ * ofrece reclamar si hay compañeros que puedan confirmarlo, como en el servidor.
+ */
+export function accesoAlReclamo(miAsistencia, attendees = [], ajustes = {}) {
+  if (!ajustes?.fase1 || !['tarde', 'no_fue'].includes(miAsistencia?.asistencia)) return null;
+  const testigos = (attendees || []).filter(
+    (a) => a.user_id !== miAsistencia.user_id && !a.is_organizer && ['asistio', 'tarde'].includes(a.asistencia)
+  ).length;
+  const reclamable = !!ajustes.fase2 && testigos >= (Number(ajustes.reclamo_confirmaciones) || 2);
+  return {
+    titulo: 'Ver el efecto en mi TrueScore',
+    detalle: reclamable
+      ? `Si la marca está mal, reclámala ahí dentro de ${Number(ajustes.reclamo_plazo_horas) || 48} h`
+      : 'El movimiento queda en tu historial',
   };
 }
 

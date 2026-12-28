@@ -314,8 +314,9 @@ export default function EditProfileScreen({ navigation, route }) {
       return;
     }
     setGalleryPhotos((prev) => [data, ...prev]);
-    setBanner({ type: 'success', title: 'Foto agregada', message: '' });
-    setTimeout(() => setBanner(null), 2500);
+    const aviso = { type: 'success', title: 'Foto agregada', message: '' };
+    setBanner(aviso);
+    setTimeout(() => setBanner((b) => (b === aviso ? null : b)), 2500);
   };
 
   const handleDeleteGalleryPhoto = (photo) => {

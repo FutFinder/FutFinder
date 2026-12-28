@@ -126,6 +126,10 @@ function Fila({
       ? { label: 'Tú', tone: 'green' }
       : null;
 
+  // Al lado del nombre están los botones del organizador: en un teléfono la
+  // etiqueta dejaba «Primo …». Va debajo, como el puntaje en las cuentas.
+  const etiquetaAbajo = !!etiqueta && !conCuenta && editable;
+
   const perfil = conCuenta && a.user_id && a.user_id !== miId && onVerPerfil ? () => onVerPerfil(a.user_id) : null;
 
   // Qué puede hacer el organizador con este asiento. El cupo guardado para la
@@ -160,8 +164,13 @@ function Fila({
           {titulo}
         </Text>
         {conCuenta && detalleDeCuenta ? detalleDeCuenta(a) : null}
+        {etiquetaAbajo && etiqueta.label !== 'Libre' ? (
+          <View style={styles.etiquetaAbajo}>
+            <Tag label={etiqueta.label} tone={etiqueta.tone} />
+          </View>
+        ) : null}
       </View>
-      {etiqueta ? <Tag label={etiqueta.label} tone={etiqueta.tone} /> : null}
+      {etiqueta && !etiquetaAbajo ? <Tag label={etiqueta.label} tone={etiqueta.tone} /> : null}
     </>
   );
 
@@ -183,7 +192,7 @@ function Fila({
       {puedeAmigo ? (
         <Accion
           icon={UserPlus}
-          label={a.tipo === 'libre' ? 'Agregar a un amigo' : 'Reemplazar por la cuenta de un amigo'}
+          label={`${a.tipo === 'libre' ? 'Agregar a un amigo' : 'Reemplazar por la cuenta de un amigo'}, asiento ${numero}`}
           onPress={() => onAmigo(a)}
           disabled={ocupado}
           tono="verde"
@@ -192,16 +201,16 @@ function Fila({
       {puedeNombre ? (
         <Accion
           icon={Pencil}
-          label={a.tipo === 'nombre' ? 'Cambiar el nombre' : 'Escribir un nombre'}
+          label={`${a.tipo === 'nombre' ? 'Cambiar el nombre' : 'Escribir un nombre'}, asiento ${numero}`}
           onPress={() => onNombre(a)}
           disabled={ocupado}
         />
       ) : null}
       {puedeReservar ? (
-        <Accion icon={Lock} label="Reservar este asiento" onPress={() => onReservar(a)} disabled={ocupado} />
+        <Accion icon={Lock} label={`Reservar el asiento ${numero}`} onPress={() => onReservar(a)} disabled={ocupado} />
       ) : null}
       {puedeLiberar ? (
-        <Accion icon={X} label="Liberar este asiento" onPress={() => onLiberar(a)} disabled={ocupado} tono="rojo" />
+        <Accion icon={X} label={`Liberar el asiento ${numero}`} onPress={() => onLiberar(a)} disabled={ocupado} tono="rojo" />
       ) : null}
 
       {conCuenta && accionDeCuenta ? accionDeCuenta(a) : null}
@@ -295,6 +304,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: F.bold,
     color: C.textPrimary,
+  },
+  etiquetaAbajo: {
+    alignItems: 'flex-start',
+    marginTop: 4,
   },
   tituloLibre: {
     fontFamily: F.semiBold,

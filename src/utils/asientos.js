@@ -99,7 +99,8 @@ export function limpiarNombre(nombre) {
 /** Por qué no sirve un nombre, para mostrarlo bajo el campo; `null` si sirve. */
 export function errorDeNombre(nombre) {
   const v = String(nombre ?? '').replace(/\s+/g, ' ').trim();
-  if (v.length < 1 || v.length > NOMBRE_MAX) return `Escribe un nombre de hasta ${NOMBRE_MAX} letras`;
+  if (!v) return 'Escribe el nombre de la persona';
+  if (v.length > NOMBRE_MAX) return `Escribe un nombre de hasta ${NOMBRE_MAX} letras`;
   if (esNombreGenerico(v)) return 'Escribe el nombre de la persona, por ejemplo «Tomás» o «Álvaro»';
   return null;
 }

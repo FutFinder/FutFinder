@@ -93,6 +93,8 @@ import {
   cuotaLabel,
   hasFinished,
   validarRangoEdad,
+  conTituloAlDia,
+  otrosInscritos,
 } from '../services/matchRules';
 
 /**
@@ -185,7 +187,7 @@ export default function EditMatchScreen({ route, navigation }) {
   }, [load]);
 
   const set = (patch) => {
-    setForm((f) => ({ ...f, ...patch }));
+    setForm((f) => conTituloAlDia(f, { ...f, ...patch }));
     setErrors((prev) => {
       if (!Object.keys(prev).length) return prev;
       const next = { ...prev };
@@ -202,7 +204,7 @@ export default function EditMatchScreen({ route, navigation }) {
    * solo la forma funcional lee el estado que quedó y no el rancio.
    */
   const setUbicacion = (transicion) => {
-    setForm((f) => formularioConUbicacion(f, transicion(ubicacionDelFormulario(f))));
+    setForm((f) => conTituloAlDia(f, formularioConUbicacion(f, transicion(ubicacionDelFormulario(f)))));
     setErrors((prev) => {
       if (!Object.keys(prev).length) return prev;
       const next = { ...prev };
@@ -555,7 +557,7 @@ export default function EditMatchScreen({ route, navigation }) {
         <TopBar
           onBack={discard}
           title="Editar partido"
-          subtitle={`${confirmedCount} ${confirmedCount === 1 ? 'confirmado' : 'confirmados'}${requestCount ? ` · ${requestCount} ${requestCount === 1 ? 'solicitud' : 'solicitudes'}` : ''}`}
+          subtitle={`${otrosInscritos(confirmedCount, { esOrganizador: isOrganizer })}${requestCount ? ` · ${requestCount} ${requestCount === 1 ? 'solicitud' : 'solicitudes'}` : ''}`}
         />
 
         <ScrollView
@@ -588,7 +590,7 @@ export default function EditMatchScreen({ route, navigation }) {
             <Callout
               tone="neutral"
               icon={AlertCircle}
-              title={`Hay ${confirmedCount} ${confirmedCount === 1 ? 'jugador confirmado' : 'jugadores confirmados'}`}
+              title={`Hay ${otrosInscritos(confirmedCount, { esOrganizador: isOrganizer })}`}
               text="Editar no saca a nadie ni borra solicitudes. Si cambias fecha, hora, cancha o cuota, les avisamos."
               style={{ marginBottom: 14 }}
             />
@@ -712,7 +714,7 @@ export default function EditMatchScreen({ route, navigation }) {
                   value={Number(form.cupos) + (usaAsientos ? 1 : 0)}
                   onChange={(v) => set({ cupos: usaAsientos ? v - 1 : v })}
                   unidad={usaAsientos ? ['JUGADOR', 'JUGADORES'] : undefined}
-                  min={CUPOS.min + (usaAsientos ? 1 : 0)}
+                  min={minCupos + (usaAsientos ? 1 : 0)}
                   max={CUPOS.max + (usaAsientos ? 1 : 0)}
                   error={!!errors.cupos}
                 />
@@ -720,7 +722,7 @@ export default function EditMatchScreen({ route, navigation }) {
               <ErrorHint>{errors.cupos}</ErrorHint>
               <Note>
                 {usaAsientos
-                  ? `Contándote a ti. Hay ${ocupadas + 1} ${ocupadas + 1 === 1 ? 'asiento ocupado o reservado' : 'asientos ocupados o reservados'}: subir el total abre cupos libres; los asientos se arman en Gestionar partido.`
+                  ? `Contándote a ti. Hay ${ocupadas + 1} ${ocupadas + 1 === 1 ? 'asiento ocupado o reservado' : 'asientos ocupados o reservados'}: el total no baja de ahí. Subirlo abre cupos libres; los asientos se arman en Gestionar partido.`
                   : ocupadas > 0
                   ? `El mínimo es ${minCupos} porque ya hay ${ocupadas} ${ocupadas === 1 ? 'cupo tomado' : 'cupos tomados'}. Subir el total abre cupos nuevos sin tocar a nadie.`
                   : 'Nadie ha tomado un cupo todavía, así que puedes ajustar el total libremente. Tú, como organizador, no ocupas uno.'}

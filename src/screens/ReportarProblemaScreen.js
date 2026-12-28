@@ -82,8 +82,9 @@ export default function ReportarProblemaScreen({ navigation }) {
   });
 
   const showBanner = (type, titleMsg, message = '') => {
-    setBanner({ type, title: titleMsg, message });
-    if (type !== 'error') setTimeout(() => setBanner(null), 4000);
+    const aviso = { type, title: titleMsg, message };
+    setBanner(aviso);
+    if (type !== 'error') setTimeout(() => setBanner((b) => (b === aviso ? null : b)), 4000);
   };
 
   const handlePickScreenshot = async () => {

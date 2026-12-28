@@ -92,7 +92,8 @@ test('los nombres genéricos no identifican a nadie', () => {
 
 test('el campo de nombre explica por qué no sirve', () => {
   assert.equal(errorDeNombre('Tomás'), null);
-  assert.equal(errorDeNombre('   '), 'Escribe un nombre de hasta 40 letras');
+  assert.equal(errorDeNombre('   '), 'Escribe el nombre de la persona');
+  assert.equal(errorDeNombre('a'.repeat(41)), 'Escribe un nombre de hasta 40 letras');
   assert.equal(errorDeNombre('Jugador reservado'), 'Escribe el nombre de la persona, por ejemplo «Tomás» o «Álvaro»');
   assert.equal(validarArmado(10, [nombre('Jugador')]), 'Escribe el nombre de la persona, por ejemplo «Tomás» o «Álvaro»');
 });

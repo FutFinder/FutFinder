@@ -125,6 +125,7 @@ import {
   estadoLabel,
   getBlockReason,
   getCtaState,
+  accesoAlReclamo,
   textoDeMiPartidoTerminado,
   textoDePartidoDeClubTerminado,
   quienCancela,
@@ -204,6 +205,7 @@ export default function MatchDetailScreen({ route, navigation }) {
   // El estado `busy` tarda un render en llegar al botón: dos toques rápidos en
   // «Unirme» o «Solicitar» alcanzaban a mandar dos RPC. El ref corta en seco.
   const busyRef = useRef(false);
+  const scrollRef = useRef(null);
   const { confirmar, dialogo } = useConfirmacion();
   const [feedback, setFeedback] = useState(null); // { tone, title, text }
   const [sheet, setSheet] = useState(null); // 'join' | 'leave' | 'share' | 'waitlist'
@@ -445,6 +447,11 @@ export default function MatchDetailScreen({ route, navigation }) {
     () => attendees.filter((a) => a.estado !== 'pendiente' && a.estado !== 'cancelado'),
     [attendees]
   );
+  const reclamo = accesoAlReclamo(
+    attendees.find((a) => a.user_id === myId),
+    attendees,
+    ajustesTS
+  );
   const pendingRequests = useMemo(
     () => attendees.filter((a) => a.estado === 'pendiente'),
     [attendees]
@@ -560,8 +567,13 @@ export default function MatchDetailScreen({ route, navigation }) {
   // ----------------------------------------------------------- acciones
 
   const say = (tone, title, text = '') => {
-    setFeedback({ tone, title, text });
-    if (tone === 'success') setTimeout(() => setFeedback(null), 5000);
+    const aviso = { tone, title, text };
+    setFeedback(aviso);
+    // El aviso sale arriba de todo y los botones están fijos abajo: con la
+    // página bajada, ni el resultado ni el error se veían.
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    // Sólo se borra a sí mismo: el de un éxito viejo borraba el error nuevo.
+    if (tone === 'success') setTimeout(() => setFeedback((f) => (f === aviso ? null : f)), 5000);
   };
 
   // Aviso que deja otra pantalla al volver acá (p. ej. «Mi cupo» o «Mi
@@ -921,6 +933,7 @@ export default function MatchDetailScreen({ route, navigation }) {
   return (
     <View style={styles.root}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -1078,6 +1091,15 @@ export default function MatchDetailScreen({ route, navigation }) {
                   })
                   : 'Busca otro partido abierto cerca de ti.'
               }
+            />
+          ) : null}
+
+          {reclamo ? (
+            <AltRow
+              icon={Info}
+              title={reclamo.titulo}
+              sub={reclamo.detalle}
+              onPress={() => navigation.navigate('TrustScoreHistory')}
             />
           ) : null}
 

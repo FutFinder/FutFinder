@@ -23,6 +23,20 @@
  * antes.
  */
 
+/**
+ * Lo que leen los jugadores: el motivo elegido y, si se escribió, el detalle.
+ * Elegir «Lluvia» sin escribir nada les decía «No dejó un motivo», porque la
+ * opción sólo viajaba como tipo para calcular el costo.
+ */
+const MOTIVO_POR_TIPO = { lluvia: 'Lluvia', cierre_cancha: 'Cierre de cancha' };
+
+export function motivoParaLosJugadores(detalle, tipo = null) {
+  const texto = (detalle || '').trim();
+  const elegido = MOTIVO_POR_TIPO[tipo];
+  if (!elegido) return texto || null;
+  return texto ? `${elegido}. ${texto}` : elegido;
+}
+
 const SIN_MOTIVO = 'No pudimos guardar el motivo de la cancelación. Intenta de nuevo.';
 
 export async function cancelarConMotivo({ motivo, leerMotivo, escribirMotivo, cancelar }) {

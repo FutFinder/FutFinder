@@ -92,6 +92,7 @@ import {
   isPenaltyFree,
   timeUntilLabel,
 } from '../services/matchRules';
+import { motivoParaLosJugadores } from '../utils/motivoDeCancelacion';
 
 // Motivos de cancelación (migración 134): lluvia y cierre de cancha son
 // neutros para todos, incluido el organizador.
@@ -178,6 +179,7 @@ export default function ManageMatchScreen({ route, navigation }) {
   // nómina en vivo): un fallo puntual de red no puede tirar la pantalla a
   // error y cerrar la hoja de asistencia o de cancelar que está abierta.
   const matchRef = useRef(null);
+  const scrollRef = useRef(null);
   const load = useCallback(async () => {
     const [attRes, reqRes, wlRes, user] = await Promise.all([
       getMatchAttendees(matchId).catch((e) => ({ data: [], match: null, error: e })),
@@ -276,8 +278,12 @@ export default function ManageMatchScreen({ route, navigation }) {
   const full = libres <= 0;
 
   const say = (tone, title, text = '') => {
-    setFeedback({ tone, title, text });
-    if (tone === 'success') setTimeout(() => setFeedback(null), 4500);
+    const aviso = { tone, title, text };
+    setFeedback(aviso);
+    // El aviso sale arriba: un error con la lista bajada no se veía. Lo que
+    // sale bien se nota en la propia fila y no mueve la página.
+    if (tone === 'error') scrollRef.current?.scrollTo({ y: 0, animated: true });
+    if (tone === 'success') setTimeout(() => setFeedback((f) => (f === aviso ? null : f)), 4500);
   };
 
   const accept = async (playerId) => {
@@ -445,7 +451,11 @@ export default function ManageMatchScreen({ route, navigation }) {
   const cancelMatchNow = async () => {
     if (canceling || !costoListo) return;
     setCanceling(true);
-    const res = await cancelMatchWithReason(matchId, reason.trim() || null, ts ? tipoCancelacion : null);
+    const res = await cancelMatchWithReason(
+      matchId,
+      motivoParaLosJugadores(reason, ts ? tipoCancelacion : null),
+      ts ? tipoCancelacion : null
+    );
     setCanceling(false);
     if (!res?.ok) {
       // La hoja es un Modal: sin cerrarla, el aviso queda detrás.
@@ -622,6 +632,7 @@ export default function ManageMatchScreen({ route, navigation }) {
         />
 
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -770,13 +781,12 @@ export default function ManageMatchScreen({ route, navigation }) {
                             <Text style={styles.metaText}>
                               {posLabel(r.posicion_preferida) || 'Sin posición'}
                             </Text>
-                            <View style={styles.metaDot} />
                             <TrueScoreChip score={r.trust_score} conNivel />
                           </View>
                           <Text style={styles.historyText}>
                             {r.partidos_jugados > 0
                               ? `${r.partidos_jugados} ${r.partidos_jugados === 1 ? 'partido jugado' : 'partidos jugados'} · ${r.asistencias_confirmadas} confirmados con GPS`
-                              : 'Sin historial todavía'}
+                              : 'Sin partidos jugados todavía'}
                             {r.edad ? ` · ${r.edad} años` : ''}
                           </Text>
                         </View>
@@ -1327,7 +1337,7 @@ export default function ManageMatchScreen({ route, navigation }) {
         ) : null}
 
         <View style={{ gap: 7, marginTop: 14 }}>
-          <SectionLabel>Motivo · opcional, lo ven los jugadores</SectionLabel>
+          <SectionLabel>{ts ? 'Detalle' : 'Motivo'} · opcional, lo ven los jugadores</SectionLabel>
           <Input
             value={reason}
             onChangeText={setReason}
@@ -1556,9 +1566,8 @@ const styles = StyleSheet.create({
   tabTextOn: { color: C.green, fontFamily: F.bold },
 
   playerName: { fontSize: 13.5, fontFamily: F.bold, color: C.textPrimary },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 3 },
   metaText: { fontSize: 11.5, fontFamily: F.medium, color: C.textFaint },
-  metaDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: '#434A44' },
   historyText: { fontSize: 10.5, color: C.textGhost, marginTop: 2 },
 
   smallBtn: {

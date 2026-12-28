@@ -339,6 +339,8 @@ export default function LocationAutocomplete({
               <Pressable
                 key={item.id || String(i)}
                 onPress={() => pick(item)}
+                accessibilityRole="button"
+                accessibilityLabel={item.label}
                 style={({ pressed }) => [
                   styles.option,
                   isFut && styles.optionFut,
