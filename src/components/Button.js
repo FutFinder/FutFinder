@@ -39,6 +39,9 @@ export default function Button({
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={({ pressed }) => [
         ...containerStyle,
         pressed && !disabled && { opacity: 0.85, transform: [{ scale: 0.99 }] },

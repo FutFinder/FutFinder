@@ -27,6 +27,7 @@ import { FieldLabel, TextField } from '../components/reservas/recintoUi';
 import { createClub, getMyClubIds, MAX_CLUBES_POR_JUGADOR } from '../services/clubs';
 import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
+import { guardarClubActivo } from '../contexts/ClubsHomeContext';
 import { irAPestana } from '../utils/navigation';
 import { pickImage, uploadClubLogo, uploadClubBanner } from '../services/storage';
 import AjustarFotoSheet, { AJUSTE_PROPIO } from '../components/AjustarFotoSheet';
@@ -168,12 +169,17 @@ export default function CreateClubScreen({ navigation }) {
       if (bannerErr) fallos.push('la portada');
     }
 
+    // El club recién creado pasa a ser el activo ANTES de volver: quien ya
+    // estaba en otro (por una invitación, por ejemplo) volvía a ver ese otro,
+    // sin ninguna señal de que el suyo se había creado. Se guarda directo: esta
+    // pantalla está fuera de `ClubsHomeProvider`, y la pestaña lo lee al
+    // recargarse cuando recibe el foco.
+    if (data?.id) await guardarClubActivo(data.id);
+
     setSaving(false);
     salirSinPreguntar();
-    // Volvemos al tab Clubes: el useFocusEffect recarga y muestra el club
-    // nuevo. Si falló una foto, el aviso viaja a la pestaña (ClubsScreen lo
-    // lee de `successTitle`): antes se ponía acá y la pantalla se cerraba en
-    // el mismo instante, así que nunca se veía.
+    // El aviso viaja a la pestaña (ClubsScreen lo lee de `successTitle`):
+    // puesto acá, la pantalla se cierra en el mismo instante y no se ve.
     irAPestana(
       navigation,
       'ClubsTab',
@@ -182,7 +188,7 @@ export default function CreateClubScreen({ navigation }) {
           successTitle: 'Club creado, pero algo falló',
           successMessage: `Falló subir ${fallos.join(' y ')}. Puedes volver a subirlo desde «Editar club».`,
         }
-        : undefined
+        : { successTitle: 'Club creado', successMessage: 'Ahora invita a tu equipo.' }
     );
   };
 

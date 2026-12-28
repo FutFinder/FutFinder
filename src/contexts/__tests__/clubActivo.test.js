@@ -195,3 +195,12 @@ test('el tope es UN número con nombre, no un 3 suelto en cada pantalla', () => 
   );
   assert.doesNotMatch(clubs, /'Ya perteneces al máximo de 3 clubes permitidos'/);
 });
+
+test('el club recién creado queda activo antes de volver a la pestaña', () => {
+  const src = leer('../../screens/CreateClubScreen.js');
+  const guarda = src.indexOf('await guardarClubActivo(data.id)');
+  assert.ok(guarda > 0, 'crear un club tiene que dejarlo activo');
+  assert.ok(guarda < src.indexOf('irAPestana(\n'), 'y antes de volver, o la pestaña recarga con el anterior');
+  // El proveedor sólo envuelve las pestañas: acá su `setActiveClub` no hace nada.
+  assert.ok(!src.includes('useClubsHome('));
+});

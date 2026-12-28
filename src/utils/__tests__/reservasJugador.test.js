@@ -259,3 +259,13 @@ test('ninguna pantalla rotula el precio de una cancha «por hora»', () => {
   }
 });
 
+test('el botón de pagar apagado dice qué dato de contacto falta', () => {
+  const { contactoQueFalta } = require('../reservasJugador.js');
+  assert.match(contactoQueFalta({}), /nombre y un teléfono/);
+  assert.equal(contactoQueFalta({ telefono: '912345678' }), 'Falta tu nombre.');
+  assert.match(contactoQueFalta({ nombre: 'Alguien' }), /Falta un teléfono/);
+  assert.match(contactoQueFalta({ nombre: 'Alguien', telefono: '123', telefonoOk: false }), /9 dígitos/);
+  assert.equal(contactoQueFalta({ nombre: 'Alguien', telefono: '912345678' }), null);
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../screens/ResumenReservaScreen.js'), 'utf8');
+  assert.match(src, /<StickyFooter>\s*\{faltaContacto/);
+});

@@ -410,6 +410,10 @@ export default function VerificationScreen({ navigation, route }) {
               )}
             </View>
 
+            {!verificado ? (
+              <Text style={styles.noLlega}>¿No te llega? Revisa Spam o Promociones.</Text>
+            ) : null}
+
             <View style={{ height: 18 }} />
 
             <Button
@@ -530,6 +534,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
+  noLlega: { color: C.textSecondary, fontSize: 12.5, fontFamily: F.medium, marginTop: 10 },
   resend: { color: C.textSecondary, fontSize: 13, fontFamily: F.medium },
   errorBox: {
     marginTop: 14,

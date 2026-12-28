@@ -18,6 +18,9 @@
  * que verificar.
  */
 const CLAVE = 'futfinder.datosParaVerificar';
+// El código dura 15 minutos y se puede reenviar: pasada media hora, retomar
+// una verificación vieja confunde más de lo que ayuda.
+const VIGENCIA_MS = 30 * 60 * 1000;
 let datos = null;
 
 function almacen() {
@@ -36,7 +39,7 @@ export function guardarDatosParaVerificar({ email, fechaNacimiento, registro, en
     registro: Boolean(registro),
   };
   try {
-    almacen()?.setItem(CLAVE, JSON.stringify(datos));
+    almacen()?.setItem(CLAVE, JSON.stringify({ ...datos, ts: Date.now() }));
   } catch {
     // Sin almacenamiento (modo privado lleno, nativo): basta la memoria.
   }
@@ -60,6 +63,21 @@ export function leerDatosParaVerificar() {
     return datos;
   } catch {
     return null;
+  }
+}
+
+/**
+ * ¿Quedó una verificación a medias en esta pestaña? En el iPhone, Safari
+ * recarga la página cuando la persona va al correo por el código: Splash lo
+ * pregunta para devolverla a poner el código, y no a la portada con el código
+ * en la mano y sin dónde escribirlo.
+ */
+export function hayVerificacionAMedias(ahora = Date.now()) {
+  try {
+    const leido = JSON.parse(almacen()?.getItem(CLAVE) || 'null');
+    return !!leido?.email && typeof leido.ts === 'number' && ahora - leido.ts < VIGENCIA_MS;
+  } catch {
+    return false;
   }
 }
 

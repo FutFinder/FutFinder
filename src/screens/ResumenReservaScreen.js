@@ -18,7 +18,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { claveDeReserva, leerCapitan, olvidarCapitan } from '../utils/capitanElegido';
 import { leerContacto, guardarContacto } from '../utils/contactoReserva';
 import { estadoPasarela } from '../services/pagos';
-import { totalDeReserva, reservaLista } from '../utils/reservasJugador';
+import { contactoQueFalta, totalDeReserva, reservaLista } from '../utils/reservasJugador';
 import { telefonoAceptable } from '../utils/recintoPantallas';
 import { MAX_JUGADORES, MIN_JUGADORES, motivoLegible, repartoDeCuotas } from '../utils/pagoDividido';
 import { alcanzaPara } from '../utils/saldo';
@@ -108,6 +108,8 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const [elegidos, setElegidos] = useState([]);
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');
+  const scrollRef = useRef(null);
+  const contactoY = useRef(0);
   const [loading, setLoading] = useState(true);
   const [pasarela, setPasarela] = useState(null);
   // Los cobros con tarjeta están cortados por un momento (migración 179).
@@ -484,6 +486,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const dinero = totalDeReserva({ precioBloque: baseDelCargo, cobros: elegidosDetalle, cargo });
   const cargoListo = cargo !== null;
   const telefonoOk = telefonoAceptable(telefono);
+  const faltaContacto = contactoQueFalta({ nombre, telefono, telefonoOk });
   const baseLista = telefonoOk && reservaLista({
     canchaId, fecha, hora: horaInicio, contactoNombre: nombre, contactoTelefono: telefono,
   });
@@ -609,7 +612,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
         onCambio={() => { setDesafio(null); setModalidad('completa'); }}
       />
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.complejoRow}>
           <Foto
             uri={cancha?.fotoUrl || complejo?.fotoUrl}
@@ -772,6 +775,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
           </Card>
         ) : null}
 
+        <View onLayout={(e) => { contactoY.current = e.nativeEvent.layout.y; }}>
         <Card>
           <Text style={styles.seccion}>¿A quién llamamos si pasa algo?</Text>
           <View style={{ gap: 12, marginTop: 12 }}>
@@ -801,6 +805,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
             </Text>
           </View>
         </Card>
+        </View>
 
         <Card>
           <View style={[styles.precioRow, styles.precioDivider]}>
@@ -881,6 +886,16 @@ export default function ResumenReservaScreen({ navigation, route }) {
       </ScrollView>
 
       <StickyFooter>
+        {faltaContacto && !horaTomada ? (
+          <Pressable
+            onPress={() => scrollRef.current?.scrollTo({ y: Math.max(contactoY.current - 12, 0), animated: true })}
+            accessibilityRole="button"
+            accessibilityHint="Baja hasta los datos de contacto"
+            style={styles.faltaFila}
+          >
+            <Text style={styles.falta}>{faltaContacto} <Text style={styles.faltaIr}>Completar</Text></Text>
+          </Pressable>
+        ) : null}
         <Button
           label={horaTomada ? 'Esa hora ya no está disponible' : divide
             ? (entreCapitanes && !desafio
@@ -925,6 +940,9 @@ const styles = StyleSheet.create({
   casillaOn: { backgroundColor: C.green, borderColor: C.green },
   cobroNombre: { flex: 1, fontFamily: F.bold, fontSize: 13.5, color: C.textSecondary },
   cobroPrecio: { fontFamily: F.semiBold, fontSize: 13.5, color: C.textAmber },
+  faltaFila: { minHeight: 32, justifyContent: 'center', marginBottom: 6 },
+  falta: { fontFamily: F.semiBold, fontSize: 12.5, color: C.textSecondary, textAlign: 'center' },
+  faltaIr: { fontFamily: F.bold, color: C.green },
   errorCampo: { fontFamily: F.semiBold, fontSize: 11.5, color: C.red, marginTop: 6 },
   soltar: { fontFamily: F.bold, color: C.green, textDecorationLine: 'underline' },
   cuotaCaja: {
@@ -939,7 +957,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   headerTitle: { fontFamily: F.extraBold, color: C.textPrimary, fontSize: 17, letterSpacing: -0.2 },
 
-  scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 110, gap: 14 },
+  scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 148, gap: 14 },
 
   complejoRow: {
     flexDirection: 'row', alignItems: 'center', gap: 13,

@@ -221,3 +221,17 @@ export function reservaLista({ canchaId, fecha, hora, contactoNombre, contactoTe
     && String(contactoTelefono || '').trim().length > 0,
   );
 }
+
+/**
+ * Qué dato de contacto falta para poder pagar, o `null`. Se escribe al lado del
+ * botón: los campos quedan fuera de la primera pantalla y el botón apagado, sin
+ * decir por qué, dejaba a quien reservaba por primera vez sin saber qué hacer.
+ */
+export function contactoQueFalta({ nombre, telefono, telefonoOk = true } = {}) {
+  const sinNombre = String(nombre || '').trim().length < 2;
+  const sinTelefono = !String(telefono || '').trim();
+  if (sinNombre && sinTelefono) return 'Falta tu nombre y un teléfono de contacto.';
+  if (sinNombre) return 'Falta tu nombre.';
+  if (sinTelefono) return 'Falta un teléfono de contacto.';
+  return telefonoOk ? null : 'Revisa el teléfono: son 9 dígitos y parte con 9.';
+}

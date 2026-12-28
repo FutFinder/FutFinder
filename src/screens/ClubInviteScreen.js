@@ -9,7 +9,6 @@ import {
   Image,
   ActivityIndicator,
   Platform,
-  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -29,6 +28,7 @@ import Banner from '../components/Banner';
 import { IconButton } from '../components/reservas/ui';
 import { searchPlayers } from '../services/profile';
 import { inviteToClub, listMembers, listPendingInvitations, obtenerEnlaceDelClub, getClubById } from '../services/clubs';
+import { compartirTexto } from '../utils/compartirTexto';
 import { clubLleno } from '../utils/clubAvisos';
 import { limitesDelClub } from '../utils/clubLimits';
 import useConfirmacion from '../components/useConfirmacion';
@@ -77,21 +77,10 @@ export default function ClubInviteScreen({ navigation, route }) {
   const compartirEnlace = async () => {
     if (!enlace) return;
     const mensaje = `Únete a ${clubNombre || 'nuestro club'} en FutFinder: ${enlace}`;
-    const hayHojaDeCompartir = Platform.OS !== 'web' || typeof globalThis.navigator?.share === 'function';
-    if (hayHojaDeCompartir) {
-      try {
-        await Share.share({ message: mensaje });
-      } catch {
-        // Cerró la hoja sin compartir (AbortError en Safari): no es un error,
-        // y copiar ahí ya no tiene el permiso del toque.
-      }
-      return;
-    }
-    // Navegador de escritorio, sin hoja de compartir: se copia.
-    try {
-      await globalThis.navigator?.clipboard?.writeText(enlace);
+    const como = await compartirTexto(mensaje, enlace);
+    if (como === 'copiado') {
       setBanner({ type: 'success', title: 'Enlace copiado', message: 'Pégalo en el grupo del club.' });
-    } catch {
+    } else if (como === 'error') {
       setBanner({ type: 'error', title: 'No se pudo compartir', message: 'Mantén apretado el enlace para copiarlo.' });
     }
   };
