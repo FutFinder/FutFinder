@@ -43,9 +43,9 @@ Las migraciones **241 a 249 están aplicadas en producción**: la huella de sus 
 
 - **Migración 237 aplicada en producción el 2026-12-25** con el sí de Vicente, tras ensayarla en `begin … rollback` (9/9): cambiarse desde un asiento asignado no cuesta, «no pedir asistencia» deja de cobrarle al organizador, y el recordatorio de 1 hora respeta su interruptor. «Gestionar partido» ya lo dice así cuando `pedir_asistencia = false`.
 
-## Por aplicar: migración 236 (ensayada el 2026-12-28)
+## Hecho el 2026-12-28: migración 236
 
-- **236, arreglos del primer día**: (1) quien entra con Google recibe un @usuario sacado de su nombre y no de su correo; (2) un partido con la solicitud pendiente ya no sale en la bandeja de Chat; (3) al entrar a un partido, los mensajes anteriores no cuentan como no leídos; (4) el recordatorio de calificar llega cuando el partido termina (inicio + duración), no a los 90 minutos fijos. Arnés `236_arreglos_del_primer_dia_test.sql`: 20/20 en seco contra producción y en local; sin la migración fallan 12. Espera el sí de Vicente.
+- **236, arreglos del primer día**: (1) quien entra con Google recibe un @usuario sacado de su nombre y no de su correo; (2) un partido con la solicitud pendiente ya no sale en la bandeja de Chat; (3) al entrar a un partido, los mensajes anteriores no cuentan como no leídos; (4) el recordatorio de calificar llega cuando el partido termina (inicio + duración), no a los 90 minutos fijos. Arnés `236_arreglos_del_primer_dia_test.sql`: 20/20 en seco contra producción y en local; sin la migración fallan 12. **Aplicada en producción el 2026-12-28** con el sí de Vicente.
 
 ## Hecho el 2026-12-23
 
