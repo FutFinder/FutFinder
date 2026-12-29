@@ -83,6 +83,15 @@ test('un error de signInWithOAuth se traduce y no navega', async () => {
   assert.doesNotMatch(describeGoogleError({ message: 'boom' }), /boom/);
 });
 
+test('la web no acepta una sesión que venga en la dirección', () => {
+  const cliente = sinComentarios(leer('services/supabase.js'));
+  assert.match(cliente, /flowType: Platform\.OS === 'web' \? 'pkce' : 'implicit'/);
+  assert.match(cliente, /detectSessionInUrl: Platform\.OS === 'web' \? \(\) => false : false/);
+  // Preguntar si Google está encendido no puede pisar el código de un ingreso.
+  const auth = sinComentarios(leer('services/auth.js'));
+  assert.match(auth, /crearClienteEfimero\(\)\.auth\.signInWithOAuth/);
+});
+
 test('signInWithGoogle usa signInWithOAuth con google y no se intenta fuera de la web', () => {
   const auth = sinComentarios(leer('services/auth.js'));
   assert.match(auth, /export async function signInWithGoogle/);

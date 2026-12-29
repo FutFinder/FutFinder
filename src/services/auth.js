@@ -147,7 +147,9 @@ export function googleActivo() {
   if (!googleActivoPromesa) {
     googleActivoPromesa = (async () => {
       try {
-        const { data, error } = await supabase.auth.signInWithOAuth({
+        // En un cliente aparte: con PKCE cada pedido guarda un código en el
+        // navegador, y preguntar no puede pisar el de un ingreso en curso.
+        const { data, error } = await crearClienteEfimero().auth.signInWithOAuth({
           provider: 'google',
           options: { redirectTo: globalThis.location?.origin, skipBrowserRedirect: true },
         });

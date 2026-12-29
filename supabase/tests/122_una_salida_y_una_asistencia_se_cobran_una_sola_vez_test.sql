@@ -203,7 +203,10 @@ begin
   -- ── N04 ───────────────────────────────────────────────────────
   perform set_config('request.jwt.claims',
     json_build_object('sub', v_org, 'role', 'authenticated')::text, true);
+  -- Pasa el tiempo: lo mueve la base, no quien organiza (271).
+  reset role;
   update public.matches set hora = now() - interval '3 hours' where id = v_jugado;
+  set local role authenticated;
 
   -- Se MIRA lo que contesta, no se hace `perform` a ciegas: un guardado
   -- rechazado dejaba el historial vacío y el caso de abajo culpaba al

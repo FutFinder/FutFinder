@@ -10,7 +10,7 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 
 const { choqueDeAgendaPropia, mensajeDeChoquePropio } = require('../agendaPropia.js');
-const { traducirChoqueDeAgenda } = require('../erroresDeAgenda.js');
+const { traducirChoqueDeAgenda, adelantoSinAviso } = require('../erroresDeAgenda.js');
 
 const leer = (ruta) => readFileSync(path.join(__dirname, ruta), 'utf8');
 const partido = (extra) => ({
@@ -44,10 +44,22 @@ test('el mensaje dice con cuál choca', () => {
 });
 
 test('los errores nuevos del servidor salen sin el código', () => {
-  for (const codigo of ['PARTIDO_TERMINADO', 'CHOQUE_AGENDA_ORGANIZADOR']) {
+  for (const codigo of ['PARTIDO_TERMINADO', 'CHOQUE_AGENDA_ORGANIZADOR', 'HORA_PASADA', 'ADELANTO_SIN_AVISO']) {
     const texto = traducirChoqueDeAgenda({ message: `algo (${codigo})` });
     assert.ok(texto && !texto.includes(codigo), codigo);
   }
+});
+
+test('adelantar con inscritos pide 2 horas de aviso, igual que el servidor (271)', () => {
+  const ahora = Date.parse('2030-05-02T12:00:00Z');
+  const caso = (nueva, inscritos = 1) =>
+    adelantoSinAviso({ original: '2030-05-02T20:00:00Z', nueva, inscritos, ahora });
+  assert.equal(caso('2030-05-02T13:00:00Z'), true);
+  assert.equal(caso('2030-05-02T14:00:00Z'), false, 'justo 2 horas alcanza');
+  assert.equal(caso('2030-05-02T13:00:00Z', 0), false, 'sin inscritos no hay a quién avisar');
+  assert.equal(
+    adelantoSinAviso({ original: '2030-05-02T12:30:00Z', nueva: '2030-05-02T13:00:00Z', inscritos: 3, ahora }),
+    false, 'atrasar se puede siempre');
 });
 
 test('Publicar y Editar miran la agenda propia antes de escribir', () => {

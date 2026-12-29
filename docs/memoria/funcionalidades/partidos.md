@@ -36,6 +36,8 @@ El buscador pagina por el par `(hora, id)`, no sólo por la hora: dos partidos c
 
 Cambiarse de partido no se ofrece cuando `swap_match` lo va a rechazar (`motivoSinCambio`: faltan menos de 2 horas para el otro, o es de clubes); el organizador del otro lee «cancelar», no «salir» (`iAmHost` del conflicto). Con link de asiento, el botón de abajo toma ESE asiento (`ctaDelAsiento`). «Mi solicitud» también mira el estado del partido (`estadoDeMiSolicitud`).
 
+**Mover un partido, en el servidor (migración 271, aplicada en producción el 2026-12-29):** la hora nueva tiene que ser futura y acortar no puede dejarlo terminado (`HORA_PASADA`); con jugadores inscritos, adelantar deja al menos 2 horas de aviso (`ADELANTO_SIN_AVISO`, espejo en `adelantoSinAviso`). Los encuentros entre clubes siguen con su propio acuerdo. Una agresión la confirma quien organiza sólo si la reportó otra persona. En un arnés, el paso del tiempo se simula como `postgres`, no como `authenticated`.
+
 **Partido de punta a punta (2026-12-28):** al editar, el título armado por la app sigue a la modalidad y a la comuna (`conTituloAlDia`; uno escrito a mano no se toca) y el total no baja de los asientos ocupados. El motivo elegido al cancelar («Lluvia», «Cierre de cancha») se guarda como `motivo_cancelacion` junto al detalle escrito (`motivoParaLosJugadores`): antes sólo viajaba como tipo y el jugador leía «No dejó un motivo». Quien quedó atrasado o ausente tiene en el detalle del partido el camino a su historial, donde se reclama (`accesoAlReclamo`; sólo menciona el reclamo si hay compañeros suficientes). La migración 269 hace que «Cambió tu partido» diga la nueva fecha y hora: aplicada en producción el 2026-12-28.
 
 ## Asientos: «10/14» en vez de «faltan 4» (migración 182, 2026-11-14)

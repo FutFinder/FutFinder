@@ -29,6 +29,7 @@ import {
   getRatableAttendees,
   submitRatings,
 } from '../services/ratings';
+import { useAuth } from '../contexts/AuthContext';
 import { notify } from '../utils/notify';
 import { crearSecuencia } from '../utils/paginacionPartidos';
 import { PrimaryButton } from '../components/partidos/ui';
@@ -83,6 +84,7 @@ function StarRow({ label, Icon, value, onChange }) {
 
 export default function RateMatchScreen({ route, navigation }) {
   const matchId = route?.params?.matchId;
+  const { user } = useAuth();
 
   const [match, setMatch] = useState(null);
   const [attendees, setAttendees] = useState([]);
@@ -134,7 +136,9 @@ export default function RateMatchScreen({ route, navigation }) {
     notify(
       'Reporte enviado',
       reporteAbierto.motivo === 'agresion_fisica'
-        ? 'Le avisamos al organizador para que lo revise.'
+        ? match?.id_organizador === user?.id
+          ? 'Para confirmarla, tiene que reportarla también otro jugador del partido.'
+          : 'Le avisamos al organizador para que lo revise.'
         : 'Gracias. Solo cuenta si varios compañeros reportan lo mismo.'
     );
   };

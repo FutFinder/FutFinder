@@ -49,7 +49,7 @@ import Sheet from '../components/partidos/Sheet';
 import { DateSheet, TimeSheet, formatFechaLarga, startOfDay } from '../components/partidos/DateTimeSheets';
 import { LoadingList, ErrorState } from '../components/partidos/StateViews';
 import LocationAutocomplete, { reverseGeocode } from '../components/LocationAutocomplete';
-import { traducirChoqueDeAgenda } from '../utils/erroresDeAgenda';
+import { traducirChoqueDeAgenda, adelantoSinAviso, TEXTO_ADELANTO } from '../utils/erroresDeAgenda';
 import { mensajeDeChoquePropio } from '../utils/agendaPropia.js';
 import { equivalenciaEnPerfil } from '../utils/equivalenciaNivel.js';
 import {
@@ -288,6 +288,10 @@ export default function EditMatchScreen({ route, navigation }) {
       // Fecha y hora bloqueadas: no hay nada que validar.
     } else if (!dt) e.fecha = 'La fecha o la hora no son válidas';
     else if (horaCambio && dt.getTime() <= Date.now()) e.hora = 'La hora ya pasó. Elige una hora futura.';
+    else if (
+      horaCambio && !original.challenge_proposal_id
+      && adelantoSinAviso({ original: original.hora, nueva: dt, inscritos: confirmedCount })
+    ) e.hora = TEXTO_ADELANTO;
 
     const cupos = Number(form.cupos);
     if (!Number.isFinite(cupos) || cupos < CUPOS.min) e.cupos = 'Necesitas al menos 1 cupo';

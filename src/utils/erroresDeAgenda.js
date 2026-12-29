@@ -11,6 +11,18 @@
  * salida.
  */
 
+export const HORAS_DE_AVISO_AL_ADELANTAR = 2;
+
+export const TEXTO_ADELANTO =
+  `Ya hay jugadores inscritos: para adelantar el partido, avísales con al menos ${HORAS_DE_AVISO_AL_ADELANTAR} horas.`;
+
+/** Espejo de la migración 271: ¿adelantar a `nueva` deja sin aviso a los inscritos? */
+export function adelantoSinAviso({ original, nueva, inscritos = 0, ahora = Date.now() }) {
+  const de = new Date(original).getTime();
+  const a = new Date(nueva).getTime();
+  return inscritos > 0 && a < de && a < ahora + HORAS_DE_AVISO_AL_ADELANTAR * 3600 * 1000;
+}
+
 const PATRON = /CHOQUE_AGENDA_INSCRITOS:(\d+)/;
 
 /**
@@ -28,6 +40,11 @@ export function traducirChoqueDeAgenda(error) {
   if (msg.includes('CHOQUE_AGENDA_ORGANIZADOR')) {
     return 'Ya tienes otro partido a esa hora. Elige otro horario, o cancela o sal de ese partido primero.';
   }
+  // Migración 271.
+  if (msg.includes('HORA_PASADA')) {
+    return 'Con ese cambio el partido ya habría empezado o terminado. Elige una hora futura.';
+  }
+  if (msg.includes('ADELANTO_SIN_AVISO')) return TEXTO_ADELANTO;
   const m = msg.match(PATRON);
   if (!m) return null;
 

@@ -50,7 +50,14 @@ export const supabase = createClient(
       storage: Platform.OS === 'web' ? undefined : almacenDeSesion,
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: Platform.OS === 'web',
+      // PKCE en la web: la vuelta de Google trae un código que sólo sirve en el
+      // navegador que lo pidió. Con el flujo implícito, cualquier enlace con
+      // `#access_token=…` cambiaba la sesión de quien lo abría. En el teléfono
+      // no se lee ninguna dirección.
+      flowType: Platform.OS === 'web' ? 'pkce' : 'implicit',
+      // La función decide sólo sobre los tokens de la dirección (flujo
+      // implícito): nunca se aceptan. El código de PKCE sigue su camino.
+      detectSessionInUrl: Platform.OS === 'web' ? () => false : false,
     },
     global: { fetch: fetchEnEspanol },
   }
