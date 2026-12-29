@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   ArrowLeft, MapPin, Star, ShieldCheck, CalendarDays, CalendarClock,
   ChevronRight, AlertTriangle, LayoutGrid, Clock, ShoppingBag,
-  FileText, Users, Globe, EyeOff,
+  FileText, Users, Globe, EyeOff, Wallet,
 } from 'lucide-react-native';
 
 import { direccionCorta } from '../utils/direccionCorta';
@@ -26,6 +26,9 @@ import { resumenDelPanel } from '../utils/recintoAgenda';
 import { hoyISO, fechaRelativa, pluraliza, textoDineroDelDia } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 import { puedeEn } from '../utils/permisosAdmin';
+import PuertaDosPasos from '../components/reservas/PuertaDosPasos';
+import { estadoDePago } from '../services/pagosRecinto';
+import { textoEstadoPago } from '../utils/datosDePago';
 
 /**
  * Panel del recinto (artboards 1f, 1h, 4g y 4i).
@@ -89,6 +92,10 @@ export default function PanelRecintoScreen({ navigation, route }) {
   // cargado. Ahora se muestra lo que llegó, se dice qué faltó y se ofrece
   // reintentar. Una parte que falla conserva lo último que se supo de ella.
   const [fallas, setFallas] = useState({});
+  // Qué falta para pagarle (279). Sólo lo pregunta el dueño, y si falla se
+  // conserva lo último: la fila sigue ahí con su texto general.
+  const [pago, setPago] = useState(null);
+  const [dosPasos, setDosPasos] = useState(false);
   // Las canchas deciden el estado de publicación: sin haberlas leído nunca,
   // la tarjeta de publicar diría «Todavía no tienes canchas», que es falso.
   const [canchasConocidas, setCanchasConocidas] = useState(false);
@@ -105,11 +112,13 @@ export default function PanelRecintoScreen({ navigation, route }) {
       const mio = (lista.data || []).find((r) => r.id === complejoId) || null;
       setRecinto(mio);
       setVarios((lista.data || []).length > 1);
+      if (mio) estadoDePago(complejoId).then(({ data }) => { if (data) setPago(data); });
     }
     if (!agenda.error) setResumen(resumenDelPanel(agenda.data?.resumen));
     if (!prox.error) setProximas(prox.data || null);
     if (!ks.error) { setCanchas(ks.data || []); setCanchasConocidas(true); }
     setError(lista.error?.message || null);
+    setDosPasos([lista, agenda, prox, ks].some((r) => r.error?.pideDosPasos));
     setFallas({ agenda: !!agenda.error, proximas: !!prox.error, canchas: !!ks.error });
     setCargando(false);
   }, [complejoId]);
@@ -177,6 +186,14 @@ export default function PanelRecintoScreen({ navigation, route }) {
         onPress: () => navigation.navigate('FichaRecinto', { complejoId }),
       },
       {
+        key: 'pago',
+        puede: esDueno,
+        icon: Wallet,
+        title: 'Datos de pago',
+        subtitle: textoEstadoPago(pago)?.fila || 'Tu cuenta y el acuerdo de pagos',
+        onPress: () => navigation.navigate('DatosPagoRecinto', { complejoId }),
+      },
+      {
         // La lista de administradores no es un permiso que se pueda repartir:
         // es del dueño y sólo de él (`admin_agregar_admin` lo exige).
         key: 'administradores',
@@ -188,7 +205,7 @@ export default function PanelRecintoScreen({ navigation, route }) {
       },
     ];
     return filas.filter((f) => f.puede);
-  }, [recinto, resumen, complejoId, navigation, puedeCanchas, puedeCobros, puedeFicha, esDueno]);
+  }, [recinto, resumen, complejoId, navigation, puedeCanchas, puedeCobros, puedeFicha, esDueno, pago]);
 
   // El camino a publicar tiene cinco estados desde la 82 —falta cancha,
   // falta horario, listo para revisión, en revisión, aprobado— y la pantalla
@@ -197,7 +214,7 @@ export default function PanelRecintoScreen({ navigation, route }) {
   // una función pura con pruebas.
   const estadoPub = estadoDePublicacion(recinto, canchas);
   const textoPub = textoDeEstado(estadoPub);
-  const pasos = pasosParaPublicar(recinto, canchas);
+  const pasos = pasosParaPublicar(recinto, canchas, esDueno ? pago : null);
   // El servidor PERMITE estar publicado con todas las canchas apagadas, así
   // que la app tiene que empujar a salir de ahí: el jugador te encuentra y ve
   // el recinto vacío, que se lee peor que no aparecer.
@@ -268,6 +285,14 @@ export default function PanelRecintoScreen({ navigation, route }) {
             ? () => navigation.navigate('Canchas', { complejoId, nombre: recinto?.nombre })
             : undefined}
         />
+      ) : !cargando && publicado && pago?.recibe === false ? (
+        /* 279: sin cuenta confirmada y acuerdo vigente, no aparece en la búsqueda. */
+        <StatusBanner
+          texto={`No estás recibiendo reservas · ${esDueno ? textoEstadoPago(pago)?.fila || 'revisa tus datos de pago' : 'quien es dueño tiene que revisar los datos de pago'}`}
+          tono="red"
+          accion={esDueno ? 'Ver' : undefined}
+          onPress={esDueno ? () => navigation.navigate('DatosPagoRecinto', { complejoId }) : undefined}
+        />
       ) : null}
 
       <View style={styles.header}>
@@ -300,6 +325,13 @@ export default function PanelRecintoScreen({ navigation, route }) {
             <Card><Skeleton height={54} /></Card>
             <Card><Skeleton height={90} /></Card>
           </View>
+        ) : dosPasos ? (
+          <PuertaDosPasos
+            navigation={navigation}
+            onListo={cargar}
+            titulo="Confirma que eres tú"
+            motivo="Para administrar un recinto necesitas"
+          />
         ) : error && !recinto ? (
           <View style={{ gap: 12 }}>
             <NoticeCard tone="warning" icon={AlertTriangle}>
@@ -347,7 +379,7 @@ export default function PanelRecintoScreen({ navigation, route }) {
               <SectionLabel right={proximas?.total ? `${proximas.total} por jugar` : undefined}>
                 Próximas reservas
               </SectionLabel>
-              <Card padded={false}>
+              <Card padded={false} style={styles.lista}>
                 {fallas.proximas && !proximas ? (
                   <Text style={styles.sinProximas}>
                     No pudimos cargar las próximas reservas.
@@ -373,7 +405,7 @@ export default function PanelRecintoScreen({ navigation, route }) {
 
             <View style={{ gap: 10 }}>
               <SectionLabel>Administrar</SectionLabel>
-              <Card padded={false}>
+              <Card padded={false} style={styles.lista}>
                 <ListRow
                   icon={CalendarDays}
                   title="Agenda del día"
@@ -639,6 +671,8 @@ function Cabecera({ recinto }) {
 }
 
 const styles = StyleSheet.create({
+  // Las filas traen su aire arriba y abajo, no a los lados.
+  lista: { paddingHorizontal: 16 },
   soloDueno: { fontFamily: F.medium, fontSize: 12, color: C.textMuted, marginTop: 13, lineHeight: 17 },
 
 

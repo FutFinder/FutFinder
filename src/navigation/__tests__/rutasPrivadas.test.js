@@ -178,6 +178,8 @@ test('las pantallas con datos de usuario, partidos, clubes y reservas están ent
     'ElegirCancha',
     'BlockedUsers',
     'MfaSetup',
+    'DatosPagoRecinto',
+    'PagosRecintos',
     'TrustScoreHistory',
     'VerificarTelefono',
   ]) {

@@ -40,7 +40,7 @@ const HORAS_FIN = horasDelReloj({ incluirMedianoche: true });
  *    el alcance se pregunta ANTES que las horas — con esa respuesta la
  *    pantalla sabe contra qué validar, y el cruce deja de ser una sorpresa.
  *
- * EL RECINTO NO PAGA COMISIÓN: la vista previa dice que recibe el precio completo;
+ * EL RECINTO NO PAGA COMISIÓN, sólo el costo de la pasarela de pago (279);
  * el cargo por servicio lo paga el jugador y acá no se muestra.
  */
 export default function TarifasScreen({ navigation, route }) {
@@ -602,12 +602,9 @@ function VistaPrevia({ desde, hasta, precio, cancha, regla }) {
             <Text style={styles.comisionEtiqueta}>{`Cobras ${precioPorBloque(cancha?.duracion_slot_min)}`}</Text>
             <Text style={styles.comisionMonto}>{formatCLP(precio)}</Text>
           </View>
-          <View style={[styles.comisionFila, styles.comisionTotal]}>
-            <Text style={styles.comisionEtiquetaFuerte}>Recibes</Text>
-            <Text style={[styles.comisionMontoFuerte, { color: C.green }]}>{formatCLP(precio)}</Text>
-          </View>
           <Text style={styles.comisionNota}>
-            FutFinder no te descuenta nada: el cargo por servicio lo paga el jugador.
+            Recibes ese precio menos el costo de la pasarela de pago. FutFinder no te cobra comisión:
+            el cargo por servicio lo paga el jugador.
           </Text>
         </View>
       ) : null}
@@ -701,9 +698,6 @@ const styles = StyleSheet.create({
   comisionFila: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   comisionEtiqueta: { flex: 1, fontFamily: F.medium, fontSize: 12.5, color: C.textSecondary },
   comisionMonto: { fontFamily: F.semiBold, fontSize: 13, color: C.textPrimary },
-  comisionTotal: { borderTopWidth: 1, borderTopColor: C.dividerInner, paddingTop: 8 },
-  comisionEtiquetaFuerte: { flex: 1, fontFamily: F.bold, fontSize: 13.5, color: C.textPrimary },
-  comisionMontoFuerte: { fontFamily: F.extraBold, fontSize: 15 },
   comisionNota: { fontFamily: F.medium, fontSize: 11, color: C.textSecondary, lineHeight: 15.5, marginTop: 3 },
 
   vacioTitulo: { fontFamily: F.extraBold, fontSize: 18, color: C.textPrimary },

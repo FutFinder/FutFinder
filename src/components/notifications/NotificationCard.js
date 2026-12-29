@@ -78,6 +78,7 @@ export const CATEGORY = {
   club_resultado_disputado: 'clubes',
 
   // Reservas y saldo. Ver la nota de arriba sobre por qué «partidos».
+  recinto_pagos: 'partidos',
   reserva_confirmada: 'partidos',
   reserva_cancelada: 'partidos',
   reserva_invitacion_capitan: 'partidos',
@@ -147,6 +148,7 @@ export const ICON = {
   club_resultado_propuesto: Trophy,
   club_resultado_confirmado: CheckCheck,
   club_resultado_disputado: Scale,
+  recinto_pagos: Wallet,
   reserva_confirmada: CheckCheck,
   reserva_cancelada: CalendarX,
   reserva_invitacion_capitan: UserPlus,
@@ -244,6 +246,7 @@ export const TAG = {
   club_resultado_propuesto: { label: 'RESULTADO', ...AMBAR },
   club_resultado_confirmado: { label: 'RESULTADO', ...VERDE },
   club_resultado_disputado: { label: 'RESULTADO', ...ROJO },
+  recinto_pagos: { label: 'PAGOS', ...AMBAR },
   reserva_confirmada: { label: 'RESERVA', ...VERDE },
   reserva_cancelada: { label: 'RESERVA', ...ROJO },
   reserva_invitacion_capitan: { label: 'RESERVA', ...AMBAR },

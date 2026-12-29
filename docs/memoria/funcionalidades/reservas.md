@@ -26,7 +26,7 @@ Tres cosas de esas últimas pantallas. **La ficha no edita región, comuna ni co
 
 El panel muestra **dos franjas de estado distintas**: «no publicado» y, la que sorprende, «publicado pero con todas las canchas inactivas». El servidor permite ese segundo estado —el jugador te encuentra y ve el recinto vacío, que se lee peor que no aparecer— así que la app tiene que empujar a salir de él. La hoja de despublicar lista las reservas por jugar con su monto: el dato que decide no es «tienes 3 pendientes», es cuáles y cuánto.
 
-Dos decisiones de esas dos pantallas que conviene no volver a discutir. **La vista previa de Tarifas ya no muestra comisión** desde la 205 (el recinto recibe su precio completo); antes la pedía al servidor con `calcular_comision()` en vez de replicar la fórmula, y la regla sigue valiendo para cualquier monto que dependa de una tasa: se pide al servidor. Y **el alcance de una tarifa se pregunta ANTES que las horas** (todos los días o un día concreto) porque el servidor solo considera cruce dentro del mismo alcance (`dia_semana is not distinct from`): una tarifa del sábado no choca con la general, la pisa. Sin esa respuesta la pantalla no sabe contra qué validar. El panel lista solo las filas que ya llevan a alguna parte, a propósito: una fila que no navega es peor que una fila que todavía no está.
+Dos decisiones de esas dos pantallas que conviene no volver a discutir. **La vista previa de Tarifas ya no muestra comisión** desde la 205 (el recinto recibe su precio menos el costo de la pasarela, 279); antes la pedía al servidor con `calcular_comision()` en vez de replicar la fórmula, y la regla sigue valiendo para cualquier monto que dependa de una tasa: se pide al servidor. Y **el alcance de una tarifa se pregunta ANTES que las horas** (todos los días o un día concreto) porque el servidor solo considera cruce dentro del mismo alcance (`dia_semana is not distinct from`): una tarifa del sábado no choca con la general, la pisa. Sin esa respuesta la pantalla no sabe contra qué validar. El panel lista solo las filas que ya llevan a alguna parte, a propósito: una fila que no navega es peor que una fila que todavía no está.
 
 **La cuota se redondea hacia arriba AL PESO, no a $50** (2026-09-09), y era un bug de verdad: `computeCuota()` redondeaba al múltiplo de $50 más cercano mientras Postgres usa `ceil(precio_total / n)`. No es que los números quedaran feos — la pantalla mostraba una cuota que el servidor **rechaza**, porque `autorizar_cobro_reserva` compara `p_monto <> v_monto_esperado`. $20.000 entre 3 mostraba $6.650 y el servidor esperaba $6.667. No se redondea a $50 porque el pago sale del Balance, que es digital: el múltiplo de $50 es costumbre del efectivo, y hacia arriba le sumaría hasta $49 a cada jugador (~$700 en una convocatoria de 14) sin que ese excedente quede registrado en ningún lado. Al peso el sobrante máximo es de n-1 pesos. Se eliminó `roundToNearest50()`, que solo servía para eso.
 
@@ -40,7 +40,7 @@ Tres cosas que cambiaron en las pantallas y no son cosméticas. **`FechaHoraScre
 
 **Se pregunta por la pasarela ANTES de dejar apretar el botón.** Mientras no haya credenciales cargadas, `pagar-reserva` contesta `configurada: false`, el CTA del resumen queda apagado y se dice por qué. La alternativa —crear la reserva y descubrir después que no se puede pagar— dejaría reservas en `armando` dando vueltas por una cuenta que todavía no existe.
 
-Dos huecos del backend aparecieron recién al construir: el calendario no traía el `tipo` del bloqueo (migración 71) y no había forma de listar las canchas de un recinto no publicado (migración 72). Los dos se ven solo cuando alguien intenta usar la RPC para armar una pantalla de verdad. **Lo único que falta del backend del recinto son los datos bancarios y las liquidaciones**, bloqueados por los plazos de abono de la pasarela — una decisión que no es de software.
+Dos huecos del backend aparecieron recién al construir: el calendario no traía el `tipo` del bloqueo (migración 71) y no había forma de listar las canchas de un recinto no publicado (migración 72). Los dos se ven solo cuando alguien intenta usar la RPC para armar una pantalla de verdad. Los datos bancarios llegaron con la 279 (ver «Datos de pago del recinto»); **faltan las liquidaciones** (entrega 2).
 
 Al construir las pantallas de cobros: son opcionales siempre, del partido completo y no por persona, con tope de 8 activos, y **la comisión sale del total (cancha + adicionales)**, así que si una pantalla muestra la comisión de una tarifa tiene que aclarar que es sin adicionales. Los cobros quedan congelados con nombre y precio en cada reserva, así que editar uno no reescribe el historial.
 
@@ -345,6 +345,17 @@ Comprobado tocándolo: pedir desde un club, ver la tarjeta en el otro, rechazar,
 - El precio de una cancha es **por bloque** (`precio_de_bloque` no multiplica por la duración) y así se rotula.
 - **248:** la agenda y el detalle del recinto traen `partes_pagadas`/`partes_total` (cupos: `n_jugadores`, 2 capitanes); sin la migración la app no afirma cuántos pagaron.
 - **249:** dueño y administradores reciben `reserva_confirmada`/`reserva_cancelada` con `data.paraRecinto`, que abre `ReservaRecinto`. No requiere desplegar `send-push`.
+
+## Datos de pago del recinto (migración 279, construida el 2026-12-29, SIN aplicar en producción)
+
+Diseño: `docs/superpowers/specs/2026-12-29-pagos-y-liquidaciones-a-recintos-design.md`. Va primero la migración y después el cliente.
+
+- **El recinto recibe su precio menos el costo de la pasarela** (3,19 % + IVA: $30.000 → $1.139). Se congela al confirmar en `reserva_descuentos_pasarela`; cancelada vale 0, y las reservas viejas con `reserva_comisiones` no lo pagan. El jugador no lo ve. Ningún texto puede prometer el precio completo (hay prueba).
+- **Datos bancarios:** `DatosPagoRecintoScreen`, sólo el dueño y siempre con dos pasos (`aal2`, `MFA_REQUERIDA`), aunque la exigencia al personal esté apagada. Cambiar la cuenta la deja sin confirmar. El RUT y la cuenta no van a avisos ni a la consola.
+- **Tesorería:** `PagosRecintosScreen` (Ajustes → «Pagos a recintos»), sólo para quien esté en `tesoreros`. Confirmar exige la `version_cuenta` que se leyó.
+- **Control `mandato_recinto_obligatorio`, apagado.** Encendido, un recinto sin cuenta confirmada o sin acuerdo vigente no aparece, no muestra horas ni cobra (`recinto_recibe_reservas`). El administrador ve que no se reciben reservas, sin el motivo.
+- **Si se va un dueño** hay que confirmar y aceptar de nuevo; si fue quien anotó la cuenta (`guardada_por`), se borra. Del acuerdo queda usuario, RUT y fecha.
+- **`MFA_REQUERIDA` en el panel y en Mis recintos** abre `PuertaDosPasos`: antes ofrecía «Reintentar», que nunca servía.
 
 ## Cambio de día y cancelación (2026-12-29)
 

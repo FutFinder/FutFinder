@@ -86,7 +86,7 @@ test('la página de eliminar la cuenta es pública y dice lo mismo que delete_my
   // Los tres impedimentos de la 176, uno por uno.
   assert.ok(sql.includes('de saldo a favor') && texto.includes('Saldo a favor'));
   assert.ok(sql.includes('reservas por jugar que ya pagaste') && texto.includes('Reservas por jugar que ya pagaste'));
-  assert.ok(sql.includes('Administras el recinto') && texto.includes('recinto que sólo tú administras'));
+  assert.ok(sql.includes('Administras el recinto') && texto.includes('la única persona dueña o a cargo'));
   assert.ok(leer('src/screens/SettingsScreen.js').includes('>Eliminar cuenta<'), 'el botón cambió de nombre: actualiza la página');
   assert.ok(texto.includes(CORREO_PRIVACIDAD));
 });

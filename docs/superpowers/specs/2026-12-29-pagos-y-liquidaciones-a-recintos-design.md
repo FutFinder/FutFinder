@@ -1,6 +1,6 @@
 # Pagos y liquidaciones a los recintos
 
-Fecha: 2026-12-29 · Estado: **propuesta, falta la aprobación de Vicente**
+Fecha: 2026-12-29 · Estado: **aprobado por Vicente el 2026-12-29**
 
 ## Intención
 

@@ -54,6 +54,7 @@ export const DIRECCIONES = {
   MfaSetup: 'perfil/ajustes/dos-pasos',
   ReportarProblema: 'perfil/ajustes/reportar-problema',
   Moderacion: 'moderacion',
+  PagosRecintos: 'pagos-a-recintos',
   Friends: 'amigos',
   Notifications: 'avisos',
   Saldo: 'saldo',
@@ -136,6 +137,7 @@ export const DIRECCIONES = {
   Tarifas: 'mis-recintos/:complejoId/tarifas',
   Cobros: 'mis-recintos/:complejoId/cobros',
   FichaRecinto: 'mis-recintos/:complejoId/ficha',
+  DatosPagoRecinto: 'mis-recintos/:complejoId/datos-de-pago',
   Administradores: 'mis-recintos/:complejoId/administradores',
 
   // ─── Públicas ─────────────────────────────────────────────────────────
@@ -174,6 +176,7 @@ export const DEBAJO = {
   MfaSetup: () => ({ name: 'Settings' }),
   ReportarProblema: () => ({ name: 'Settings' }),
   Moderacion: () => ({ name: 'Settings' }),
+  PagosRecintos: () => ({ name: 'Settings' }),
 
   CreateClub: pestana('ClubsTab'),
   ExploreClubs: pestana('ClubsTab'),
@@ -239,6 +242,7 @@ export const DEBAJO = {
   Tarifas: conId('PanelRecinto', 'complejoId'),
   Cobros: conId('PanelRecinto', 'complejoId'),
   FichaRecinto: conId('PanelRecinto', 'complejoId'),
+  DatosPagoRecinto: conId('PanelRecinto', 'complejoId'),
   Administradores: conId('PanelRecinto', 'complejoId'),
 };
 

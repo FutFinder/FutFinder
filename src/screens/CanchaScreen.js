@@ -330,7 +330,7 @@ export default function CanchaScreen({ navigation, route }) {
             </Card>
 
             {!esNueva ? (
-              <Card padded={false}>
+              <Card padded={false} style={{ paddingHorizontal: 16 }}>
                 <ListRow
                   icon={Clock}
                   title="Horarios de atención"

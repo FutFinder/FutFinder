@@ -680,17 +680,21 @@ export function resumenDePrecio(cancha, formatea = (n) => String(n)) {
  */
 export { horaAMinutos, minutosAHora, bloquesDeTarifa };
 
+/** Cuándo se le paga al recinto. Una sola copia: lo dicen varias pantallas. */
+export const CUANDO_SE_PAGA = 'Te lo pagamos el jueves siguiente a la semana en que se jugó.';
+
 /**
- * Texto de «Hoy llevas…» del panel. Las reservas nuevas no llevan comisión
- * (el jugador paga el cargo por servicio), así que con `comision` en 0 no se
- * habla de ella; las antiguas conservan la suya congelada y ahí se explica.
+ * Texto de «Hoy llevas…» del panel. `comision` es sólo de reservas antiguas
+ * (antes de la 205); `descuento` es la pasarela de pago (279).
  */
 export function textoDineroDelDia(resumen) {
   const bruto = Number(resumen?.bruto) || 0;
   const comision = Number(resumen?.comision) || 0;
-  const pago = 'Te lo pagamos de 1 a 2 días hábiles después de que se jugó el partido.';
-  if (comision > 0) {
-    return `${formatCLP(bruto)} en reservas confirmadas, menos ${formatCLP(comision)} de comisión FutFinder. ${pago}`;
-  }
-  return `${formatCLP(bruto)} en reservas confirmadas. ${pago}`;
+  const descuento = Number(resumen?.descuento) || 0;
+  const menos = [
+    descuento > 0 ? `${formatCLP(descuento)} de la pasarela de pago` : null,
+    comision > 0 ? `${formatCLP(comision)} de comisión FutFinder` : null,
+  ].filter(Boolean).join(' y ');
+  if (!menos) return `${formatCLP(bruto)} en reservas confirmadas. ${CUANDO_SE_PAGA}`;
+  return `${formatCLP(bruto)} en reservas confirmadas, menos ${menos}: recibes ${formatCLP(bruto - comision - descuento)}. ${CUANDO_SE_PAGA}`;
 }

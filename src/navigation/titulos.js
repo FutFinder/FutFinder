@@ -76,6 +76,7 @@ export const TITULOS = {
   ClubMatchChange: 'Cambio del partido',
   PermisosClub: 'Permisos del club',
   Moderacion: 'Moderación',
+  PagosRecintos: 'Pagos a recintos',
   CrearRecinto: 'Crear recinto',
   SolicitudRecinto: 'Sumar un recinto',
   PanelRecinto: 'Panel del recinto',
@@ -89,6 +90,7 @@ export const TITULOS = {
   Tarifas: 'Tarifas',
   Cobros: 'Cobros del recinto',
   FichaRecinto: 'Ficha del recinto',
+  DatosPagoRecinto: 'Datos de pago',
   Administradores: 'Administradores',
 };
 

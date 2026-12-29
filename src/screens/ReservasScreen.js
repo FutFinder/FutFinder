@@ -591,7 +591,7 @@ function InvitacionRecinto({ solicitud, navigation }) {
             + 'dejaste para ver horarios, precios y canchas.'
           : 'Súmalo a FutFinder y aparece en este buscador. Recibes las reservas pagadas por la app, con '
             + 'tu agenda, tus horarios y tus precios en un panel propio. Publicar tu recinto no te cuesta '
-            + 'nada ni tiene mensualidad: recibes el precio completo y el cargo por servicio lo paga el jugador.'}
+            + 'nada ni tiene mensualidad: recibes tu precio menos el costo de la pasarela de pago, y el cargo por servicio lo paga el jugador.'}
       </Text>
       {pendiente ? (
         <View style={{ gap: 10, marginTop: 14 }}>

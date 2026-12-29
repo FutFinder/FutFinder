@@ -42,7 +42,7 @@ test('10 y 156: cookies declara lo que se guarda antes de entrar y el contacto d
   assert.equal(c.actualizado, '26 de diciembre de 2026');
   assert.equal(VERSION_AVISO_COOKIES, '2026-12-26');
   // Sin volver a pedir los términos.
-  assert.equal(VERSION_LEGAL, '2026-12-25');
+  assert.equal(VERSION_LEGAL, '2026-12-29');
 });
 
 test('156: el contacto de reserva se borra al cerrar sesión', () => {

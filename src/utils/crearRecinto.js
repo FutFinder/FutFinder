@@ -130,7 +130,11 @@ export function textoDeEstado(estado) {
  * descripción no se aprueba. Decirlo antes es más honesto que rechazarlo
  * después.
  */
-export function pasosParaPublicar(recinto, canchas = []) {
+/**
+ * `pago` es `admin_estado_pago` (279): el paso de la cuenta sólo aparece cuando
+ * es obligatorio, y lo sabe sólo el dueño.
+ */
+export function pasosParaPublicar(recinto, canchas = [], pago = null) {
   const lista = canchas || [];
   const conHorario = lista.some((k) => k.activa && k.tiene_horario);
   const estado = estadoDePublicacion(recinto, lista);
@@ -149,6 +153,11 @@ export function pasosParaPublicar(recinto, canchas = []) {
       texto: 'Mandarlo a revisión de FutFinder',
       hecho: !!recinto?.revision_pedida_at || !!recinto?.aprobado_futfinder,
     },
+    ...(pago?.obligatorio ? [{
+      clave: 'pago',
+      texto: 'Confirmar tu cuenta y aceptar el acuerdo de pagos',
+      hecho: pago.estado === 'listo',
+    }] : []),
     { clave: 'publicar', texto: 'Publicar y empezar a recibir reservas', hecho: estado === 'publicado' },
   ];
 }

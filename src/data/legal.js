@@ -15,13 +15,13 @@
  * `utils/avisoCookies.js`, que vuelve a mostrar el aviso en web.
  */
 
-export const ACTUALIZADO = '25 de diciembre de 2026';
+export const ACTUALIZADO = '29 de diciembre de 2026';
 /**
  * La misma fecha, como la guarda el servidor al aceptar (`aceptar_terminos`,
  * migración 181). Es la versión del texto: súbela junto con `ACTUALIZADO`
  * cada vez que cambie algo de fondo. Una prueba falla si se separan.
  */
-export const VERSION_LEGAL = '2026-12-25';
+export const VERSION_LEGAL = '2026-12-29';
 /**
  * Qué cambió de fondo en esta versión, en una línea cada cosa. Lo ve quien
  * ya tenía cuenta cuando se le pide aceptar de nuevo (`TerminosActualizados`
@@ -29,10 +29,10 @@ export const VERSION_LEGAL = '2026-12-25';
  * `VERSION_LEGAL`: si no, se le muestran a la gente los cambios de otra vez.
  */
 export const CAMBIOS_DE_ESTA_VERSION = {
-  version: '2026-12-25',
+  version: '2026-12-29',
   cambios: [
-    'Guardamos tu fecha de nacimiento para que tu edad se actualice sola. Solo la ves tú: los demás siguen viendo tu edad.',
-    'Las reservas de cancha pagadas en FutFinder llevan un cargo por servicio a tu cargo: se te muestra antes de pagar, forma parte del total y se devuelve si la reserva se cancela.',
+    'Aclaramos cómo se paga a los recintos: FutFinder cobra en su nombre y les transfiere el precio de la cancha menos el costo de la pasarela de pago. Lo que pagas tú no cambia.',
+    'Si eres dueño de un recinto, guardamos los datos bancarios que nos des para pagarte.',
   ],
 };
 export const CORREO_PRIVACIDAD = 'futfindercl@gmail.com';
@@ -51,8 +51,6 @@ const IDENTIDAD = `${EMPRESA.razonSocial}, RUT ${EMPRESA.rut}, con domicilio en 
 
 const privacidad = {
   titulo: 'Política de privacidad',
-  // Se sumaron proveedores (Vercel y Google) sin subir `VERSION_LEGAL`.
-  actualizado: '26 de diciembre de 2026',
   resumen:
     'Usamos tus datos para que puedas encontrar partidos, armar clubes y jugar. No vendemos tu información ni mostramos publicidad.',
   secciones: [
@@ -73,6 +71,7 @@ const privacidad = {
         'Ubicación: tu posición aproximada, solo si das permiso, para mostrarte partidos cercanos. Puedes usar la app eligiendo una comuna a mano.',
         'Actividad: partidos que publicas o a los que te unes, asistencia, clubes, amistades, bloqueos, reservas de canchas y las calificaciones que das y recibes, con las que se calcula tu TrueScore.',
         'Mensajes del chat, fotos de galerías y los reportes que envías a soporte, con su captura si la adjuntas.',
+        'Datos de pago de los recintos: si eres dueño de uno, el RUT, el titular, la cuenta bancaria, el correo de facturación y el teléfono para confirmarla. Los usamos para transferirte y facturarte; en la app los ven solo los dueños del recinto y las personas de FutFinder que pagan, con verificación en dos pasos.',
         'Pagos de reservas: el monto y su estado. Los datos de tu tarjeta los ingresas directamente en Flow; FutFinder no los recibe ni los guarda.',
         'Datos técnicos: el token para enviarte notificaciones push y, si la app falla, un informe de error sin tu correo, tu IP ni el contenido de tus mensajes.',
       ],
@@ -123,7 +122,7 @@ const privacidad = {
     {
       titulo: 'Cuánto tiempo los guardamos',
       parrafos: [
-        'Mientras tu cuenta esté activa. Si la eliminas desde Ajustes → Cuenta, borramos tu cuenta y tus datos asociados o los desvinculamos de ti, salvo lo que debamos conservar por obligación legal o contable, como el registro de los pagos.',
+        'Mientras tu cuenta esté activa. Si la eliminas desde Ajustes → Cuenta, borramos tu cuenta y tus datos asociados o los desvinculamos de ti, salvo lo que debamos conservar por obligación legal o contable, como el registro de los pagos y, si aceptaste el acuerdo de pagos de un recinto, la constancia de quién lo aceptó, cuándo y con qué RUT.',
       ],
     },
     {
@@ -269,7 +268,7 @@ const terminos = {
       lista: [
         'Las canchas las administra cada recinto. FutFinder te permite ver su disponibilidad, reservar y pagar, pero no es dueño de las canchas ni responde por su estado o por lo que ocurra en ellas.',
         'Los pagos con tarjeta los procesa Flow. Los montos se muestran en pesos chilenos antes de pagar.',
-        'Al reservar una cancha y pagar en FutFinder, el jugador paga además un cargo por servicio. Se te muestra antes de pagar, forma parte del total que pagas y se te devuelve si la reserva se cancela o no alcanza a confirmarse. El recinto recibe el precio completo de su cancha.',
+        'Al reservar una cancha y pagar en FutFinder, el jugador paga además un cargo por servicio. Se te muestra antes de pagar, forma parte del total que pagas y se te devuelve si la reserva se cancela o no alcanza a confirmarse. El recinto recibe el precio de su cancha menos el costo de la pasarela de pago.',
         'Puedes cancelar una reserva confirmada hasta 12 horas antes de su inicio; lo pagado vuelve a tu saldo en FutFinder («Mi saldo»). Después de ese plazo no se puede cancelar desde la app.',
         'Si pagaste y la reserva no alcanzó a confirmarse, por ejemplo porque otro grupo tomó el horario antes, te devolvemos el monto completo.',
         'Lo que tengas en tu saldo solo se usa para pagar reservas dentro de FutFinder.',
@@ -279,6 +278,7 @@ const terminos = {
       titulo: 'Recintos',
       parrafos: [
         'Si administras un recinto en FutFinder, te comprometes a publicar información real sobre tus canchas, precios y horarios, y a respetar las reservas confirmadas. Revisamos cada recinto antes de publicarlo y podemos retirarlo si no cumple estos términos.',
+        'FutFinder cobra las reservas en nombre del recinto y le transfiere el precio de la cancha y sus adicionales, menos el costo de la pasarela de pago. Las condiciones están en el acuerdo de pagos, que quien es dueño del recinto acepta en «Datos de pago». El recinto documenta el arriendo de su cancha y responde por sus impuestos.',
       ],
     },
     {
@@ -375,7 +375,7 @@ const eliminarCuenta = {
       lista: [
         `Saldo a favor: escríbenos a ${CORREO_PRIVACIDAD} para devolvértelo.`,
         'Reservas por jugar que ya pagaste: cancélalas desde «Mis reservas» o espera a jugarlas.',
-        `Un recinto que sólo tú administras: escríbenos para traspasarlo.`,
+        'Un recinto del que eres la única persona dueña o a cargo: escríbenos para traspasarlo.',
       ],
     },
   ],

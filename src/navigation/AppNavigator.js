@@ -67,6 +67,8 @@ import ExploreClubsScreen from '../screens/ExploreClubsScreen';
 import EditClubScreen from '../screens/EditClubScreen';
 import PermisosClubScreen from '../screens/PermisosClubScreen';
 import ModeracionScreen from '../screens/ModeracionScreen';
+import PagosRecintosScreen from '../screens/PagosRecintosScreen';
+import DatosPagoRecintoScreen from '../screens/DatosPagoRecintoScreen';
 import ClubInviteScreen from '../screens/ClubInviteScreen';
 import UnirseClubScreen from '../screens/UnirseClubScreen';
 import PartidoPublicoView from '../screens/PartidoPublicoView';
@@ -190,6 +192,8 @@ const GuardedPermisosClubScreen = withAuthGuard(PermisosClubScreen, 'PermisosClu
 // decide `es_moderador()` en el servidor, y las tres RPC lo comprueban
 // por su cuenta. Esconder la entrada del menú es cosmética.
 const GuardedModeracionScreen = withAuthGuard(ModeracionScreen, 'Moderacion');
+const GuardedPagosRecintosScreen = withAuthGuard(PagosRecintosScreen, 'PagosRecintos');
+const GuardedDatosPagoRecintoScreen = withAuthGuard(DatosPagoRecintoScreen, 'DatosPagoRecinto');
 const GuardedClubInviteScreen = withAuthGuard(ClubInviteScreen, 'ClubInvite');
 const GuardedSettingsScreen = withAuthGuard(SettingsScreen, 'Settings');
 const GuardedTrustScoreHistoryScreen = withAuthGuard(TrustScoreHistoryScreen, 'TrustScoreHistory');
@@ -517,6 +521,11 @@ export default function AppNavigator() {
           options={{ animation: 'slide_from_right' }}
         />
         <Stack.Screen
+          name="PagosRecintos"
+          component={GuardedPagosRecintosScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
           name="PermisosClub"
           component={GuardedPermisosClubScreen}
           options={{ animation: 'slide_from_bottom' }}
@@ -681,6 +690,11 @@ export default function AppNavigator() {
         <Stack.Screen
           name="FichaRecinto"
           component={GuardedFichaRecintoScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="DatosPagoRecinto"
+          component={GuardedDatosPagoRecintoScreen}
           options={{ animation: 'slide_from_right' }}
         />
         <Stack.Screen

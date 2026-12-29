@@ -74,6 +74,7 @@ export default function MfaSetupScreen({ navigation, route }) {
 
   // Si llegó desde una pantalla que lo exige, al terminar vuelve a ella.
   const volverA = route?.params?.volverA || null;
+  const alTerminar = route?.params?.alTerminar || null;
 
   const cargar = useCallback(async () => {
     const [{ data: factores, error }, { data: req, error: eReq }] = await Promise.all([misFactoresTotp(), miRequisitoMfa()]);
@@ -162,6 +163,13 @@ export default function MfaSetupScreen({ navigation, route }) {
       title: 'Verificación en dos pasos activada',
       message: 'Desde ahora, al iniciar sesión te pediremos el código de tu app de autenticación.',
     });
+    if (alTerminar === 'volver' && navigation.canGoBack()) {
+      // La pantalla que la pidió sigue debajo, con sus parámetros: se vuelve
+      // a ella en vez de abrir otra.
+      salirSinPreguntar();
+      navigation.goBack();
+      return;
+    }
     if (volverA) {
       // Ya quedó activada: no hay nada que preguntar al salir.
       salirSinPreguntar();

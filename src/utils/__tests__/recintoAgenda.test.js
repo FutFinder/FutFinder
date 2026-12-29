@@ -221,7 +221,7 @@ test('desgloseComision: lee los números congelados y no aplica ningún porcenta
   // cuenta, el día que la tasa cambie las reservas viejas mostrarían un
   // número que nunca se cobró.
   const d = desgloseComision({ estado: 'confirmada', comision_base: 43000, comision: 2150 });
-  assert.deepEqual(d, { bruto: 43000, comision: 2150, neto: 40850, cobrada: true });
+  assert.deepEqual(d, { bruto: 43000, comision: 2150, descuento: 0, neto: 40850, cobrada: true });
 });
 
 test('desgloseComision: respeta un monto que NO es el 5% (piso o techo aplicados)', () => {
@@ -433,6 +433,18 @@ test('enlacesDeContacto: fuera de la ventana de 12 h no hay contacto, y eso NO e
 test('desgloseComision: una reserva nueva sin comisión no está «cobrada» y el neto es el total', () => {
   assert.deepEqual(
     desgloseComision({ precio_total: 30000, comision: 0 }),
-    { bruto: 30000, comision: 0, neto: 30000, cobrada: false },
+    { bruto: 30000, comision: 0, descuento: 0, neto: 30000, cobrada: false },
   );
+});
+
+test('MFA_REQUERIDA llega marcada: la pantalla ofrece el código, no «Reintentar»', () => {
+  const { comoListaRecinto, comoResultadoRecinto: como } = require('../recintoAgenda.js');
+  const e = { code: '42501', details: 'MFA_REQUERIDA', message: 'Verifica' };
+  const antes = console.error;
+  console.error = () => {};
+  try {
+    assert.equal(como(null, e).error.pideDosPasos, true);
+    assert.equal(comoListaRecinto(null, e).error.pideDosPasos, true);
+    assert.equal(como(null, { message: 'otro' }).error.pideDosPasos, undefined);
+  } finally { console.error = antes; }
 });

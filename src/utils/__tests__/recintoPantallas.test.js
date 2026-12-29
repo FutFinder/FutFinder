@@ -559,7 +559,7 @@ test('textoDineroDelDia: sin comisión no menciona la comisión', () => {
   const t = textoDineroDelDia({ bruto: 30000, comision: 0, neto: 30000 });
   assert.ok(!/comisi/i.test(t));
   assert.ok(t.includes('en reservas confirmadas'));
-  assert.ok(t.includes('1 a 2 días hábiles'));
+  assert.ok(t.includes('jueves'));
 });
 
 test('textoDineroDelDia: con comisión (reservas antiguas) la sigue descontando', () => {

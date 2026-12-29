@@ -85,6 +85,7 @@ export const NOTIF_TYPE_TO_PREFERENCE = {
  */
 export const PUSH_SIEMPRE = [
   'complejo_admin_agregado',
+  'recinto_pagos',
   'balance_cargado',
   'reserva_confirmada',
   'reserva_cancelada',

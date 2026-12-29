@@ -39,8 +39,8 @@ const EJEMPLOS = [
  * Por eso tampoco existe un botón de borrar: borrarlo dejaría reservas
  * apuntando a algo que no está.
  *
- * EL RECINTO RECIBE EL TOTAL, cancha + adicionales, sin descuentos: FutFinder
- * no cobra comisión al recinto, el cargo por servicio lo paga el jugador.
+ * EL RECINTO RECIBE EL TOTAL, cancha + adicionales, menos el costo de la
+ * pasarela de pago (279): FutFinder no cobra comisión al recinto, el cargo por servicio lo paga el jugador.
  */
 export default function CobrosScreen({ navigation, route }) {
   const { complejoId, nombre } = route.params || {};
@@ -175,8 +175,8 @@ export default function CobrosScreen({ navigation, route }) {
           <View style={{ gap: 14 }}>
             <NoticeCard tone="info">
               El jugador elige si los quiere y nunca son obligatorios para reservar. Se cobran una vez
-              por reserva: o los toma el grupo completo, o nadie. Tú recibes el total completo
-              (cancha + adicionales): FutFinder no te descuenta nada.
+              por reserva: o los toma el grupo completo, o nadie. Tú recibes cancha y adicionales,
+              menos el costo de la pasarela de pago.
             </NoticeCard>
 
             <View style={{ gap: S.cardGap }}>
@@ -337,7 +337,7 @@ export default function CobrosScreen({ navigation, route }) {
 
 /**
  * «Así se va a ver» (artboard 3g): el cobro junto a una cancha real. El recinto
- * no paga comisión: recibe el total completo.
+ * no paga comisión; sólo se descuenta el costo de la pasarela.
  */
 function AsiSeVeVa({ nombre, precio, precioCancha }) {
   const total = (precioCancha || 0) + precio;
@@ -358,8 +358,8 @@ function AsiSeVeVa({ nombre, precio, precioCancha }) {
             <Text style={styles.previaPrecioFuerte}>{formatCLP(total)}</Text>
           </View>
           <Text style={styles.previaNota}>
-            Recibes {formatCLP(total)}. FutFinder no te descuenta nada: el cargo por servicio lo paga el
-            jugador.
+            Recibes ese total menos el costo de la pasarela de pago. FutFinder no te cobra comisión: el
+            cargo por servicio lo paga el jugador.
           </Text>
           <Text style={styles.previaNota}>
             Si el grupo divide el pago, esos {formatCLP(total)} se reparten entre quienes se unan y

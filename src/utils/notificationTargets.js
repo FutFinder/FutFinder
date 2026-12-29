@@ -149,6 +149,11 @@ export function resolveNotificationTarget(n) {
     case 'reserva_parte_devuelta':
       return { screen: 'Saldo' };
 
+    // Datos de pago del recinto (279): al dueño, su pantalla; a tesorería, la suya.
+    case 'recinto_pagos':
+      if (data.tesoreria) return { screen: 'PagosRecintos' };
+      return data.complejoId ? { screen: 'DatosPagoRecinto', params: { complejoId: data.complejoId } } : null;
+
     case 'reserva_confirmada':
     case 'reserva_cancelada':
       // Al recinto (migración 249) le llega el mismo tipo con `paraRecinto`:

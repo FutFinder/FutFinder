@@ -49,6 +49,7 @@ const LLEGADAS = {
   MfaSetup: {},
   ReportarProblema: {},
   Moderacion: {},
+  PagosRecintos: {},
   Friends: {},
   Notifications: {},
   Saldo: {},
@@ -106,6 +107,7 @@ const LLEGADAS = {
   Tarifas: { complejoId: ID, canchaId: ID },
   Cobros: { complejoId: ID, nombre: 'Recinto' },
   FichaRecinto: { complejoId: ID },
+  DatosPagoRecinto: { complejoId: ID },
   Administradores: { complejoId: ID, nombre: 'Recinto' },
 };
 

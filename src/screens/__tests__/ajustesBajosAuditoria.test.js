@@ -14,11 +14,11 @@ const { entregarArchivoNativo } = require('../../utils/entregarArchivo.js');
 
 const privacidad = JSON.stringify(DOCUMENTOS_LEGALES.privacidad);
 
-test('30 y 178: privacidad nombra a Google y a Vercel sin obligar a aceptar de nuevo', () => {
+test('30 y 178: privacidad nombra a Google y a Vercel, con la fecha de la versión vigente', () => {
   assert.match(privacidad, /Google: inicio de sesión/);
   assert.match(privacidad, /Vercel: alojamiento/);
-  assert.equal(DOCUMENTOS_LEGALES.privacidad.actualizado, '26 de diciembre de 2026');
-  assert.equal(VERSION_LEGAL, '2026-12-25');
+  assert.equal(DOCUMENTOS_LEGALES.privacidad.actualizado, undefined);
+  assert.equal(VERSION_LEGAL, '2026-12-29');
 });
 
 test('170: Partidos relee la preferencia al volver, sin deshacer lo elegido a mano', () => {

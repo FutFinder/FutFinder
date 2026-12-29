@@ -7,6 +7,7 @@ import { ArrowLeft, MapPin, ChevronRight, Building2, AlertTriangle } from 'lucid
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
 import { Card, IconButton, Button, Badge, NoticeCard } from '../components/reservas/ui';
 import { Skeleton, Pasos } from '../components/reservas/recintoUi';
+import PuertaDosPasos from '../components/reservas/PuertaDosPasos';
 import { misRecintos, miAutorizacionRecinto } from '../services/recinto';
 
 /**
@@ -27,6 +28,7 @@ export default function MisRecintosScreen({ navigation }) {
   const [autorizacion, setAutorizacion] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  const [dosPasos, setDosPasos] = useState(false);
 
   const cargar = useCallback(async () => {
     const [{ data, error: err }, { data: auth }] = await Promise.all([
@@ -34,6 +36,7 @@ export default function MisRecintosScreen({ navigation }) {
       miAutorizacionRecinto(),
     ]);
     setError(err?.message || null);
+    setDosPasos(!!err?.pideDosPasos);
     setRecintos(data || []);
     // No tener autorización es lo normal y no es un error: simplemente no se
     // ofrece crear.
@@ -69,8 +72,18 @@ export default function MisRecintosScreen({ navigation }) {
               </Card>
             ))}
           </View>
+        ) : dosPasos ? (
+          <PuertaDosPasos
+            navigation={navigation}
+            onListo={cargar}
+            titulo="Confirma que eres tú"
+            motivo="Para administrar un recinto necesitas"
+          />
         ) : error ? (
-          <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
+          <View style={{ gap: 12 }}>
+            <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
+            <Button label="Reintentar" variant="secondary" onPress={cargar} />
+          </View>
         ) : recintos.length === 0 ? (
           <Vacio navigation={navigation} autorizacion={autorizacion} />
         ) : (

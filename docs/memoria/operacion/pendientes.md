@@ -81,6 +81,7 @@ Resumen de todo lo vivo de esta nota; el detalle y la evidencia están en la sec
 **Espera a la empresa y a Flow** (decisión de Vicente: las credenciales van a nombre de FutFinder SpA):
 
 - La **190** y la Edge Function `conciliar-pagos`, construidas y probadas, sin aplicar ni desplegar. Ver «Diseño propuesto: conciliar los pagos…».
+- **La 279 (datos de pago y acuerdo del recinto), sin aplicar.** Orden: aplicarla, subir el cliente, agregar a Vicente a `tesoreros` y encender `mandato_recinto_obligatorio` antes del primer cobro real (después de confirmar la cuenta de cada recinto publicado, o desaparecen del buscador). Las cuatro dudas de impuestos del anexo del diseño siguen sin respuesta. Sigue la entrega 2: liquidaciones y transferencias.
 - Las claves de Flow. Hasta entonces no hay cómo cargar saldo, y la devolución a tarjeta sigue siendo manual.
 
 **Cuentas o pagos que tiene que hacer Vicente** (ver «Operación» en la auditoría de lanzamiento):

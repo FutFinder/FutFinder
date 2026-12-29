@@ -13,7 +13,7 @@ import { detalleDeReserva, cancelarReserva } from '../services/recinto';
 import { estadoOperativo, desgloseComision, enlacesDeContacto, textoPagoDeReserva, textoDevolucionAlCancelar } from '../utils/recintoAgenda';
 import {
   fechaLarga, etiquetaDeReserva, duracionEnMinutos, etiquetaDuracion,
-  motivoDeCancelacionValido, MINIMO_MOTIVO,
+  motivoDeCancelacionValido, MINIMO_MOTIVO, CUANDO_SE_PAGA,
 } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 import { nombreDeTipo } from '../utils/reservasJugador';
@@ -193,11 +193,11 @@ export default function ReservaRecintoScreen({ navigation, route }) {
               total={dinero.bruto}
               comision={dinero.cobrada ? dinero.comision : undefined}
               neto={dinero.neto}
+              descuento={dinero.descuento || undefined}
               nota={
-                dinero.cobrada
-                  ? 'Montos con IVA incluido; la comisión también lo lleva dentro. Te lo pagamos de 1 a 2 días '
-                    + 'hábiles después de que se jugó el partido. Si la reserva se cancela, no cobramos comisión.'
-                  : 'Recibes el total completo: FutFinder no te descuenta nada.'
+                estado === 'confirmada' || estado === 'jugada'
+                  ? `Montos con IVA incluido. ${CUANDO_SE_PAGA}`
+                  : 'Montos con IVA incluido. Se paga sólo si la reserva se confirma y se juega.'
               }
             />
             <Text style={styles.pagoNota}>
@@ -219,8 +219,8 @@ export default function ReservaRecintoScreen({ navigation, route }) {
             </Card>
           ) : estado === 'cancelada' ? (
             <NoticeCard tone="warning" icon={AlertTriangle}>
-              Esta reserva está cancelada. Lo que se hubiera pagado volvió a cada uno, y no se cobró
-              comisión.
+              Esta reserva está cancelada. Lo que se hubiera pagado volvió a cada uno, y no se te
+              descontó nada.
             </NoticeCard>
           ) : null}
         </View>
@@ -275,7 +275,7 @@ function HojaCancelar({ visible, reserva, dinero, motivo, setMotivo, enviando, e
               ) : ', con su cargo por servicio.'}
             </Consecuencia>
             <Consecuencia icon={Receipt}>
-              No te cobramos comisión y esta reserva sale de tu liquidación.
+              No te descontamos nada, y esta reserva no entra en tus pagos.
             </Consecuencia>
             <Consecuencia icon={BellRing}>
               Le avisamos al jugador con tu motivo. La hora vuelve a quedar libre.

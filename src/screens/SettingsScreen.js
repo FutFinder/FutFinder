@@ -41,6 +41,7 @@ import {
   ShieldCheck,
   Minus,
   Plus,
+  Wallet,
 } from 'lucide-react-native';
 
 import { useActionSheet } from '@expo/react-native-action-sheet';
@@ -54,6 +55,7 @@ import { repartirCodigo } from '../utils/altaPorCorreo';
 import { getMyProfileWithStatus, updateMyProfile } from '../services/profile';
 import { signOut } from '../services/auth';
 import { soyModerador } from '../services/moderacion';
+import { soyTesorero } from '../services/pagosRecinto';
 import {
   changeEmail,
   changePassword,
@@ -382,10 +384,12 @@ export default function SettingsScreen({ navigation }) {
   // comprueban igual. Sin esto, el 99 % vería una pantalla que falla en
   // cada botón.
   const [moderador, setModerador] = useState(false);
+  const [tesorero, setTesorero] = useState(false);
 
   useEffect(() => {
     let vivo = true;
     soyModerador().then((v) => { if (vivo) setModerador(v); });
+    soyTesorero().then((v) => { if (vivo) setTesorero(v); });
     return () => { vivo = false; };
   }, []);
 
@@ -1174,6 +1178,16 @@ export default function SettingsScreen({ navigation }) {
             onPress={() => navigation.navigate('VerificarTelefono')}
           />
           <Row icon={Download} title="Exportar mis datos" showChevron onPress={handleExportData} />
+          {tesorero ? (
+            <Row
+              icon={Wallet}
+              title="Pagos a recintos"
+              subtitle="Confirmar cuentas y pagar"
+              showChevron
+              last={!moderador}
+              onPress={() => navigation.navigate('PagosRecintos')}
+            />
+          ) : null}
           {moderador ? (
             <Row
               icon={Gavel}

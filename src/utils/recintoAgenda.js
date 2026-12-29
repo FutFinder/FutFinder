@@ -29,6 +29,14 @@
 const ESTADOS_EN_CURSO = ['armando', 'procesando'];
 
 /**
+ * El servidor pide el código de dos pasos: reintentar no sirve, hay que
+ * ofrecer la verificación (`PuertaDosPasos`).
+ */
+const conDosPasos = (error, message) => (
+  error.details === 'MFA_REQUERIDA' ? { message, pideDosPasos: true } : { message }
+);
+
+/**
  * Normaliza la respuesta de una RPC del recinto a `{ data, error }`.
  *
  * OJO, la diferencia con `comoResultadoResultado`: las RPC `admin_*` levantan
@@ -41,7 +49,7 @@ const ESTADOS_EN_CURSO = ['armando', 'procesando'];
 export function comoResultadoRecinto(data, error, etiqueta = 'recinto') {
   if (error) {
     console.error(`[FutFinder] ${etiqueta}:`, error);
-    return { data: null, error: { message: error.message || 'No se pudo completar la acción.' } };
+    return { data: null, error: conDosPasos(error, error.message || 'No se pudo completar la acción.') };
   }
   const row = Array.isArray(data) ? data[0] : data;
   // `get_disponibilidad_cancha` y `admin_calendario_cancha` sí usan el patrón
@@ -62,7 +70,7 @@ export function comoResultadoRecinto(data, error, etiqueta = 'recinto') {
 export function comoListaRecinto(data, error, etiqueta = 'recinto') {
   if (error) {
     console.error(`[FutFinder] ${etiqueta}:`, error);
-    return { data: null, error: { message: error.message || 'No se pudo cargar la información.' } };
+    return { data: null, error: conDosPasos(error, error.message || 'No se pudo cargar la información.') };
   }
   return { data: Array.isArray(data) ? data : [], error: null };
 }
@@ -208,7 +216,9 @@ export function desgloseComision(reserva) {
   const bruto = Number(reserva.comision_base ?? reserva.precio_total) || 0;
   const cancelada = reserva.estado === 'cancelada';
   const comision = cancelada ? 0 : Number(reserva.comision) || 0;
-  return { bruto, comision, neto: bruto - comision, cobrada: !cancelada && comision > 0 };
+  // 279: el costo de la pasarela, también congelado en la reserva.
+  const descuento = cancelada ? 0 : Number(reserva.descuento_pasarela) || 0;
+  return { bruto, comision, descuento, neto: bruto - comision - descuento, cobrada: !cancelada && comision > 0 };
 }
 
 /**
@@ -265,6 +275,7 @@ export function resumenDelPanel(resumen) {
     canchasTotal: Number(resumen.canchas_total) || 0,
     bruto: Number(resumen.monto_confirmado) || 0,
     comision: Number(resumen.comision_confirmada) || 0,
+    descuento: Number(resumen.descuento_confirmado) || 0,
     neto: Number(resumen.neto_confirmado) || 0,
   };
 }

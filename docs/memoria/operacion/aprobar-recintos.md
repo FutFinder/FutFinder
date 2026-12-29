@@ -87,6 +87,8 @@ update public.complejos
  where id = '<complejo_id>';
 ```
 
+**Con `mandato_recinto_obligatorio` encendido (279)** falta un paso para publicar: la cuenta confirmada y el acuerdo aceptado. Tesorería anota el teléfono y confirma la cuenta en Ajustes → «Pagos a recintos», **llamando al número que ya se conocía**, no a uno que llegó junto con la cuenta.
+
 Aprobar **no publica**: habilita al dueño a publicar cuando quiera. Publicar y despublicar siguen siendo suyos. Despublicar nunca exige nada — si un recinto tiene que salir del buscador, sale.
 
 Quitar la aprobación (`aprobado_futfinder = false`) **no despublica** lo que ya está publicado; solo impide volver a publicar. Para bajar un recinto del buscador hay que poner `publicado = false`.

@@ -252,7 +252,7 @@ export function ChoiceCard({ titulo, descripcion, seleccionado, onPress }) {
  * el día que cambie la tasa las reservas viejas mostrarían un número que nunca
  * se cobró.
  */
-export function MoneyBreakdown({ lineas = [], total, comision, neto, nota }) {
+export function MoneyBreakdown({ lineas = [], total, comision, descuento, neto, nota }) {
   return (
     <View style={{ gap: 9 }}>
       {lineas.map((l) => (
@@ -271,6 +271,12 @@ export function MoneyBreakdown({ lineas = [], total, comision, neto, nota }) {
         <View style={styles.dineroFila}>
           <Text style={styles.dineroEtiqueta} numberOfLines={1}>Comisión FutFinder</Text>
           <Text style={[styles.dineroMonto, { color: C.textAmber }]}>−{formatCLP(comision)}</Text>
+        </View>
+      ) : null}
+      {Number.isFinite(descuento) ? (
+        <View style={styles.dineroFila}>
+          <Text style={styles.dineroEtiqueta} numberOfLines={1}>Pasarela de pago</Text>
+          <Text style={[styles.dineroMonto, { color: C.textAmber }]}>−{formatCLP(descuento)}</Text>
         </View>
       ) : null}
       {Number.isFinite(neto) ? (
@@ -306,7 +312,7 @@ export function FieldLabel({ children, marca }) {
  */
 export function TextField({
   value, onChangeText, placeholder, multiline, maxLength, keyboardType, contador, error,
-  autoFocus, onSubmitEditing, returnKeyType,
+  autoFocus, onSubmitEditing, returnKeyType, accessibilityLabel, autoCapitalize,
 }) {
   return (
     <View>
@@ -321,6 +327,8 @@ export function TextField({
         autoFocus={autoFocus}
         onSubmitEditing={onSubmitEditing}
         returnKeyType={returnKeyType}
+        accessibilityLabel={accessibilityLabel}
+        autoCapitalize={autoCapitalize}
         style={[styles.input, multiline && styles.inputMulti, error && styles.inputError]}
       />
       {contador && maxLength ? (
