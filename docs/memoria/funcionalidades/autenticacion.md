@@ -32,6 +32,8 @@ Entre Portada y Crear cuenta/Iniciar sesión hay un carrusel de 5 pasos (`Tutori
 
 La sesión de Supabase identifica al usuario. «Autenticado» exige una sesión usable —token, usuario y correo verificado (`isSessionUsable`)—; sin configuración no hay sesión y las rutas privadas mandan a Login.
 
+Si la cuenta se eliminó desde otro equipo, la sesión guardada se cierra sola: sin perfil, `getOnboardingState` pregunta a Auth si la cuenta existe (`services/cuentaEliminada.js`) y sólo `user_not_found` la cierra; un corte de red no.
+
 La creación del perfil depende del trigger `handle_new_user`. La migración 59 lo hizo tolerante al choque de username: `profiles_username_ci_idx` es único sobre `lower(username)` y el trigger solo tenía `on conflict (id)`, así que un username derivado repetido hacía fallar el insert en `auth.users` y el registro moría con un 500 opaco («Database error saving new user»). Ahora busca un sufijo libre (`juan`, `juan1`, `juan2`).
 
 ## Pantallas y dependencias

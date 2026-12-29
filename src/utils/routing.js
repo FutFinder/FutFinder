@@ -56,6 +56,14 @@ export function estadoDeOnboarding({ data, error } = {}, { siFalla = true } = {}
   return Boolean(data?.onboarding_completed);
 }
 
+/**
+ * ¿El servidor de Auth dijo que la cuenta de esta sesión ya no existe? Sólo con
+ * su código: un corte de red o un 5xx no puede cerrarle la sesión a nadie.
+ */
+export function cuentaEliminada(error) {
+  return error?.code === 'user_not_found';
+}
+
 export function rutasTrasEntrar(pending) {
   if (pending && pending.name && pending.name !== 'Main') {
     return { index: 1, routes: [{ name: 'Main' }, { name: pending.name, params: pending.params }] };

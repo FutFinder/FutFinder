@@ -7,6 +7,7 @@ import {
   contadoresDeAsistencia, cuentaComoParticipacion, esProximoPartido, ESTADOS_PARTICIPACION,
 } from '../utils/playerMeta.js';
 import { leerUsuarioLocal } from './sesionLocal';
+import { cerrarSiLaCuentaNoExiste } from './cuentaEliminada';
 
 /**
  * Servicio de perfil del jugador.
@@ -292,6 +293,9 @@ export async function getOnboardingState(opciones) {
   if (error) {
     console.warn('[FutFinder] getOnboardingState:', error.message);
   }
+  // Sin perfil: puede ser una cuenta eliminada desde otro equipo, cuya sesión
+  // sigue guardada acá. Pedirle «¿Dónde juegas?» no lleva a ninguna parte.
+  if (error?.code === 'PGRST116' && await cerrarSiLaCuentaNoExiste()) return null;
   return estadoDeOnboarding({ data, error }, opciones);
 }
 

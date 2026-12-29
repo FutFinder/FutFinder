@@ -340,7 +340,7 @@ export function ListRow({ icon: Icon, title, subtitle, right, onPress, last, sty
 export function SectionLabel({ children, right }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-      <Text style={styles.sectionLabel}>{String(children).toUpperCase()}</Text>
+      <Text style={styles.sectionLabel}>{React.Children.toArray(children).join('').toUpperCase()}</Text>
       {right ? (
         <Text style={{ fontFamily: F.semiBold, fontSize: 11.5, color: C.textSecondary }}>{right}</Text>
       ) : null}

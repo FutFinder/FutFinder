@@ -92,6 +92,7 @@ import {
   combineDateTime,
   cuotaLabel,
   hasFinished,
+  validarCuota,
   validarRangoEdad,
   conTituloAlDia,
   otrosInscritos,
@@ -302,8 +303,11 @@ export default function EditMatchScreen({ route, navigation }) {
         : `Ya hay ${ocupadas} ${ocupadas === 1 ? 'cupo tomado' : 'cupos tomados'}: no puedes bajar de ahí sin sacar a alguien del plantel.`;
     }
 
-    const cuota = form.cuota === '' ? 0 : Number(form.cuota);
-    if (!Number.isFinite(cuota) || cuota < 0) e.cuota = 'La cuota no puede ser negativa';
+    // Sólo si se cambió: una cuota antigua sobre el tope no bloquea corregir lo demás.
+    if (Number(form.cuota || 0) !== Number(original.precio_cuota || 0)) {
+      const errorCuota = validarCuota(form.cuota);
+      if (errorCuota) e.cuota = errorCuota;
+    }
 
     if (form.edadPreset === -1) {
       // La MISMA regla que usa publicar. Esta pantalla tenía su propia copia

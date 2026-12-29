@@ -257,7 +257,7 @@ export function Tag({ label, tone = 'neutral' }) {
 export function SectionLabel({ children, right }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-      <Text style={s.sectionLabel}>{String(children).toUpperCase()}</Text>
+      <Text style={s.sectionLabel}>{React.Children.toArray(children).join('').toUpperCase()}</Text>
       {right ? <Text style={s.sectionRight}>{right}</Text> : null}
     </View>
   );

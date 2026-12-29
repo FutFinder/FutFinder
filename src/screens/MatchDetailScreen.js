@@ -128,7 +128,7 @@ import {
   accesoAlReclamo,
   textoDeMiPartidoTerminado,
   textoDePartidoDeClubTerminado,
-  quienCancela,
+  tituloDeCancelado,
   hasFinished,
   hasStarted,
   plazoDeAsistencia,
@@ -975,9 +975,9 @@ export default function MatchDetailScreen({ route, navigation }) {
                 {nivelVisible(match) ? <Tag label={nivelLabel(match.nivel)} tone="solid" /> : null}
                 <View style={{ flex: 1 }} />
                 <Tag
-                  label={isOrganizer ? 'Organizas tú' : estado.label}
+                  label={isOrganizer && match.estado !== 'cancelado' ? 'Organizas tú' : estado.label}
                   tone={
-                    isOrganizer
+                    isOrganizer && match.estado !== 'cancelado'
                       ? 'solid'
                       : estado.tone === 'green'
                       ? 'green'
@@ -1064,7 +1064,7 @@ export default function MatchDetailScreen({ route, navigation }) {
             <Callout
               tone="danger"
               icon={AlertCircle}
-              title={`${quienCancela(match)} canceló este partido`}
+              title={tituloDeCancelado(match, { organizo: isOrganizer })}
               text={
                 match.motivo_cancelacion
                   ? `Motivo: ${match.motivo_cancelacion}`
@@ -1444,7 +1444,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                       onPress={() => verJugadores()}
                       hitSlop={8}
                     >
-                      <Text style={styles.link}>{isOrganizer ? 'Gestionar asientos' : 'Ver jugadores'}</Text>
+                      <Text style={styles.link}>{isOrganizer && match.estado !== 'cancelado' ? 'Gestionar asientos' : 'Ver jugadores'}</Text>
                     </Pressable>
                   ) : null}
                 </View>

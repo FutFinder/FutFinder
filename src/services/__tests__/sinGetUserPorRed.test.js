@@ -23,7 +23,10 @@ const path = require('node:path');
 const SRC = path.join(__dirname, '..', '..');
 
 /** Archivo (relativo a src/) → por qué necesita el dato del servidor. */
-const PERMITIDOS = {};
+const PERMITIDOS = {
+  // Pregunta si la cuenta sigue existiendo: eso sólo lo sabe el servidor.
+  [path.join('services', 'cuentaEliminada.js')]: true,
+};
 
 function archivosJs(dir) {
   const salida = [];

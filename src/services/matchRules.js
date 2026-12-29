@@ -644,6 +644,20 @@ export function nivelLabel(nivel) {
   return NIVELES.find((n) => n.value === nivel)?.label || nivel || '';
 }
 
+/**
+ * Tope de la cuota por jugador. Con siete cifras de campo, un cero de más se
+ * publicaba tal cual ($9.999.999) y nadie lo notaba hasta que alguien se unía.
+ */
+export const CUOTA_MAX = 100000;
+
+/** Qué está mal en la cuota por jugador, o `null`. Vacía es gratis. */
+export function validarCuota(valor) {
+  const cuota = valor === '' || valor == null ? 0 : Number(valor);
+  if (!Number.isFinite(cuota) || cuota < 0) return 'La cuota no puede ser negativa. Escribe 0 si es gratis.';
+  if (cuota > CUOTA_MAX) return `Revisa la cuota: el máximo por jugador es ${cuotaLabel(CUOTA_MAX)}.`;
+  return null;
+}
+
 /** «Gratis» o «$5.000». */
 export function cuotaLabel(precio) {
   const p = Number(precio || 0);
@@ -1153,6 +1167,11 @@ export function quienCancela(match) {
   return esPartidoDeClubes(match) ? 'Uno de los clubes' : 'El organizador';
 }
 
+/** Título del aviso de cancelación. A quien lo canceló se le habla de tú. */
+export function tituloDeCancelado(match, { organizo = false } = {}) {
+  return organizo ? 'Cancelaste este partido' : `${quienCancela(match)} canceló este partido`;
+}
+
 /**
  * Lo mismo en un partido entre clubes. Ahí no hay organizador que registre la
  * asistencia: va junto con el resultado, que propone un club y confirma el
@@ -1347,10 +1366,8 @@ export function validateDraft(draft, step = null) {
       e.cupos = `El máximo es ${CUPOS.max} cupos`;
     }
 
-    const cuota = draft.cuota === '' ? 0 : Number(draft.cuota);
-    if (!Number.isFinite(cuota) || cuota < 0) {
-      e.cuota = 'La cuota no puede ser negativa. Escribe 0 si es gratis.';
-    }
+    const errorCuota = validarCuota(draft.cuota);
+    if (errorCuota) e.cuota = errorCuota;
 
     if (!NIVELES.some((n) => n.value === draft.nivel)) {
       e.nivel = 'Elige el nivel del partido';

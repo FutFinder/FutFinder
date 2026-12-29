@@ -46,6 +46,7 @@ export const MENSAJES = {
   captcha:
     'No pudimos confirmar que eres una persona. Revisa tu internet o desactiva el bloqueador de anuncios, e intenta de nuevo.',
   contrasenaActual: 'La contraseña actual no es la que escribiste.',
+  mismaPassword: 'Usa una contraseña distinta a la que ya tienes.',
   inesperado: 'No pudimos completar la operación. Intenta de nuevo.',
   faltaConfiguracion:
     'La app no está conectada a su servidor. Avisa al equipo de FutFinder.',
@@ -71,6 +72,7 @@ const POR_CODIGO = {
   validation_failed: MENSAJES.correoNoRecibeMensajes,
   otp_expired: MENSAJES.codigoInvalido,
   captcha_failed: MENSAJES.captcha,
+  same_password: MENSAJES.mismaPassword,
   current_password_required: MENSAJES.contrasenaActual,
   current_password_invalid: MENSAJES.contrasenaActual,
 };

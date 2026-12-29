@@ -977,7 +977,10 @@ export default function ManageMatchScreen({ route, navigation }) {
                 Solo tú, como organizador, ves esta vista y las acciones administrativas de cada
                 jugador.
               </Note>
-              <SurfaceButton label="Escribir al grupo" icon={MessageSquare} onPress={openChat} height={50} />
+              {/* Cancelado, el chat queda en solo lectura: arriba sigue «Chat del partido». */}
+              {canceled ? null : (
+                <SurfaceButton label="Escribir al grupo" icon={MessageSquare} onPress={openChat} height={50} />
+              )}
             </View>
           ) : null}
 
