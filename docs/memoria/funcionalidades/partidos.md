@@ -77,6 +77,7 @@ Con `truescore_fase3`: «Calificar jugadores» ofrece «Reportar a este jugador�
 - Publicar: accesos rápidos sin días repetidos y con horas de la noche (`utils/accesosDePublicar.js`), aviso si la dirección cambia la comuna, y un asiento sin nombre no se cuenta como confirmado en el paso 3.
 - La cuota por jugador tiene tope de $100.000 (`CUOTA_MAX`/`validarCuota` en `matchRules.js`), sólo en la app; al editar se revisa sólo si cambió.
 - Al salirse alguien con cupo, al organizador le llega `match_left` (migración 276, aplicada en producción el 2026-12-29). Retirar una solicitud pendiente no avisa.
+- Anotarse uno mismo en el mismo partido (pedir cupo o entrar directo) tiene tope de 5 veces al día (migración 277, aplicada en producción el 2026-12-29); `translateJoinError` muestra el mensaje del servidor.
 
 ## Pantallas y dependencias
 

@@ -895,6 +895,8 @@ function translateJoinError(msg = '') {
   if (msg.includes('EDAD_FUERA_DE_RANGO')) {
     return 'Tu edad está fuera del rango que pide este partido.';
   }
+  // El tope por destino (migración 277) ya viene escrito para mostrarse.
+  if (msg.includes('Ya lo intentaste varias veces')) return msg;
   const m = msg.match(/TRUST_BAJO:(\d+):(\d+)/);
   if (m) {
     return `${nombrePuntaje()} insuficiente: este partido pide ${m[2]} y tú tienes ${m[1]}.`;

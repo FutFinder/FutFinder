@@ -26,3 +26,7 @@ test('la tarjeta de solicitud y el perfil no usan el contador que nada increment
   assert.doesNotMatch(leer('services/matches.js'), /partidos_jugados/);
   assert.equal(leer('services/profile.js').match(/: asistenciasVerificadas\(profile\.asistencias_confirmadas, confirmados\)/g)?.length, 2);
 });
+
+test('el tope por pedir el mismo cupo se explica en vez de un error genérico', () => {
+  assert.match(leer('services/matches.js'), /includes\('Ya lo intentaste varias veces'\)\) return msg;/);
+});
