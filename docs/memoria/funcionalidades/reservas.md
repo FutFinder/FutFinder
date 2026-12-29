@@ -345,3 +345,8 @@ Comprobado tocándolo: pedir desde un club, ver la tarjeta en el otro, rechazar,
 - El precio de una cancha es **por bloque** (`precio_de_bloque` no multiplica por la duración) y así se rotula.
 - **248:** la agenda y el detalle del recinto traen `partes_pagadas`/`partes_total` (cupos: `n_jugadores`, 2 capitanes); sin la migración la app no afirma cuántos pagaron.
 - **249:** dueño y administradores reciben `reserva_confirmada`/`reserva_cancelada` con `data.paraRecinto`, que abre `ReservaRecinto`. No requiere desplegar `send-push`.
+
+## Cambio de día y cancelación (2026-12-29)
+
+- «Fecha y horario» tiene dos cargas con turno (`loadTokenRef`): `load` y el refresco de «al volver». El refresco va por ref, **sin dependencias**, y no corre con una carga en curso: entre el 2026-12-20 y el 2026-12-29 dependía de la fecha, le quitaba el turno a `load` y elegir otro día dejaba la pantalla girando para siempre. La app ofrece 7 días (`DIAS_A_OFRECER`), aunque el servidor acepta 180.
+- Al cancelar se dice dónde quedó el dinero (`textoTrasCancelar`), y una reserva cerrada no ofrece «Cómo llegar» (`estaCerrada`).

@@ -415,6 +415,13 @@ export default function VerificationScreen({ navigation, route }) {
             {!verificado ? (
               <Text style={styles.noLlega}>¿No te llega? Revisa Spam o Promociones.</Text>
             ) : null}
+            {!verificado && esRegistro ? (
+              <Pressable accessibilityRole="button" onPress={salir} hitSlop={8}>
+                <Text style={styles.noLlega}>
+                  ¿Escribiste mal el correo? <Text style={styles.corregir}>Corrígelo</Text>
+                </Text>
+              </Pressable>
+            ) : null}
 
             <View style={{ height: 18 }} />
 
@@ -537,6 +544,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   noLlega: { color: C.textSecondary, fontSize: 12.5, fontFamily: F.medium, marginTop: 10 },
+  corregir: { color: C.green, fontFamily: F.bold },
   resend: { color: C.textSecondary, fontSize: 13, fontFamily: F.medium },
   errorBox: {
     marginTop: 14,

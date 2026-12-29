@@ -254,6 +254,7 @@ export default function ClubChallengeScreen({ navigation, route }) {
                 <View style={styles.optionsBox}>
                   {misClubs.map((c) => (
                     <Pressable
+                      accessibilityRole="button" accessibilityState={{ selected: c.id === retadorId }}
                       key={c.id}
                       onPress={() => setRetadorId(c.id)}
                       style={({ pressed }) => [

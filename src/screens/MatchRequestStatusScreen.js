@@ -223,6 +223,7 @@ export default function MatchRequestStatusScreen({ route, navigation }) {
                     </Text>
                   </View>
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => navigation.navigate('UserProfile', { userId: organizer.user_id })}
                     style={({ pressed }) => [styles.smallBtn, pressed && { opacity: 0.8 }]}
                   >

@@ -613,6 +613,7 @@ export default function PermisosClubScreen({ navigation, route }) {
                     const activo = sheetMember.rol === r;
                     return (
                       <Pressable
+                        accessibilityRole="button" accessibilityState={{ selected: activo }}
                         key={r}
                         disabled={sheetIsAdmin || sheetWorking}
                         onPress={() => cambiarRolIntegrante(r)}
@@ -627,7 +628,7 @@ export default function PermisosClubScreen({ navigation, route }) {
                 <View style={styles.grupoHeader}>
                   <Text style={styles.sectionLabel}>Permisos propios</Text>
                   {!sheetIsAdmin && (
-                    <Pressable onPress={usarPermisosDelRol} disabled={sheetWorking}>
+                    <Pressable accessibilityRole="button" onPress={usarPermisosDelRol} disabled={sheetWorking}>
                       <Text style={styles.grupoAllLabel}>Usar los del rol</Text>
                     </Pressable>
                   )}
@@ -673,7 +674,7 @@ export default function PermisosClubScreen({ navigation, route }) {
                   </View>
                 )}
 
-                <Pressable style={styles.sheetCloseBtn} onPress={() => setSheetUserId(null)}>
+                <Pressable accessibilityRole="button" style={styles.sheetCloseBtn} onPress={() => setSheetUserId(null)}>
                   <Text style={styles.sheetCloseLabel}>Listo</Text>
                 </Pressable>
               </>

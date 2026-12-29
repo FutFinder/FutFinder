@@ -436,6 +436,7 @@ export default function MatchPreviewSheet({
             <SafeAreaView edges={['bottom']} style={styles.actionsBar}>
               {!isMine ? (
                 <Pressable
+                  accessibilityRole="button"
                   onPress={handleJoinPress}
                   disabled={isBusy || isAnotado || conSolicitud || isFull}
                   style={({ pressed }) => [
@@ -463,6 +464,7 @@ export default function MatchPreviewSheet({
               ) : null}
 
               <Pressable
+                accessibilityRole="button"
                 onPress={handleDetailPress}
                 style={({ pressed }) => [styles.detailBtn, pressed && { opacity: 0.7 }]}
               >

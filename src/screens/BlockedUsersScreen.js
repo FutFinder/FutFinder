@@ -118,6 +118,7 @@ export default function BlockedUsersScreen({ navigation }) {
           <Text style={styles.errorTitle}>No pudimos cargar tu lista</Text>
           <Text style={styles.errorMsg}>{textoDeFalloDeCarga(error)}</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={load}
             style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.85 }]}
           >

@@ -612,6 +612,7 @@ export default function NotificationsScreen({ navigation, route }) {
               {textoDeFalloDeCarga(loadError, 'El servidor no respondió. Revisa tu conexión e intenta de nuevo.')}
             </Text>
             <Pressable
+              accessibilityRole="button"
               onPress={handleRetry}
               className="mt-1 h-11 items-center justify-center rounded-[13px] bg-verde px-6 active:opacity-80"
             >

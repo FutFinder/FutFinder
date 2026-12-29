@@ -791,6 +791,7 @@ export default function ManageMatchScreen({ route, navigation }) {
                           </Text>
                         </View>
                         <Pressable
+                          accessibilityRole="button"
                           onPress={() => navigation.navigate('UserProfile', { userId: r.user_id })}
                           style={({ pressed }) => [styles.smallBtn, pressed && { opacity: 0.8 }]}
                         >
@@ -917,6 +918,7 @@ export default function ManageMatchScreen({ route, navigation }) {
                       {asistenciaDe(a)}
                       {botonSacar(a)}
                       <Pressable
+                        accessibilityRole="button"
                         onPress={() =>
                           a.user_id !== myId && navigation.navigate('UserProfile', { userId: a.user_id })
                         }
@@ -1259,7 +1261,7 @@ export default function ManageMatchScreen({ route, navigation }) {
               height={52}
               disabled={canceling || !online || !costoListo}
             />
-            <Pressable onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={styles.sheetBack}>Mantener el partido</Text>
             </Pressable>
           </View>
@@ -1368,6 +1370,7 @@ export default function ManageMatchScreen({ route, navigation }) {
               disabled={!!busyId || !online}
             />
             <Pressable
+              accessibilityRole="button"
               onPress={() => {
                 setSheet(null);
                 setExpulsando(null);
@@ -1405,6 +1408,7 @@ export default function ManageMatchScreen({ route, navigation }) {
               disabled={!!busyId || !online}
             />
             <Pressable
+              accessibilityRole="button"
               onPress={() => {
                 setSheet(null);
                 setAgresionSel(null);
@@ -1438,7 +1442,7 @@ export default function ManageMatchScreen({ route, navigation }) {
               disabled={!estadoMarcas.completas || !online}
               height={52}
             />
-            <Pressable onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={styles.sheetBack}>Revisar de nuevo</Text>
             </Pressable>
           </View>

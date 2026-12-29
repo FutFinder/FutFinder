@@ -1440,6 +1440,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                   </Text>
                   {chatOpen || isOrganizer ? (
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() => verJugadores()}
                       hitSlop={8}
                     >
@@ -1472,6 +1473,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                 <View style={{ flex: 1 }} />
                 {chatOpen || isOrganizer ? (
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => verJugadores()}
                     hitSlop={8}
                   >
@@ -1899,6 +1901,7 @@ export default function MatchDetailScreen({ route, navigation }) {
         <View style={{ gap: 12 }}>
           {confirmed.map((a) => (
             <Pressable
+              accessibilityRole="button"
               key={a.user_id}
               onPress={() => {
                 setSheet(null);
@@ -1938,7 +1941,7 @@ export default function MatchDetailScreen({ route, navigation }) {
               disabled={!checks.llegar || !checks.cuota || !checks.aviso}
               height={52}
             />
-            <Pressable onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={styles.sheetBack}>Volver al partido</Text>
             </Pressable>
           </View>
@@ -2016,7 +2019,7 @@ export default function MatchDetailScreen({ route, navigation }) {
               loading={busy}
               height={52}
             />
-            <Pressable onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={styles.sheetBack}>Volver al partido</Text>
             </Pressable>
           </View>
@@ -2060,7 +2063,7 @@ export default function MatchDetailScreen({ route, navigation }) {
               height={52}
               disabled={busy || !online || !costoListo}
             />
-            <Pressable onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={styles.sheetBack}>Me quedo en el partido</Text>
             </Pressable>
           </View>

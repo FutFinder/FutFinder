@@ -336,6 +336,7 @@ function EntradaDetalle({ entrada, tema, onVerPartido }) {
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onVerPartido || undefined}
       disabled={!onVerPartido}
       style={({ pressed }) => [styles.tarjeta, pressed && onVerPartido && { opacity: 0.85 }]}

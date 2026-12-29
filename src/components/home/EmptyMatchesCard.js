@@ -32,7 +32,7 @@ export default function EmptyMatchesCard({
             : 'Publica el primero y sé el pionero en tu zona.'}
         </Text>
       </View>
-      <Pressable onPress={onCreate} className="h-11 w-full items-center justify-center rounded-[13px] bg-verde active:opacity-80">
+      <Pressable accessibilityRole="button" onPress={onCreate} className="h-11 w-full items-center justify-center rounded-[13px] bg-verde active:opacity-80">
         <Text className="text-[14px] font-bold text-verde-ink">Publicar partido</Text>
       </Pressable>
       {conUbicacion && onCambiarRadio ? (

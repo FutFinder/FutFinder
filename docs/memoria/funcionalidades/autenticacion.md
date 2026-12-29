@@ -110,3 +110,5 @@ Revisión como jugador nuevo en el stack local. Ahora es bienvenida → «Crear 
 - [Navegación](../arquitectura/navegacion.md)
 - [Seguridad y privacidad](../arquitectura/seguridad-y-privacidad.md)
 - [Configuración](configuracion.md)
+
+**Correo mal escrito (2026-12-29).** «Crear cuenta» sugiere el dominio probable al salir del campo (`utils/correoParecido.js`: gmial.com → gmail.com); sólo sugiere, nunca bloquea. La verificación, en un registro, ofrece «¿Escribiste mal el correo? Corrígelo», que vuelve al formulario lleno.

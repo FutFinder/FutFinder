@@ -153,6 +153,7 @@ export default function MatchMap({
 
       {showSearchHere && (
         <Pressable
+          accessibilityRole="button"
           onPress={onSearchHere}
           style={({ pressed }) => [styles.searchHere, pressed && { opacity: 0.85 }]}
         >

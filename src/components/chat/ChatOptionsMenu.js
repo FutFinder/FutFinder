@@ -26,7 +26,7 @@ export default function ChatOptionsMenu({ visible, items, onClose }) {
       onRequestClose={onClose}
       accessibilityViewIsModal
     >
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar el menú">
+      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar el menú">
         <View />
       </Pressable>
 

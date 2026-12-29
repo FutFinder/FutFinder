@@ -945,6 +945,7 @@ export default function SettingsScreen({ navigation }) {
             {textoDeFalloDeCarga(loadError)}
           </Text>
           <Pressable
+            accessibilityRole="button"
             onPress={load}
             style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.85 }]}
           >
@@ -1255,6 +1256,7 @@ export default function SettingsScreen({ navigation }) {
             </Text>
             <OtpBoxes digits={emailOtpDigits} onChangeDigits={handleOtpDigitsChange} error={emailOtpError} />
             <Pressable
+              accessibilityRole="button"
               onPress={emailOtpCooldown > 0 ? undefined : handleResendEmailOtp}
               style={{ marginTop: 10, marginBottom: 4 }}
               disabled={emailOtpCooldown > 0}
@@ -1269,7 +1271,7 @@ export default function SettingsScreen({ navigation }) {
               onPress={handleConfirmEmailOtp}
               style={{ marginTop: 10 }}
             />
-            <Pressable onPress={() => setEmailStep('input')} style={{ marginTop: 12, alignSelf: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => setEmailStep('input')} style={{ marginTop: 12, alignSelf: 'center' }}>
               <Text style={styles.otpBackLink}>‹ Volver</Text>
             </Pressable>
           </>

@@ -10,7 +10,7 @@ import {
 import { Card, IconButton, Button, Badge, NoticeCard, Sheet, Foto } from '../components/reservas/ui';
 import { Skeleton } from '../components/reservas/recintoUi';
 import { misReservas, cancelarMiReserva, responderCancelacionDesafio } from '../services/reservas';
-import { yaHayPartesPagadas,
+import { estaCerrada, textoTrasCancelar, yaHayPartesPagadas,
   accionesDeReserva, enlaceDeMapa, etiquetaDeEstado, lineaDePrecio, separaReservas,
   solicitudDeCancelacion, textoDeCancelacion,
 } from '../utils/misReservas';
@@ -93,7 +93,7 @@ export default function MisReservasScreen({ navigation, route }) {
       tono: 'info',
       texto: data.cancelacion_estado === 'solicitada'
         ? 'Pedimos la cancelación al otro club. Te avisamos en cuanto responda.'
-        : 'Reserva cancelada.',
+        : textoTrasCancelar(porCancelar),
     });
     cargar();
   };
@@ -222,7 +222,10 @@ function Tarjeta({ reserva, onAccion, onResponder, ocupado }) {
   const etiqueta = etiquetaDeEstado(reserva);
   const acciones = accionesDeReserva(reserva);
   const nota = textoDeCancelacion(reserva);
-  const mapa = enlaceDeMapa(reserva, Platform.OS);
+  // A una cancha que ya no es tuya no hay que llegar: ni el botón, ni la hora
+  // en verde como si siguiera en pie.
+  const cerrada = estaCerrada(reserva);
+  const mapa = cerrada ? null : enlaceDeMapa(reserva, Platform.OS);
   const precio = lineaDePrecio(reserva);
   const solicitud = solicitudDeCancelacion(reserva);
 
@@ -240,7 +243,7 @@ function Tarjeta({ reserva, onAccion, onResponder, ocupado }) {
           {[reserva.canchaNombre, reserva.canchaTipo].filter(Boolean).join(' · ')}
         </Text>
 
-        <Text style={styles.cuando}>
+        <Text style={[styles.cuando, cerrada && { color: C.textSecondary }]}>
           {fechaLarga(reserva.fecha)} · {reserva.horaInicio}–{reserva.horaFin}
         </Text>
 

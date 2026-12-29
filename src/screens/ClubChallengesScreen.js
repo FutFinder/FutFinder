@@ -1318,7 +1318,7 @@ function FilterSheet({
             </View>
           </ScrollView>
 
-          <Pressable onPress={onClose} style={({ pressed }) => [styles.sheetPrimary, { backgroundColor: C.green, marginTop: 16 }, pressed && { opacity: 0.85 }]}>
+          <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.sheetPrimary, { backgroundColor: C.green, marginTop: 16 }, pressed && { opacity: 0.85 }]}>
             <Text style={[styles.sheetPrimaryText, { color: C.textOnGreen }]}>{count ? `Ver ${count} ${count === 1 ? 'desafío' : 'desafíos'}` : 'Ajustar filtros'}</Text>
           </Pressable>
         </Pressable>

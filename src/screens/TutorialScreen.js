@@ -236,7 +236,7 @@ export default function TutorialScreen({ navigation }) {
             <FutFinderMark size={20} color={C.green} />
             <Text style={styles.brandText}>Fut<Text style={{ color: C.green }}>Finder</Text></Text>
           </View>
-          <Pressable onPress={skip} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={skip} hitSlop={8}>
             <Text style={styles.skipText}>Saltar</Text>
           </Pressable>
         </View>
@@ -285,7 +285,7 @@ export default function TutorialScreen({ navigation }) {
             <Button label="Atrás" variant="secondary" onPress={handleBack} />
           )}
           {last ? (
-            <Pressable onPress={handleBack} hitSlop={8} style={{ alignSelf: 'center', marginTop: 12 }}>
+            <Pressable accessibilityRole="button" onPress={handleBack} hitSlop={8} style={{ alignSelf: 'center', marginTop: 12 }}>
               <Text style={styles.backLinkText}>Atrás</Text>
             </Pressable>
           ) : null}

@@ -781,6 +781,7 @@ export default function PartidosScreen({ navigation, route }) {
             />
             {hasQuery ? (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => setText('')}
                 hitSlop={10}
                 accessibilityLabel="Limpiar búsqueda"
@@ -857,6 +858,7 @@ export default function PartidosScreen({ navigation, route }) {
                   </Text>
                   {activeCount > 0 || hasQuery ? (
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() => {
                         setFilters(EMPTY_FILTERS);
                         setText('');
@@ -871,6 +873,7 @@ export default function PartidosScreen({ navigation, route }) {
                   <ArrowDownUp color={C.green} size={13} strokeWidth={2} />
                   <Text style={styles.sort}>{userCoords && !hayMas ? 'Más cercanos' : 'Próximos en hora'}</Text>
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => setView(view === 'lista' ? 'mapa' : 'lista')}
                     hitSlop={8}
                     accessibilityLabel={view === 'lista' ? 'Ver en el mapa' : 'Ver como lista'}
@@ -992,7 +995,7 @@ export default function PartidosScreen({ navigation, route }) {
                   */
                   <>
                     {locationDenied ? (
-                      <Pressable onPress={handleEnableLocation} style={styles.locHint}>
+                      <Pressable accessibilityRole="button" onPress={handleEnableLocation} style={styles.locHint}>
                         <MapPin color={C.gold} size={14} strokeWidth={2} />
                         <Text style={styles.locHintText}>
                           Sin ubicación no calculamos la distancia. Toca para activarla.
@@ -1009,7 +1012,7 @@ export default function PartidosScreen({ navigation, route }) {
               ) : (
                 <>
                   {locationDenied ? (
-                    <Pressable onPress={handleEnableLocation} style={styles.locHint}>
+                    <Pressable accessibilityRole="button" onPress={handleEnableLocation} style={styles.locHint}>
                       <MapPin color={C.gold} size={14} strokeWidth={2} />
                       <Text style={styles.locHintText}>
                         Sin ubicación no calculamos la distancia. Toca para activarla.
@@ -1135,6 +1138,7 @@ export default function PartidosScreen({ navigation, route }) {
                 <View style={{ gap: 9 }}>
                   {players.map((p) => (
                     <Pressable
+                      accessibilityRole="button"
                       key={p.id}
                       onPress={() => navigation.getParent()?.navigate('UserProfile', { userId: p.id })}
                       style={({ pressed }) => [styles.playerCard, pressed && { opacity: 0.85 }]}

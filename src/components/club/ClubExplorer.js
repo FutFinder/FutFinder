@@ -506,7 +506,7 @@ export default function ClubExplorer({
                     })}
                   </View>
                   {filtersActive && (
-                    <Pressable onPress={clearFilters} hitSlop={6}>
+                    <Pressable accessibilityRole="button" onPress={clearFilters} hitSlop={6}>
                       <Text style={styles.clearFiltersText}>Limpiar filtros</Text>
                     </Pressable>
                   )}
@@ -585,6 +585,7 @@ export default function ClubExplorer({
                 <Text style={styles.stateTitle}>No se pudo cargar</Text>
                 <Text style={styles.stateText}>Revisa tu conexión e inténtalo de nuevo.</Text>
                 <Pressable
+                  accessibilityRole="button"
                   onPress={load}
                   style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.7 }]}
                 >
@@ -624,6 +625,7 @@ export default function ClubExplorer({
                     : 'No encontramos clubes con los filtros seleccionados.'}
                 </Text>
                 <Pressable
+                  accessibilityRole="button"
                   onPress={clearAll}
                   style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.7 }]}
                 >
@@ -686,6 +688,7 @@ function FilterField({ label, value, placeholder, onPress }) {
     <View style={styles.filterField}>
       <Text style={styles.filterLabel}>{label}</Text>
       <Pressable
+        accessibilityRole="button"
         onPress={onPress}
         style={({ pressed }) => [styles.filterSelect, pressed && { borderColor: C.green }]}
       >
@@ -702,7 +705,7 @@ function OptionPickerModal({ visible, title, options, value, onSelect, onClose, 
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <Pressable style={styles.modalBackdrop} onPress={onClose}>
-        <Pressable style={styles.modalSheet} onPress={() => {}}>
+        <Pressable accessibilityRole="button" style={styles.modalSheet} onPress={() => {}}>
           <Text style={styles.modalTitle}>{title}</Text>
           <FlatList
             data={options}

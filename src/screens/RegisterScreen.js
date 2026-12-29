@@ -18,6 +18,7 @@ import { Card, IconButton, Button } from '../components/reservas/ui';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { registerWithEmail, signInWithGoogle, GOOGLE } from '../services/auth';
 import CampoFechaNacimiento, { FECHA_VACIA } from '../components/CampoFechaNacimiento';
+import { correoSugerido } from '../utils/correoParecido';
 import { validarFechaNacimiento, usernameDesdeNombre } from '../utils/fechaNacimiento';
 import {
   passwordStrength,
@@ -47,6 +48,9 @@ export default function RegisterScreen({ navigation }) {
   const [nombre, setNombre] = useState('');
   const [nacimiento, setNacimiento] = useState(FECHA_VACIA);
   const [email, setEmail] = useState('');
+  // Recién al salir del campo: «gmail.co» es un paso normal hacia «gmail.com».
+  const [escribiendoCorreo, setEscribiendoCorreo] = useState(false);
+  const sugerido = escribiendoCorreo ? null : correoSugerido(email);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
@@ -240,12 +244,26 @@ export default function RegisterScreen({ navigation }) {
               placeholderTextColor={C.textMuted}
               value={email}
               onChangeText={setEmail}
+              onFocus={() => setEscribiendoCorreo(true)}
+              onBlur={() => setEscribiendoCorreo(false)}
               keyboardType="email-address"
               autoComplete="email"
               textContentType="emailAddress"
               autoCapitalize="none"
               autoCorrect={false}
             />
+            {sugerido ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Usar ${sugerido}`}
+                onPress={() => setEmail(sugerido)}
+                hitSlop={8}
+              >
+                <Text style={styles.sugerido}>
+                  ¿Quisiste decir <Text style={styles.sugeridoCorreo}>{sugerido}</Text>? Toca para corregirlo.
+                </Text>
+              </Pressable>
+            ) : null}
 
             <FieldLabel style={{ marginTop: 15 }}>Contraseña</FieldLabel>
             <View style={styles.passwordRow}>
@@ -321,6 +339,8 @@ export default function RegisterScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  sugerido: { fontFamily: F.medium, fontSize: 12.5, lineHeight: 18, color: C.textAmber, marginTop: 8 },
+  sugeridoCorreo: { fontFamily: F.bold, textDecorationLine: 'underline' },
   root: { flex: 1, backgroundColor: C.bg },
   scroll: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 24, flexGrow: 1 },
 

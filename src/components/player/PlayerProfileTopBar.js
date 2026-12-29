@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { MapPin, ArrowLeft, Share2, Pencil, Settings, Flag } from 'lucide-react-native';
 
 import {
@@ -32,6 +32,9 @@ export default function PlayerProfileTopBar({
   onSettings,
   onReport,
 }) {
+  // En un celular de 360 el pin (que es adorno) se lleva justo lo que le falta
+  // a «Mi perfil», que quedaba en «Mi per…».
+  const angosto = useWindowDimensions().width < 375;
   return (
     <View style={styles.bar}>
       {isOwnProfile ? (
@@ -45,7 +48,7 @@ export default function PlayerProfileTopBar({
             >
               <ArrowLeft color={C.textPrimary} size={18} strokeWidth={2.2} />
             </Pressable>
-          ) : (
+          ) : angosto ? null : (
             <MapPin color={C.green} size={20} strokeWidth={1.8} />
           )}
           <Text style={styles.title} numberOfLines={1}>

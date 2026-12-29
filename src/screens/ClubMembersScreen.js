@@ -777,6 +777,7 @@ export default function ClubMembersScreen({ navigation, route }) {
             ) : null}
             {!soyMiembro && !tengoMaxClubs && !invitacion && (
               <Pressable
+                accessibilityRole="button"
                 onPress={myRequest ? handleCancelRequest : handleJoin}
                 disabled={working}
                 style={({ pressed }) => [
@@ -972,7 +973,7 @@ export default function ClubMembersScreen({ navigation, route }) {
         onRequestClose={() => setActionSheet(null)}
       >
         <Pressable style={styles.sheetBackdrop} onPress={() => setActionSheet(null)}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+          <Pressable accessibilityRole="button" style={styles.sheet} onPress={() => {}}>
             <View style={styles.sheetHandle} />
             {actionSheet && (
               <>
@@ -1090,6 +1091,7 @@ export default function ClubMembersScreen({ navigation, route }) {
               style={styles.apodoInput}
             />
             <Pressable
+              accessibilityRole="button"
               onPress={() => apodoEdit && handleSaveApodo(apodoEdit.member, apodoEdit.value)}
               disabled={working}
               style={({ pressed }) => [
@@ -1175,6 +1177,7 @@ function FriendControl({ status, onAdd, onAccept }) {
 function SheetAction({ icon, label, onPress, destructive, disabled }) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [

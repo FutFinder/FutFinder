@@ -386,6 +386,7 @@ export default function MatchSpotScreen({ route, navigation }) {
               </View>
               <View style={{ flex: 1 }} />
               <Pressable
+                accessibilityRole="button"
                 onPress={() => volverAlDetalle(navigation, matchId)}
                 hitSlop={8}
               >
@@ -472,7 +473,7 @@ export default function MatchSpotScreen({ route, navigation }) {
               height={52}
               disabled={busy || !online || !costoListo}
             />
-            <Pressable onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={styles.sheetBack}>Me quedo en el partido</Text>
             </Pressable>
           </View>

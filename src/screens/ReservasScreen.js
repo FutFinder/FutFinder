@@ -477,6 +477,7 @@ export default function ReservasScreen({ navigation, route }) {
                       <Text style={styles.horaPrecio}>{formatCLP(h.precio)}</Text>
                     </View>
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() => goComplejo(h.complejoId)}
                       style={({ pressed }) => [styles.horaReservarBtn, pressed && { opacity: 0.85 }]}
                     >

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 const {
   accionesDeReserva, comoReserva, comoRetomarPago, puedeRetomarPago, enlaceDeMapa, etiquetaDeEstado, lineaDePrecio,
-  separaReservas, solicitudDeCancelacion, textoDeCancelacion,
+  estaCerrada, separaReservas, solicitudDeCancelacion, textoDeCancelacion, textoTrasCancelar,
 } = require('../misReservas.js');
 
 const AHORA = new Date('2026-09-14T18:00:00Z');
@@ -345,4 +345,17 @@ test('los botones de «Mis reservas» caben: la acción principal va en su propi
   );
   assert.match(fuente, /accionPrincipal: \{ flexBasis: '100%' \}/);
   assert.match(fuente, /acciones: \{[^}]*flexWrap: 'wrap'/);
+});
+
+test('al cancelar se dice dónde quedó el dinero', () => {
+  assert.match(textoTrasCancelar(r({ modalidad: 'jugadores', listos: 2 })), /cada uno ya volvió a su saldo/);
+  assert.match(textoTrasCancelar(r({ modalidad: 'jugadores', listos: 1, estado: 'armando' })), /cada uno/);
+  assert.match(textoTrasCancelar(r({ modalidad: 'completa' })), /volvió a tu saldo/);
+  assert.match(textoTrasCancelar(r({ modalidad: 'completa', estado: 'procesando' })), /No se cobró nada/);
+});
+
+test('una reserva cancelada no ofrece cómo llegar', () => {
+  for (const estado of ['cancelada', 'rechazada', 'vencida']) assert.equal(estaCerrada({ estado }), true);
+  for (const estado of ['confirmada', 'armando', 'procesando']) assert.equal(estaCerrada({ estado }), false);
+  assert.equal(estaCerrada(null), false);
 });

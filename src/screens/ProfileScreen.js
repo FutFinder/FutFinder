@@ -873,7 +873,7 @@ export default function ProfileScreen({ navigation, route }) {
         statusBarTranslucent
         onRequestClose={() => setAvatarViewer(false)}
       >
-        <Pressable style={styles.viewer} onPress={() => setAvatarViewer(false)}>
+        <Pressable accessibilityRole="button" style={styles.viewer} onPress={() => setAvatarViewer(false)}>
           {profile.foto_url && (
             <Image source={{ uri: profile.foto_url }} style={styles.viewerImg} resizeMode="contain" />
           )}

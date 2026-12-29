@@ -15,6 +15,7 @@ export default function MyClubCard({ club, onPressClub, onCreateMatch }) {
   return (
     <LinearGradient colors={[C.surface, C.surfaceAlt]} className="overflow-hidden rounded-[20px] border border-white/8">
       <Pressable
+        accessibilityRole="button"
         onPress={() => onPressClub(club.id)}
         className="flex-row items-center gap-3 px-4 pb-3.5 pt-4 active:opacity-90"
       >
@@ -30,7 +31,7 @@ export default function MyClubCard({ club, onPressClub, onCreateMatch }) {
           <View className="mt-1 flex-row items-center gap-2">
             {club.role === 'admin' ? <StatusPill label="ADMIN" tone="neon" /> : null}
             <Text numberOfLines={1} className="flex-1 text-[13px] text-white/55">
-              {club.totalMiembros} {club.totalMiembros === 1 ? 'miembro' : 'miembros'}{modLabel ? ` · ${modLabel}` : ''}
+              {club.totalMiembros} {club.totalMiembros === 1 ? 'integrante' : 'integrantes'}{modLabel ? ` · ${modLabel}` : ''}
             </Text>
           </View>
         </View>
@@ -40,6 +41,7 @@ export default function MyClubCard({ club, onPressClub, onCreateMatch }) {
       {club.role === 'admin' || club.puedeCrearPartido ? (
         <View className="px-4 pb-4 pt-1">
           <Pressable
+            accessibilityRole="button"
             onPress={() => onCreateMatch(club.id)}
             className="h-[46px] flex-row items-center justify-center gap-1.5 rounded-2xl bg-verde active:opacity-80"
             style={{ shadowColor: C.green, shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}

@@ -422,6 +422,7 @@ export default function NotificationCard({ notification: n, onPress, onDelete, o
         {n.actions ? (
           <View className="mt-2.5 flex-row gap-2">
             <Pressable
+              accessibilityRole="button"
               onPress={() => onPrimary?.(n)}
               disabled={busy}
               className="h-[38px] flex-1 items-center justify-center rounded-xl bg-verde active:opacity-80"
@@ -434,6 +435,7 @@ export default function NotificationCard({ notification: n, onPress, onDelete, o
               )}
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               onPress={() => onSecondary?.(n)}
               disabled={busy}
               className="h-[38px] flex-1 items-center justify-center rounded-xl border border-white/12 bg-white/5 active:opacity-70"

@@ -288,6 +288,7 @@ export default function VerificarTelefonoScreen({ navigation }) {
 
             {editando || (conSms && paso === 'codigo') ? (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => {
                   if (conSms && paso === 'codigo') {
                     setPaso('numero');

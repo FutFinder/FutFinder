@@ -536,12 +536,14 @@ export default function RateMatchScreen({ route, navigation }) {
                           </View>
                           <View style={{ flexDirection: 'row', gap: 8 }}>
                             <Pressable
+                              accessibilityRole="button"
                               onPress={() => setReporteAbierto(null)}
                               style={[styles.chip, { flex: 1, alignItems: 'center' }]}
                             >
                               <Text style={styles.chipText}>Cancelar</Text>
                             </Pressable>
                             <Pressable
+                              accessibilityRole="button"
                               onPress={enviarReporte}
                               disabled={!reporteAbierto.motivo || reportando}
                               style={[
@@ -585,6 +587,7 @@ export default function RateMatchScreen({ route, navigation }) {
                   : `Listas para enviar: ${readyToSubmit.length}`}
               </Text>
               <Pressable
+                accessibilityRole="button"
                 onPress={handleSubmit}
                 disabled={readyToSubmit.length === 0 || submitting}
                 style={({ pressed }) => [

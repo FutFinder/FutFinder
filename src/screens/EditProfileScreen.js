@@ -563,6 +563,7 @@ export default function EditProfileScreen({ navigation, route }) {
                 {textoDeFalloDeCarga(loadError)}
               </Text>
               <Pressable
+                accessibilityRole="button"
                 onPress={loadProfile}
                 style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.85 }]}
               >
@@ -803,6 +804,7 @@ export default function EditProfileScreen({ navigation, route }) {
 
                 <FieldLabel>Región</FieldLabel>
                 <Pressable
+                  accessibilityRole="button"
                   onPress={() => { setRegionOpen(!regionOpen); setComunaOpen(false); }}
                   style={styles.pickerRow}
                 >
@@ -816,6 +818,7 @@ export default function EditProfileScreen({ navigation, route }) {
                     <ScrollView style={{ maxHeight: 240 }} nestedScrollEnabled>
                       {REGIONES.map((r) => (
                         <Pressable
+                          accessibilityRole="button" accessibilityState={{ selected: r.nombre === region }}
                           key={r.nombre}
                           onPress={() => {
                             setRegion(r.nombre);
@@ -838,6 +841,7 @@ export default function EditProfileScreen({ navigation, route }) {
 
                 <FieldLabel>Comuna</FieldLabel>
                 <Pressable
+                  accessibilityRole="button"
                   onPress={() => { if (!region) return; setComunaOpen(!comunaOpen); setRegionOpen(false); }}
                   style={[styles.pickerRow, !region && { opacity: 0.5 }]}
                 >
@@ -851,6 +855,7 @@ export default function EditProfileScreen({ navigation, route }) {
                     <ScrollView style={{ maxHeight: 240 }} nestedScrollEnabled>
                       {comunasOfRegion.map((c) => (
                         <Pressable
+                          accessibilityRole="button" accessibilityState={{ selected: c === comuna }}
                           key={c}
                           onPress={() => { setComuna(c); setComunaOpen(false); }}
                           style={[styles.pickerOption, c === comuna && styles.pickerOptionActive]}

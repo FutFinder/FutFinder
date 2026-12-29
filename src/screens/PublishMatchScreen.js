@@ -1503,7 +1503,7 @@ function PublishedView({ match, reservados = 0, onOpen, onShare, onInvitar, onBa
               />
             ) : null}
             <SurfaceButton label="Compartir el partido" icon={Share2} onPress={onShare} height={48} />
-            <Pressable onPress={onBack} style={({ pressed }) => [{ height: 44, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.7 }]}>
+            <Pressable accessibilityRole="button" onPress={onBack} style={({ pressed }) => [{ height: 44, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.7 }]}>
               <Text style={{ fontSize: 13.5, fontFamily: F.bold, color: C.textSecondary }}>
                 Volver a Partidos
               </Text>

@@ -167,11 +167,9 @@ export default function ComplejoDetailScreen({ navigation, route }) {
                   />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.canchaNombre}>{k.nombre}</Text>
-                    {/* Dos líneas y no una: al lado del botón la columna es
-                        angosta y «bloques de 60 min» se cortaba en «bloques
-                        de 6…», que es justo el dato que distingue una cancha
-                        de 60 de una de 90. */}
-                    <Text style={styles.canchaNota} numberOfLines={2}>{k.tipo} · {k.nota}</Text>
+                    {/* Cuánto dura el bloque lo dice el precio de abajo:
+                        repetido acá, la fila pasaba a cuatro líneas. */}
+                    <Text style={styles.canchaNota} numberOfLines={1}>{k.tipo}</Text>
                     <Text style={styles.canchaPrecio}>
                       {k.desdeVaria ? 'Desde ' : ''}{formatCLP(k.desde)}<Text style={styles.canchaPrecioSub}> / {unidadDePrecio(k.duracionSlotMin)}</Text>
                     </Text>

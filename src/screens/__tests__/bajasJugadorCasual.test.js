@@ -34,7 +34,7 @@ test('47: los accesos rápidos de hora se apagan y cambiar el día revisa la hor
 });
 
 test('32: pedir un cupo se llama igual en todas partes', () => {
-  for (const f of ['components/home/MatchCard.js', 'components/partidos/PartidoCard.js',
+  for (const f of ['utils/tarjetaPartido.js', 'components/partidos/PartidoCard.js',
     'components/MatchPreviewSheet.js', 'screens/MatchDetailScreen.js', 'services/matchRules.js']) {
     assert.match(leer(f), /'Solicitar cupo'/, f);
     assert.doesNotMatch(leer(f), /'Solicitar( unirme| entrada)?'/, f);

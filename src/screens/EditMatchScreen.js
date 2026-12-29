@@ -779,6 +779,7 @@ export default function EditMatchScreen({ route, navigation }) {
                 spinnerColor={C.green}
               />
               <Pressable
+                accessibilityRole="button"
                 onPress={useMyLocation}
                 style={({ pressed }) => [styles.locBtn, pressed && { opacity: 0.8 }]}
               >
@@ -1025,7 +1026,7 @@ export default function EditMatchScreen({ route, navigation }) {
         footer={
           <View style={{ flex: 1, gap: 9 }}>
             <PrimaryButton label="Guardar y avisar" onPress={save} loading={saving} height={52} />
-            <Pressable onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={styles.sheetBack}>Seguir editando</Text>
             </Pressable>
           </View>
@@ -1069,7 +1070,7 @@ export default function EditMatchScreen({ route, navigation }) {
               }}
               height={52}
             />
-            <Pressable onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => setSheet(null)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={styles.sheetBack}>Seguir editando</Text>
             </Pressable>
           </View>

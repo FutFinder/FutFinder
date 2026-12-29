@@ -498,6 +498,7 @@ export default function HomeScreen({ navigation }) {
                 <View className="flex-row flex-wrap gap-2">
                   {quickActions.map((a) => (
                     <Pressable
+                      accessibilityRole="button"
                       key={a.label}
                       onPress={a.onPress}
                       className="min-w-[47%] flex-1 rounded-2xl border border-white/8 bg-white/4 px-3.5 py-3 active:opacity-70"

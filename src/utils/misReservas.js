@@ -228,6 +228,21 @@ export function yaHayPartesPagadas(reserva) {
   return Boolean(reserva) && reserva.modalidad !== 'completa' && Number(reserva.listos) > 0;
 }
 
+/** Se canceló, venció o no se alcanzó a tomar: ya no hay cancha. */
+export function estaCerrada(reserva) {
+  return ['cancelada', 'rechazada', 'vencida'].includes(reserva?.estado);
+}
+
+/**
+ * Lo que se lee al cancelar. Recibe la reserva COMO ESTABA: si había dinero
+ * puesto, lo primero que alguien quiere saber es dónde quedó.
+ */
+export function textoTrasCancelar(reserva) {
+  if (yaHayPartesPagadas(reserva)) return 'Reserva cancelada. Lo que puso cada uno ya volvió a su saldo.';
+  if (reserva?.estado === 'confirmada') return 'Reserva cancelada. Lo que pagaste ya volvió a tu saldo.';
+  return 'Reserva cancelada. No se cobró nada.';
+}
+
 /**
  * Qué decirle sobre la cancelación.
  *

@@ -5,6 +5,7 @@ import StatusPill from './StatusPill';
 import { contadorDeJugadores } from '../../utils/asientos.js';
 import { nivelLabel } from '../../services/matchRules';
 import { nivelVisible } from '../../utils/historialClub.js';
+import { textosDeTarjeta } from '../../utils/tarjetaPartido';
 import {
   paleta as C,
 } from '../../theme/colors';
@@ -58,14 +59,13 @@ export default function MatchCard({ match: m, onJoin, onPress, width = 238 }) {
   const joined = !!m._joined;
   const manual = m.aprobacion === 'manual';
 
-  const status = full ? 'COMPLETO' : joined ? 'INSCRITO' : 'ABIERTO';
-  const cta = full ? 'Lista de espera' : joined ? 'Inscrito ✓' : manual ? 'Solicitar cupo' : 'Unirme al partido';
-  const ctaClass = full
-    ? 'border-white/12 bg-white/5'
-    : joined
-      ? 'border-verde/40 bg-verde/14'
+  const { estado: status, boton: cta } = textosDeTarjeta({ lleno: full, inscrito: joined, manual });
+  const ctaClass = joined
+    ? 'border-verde/40 bg-verde/14'
+    : full
+      ? 'border-white/12 bg-white/5'
       : 'border-verde bg-verde';
-  const ctaText = full ? 'text-white/70' : joined ? 'text-verde' : 'text-verde-ink';
+  const ctaText = joined ? 'text-verde' : full ? 'text-white/70' : 'text-verde-ink';
   const dist = distanceLabel(m._distanciaKm);
 
   return (
@@ -73,7 +73,7 @@ export default function MatchCard({ match: m, onJoin, onPress, width = 238 }) {
       <LinearGradient colors={[C.surface, C.surfaceAlt]} className="gap-3 rounded-[20px] border border-white/8 p-3.5">
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-1.5">
-            <StatusPill label={status} tone={full ? 'danger' : 'neon'} dot />
+            <StatusPill label={status} tone={full && !joined ? 'danger' : 'neon'} dot />
             {m.club_local_id ? <StatusPill label="CLUBES" tone="neutral" /> : null}
           </View>
           {dist ? <Text className="text-[11px] font-bold tracking-[0.14em] text-white/45">{dist}</Text> : null}
@@ -94,8 +94,8 @@ export default function MatchCard({ match: m, onJoin, onPress, width = 238 }) {
         </View>
 
         <Pressable
+          accessibilityRole="button"
           onPress={() => onJoin?.(m.id)}
-          disabled={full || joined}
           className={`h-[42px] items-center justify-center rounded-[13px] border active:opacity-80 ${ctaClass}`}
         >
           <Text className={`text-[13.5px] font-bold ${ctaText}`}>{cta}</Text>

@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingVertical: 9,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
     borderRadius: R.iconBtn,
     borderWidth: 1,
     borderColor: C.borderSoft,
@@ -127,7 +127,8 @@ const styles = StyleSheet.create({
     color: C.textMuted,
     fontSize: 10,
     fontFamily: F.bold,
-    letterSpacing: 0.7,
+    // Con 0.7, «PARTICIPACIONES» se salía de su casilla en un celular de 360.
+    letterSpacing: 0.1,
     marginTop: 4,
   },
   cellLabelHighlight: { color: alfa(C.green, 0.75) },

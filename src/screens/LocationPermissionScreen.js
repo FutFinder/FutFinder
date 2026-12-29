@@ -234,6 +234,7 @@ export default function LocationPermissionScreen({ navigation }) {
                 <ScrollView style={{ maxHeight: 240 }} nestedScrollEnabled>
                   {REGIONES.map((r) => (
                     <Pressable
+                      accessibilityRole="button" accessibilityState={{ selected: r.nombre === region }}
                       key={r.nombre}
                       onPress={() => {
                         setRegion(r.nombre);
@@ -271,6 +272,7 @@ export default function LocationPermissionScreen({ navigation }) {
                 <ScrollView style={{ maxHeight: 240 }} nestedScrollEnabled>
                   {comunas.map((c) => (
                     <Pressable
+                      accessibilityRole="button" accessibilityState={{ selected: c === comuna }}
                       key={c}
                       onPress={() => { setComuna(c); setComunaOpen(false); }}
                       style={[styles.pickerOption, c === comuna && styles.pickerOptionActive]}
