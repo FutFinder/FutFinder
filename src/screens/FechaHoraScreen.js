@@ -60,9 +60,11 @@ export default function FechaHoraScreen({ navigation, route }) {
   // podía llegar DESPUÉS que la del día elegido después y pisar la grilla
   // con la disponibilidad de un día que ya no es el seleccionado.
   const loadTokenRef = useRef(0);
+  const cargandoRef = useRef(false);
   const load = useCallback(async () => {
     if (sinDatos) { setLoading(false); return; }
     const token = ++loadTokenRef.current;
+    cargandoRef.current = true;
     setLoading(true);
     // Sin cancha en los parámetros (enlace incompleto) se usa la primera del
     // recinto, la misma que muestra la cabecera: antes se pedía la
@@ -82,6 +84,7 @@ export default function FechaHoraScreen({ navigation, route }) {
       if (primera) ({ data: disp, error: eHoras } = await getDisponibilidad(primera, fechas[fechaIdx].iso));
     }
     if (token !== loadTokenRef.current) return;
+    cargandoRef.current = false;
     setErrorCarga(!!(eRecinto || eHoras));
     setComplejo(c);
     // LAS HORAS QUE YA PASARON NO SE MUESTRAN. Mostrarlas tachadas sería
@@ -113,10 +116,12 @@ export default function FechaHoraScreen({ navigation, route }) {
   complejoRef.current = complejo;
   elegidaRef.current = horaIdx != null ? horas[horaIdx]?.hora ?? null : null;
   const refrescar = useCallback(async () => {
-    if (sinDatos) return;
-    const token = ++loadTokenRef.current;
+    // Con una carga en curso no hay nada que refrescar, y tomarle el turno la
+    // descartaba sin que nadie apagara `loading`.
+    if (sinDatos || cargandoRef.current) return;
     const id = canchaId || complejoRef.current?.canchas?.[0]?.id;
     if (!id) return;
+    const token = ++loadTokenRef.current;
     const { data: disp, error } = await getDisponibilidad(id, fechas[fechaIdx].iso);
     if (token !== loadTokenRef.current || error || !disp) return;
     const delDia = (disp.horas || []).filter((h) => !h.pasada);
@@ -126,10 +131,15 @@ export default function FechaHoraScreen({ navigation, route }) {
     setHoras(delDia);
     setHoraIdx(i >= 0 && delDia[i].disponible ? i : null);
   }, [sinDatos, canchaId, fechas, fechaIdx]);
+  // SÓLO AL VOLVER, y por eso va en ref y sin dependencias: con `[refrescar]`
+  // corría también al cambiar de día, le quitaba el turno a `load` y la
+  // pantalla quedaba girando para siempre (2026-12-20 a 2026-12-29).
+  const refrescarRef = useRef(refrescar);
+  refrescarRef.current = refrescar;
   useFocusEffect(useCallback(() => {
     if (primerFoco.current) { primerFoco.current = false; return; }
-    refrescar();
-  }, [refrescar]));
+    refrescarRef.current();
+  }, []));
 
   // Sin recinto tras cargar: lo despublicaron o ya no existe (la 230/231 hacen
   // que ya no se vea). Antes quedaba la grilla vacía, sin una palabra.
@@ -160,7 +170,8 @@ export default function FechaHoraScreen({ navigation, route }) {
     );
   }
 
-  if (loading) {
+  // Al cambiar de día se quedan la cabecera y la tira: sólo esperan las horas.
+  if (loading && !complejo) {
     return (
       <SafeAreaView edges={['top']} style={styles.root}>
         <View style={styles.center}>
@@ -172,7 +183,8 @@ export default function FechaHoraScreen({ navigation, route }) {
 
   const cancha = (complejo?.canchas || []).find((k) => k.id === canchaId) || complejo?.canchas?.[0] || null;
   const dispCount = horas.filter((h) => h.disponible).length;
-  const horaSel = horaIdx != null ? horas[horaIdx] : null;
+  // Mientras carga, las horas en memoria son las del día anterior.
+  const horaSel = !loading && horaIdx != null ? horas[horaIdx] : null;
   // El término lo dice el propio bloque: la duración es de la cancha, no algo
   // que el jugador elija.
   const horaFin = horaSel ? (horaSel.horaFin || addMinutesToHora(horaSel.hora, cancha?.duracionSlotMin || 60)) : null;
@@ -198,6 +210,9 @@ export default function FechaHoraScreen({ navigation, route }) {
               <Pressable
                 key={f.iso}
                 onPress={() => setFechaIdx(i)}
+                accessibilityRole="button"
+                accessibilityLabel={fechaLabel(f)}
+                accessibilityState={{ selected: on }}
                 style={[styles.fechaPill, on && styles.fechaPillOn]}
               >
                 <Text style={[styles.fechaDow, on && styles.fechaDowOn]}>{f.dow}</Text>
@@ -209,12 +224,16 @@ export default function FechaHoraScreen({ navigation, route }) {
 
         <View style={styles.rowBetween}>
           <Text style={styles.sectionLabel}>HORARIOS DISPONIBLES</Text>
-          {horas.length > 0 ? (
+          {!loading && horas.length > 0 ? (
             <Text style={styles.dispCount}>{dispCount} de {horas.length} libres</Text>
           ) : null}
         </View>
 
-        {todasPasaron ? (
+        {loading ? (
+          <View style={{ paddingVertical: 34 }}>
+            <ActivityIndicator color={C.green} />
+          </View>
+        ) : todasPasaron ? (
           <View style={{ marginTop: 6 }}>
             <NoticeCard tone="info" icon={Clock}>
               Por hoy ya no quedan horas. Elige otro día arriba.
@@ -229,7 +248,7 @@ export default function FechaHoraScreen({ navigation, route }) {
         ) : null}
 
         <View style={styles.slotsGrid}>
-          {horas.map((h, i) => (
+          {(loading ? [] : horas).map((h, i) => (
             <SlotHora
               key={h.hora}
               hora={h.hora}
@@ -241,7 +260,7 @@ export default function FechaHoraScreen({ navigation, route }) {
           ))}
         </View>
 
-        {horas.length > 0 ? <View style={styles.legendRow}>
+        {!loading && horas.length > 0 ? <View style={styles.legendRow}>
           <Legend color={C.surface} border={C.border} label="Disponible" />
           <Legend color={C.green} label="Seleccionado" />
           <Legend color={C.bg} border={C.dashedBorder} punteado label="Reservada" />
@@ -267,6 +286,7 @@ export default function FechaHoraScreen({ navigation, route }) {
                 horaFin,
                 precioBloque: horaSel.precio,
               })}
+              accessibilityRole="button"
               style={({ pressed }) => [styles.continuarBtn, pressed && { opacity: 0.9 }]}
             >
               <Text style={styles.continuarText}>Continuar</Text>
