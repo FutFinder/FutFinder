@@ -1,8 +1,8 @@
 /**
  * Lo que la pantalla de moderación necesita decidir, sin red.
  *
- * POR QUÉ EXISTE ESTE ARCHIVO. La pantalla muestra cuatro colas que vienen
- * en un solo `jsonb` de `moderacion_cola()` (migraciones 151, 164 y 194) y
+ * POR QUÉ EXISTE ESTE ARCHIVO. La pantalla muestra cinco colas que vienen
+ * en un solo `jsonb` de `moderacion_cola()` (migraciones 151, 164, 194 y 275) y
  * tiene que decidir qué se puede resolver y cómo. Los reportes de usuario se
  * resuelven desde la 194 con cuatro decisiones (descartar, advertir, quitar
  * el contenido, suspender), y lo que cada una significa vive acá y no en el
@@ -13,7 +13,7 @@
  * lo que estás mirando son sanciones sin resolver.
  */
 
-/** Las cuatro colas, en el orden en que la pantalla las muestra. */
+/** Las cinco colas, en el orden en que la pantalla las muestra. */
 export const COLAS = [
   {
     clave: 'revisiones_de_sancion',
@@ -45,7 +45,23 @@ export const COLAS = [
     accionable: true,
     nota: 'Aprobar lo deja listo para que el dueño publique cuando quiera. Rechazar todavía no está: hace falta decidir el motivo, si se puede volver a pedir y qué ve el dueño.',
   },
+  {
+    clave: 'solicitudes_recinto',
+    titulo: 'Quieren sumar su recinto',
+    vacio: 'Ninguna solicitud por atender.',
+    accionable: true,
+    nota: 'Habla con la persona antes de autorizar. Autorizar la deja crear UN recinto; publicarlo pasa después por la revisión de arriba.',
+  },
 ];
+
+/** Lo que se puede hacer con una solicitud de recinto (migración 275). */
+export function decisionesDeSolicitud(solicitud) {
+  return [
+    ...(solicitud?.tiene_cuenta ? ['autorizar'] : []),
+    ...(solicitud?.estado === 'nueva' ? ['contactada'] : []),
+    'descartada',
+  ];
+}
 
 /**
  * Cuántos días lleva esperando un recinto.

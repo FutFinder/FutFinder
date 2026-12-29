@@ -53,7 +53,7 @@ test('las claves de COLAS son las que devuelve moderacion_cola()', () => {
   assert.deepEqual(M.COLAS.map((c) => c.clave).sort(), clavesDeLaCola());
 });
 
-test('las cuatro colas se resuelven, también los reportes (migración 194)', () => {
+test('todas las colas se resuelven, también los reportes (migración 194)', () => {
   for (const c of M.COLAS) assert.equal(c.accionable, true, `${c.clave} sin acciones`);
   // Toda cola tiene su texto de vacía: sin él, «no hay nada» se lee como
   // «no se pudo leer».
@@ -210,4 +210,10 @@ test('la nota tiene el mismo tope que el servidor', () => {
   assert.equal(M.NOTA_MAX, 1000);
   assert.equal(M.puedeResolver({ decision: 'retirar', nota: 'x'.repeat(1000) }), true);
   assert.equal(M.puedeResolver({ decision: 'retirar', nota: 'x'.repeat(1001) }), false);
+});
+
+test('una solicitud de recinto sin cuenta no se puede autorizar (migración 275)', () => {
+  assert.deepEqual(M.decisionesDeSolicitud({ estado: 'nueva', tiene_cuenta: true }), ['autorizar', 'contactada', 'descartada']);
+  assert.deepEqual(M.decisionesDeSolicitud({ estado: 'contactada', tiene_cuenta: true }), ['autorizar', 'descartada']);
+  assert.deepEqual(M.decisionesDeSolicitud({ estado: 'nueva', tiene_cuenta: false }), ['contactada', 'descartada']);
 });

@@ -4,7 +4,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
  * La pieza de moderación (migraciones 151, 164 y 47c).
  *
  * LA AUTORIDAD ES EL SERVIDOR, y acá más que en ningún otro servicio.
- * `es_moderador()` decide, y las cuatro RPC lo vuelven a comprobar por su
+ * `es_moderador()` decide, y cada RPC lo vuelve a comprobar por su
  * cuenta antes de hacer nada: `soyModerador()` sirve para pintar la pantalla
  * y esconder la entrada del menú, **no** para autorizar. Quien llame la RPC
  * sin estar en el padrón recibe `NO_MODERA` (42501) pase lo que pase.
@@ -37,7 +37,7 @@ export async function soyModerador() {
 }
 
 /**
- * Las cuatro colas en una llamada.
+ * Las cinco colas en una llamada.
  *
  * `{ data, error }` y no sólo `data`: una cola vacía y una cola que no se
  * pudo leer se ven igual en pantalla si quien llama no puede distinguirlas,
@@ -140,6 +140,25 @@ export async function aprobarRecinto(complejoId) {
   });
   if (error) {
     console.error('[FutFinder] aprobarRecinto:', error);
+    return { data: null, error };
+  }
+  return { data, error: null };
+}
+
+/**
+ * Atiende una solicitud de «Quiero sumar mi recinto» (migración 275).
+ * `decision`: 'contactada', 'descartada' o 'autorizar' (deja a la persona
+ * crear UN recinto; no lo publica).
+ */
+export async function resolverSolicitud(solicitudId, decision, nota = null) {
+  if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo' } };
+  const { data, error } = await supabase.rpc('moderacion_resolver_solicitud', {
+    p_solicitud_id: solicitudId,
+    p_decision: decision,
+    p_nota: nota,
+  });
+  if (error) {
+    console.error('[FutFinder] resolverSolicitud:', error);
     return { data: null, error };
   }
   return { data, error: null };

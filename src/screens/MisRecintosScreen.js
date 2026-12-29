@@ -139,7 +139,7 @@ function Vacio({ navigation, autorizacion }) {
             pasos={[
               'Creas el recinto con su nombre y dirección',
               'Cargas tus canchas con horarios y precios',
-              'Nos lo mandas a revisión y lo publicamos',
+              'Lo mandas a revisión y, cuando lo aprobemos, lo publicas',
             ]}
           />
         </Card>

@@ -108,7 +108,7 @@ export default function CrearRecintoScreen({ navigation }) {
           <View style={{ gap: 16 }}>
             <NoticeCard tone="info" icon={ShieldCheck}>
               Esto crea tu recinto, todavía sin publicar. Después cargas tus canchas, horarios y
-              precios, y cuando esté listo nos lo mandas a revisión: publicar pasa por FutFinder.
+              precios, y cuando esté listo nos lo mandas a revisión. Con nuestra aprobación lo publicas tú.
             </NoticeCard>
 
             <Card>

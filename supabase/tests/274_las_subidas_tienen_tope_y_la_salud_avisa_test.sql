@@ -70,7 +70,7 @@ begin
   delete from public.auditorias_de_saldo;
   insert into public.auditorias_de_saldo (ok, hallazgos) values (true, '{}');
   update public.user_reports set reviewed_at = now() where reviewed_at is null;
-  update public.solicitudes_recinto set avisada_at = now() where avisada_at is null;
+  update public.solicitudes_recinto set avisada_at = now(), estado = 'descartada' where estado = 'nueva';
   update public.complejos set revision_pedida_at = null where not aprobado_futfinder;
   update public.notifications set push_status = 'sent' where push_status = 'failed';
   update public.pagos set estado = 'reversado' where estado = 'reversar';

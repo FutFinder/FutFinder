@@ -8,6 +8,7 @@ import {
   TextInput,
   ActivityIndicator,
   RefreshControl,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Building2, Check, Gavel, RotateCcw, ShieldAlert, TriangleAlert } from 'lucide-react-native';
@@ -21,6 +22,7 @@ import {
   reabrirResultado,
   aprobarRecinto,
   resolverReporte,
+  resolverSolicitud,
 } from '../services/moderacion';
 import {
   COLAS,
@@ -39,10 +41,13 @@ import {
   elementoLegible,
   queQuitaElContenido,
   puedeResolverReporte,
+  decisionesDeSolicitud,
 } from '../utils/moderacion';
+import { enlacesDeContacto } from '../utils/recintoAgenda';
+import { nombreDeServicio } from '../utils/serviciosRecinto';
 
 /**
- * Las cuatro colas de moderación (migraciones 151 y 164).
+ * Las cinco colas de moderación (migraciones 151, 164 y 275).
  *
  * QUIÉN LLEGA ACÁ. Sólo quien está en `public.moderadores`, y el padrón no se
  * lee desde la app: nombrar a alguien es un `insert` desde el panel. La
@@ -66,6 +71,24 @@ import {
  * «te avisamos» y no había dónde verlo. En producción hubo uno esperando 35
  * días. Acá se aprueba y nada más; rechazar sigue sin estar diseñado.
  */
+
+const DECISIONES_SOLICITUD = {
+  autorizar: {
+    etiqueta: 'Autorizar',
+    exito: 'Recinto autorizado',
+    texto: 'La persona podrá crear UN recinto desde «Mis recintos». No recibe aviso: díselo tú.',
+  },
+  contactada: {
+    etiqueta: 'Ya la contacté',
+    exito: 'Anotado',
+    texto: 'Queda en la lista hasta que la autorices o la descartes.',
+  },
+  descartada: {
+    etiqueta: 'Descartar',
+    exito: 'Solicitud descartada',
+    texto: 'Sale de la lista. La persona no recibe aviso y puede mandar otra.',
+  },
+};
 
 function fechaCorta(iso) {
   try {
@@ -140,7 +163,8 @@ export default function ModeracionScreen({ navigation }) {
       decision === 'retirar'
         ? 'La sanción se levanta y el club queda sin castigo por este encuentro.'
         : 'La sanción se confirma y el club la cumple.',
-      () => aplicar(rev.id, () => resolverRevision(rev.id, decision, nota), 'Revisión resuelta')
+      () => aplicar(rev.id, () => resolverRevision(rev.id, decision, nota), 'Revisión resuelta'),
+      decision === 'retirar' ? { confirmar: 'Retirar sanción', tono: 'positivo' } : { confirmar: 'Mantener sanción' }
     );
   };
 
@@ -151,7 +175,8 @@ export default function ModeracionScreen({ navigation }) {
       'Queda listo para que el dueño lo publique cuando quiera. No lo publicamos nosotros: '
       + 'mientras no lo publique él, no aparece en el buscador.'
       + (espera ? ` Lo pidió ${espera}.` : ''),
-      () => aplicar(k.id, () => aprobarRecinto(k.id), 'Recinto aprobado')
+      () => aplicar(k.id, () => aprobarRecinto(k.id), 'Recinto aprobado'),
+      { confirmar: 'Aprobar', tono: 'positivo' }
     );
   };
 
@@ -160,7 +185,8 @@ export default function ModeracionScreen({ navigation }) {
     confirmar(
       'Reabrir el resultado',
       'Los dos clubes podrán proponer el marcador de nuevo. El rechazado se queda en el historial.',
-      () => aplicar(d.challenge_id, () => reabrirResultado(d.challenge_id, nota), 'Resultado reabierto')
+      () => aplicar(d.challenge_id, () => reabrirResultado(d.challenge_id, nota), 'Resultado reabierto'),
+      { confirmar: 'Reabrir', tono: 'positivo' }
     );
   };
 
@@ -181,6 +207,13 @@ export default function ModeracionScreen({ navigation }) {
       textos[decision] + ' Los otros reportes pendientes sobre lo mismo se cierran con esta decisión.',
       () => aplicar(rep.id, () => resolverReporte(rep.id, decision, { dias, nota }), 'Reporte resuelto')
     );
+  };
+
+  const atenderSolicitud = (sol, decision) => {
+    const d = DECISIONES_SOLICITUD[decision];
+    confirmar(`${d.etiqueta}: ${sol.nombre}`, d.texto,
+      () => aplicar(sol.id, () => resolverSolicitud(sol.id, decision), d.exito),
+      { confirmar: d.etiqueta, ...(decision === 'descartada' ? {} : { tono: 'positivo' }) });
   };
 
   const total = totalPendiente(cola);
@@ -450,6 +483,80 @@ export default function ModeracionScreen({ navigation }) {
                       </View>
                     </View>
                   ))
+                : null}
+
+              {estado === 'con-filas' && def.clave === 'solicitudes_recinto'
+                ? filas.map((sol) => {
+                    const contacto = enlacesDeContacto({
+                      contacto_telefono: sol.telefono, contacto_nombre: sol.dueno,
+                    });
+                    return (
+                      <View key={sol.id} style={styles.fila}>
+                        <View style={styles.filaIcono}>
+                          <Building2 color={C.green} size={15} strokeWidth={2} />
+                          <Text style={styles.filaTitulo}>{sol.nombre}</Text>
+                        </View>
+                        <Text style={styles.filaFecha}>
+                          {sol.estado === 'contactada' ? 'Ya la contactaste · ' : ''}
+                          Llegó {esperaLegible(sol.created_at) || 'hace un tiempo'}
+                        </Text>
+                        <Text style={styles.filaTexto}>
+                          {[sol.direccion, sol.comuna].filter(Boolean).join(', ')}
+                        </Text>
+                        <Text style={styles.filaTexto} selectable>
+                          {[sol.dueno, contacto?.telefonoLegible, sol.correo].filter(Boolean).join(' · ')}
+                        </Text>
+                        <Text style={styles.filaTexto}>
+                          {[
+                            sol.n_canchas ? `${sol.n_canchas} ${sol.n_canchas === 1 ? 'cancha' : 'canchas'}` : null,
+                            ...(sol.servicios || []).map(nombreDeServicio),
+                          ].filter(Boolean).join(' · ') || 'No dijo cuántas canchas tiene'}
+                        </Text>
+                        {sol.mensaje ? <Text style={styles.filaContexto}>«{sol.mensaje}»</Text> : null}
+                        {sol.fotos > 0 ? (
+                          <Text style={styles.filaTexto}>
+                            {sol.fotos === 1 ? 'Mandó 1 foto' : `Mandó ${sol.fotos} fotos`}: se ven en Supabase.
+                          </Text>
+                        ) : null}
+                        {!sol.tiene_cuenta ? (
+                          <Text style={styles.filaTexto}>
+                            Ya no tiene cuenta en FutFinder: para autorizarla tiene que registrarse y pedirlo de nuevo.
+                          </Text>
+                        ) : null}
+
+                        <View style={[styles.acciones, styles.accionesEnVarias]}>
+                          {contacto ? (
+                            <Pressable
+                              onPress={() => Linking.openURL(contacto.whatsapp).catch(() => {})}
+                              accessibilityRole="link"
+                              accessibilityLabel={`Escribir por WhatsApp a ${sol.dueno}`}
+                              style={({ pressed }) => [styles.btn, styles.btnSecundario, pressed && styles.pressed]}
+                            >
+                              <Text style={styles.btnSecundarioTexto}>WhatsApp</Text>
+                            </Pressable>
+                          ) : null}
+                          {decisionesDeSolicitud(sol).map((dec) => (
+                            <Pressable
+                              key={dec}
+                              onPress={() => atenderSolicitud(sol, dec)}
+                              disabled={enCurso === sol.id}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${DECISIONES_SOLICITUD[dec].etiqueta}: ${sol.nombre}`}
+                              style={({ pressed }) => [
+                                styles.btn,
+                                dec === 'autorizar' ? styles.btnPrimario : styles.btnSecundario,
+                                pressed && styles.pressed,
+                              ]}
+                            >
+                              <Text style={dec === 'autorizar' ? styles.btnPrimarioTexto : styles.btnSecundarioTexto}>
+                                {DECISIONES_SOLICITUD[dec].etiqueta}
+                              </Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      </View>
+                    );
+                  })
                 : null}
             </View>
           );

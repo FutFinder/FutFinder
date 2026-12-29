@@ -1,4 +1,8 @@
 import { supabase, isSupabaseConfigured } from './supabase';
+import { conLimite } from '../utils/pasosDeGuardado.js';
+
+/** Lo que se espera a saber si hay medio de pago. */
+const ESPERA_PASARELA_MS = 8000;
 
 /**
  * Pago con tarjeta de una reserva.
@@ -27,9 +31,11 @@ const SIN_CONFIG = { data: null, error: { message: 'Sin conexión a la base' } }
 export async function estadoPasarela() {
   if (!isSupabaseConfigured) return { data: { configurada: false, pausada: false }, error: null };
   try {
-    const { data, error } = await supabase.functions.invoke('pagar-reserva', {
-      method: 'GET',
-    });
+    // Con techo: el resumen de una reserva espera esta respuesta para dibujarse.
+    const { data, error } = await conLimite(
+      () => supabase.functions.invoke('pagar-reserva', { method: 'GET' }),
+      ESPERA_PASARELA_MS,
+    );
     if (error) throw error;
     return {
       data: {

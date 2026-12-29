@@ -2,7 +2,7 @@
 
 Cómo se pasa de «alguien quiere sumar su complejo» a «su recinto está en el buscador».
 
-**El segundo paso ya tiene pantalla** (migración 164): los recintos que piden revisión aparecen en la cola de moderación, dentro de la app, y se aprueban desde ahí. El primero sigue siendo a mano, con las consultas que están acá.
+**El segundo paso ya tiene pantalla** (migración 164): los recintos que piden revisión aparecen en la cola de moderación, dentro de la app, y se aprueban desde ahí. Desde la migración 275 el primero también: las solicitudes son la quinta cola, con el contacto y los botones «Autorizar», «Ya la contacté» y «Descartar». Las consultas de acá quedan para hacerlo a mano.
 
 **Son dos permisos distintos y conviene no confundirlos.** El primero deja CREAR el recinto; el segundo deja PUBLICARLO. Tener el primero no acerca al segundo, y los dos los da FutFinder a mano.
 
@@ -108,13 +108,7 @@ returning nombre, direccion, comuna, latitud, longitud;
 
 ## Solicitudes que llegaron sin correo
 
-Los avisos por correo tienen tope diario (272), para no gastar el cupo de los códigos de registro. La solicitud se guarda siempre; las que nadie avisó se ven así:
-
-```sql
-select id, nombre_recinto, comuna, created_at
-  from public.solicitudes_recinto
- where avisada_at is null and estado = 'nueva' order by created_at;
-```
+Los avisos por correo tienen tope diario (272), para no gastar el cupo de los códigos de registro. La solicitud se guarda siempre y aparece igual en Moderación. Las que nadie atiende en 24 horas salen en el aviso diario de salud (274 y 275).
 
 ## Notas relacionadas
 

@@ -85,7 +85,7 @@ const TEXTOS = {
   sin_canchas: {
     titulo: 'Todavía no apareces en la app',
     cuerpo: 'Carga tu primera cancha con su horario de atención. Después FutFinder revisa el recinto '
-      + 'y lo publicamos.',
+      + 'y, cuando lo apruebe, lo publicas tú.',
   },
   sin_horario: {
     titulo: 'Todavía no apareces en la app',

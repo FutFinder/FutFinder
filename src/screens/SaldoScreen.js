@@ -52,13 +52,16 @@ export default function SaldoScreen({ navigation }) {
   const vivo = useRef(true);
 
   const cargar = useCallback(async () => {
-    const [{ data, error: err }, estado, pendiente] = await Promise.all([
-      getMiBalance(), estadoPasarela(), cargaEnCurso(),
-    ]);
+    // El medio de pago se pregunta aparte: si tarda, sólo espera el botón de
+    // cargar. Antes escondía el saldo entero detrás del giro.
+    estadoPasarela().then((estado) => {
+      if (!vivo.current) return;
+      setPasarela(estado.data);
+      setPasarelaSinComprobar(!estado.data);
+    });
+    const [{ data, error: err }, pendiente] = await Promise.all([getMiBalance(), cargaEnCurso()]);
     if (!vivo.current) return;
     setEnCurso(cargaEnCursoVisible(pendiente.data));
-    setPasarela(estado.data);
-    setPasarelaSinComprobar(!estado.data);
     setBalance(data);
     setError(data ? null : (err?.message || 'No pudimos leer tu saldo.'));
     setCargando(false);
@@ -80,7 +83,8 @@ export default function SaldoScreen({ navigation }) {
   const puedeCargar = pasarela?.configurada === true && pasarela?.pausada !== true;
   const motivoSinCarga = puedeCargar ? null
     : pasarelaSinComprobar ? MOTIVO_CARGA_SIN_COMPROBAR
-      : pasarela?.pausada ? MOTIVO_CARGA_EN_PAUSA
+      : !pasarela ? null // todavía no contesta
+      : pasarela.pausada ? MOTIVO_CARGA_EN_PAUSA
         : MOTIVO_SIN_CARGA;
 
   return (

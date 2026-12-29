@@ -430,7 +430,8 @@ export default function ClubMembersScreen({ navigation, route }) {
             message: `${member.username} ahora es admin del club.`,
           });
           await load();
-        }
+        },
+        { confirmar: 'Hacer admin', tono: 'positivo' }
       );
     } else {
       // sin cupo (el plan ya no admite más admins): ceder mi administración
