@@ -13,6 +13,7 @@ import { horariosDeCancha, guardarHorario, eliminarHorario } from '../services/r
 import useConfirmacion from '../components/useConfirmacion';
 import {
   DIAS_SEMANA, horasDelReloj, horariosDelDia, rangoLegible, choqueDeHorario, horaAMinutos,
+  empezarDespuesDe,
 } from '../utils/recintoPantallas';
 
 const HORAS_APERTURA = horasDelReloj();
@@ -281,11 +282,17 @@ export default function HorariosScreen({ navigation, route }) {
                     Empieza donde ese termina, o edita el que ya está.
                   </Text>
                   <View style={{ gap: 8, marginTop: 12 }}>
-                    <Button
-                      label={`Empezar a las ${String(regla.hora_cierre).slice(0, 5)}`}
-                      variant="secondary"
-                      onPress={() => setApertura(String(regla.hora_cierre).slice(0, 5))}
-                    />
+                    {empezarDespuesDe(regla.hora_cierre, cierre) ? (
+                      <Button
+                        label={`Empezar a las ${String(regla.hora_cierre).slice(0, 5)}`}
+                        variant="secondary"
+                        onPress={() => {
+                          const nuevo = empezarDespuesDe(regla.hora_cierre, cierre);
+                          setApertura(nuevo.desde);
+                          setCierre(nuevo.hasta);
+                        }}
+                      />
+                    ) : null}
                     <Button
                       label="Editar el que ya está"
                       variant="secondary"

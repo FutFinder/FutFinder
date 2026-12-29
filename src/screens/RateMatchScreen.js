@@ -65,6 +65,9 @@ function StarRow({ label, Icon, value, onChange }) {
             <Pressable
               key={n}
               onPress={() => onChange(n)}
+              accessibilityRole="button"
+              accessibilityLabel={`${label}: ${n} de 5`}
+              accessibilityState={{ selected: value === n }}
               hitSlop={4}
               style={styles.starBtn}
             >
@@ -343,6 +346,8 @@ export default function RateMatchScreen({ route, navigation }) {
         <View style={styles.header}>
           <Pressable
             onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Volver"
             hitSlop={12}
             style={({ pressed }) => [
               styles.backBtn,

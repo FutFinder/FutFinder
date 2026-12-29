@@ -28,6 +28,7 @@ import {
   ubicacionFijada,
   ubicacionDraft,
 } from '../utils/ubicacionPropuesta';
+import { direccionCorta } from '../utils/direccionCorta';
 import { supabase } from '../services/supabase';
 import { getChallenge } from '../services/clubChallenges';
 import { getMisMembresiasEn } from '../services/clubs';
@@ -797,7 +798,7 @@ export default function ClubProposalScreen({ navigation, route }) {
                       <Text style={styles.canchaFFTitulo}>
                         {[canchaFF.canchaNombre, canchaFF.complejoNombre].filter(Boolean).join(' · ')}
                       </Text>
-                      <Text style={styles.ayuda}>{canchaFF.direccion}</Text>
+                      <Text style={styles.ayuda}>{direccionCorta(canchaFF.direccion, canchaFF.complejoNombre)}</Text>
                       {referenciaDeCancha(canchaFF, formatCLP) ? (
                         <Text style={styles.ayuda}>{referenciaDeCancha(canchaFF, formatCLP)}</Text>
                       ) : null}

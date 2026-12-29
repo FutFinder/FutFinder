@@ -233,10 +233,10 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
                 accessibilityLabel={`${l.titulo}: ${l.obtenido ? 'obtenido' : 'por obtener'}. ${l.detalle}`}
               >
                 <Text style={[styles.logroEmoji, !l.obtenido && { opacity: 0.3 }]}>{l.emoji}</Text>
-                <Text style={[styles.logroTitulo, !l.obtenido && { color: C.textMuted }]} numberOfLines={1}>
+                <Text style={[styles.logroTitulo, !l.obtenido && { color: C.textMuted }]} numberOfLines={2}>
                   {l.titulo}
                 </Text>
-                <Text style={styles.logroDetalle} numberOfLines={2}>
+                <Text style={styles.logroDetalle} numberOfLines={3}>
                   {l.detalle}
                 </Text>
               </View>
@@ -247,7 +247,9 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
           <Text style={styles.tituloSeccion}>Partidos</Text>
           {est.partidos.length === 0 ? (
             <EmptyStateCard
-              title="Todavía no hay partidos jugados"
+              sinMargen
+              icon={<CalendarCheck color={C.textSecondary} size={18} strokeWidth={2} />}
+              title="Todavía no hay partidos jugados en la app"
               subtitle="Cuando el club juegue, la nómina de cada partido aparece acá"
               variant="solid"
             />

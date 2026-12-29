@@ -87,17 +87,17 @@ export default function FilaNomina({
 
       {fila.asistio ? (
         <View style={styles.contadores}>
-          <Contador etiqueta="Goles" valor={fila.goles} campo="goles" editable={editable} onAjustar={onAjustar} />
-          <Contador etiqueta="Asist." valor={fila.asistencias} campo="asistencias" editable={editable} onAjustar={onAjustar} />
-          <Contador etiqueta="Amarilla" valor={fila.amarillas} campo="amarillas" editable={editable} onAjustar={onAjustar} color={C.amber} />
-          <Contador etiqueta="Roja" valor={fila.rojas} campo="rojas" editable={editable} onAjustar={onAjustar} color={C.red} />
+          <Contador etiqueta="Goles" valor={fila.goles} campo="goles" editable={editable} onAjustar={onAjustar} jugador={fila.username} />
+          <Contador etiqueta="Asist." valor={fila.asistencias} campo="asistencias" editable={editable} onAjustar={onAjustar} jugador={fila.username} />
+          <Contador etiqueta="Amarilla" valor={fila.amarillas} campo="amarillas" editable={editable} onAjustar={onAjustar} jugador={fila.username} color={C.amber} />
+          <Contador etiqueta="Roja" valor={fila.rojas} campo="rojas" editable={editable} onAjustar={onAjustar} jugador={fila.username} color={C.red} />
         </View>
       ) : null}
     </View>
   );
 }
 
-function Contador({ etiqueta, valor, campo, editable, onAjustar, color }) {
+function Contador({ etiqueta, valor, campo, editable, onAjustar, color, jugador }) {
   const tope = TOPES_NOMINA[campo];
   return (
     <View style={styles.contador}>
@@ -111,7 +111,7 @@ function Contador({ etiqueta, valor, campo, editable, onAjustar, color }) {
             disabled={valor === 0}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel={`Restar ${etiqueta.toLowerCase()}`}
+            accessibilityLabel={`Restar ${etiqueta.toLowerCase()} a ${jugador}`}
             style={[styles.paso, valor === 0 && styles.pasoApagado]}
           >
             <Minus color={C.textPrimary} size={14} strokeWidth={2.4} />
@@ -124,7 +124,7 @@ function Contador({ etiqueta, valor, campo, editable, onAjustar, color }) {
             disabled={valor >= tope}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel={`Sumar ${etiqueta.toLowerCase()}`}
+            accessibilityLabel={`Sumar ${etiqueta.toLowerCase()} a ${jugador}`}
             style={[styles.paso, valor >= tope && styles.pasoApagado]}
           >
             <Plus color={C.textPrimary} size={14} strokeWidth={2.4} />

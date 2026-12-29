@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { ArrowLeft, Info, Check, Lock, UserPlus } from 'lucide-react-native';
 
+import { direccionCorta } from '../utils/direccionCorta';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import {
   IconButton, Card, NoticeCard, StickyFooter, Button, Foto, Stepper,
@@ -568,7 +569,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
             />
             <View style={{ flex: 1 }}>
               <Text style={styles.complejoNombre}>{complejo?.nombre}</Text>
-              <Text style={styles.complejoDireccion} numberOfLines={1}>{complejo?.direccion}</Text>
+              <Text style={styles.complejoDireccion} numberOfLines={1}>{direccionCorta(complejo?.direccion, complejo?.nombre)}</Text>
             </View>
           </View>
           <Card style={{ paddingVertical: 6, paddingHorizontal: 16 }}>
@@ -622,7 +623,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
           />
           <View style={{ flex: 1 }}>
             <Text style={styles.complejoNombre}>{complejo?.nombre}</Text>
-            <Text style={styles.complejoDireccion} numberOfLines={1}>{complejo?.direccion}</Text>
+            <Text style={styles.complejoDireccion} numberOfLines={1}>{direccionCorta(complejo?.direccion, complejo?.nombre)}</Text>
           </View>
         </View>
 

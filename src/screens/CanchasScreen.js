@@ -156,7 +156,8 @@ export default function CanchasScreen({ navigation, route }) {
                     <Text style={styles.detalle} numberOfLines={1}>
                       {esHorarios
                         ? resumenDeHorario(k)
-                        : `${TIPOS[k.tipo] || k.tipo} · bloques de ${k.duracion_slot_min} min`}
+                        // La duración ya va bajo el precio: repetida acá se cortaba.
+                        : TIPOS[k.tipo] || k.tipo}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>

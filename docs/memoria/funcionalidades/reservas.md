@@ -144,6 +144,7 @@ El pago se cierra con un disparador sobre `pagos` y no reescribiendo la RPC, as�
 ## Medios de la auditoría (#129-#132, #140)
 
 - El contacto de quien reserva es sólo de las **confirmadas** (migración 256, aplicada en producción el 2026-12-26; la app ya lo oculta por su lado).
+- Calendario y agenda del recinto cambian de semana con flechas (`SemanaNavegable`), hasta los 180 días que acepta `crear_reserva` (`DIAS_RESERVABLES`). Antes no se pasaba del domingo y no se podía bloquear la semana siguiente.
 - El calendario de la cancha muestra aparte las reservas confirmadas que quedaron fuera del horario (cruza `admin_agenda_complejo`).
 - La vista previa de tarifas usa el horario del día de la tarifa y lo nombra. Las tarjetas de cancha muestran el «Desde» contando tarifas. Entre capitanes ya no se lee «Pago único».
 

@@ -363,7 +363,7 @@ function AsiSeVeVa({ nombre, precio, precioCancha }) {
           </Text>
           <Text style={styles.previaNota}>
             Si el grupo divide el pago, esos {formatCLP(total)} se reparten entre quienes se unan y
-            cada uno paga su parte con su balance FutFinder.
+            cada uno paga su parte con su saldo FutFinder.
           </Text>
         </>
       ) : null}

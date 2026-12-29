@@ -172,6 +172,13 @@ export function fechaRelativa(fecha, ahora = new Date()) {
   return fechaLarga(fecha);
 }
 
+/** Dentro de una frase: 'hoy', 'mañana' o 'el lunes 7 de septiembre'. */
+export function enFrase(fecha, ahora = new Date()) {
+  const texto = fechaRelativa(fecha, ahora);
+  if (!texto) return '';
+  return texto === fechaLarga(fecha) ? `el ${texto.toLowerCase()}` : texto.toLowerCase();
+}
+
 /** 'Semana del 7 al 13 de septiembre' — o con los dos meses si la semana los cruza. */
 export function rotuloDeSemana(fecha) {
   const dias = semanaDe(fecha);
@@ -182,6 +189,59 @@ export function rotuloDeSemana(fecha) {
     return `Semana del ${a.getDate()} al ${b.getDate()} de ${MESES[a.getMonth()]}`;
   }
   return `Semana del ${a.getDate()} de ${MESES[a.getMonth()]} al ${b.getDate()} de ${MESES[b.getMonth()]}`;
+}
+
+/** '28 dic – 3 ene': la semana entre las dos flechas, donde no cabe la frase. */
+export function semanaCorta(fecha) {
+  const dias = semanaDe(fecha);
+  if (dias.length !== 7) return null;
+  const a = desdeISO(dias[0]);
+  const b = desdeISO(dias[6]);
+  const mes = (d) => MESES[d.getMonth()].slice(0, 3);
+  const inicio = a.getMonth() === b.getMonth() ? `${a.getDate()}` : `${a.getDate()} ${mes(a)}`;
+  return `${inicio} \u2013 ${b.getDate()} ${mes(b)}`;
+}
+
+/** Hasta cuándo acepta reservas el servidor (`crear_reserva`, migración 270). */
+export const DIAS_RESERVABLES = 180;
+
+/**
+ * El día en que queda el calendario al pasar `n` semanas. Cae en el lunes, o
+ * en hoy si es la semana en curso. `null` si toda esa semana queda más allá de
+ * lo que se puede reservar: ahí la flecha se apaga.
+ */
+export function moverSemana(fecha, n, hoy = hoyISO()) {
+  const semana = semanaDe(sumarDias(fecha, 7 * n));
+  if (semana.length !== 7) return null;
+  if (semana.includes(hoy)) return hoy;
+  return semana[0] > sumarDias(hoy, DIAS_RESERVABLES) ? null : semana[0];
+}
+
+/**
+ * Un horario o tarifa que parte donde termina otro (`fin`). Si el término que
+ * estaba puesto ya no sirve, se corre a la medianoche: sin eso «Empezar a las
+ * 23:00» dejaba 23:00–23:00, que no se puede guardar. `null` si no queda día.
+ */
+export function empezarDespuesDe(fin, hasta) {
+  const desde = String(fin || '').slice(0, 5);
+  const m = horaAMinutos(desde);
+  if (m === null || m >= 24 * 60) return null;
+  return { desde, hasta: horaAMinutos(hasta) > m ? hasta : '24:00' };
+}
+
+/**
+ * Qué se cobra en las horas de una tarifa si se quita: las de un día caen en
+ * la de todos los días antes que en el precio base.
+ */
+export function quedaTarifaGeneral(tarifas = [], tarifa) {
+  if (!tarifa || tarifa.dia_semana === null || tarifa.dia_semana === undefined) return false;
+  return !!choqueDeTarifa(tarifas, null, tarifa.hora_desde, tarifa.hora_hasta, tarifa.id);
+}
+
+/** Un precio de cancha que parece escrito en miles («14» por $14.000). */
+export function precioSospechoso(precio) {
+  const n = Number(precio);
+  return Number.isFinite(n) && n > 0 && n < 5000;
 }
 
 /**

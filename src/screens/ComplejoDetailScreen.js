@@ -5,6 +5,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, AlertTriangle, MapPin } from 'lucide-react-native';
 
+import { direccionCorta } from '../utils/direccionCorta';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import { Badge, IconButton, NoticeCard, StickyFooter, Button, Foto } from '../components/reservas/ui';
 import NotificationBell from '../components/NotificationBell';
@@ -206,7 +207,7 @@ export default function ComplejoDetailScreen({ navigation, route }) {
               </View>
             )}
             <View style={styles.direccionRow}>
-              <Text style={styles.direccionText} numberOfLines={3}>{complejo.direccion}</Text>
+              <Text style={styles.direccionText} numberOfLines={3}>{direccionCorta(complejo.direccion, complejo.nombre)}</Text>
               {/* Apple Maps en iPhone, Google Maps en Android y la web
                   (`utils/comoLlegar.js`). Sin punto ni dirección no se dibuja. */}
               {mapa ? (

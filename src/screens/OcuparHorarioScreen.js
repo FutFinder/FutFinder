@@ -172,7 +172,7 @@ function OcuparConBloques({ navigation, route, slots, errorCarga }) {
               </View>
               <Text style={styles.horasNota}>
                 {bloques.length > 0
-                  ? `Son ${bloques.length} ${bloques.length === 1 ? 'bloque' : 'bloques'}: ${bloques.map((b) => b.hora_inicio).join(', ')}. `
+                  ? `${bloques.length === 1 ? 'Es' : 'Son'} ${bloques.length} ${bloques.length === 1 ? 'bloque' : 'bloques'}: ${bloques.map((b) => b.hora_inicio).join(', ')}. `
                     + 'El bloque que empieza justo a la hora de término queda afuera.'
                   : 'Elige un rango que tenga al menos un bloque adentro.'}
               </Text>

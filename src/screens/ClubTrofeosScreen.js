@@ -292,6 +292,7 @@ export default function ClubTrofeosScreen({ navigation, route }) {
           {/* ── Vitrina ── */}
           {error ? (
             <EmptyStateCard
+              sinMargen
               title="No se pudieron cargar los trofeos"
               subtitle="Revisa tu conexión y vuelve a intentarlo"
               actionLabel="Reintentar"
@@ -299,6 +300,7 @@ export default function ClubTrofeosScreen({ navigation, route }) {
             />
           ) : trofeos.length === 0 ? (
             <EmptyStateCard
+              sinMargen
               icon={<Trophy color={C.textSecondary} size={18} strokeWidth={2} />}
               title="Todavía no hay trofeos"
               subtitle={soyAdmin ? 'Sube la foto del primero que ganaron' : 'Cuando el club gane uno, va a aparecer acá'}

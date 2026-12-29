@@ -336,6 +336,8 @@ export default function VerificationScreen({ navigation, route }) {
           <View style={styles.header}>
             <Pressable
               onPress={salir}
+              accessibilityRole="button"
+              accessibilityLabel="Volver"
               hitSlop={12}
               style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
             >

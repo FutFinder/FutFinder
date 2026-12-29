@@ -471,6 +471,10 @@ cuentas reales: con un integrante y siete puestos el mensaje decía «Alineació
 completada» y el contador quedaba en 1/7, y la cancha llena y la banca vacía
 —dos situaciones opuestas— compartían el texto «No queda banca disponible».
 
+**«Autocompletar» reparte en tres vueltas a todos los puestos** (2026-12-29):
+calce exacto, cualquier calce y recién ahí los que sobran. Antes hacía los tres
+intentos puesto por puesto y, sin arquero, el arco se llevaba al delantero.
+
 **Salir con cambios sin guardar pregunta antes.** Autocompletar dejaba el
 contador en 1/7, un gesto de volver atrás lo devolvía a 0/7 y nadie
 preguntaba nada. El aviso ofrece las tres respuestas —Guardar y salir, Salir

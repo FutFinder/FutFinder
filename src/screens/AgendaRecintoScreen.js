@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronRight, AlertTriangle, Lock, Wrench, ExternalLink } fr
 
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
 import { Card, IconButton, Chip, Badge, NoticeCard } from '../components/reservas/ui';
-import { Skeleton, ContactActions, WeekStrip } from '../components/reservas/recintoUi';
+import { Skeleton, ContactActions, SemanaNavegable } from '../components/reservas/recintoUi';
 import NotificationBell from '../components/NotificationBell';
 import { agendaDelDia } from '../services/recinto';
 import {
@@ -14,7 +14,7 @@ import {
 } from '../utils/recintoAgenda';
 import {
   hoyISO, sumarDias, fechaRelativa, resumenDeAgenda, etiquetaDeReserva,
-  duracionEnMinutos, etiquetaDuracion, semanaDe, haceCuanto,
+  duracionEnMinutos, etiquetaDuracion, haceCuanto, enFrase,
 } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 import { nombreDeTipo } from '../utils/reservasJugador';
@@ -98,7 +98,7 @@ export default function AgendaRecintoScreen({ navigation, route }) {
 
       {otroDia ? (
         <View style={styles.semanaWrap}>
-          <WeekStrip dias={semanaDe(fecha)} seleccionada={fecha} onSelect={setFecha} />
+          <SemanaNavegable fecha={fecha} onSelect={setFecha} />
         </View>
       ) : null}
 
@@ -117,7 +117,7 @@ export default function AgendaRecintoScreen({ navigation, route }) {
           <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
         ) : items.length === 0 ? (
           <Card>
-            <Text style={styles.vacioTitulo}>Nada agendado {fechaRelativa(fecha).toLowerCase()}</Text>
+            <Text style={styles.vacioTitulo}>Nada agendado {enFrase(fecha)}</Text>
             <Text style={styles.vacioTexto}>
               Cuando alguien reserve una cancha, o cuando marques una hora como ocupada, aparece acá.
             </Text>

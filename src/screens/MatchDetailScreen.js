@@ -1719,7 +1719,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                   {yaNoSeEntra ? '' : libres > 0 ? ` ${libres === 1 ? 'Queda' : 'Quedan'} ${libres} ${libres === 1 ? 'cupo' : 'cupos'}.` : ' Plantel completo.'}
                 </Text>
               </View>
-              <Pressable onPress={() => navigation.navigate('MatchSpot', { matchId })} hitSlop={8}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Ver mi cupo" onPress={() => navigation.navigate('MatchSpot', { matchId })} hitSlop={8}>
                 <ChevronRight color={C.green} size={18} />
               </Pressable>
             </View>

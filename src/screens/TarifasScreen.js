@@ -16,6 +16,7 @@ import {
 import {
   DIAS_SEMANA, horasDelReloj, rangoLegible, choqueDeTarifa, horaAMinutos,
   bloquesDeTarifa, preciosDelDia, tramosDelDia, horariosDelDia, diaParaPrevisualizar,
+  empezarDespuesDe, precioSospechoso, quedaTarifaGeneral,
 } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 import { puedeEn } from '../utils/permisosAdmin';
@@ -333,6 +334,11 @@ export default function TarifasScreen({ navigation, route }) {
               {precioCero ? (
                 <Text style={styles.errorCampo}>El precio tiene que ser mayor que $0.</Text>
               ) : null}
+              {precioSospechoso(precioNumero) ? (
+                <Text style={styles.errorCampo}>
+                  Vas a cobrar {formatCLP(precioNumero)}. Si querías decir miles, escribe el precio completo: 14000, no 14.
+                </Text>
+              ) : null}
             </View>
 
             {!rangoOk ? (
@@ -351,11 +357,17 @@ export default function TarifasScreen({ navigation, route }) {
                   {' · '}{rangoLegible(choque.hora_desde, choque.hora_hasta)} a {formatCLP(choque.precio)}.
                 </Text>
                 <View style={{ gap: 8, marginTop: 12 }}>
-                  <Button
-                    label={`Empezar a las ${String(choque.hora_hasta).slice(0, 5)}`}
-                    variant="secondary"
-                    onPress={() => setDesde(String(choque.hora_hasta).slice(0, 5))}
-                  />
+                  {empezarDespuesDe(choque.hora_hasta, hasta) ? (
+                    <Button
+                      label={`Empezar a las ${String(choque.hora_hasta).slice(0, 5)}`}
+                      variant="secondary"
+                      onPress={() => {
+                        const nuevo = empezarDespuesDe(choque.hora_hasta, hasta);
+                        setDesde(nuevo.desde);
+                        setHasta(nuevo.hasta);
+                      }}
+                    />
+                  ) : null}
                   <Button label="Editar la que ya está" variant="secondary" onPress={() => abrirEdicion(choque)} />
                 </View>
               </Card>
@@ -396,7 +408,10 @@ export default function TarifasScreen({ navigation, route }) {
         title={porQuitar ? `¿Quitar la tarifa de ${rangoLegible(porQuitar.hora_desde, porQuitar.hora_hasta)}?` : 'Quitar tarifa'}
       >
         <Text style={styles.quitarTexto}>
-          Esas horas vuelven al precio base de {cancha ? formatCLP(cancha.precio_hora) : 'la cancha'}{' '}
+          {quedaTarifaGeneral(tarifas, porQuitar)
+            ? 'Esas horas pasan a la tarifa de todos los días, y las que ella no cubra, al precio base de '
+            : 'Esas horas vuelven al precio base de '}
+          {cancha ? formatCLP(cancha.precio_hora) : 'la cancha'}{' '}
           desde ya, y quien reserve va a pagar eso. No se deshace: si la quieres de vuelta, hay que
           cargarla otra vez. Las reservas ya hechas mantienen el precio que pagaron.
         </Text>

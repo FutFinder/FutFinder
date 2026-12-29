@@ -70,6 +70,8 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
   const marcarSucio = useCallback((v) => {
     sucioRef.current = v;
     setSucio(v);
+    // Al corregir, el aviso rojo anterior ya no dice la verdad.
+    if (v) setBanner(null);
   }, []);
   // El estado tarda un render en deshabilitar los botones.
   const guardandoRef = useRef(false);

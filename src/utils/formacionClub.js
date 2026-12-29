@@ -155,14 +155,21 @@ export function fitsForMember(member) {
 export function autocompletarAsignaciones(puestosLibres, banca) {
   const pool = [...banca];
   const asignaciones = {};
-  puestosLibres.forEach((slot) => {
-    let idx = pool.findIndex((m) => fitsForMember(m)[0] === slot.label);
-    if (idx < 0) idx = pool.findIndex((m) => fitsForMember(m).includes(slot.label));
-    if (idx < 0 && pool.length > 0) idx = 0;
-    if (idx >= 0) {
+  // TRES VUELTAS A TODOS LOS PUESTOS, no tres intentos por puesto: así el
+  // arco, que va primero, se llevaba al delantero cuando no había arquero.
+  const calces = [
+    (m, slot) => fitsForMember(m)[0] === slot.label,
+    (m, slot) => fitsForMember(m).includes(slot.label),
+    () => true,
+  ];
+  calces.forEach((calza) => {
+    puestosLibres.forEach((slot) => {
+      if (asignaciones[slot.key]) return;
+      const idx = pool.findIndex((m) => calza(m, slot));
+      if (idx < 0) return;
       asignaciones[slot.key] = pool[idx].member_id;
       pool.splice(idx, 1);
-    }
+    });
   });
   return asignaciones;
 }

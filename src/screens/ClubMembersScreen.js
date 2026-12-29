@@ -817,7 +817,7 @@ export default function ClubMembersScreen({ navigation, route }) {
                   style={styles.searchInput}
                 />
                 {query.length > 0 && (
-                  <Pressable onPress={() => setQuery('')} hitSlop={8} style={styles.searchClear}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Borrar la búsqueda" onPress={() => setQuery('')} hitSlop={8} style={styles.searchClear}>
                     <X color={C.textSecondary} size={14} strokeWidth={2.4} />
                   </Pressable>
                 )}

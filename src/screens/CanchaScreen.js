@@ -18,6 +18,7 @@ import EncuadreSheet from '../components/reservas/EncuadreSheet';
 import { queSobra, PROPORCION_PORTADA } from '../utils/encuadre';
 import { formatCLP } from '../services/reservasRules';
 import { precioPorBloque } from '../utils/reservasJugador';
+import { precioSospechoso } from '../utils/recintoPantallas';
 
 const TIPOS = [
   { valor: 'futbol_5', numero: '5', etiqueta: 'fútbol 5' },
@@ -192,7 +193,7 @@ export default function CanchaScreen({ navigation, route }) {
                   etiqueta="Cancha activa"
                   descripcion={
                     activa
-                      ? 'Aparece en el buscador y recibe reservas.'
+                      ? 'Recibe reservas cuando el recinto está publicado y la cancha tiene horario.'
                       : 'Si la apagas deja de aparecer y no recibe reservas nuevas. Las que ya están confirmadas se respetan.'
                   }
                 />
@@ -295,6 +296,11 @@ export default function CanchaScreen({ navigation, route }) {
                 {precioOk && precioNumero > 0 ? `${formatCLP(precioNumero)} ${precioPorBloque(duracion)}. ` : ''}
                 Este es el precio base: se usa cuando ninguna tarifa por horario aplica.
               </Text>
+              {precioSospechoso(precioNumero) ? (
+                <Text style={[styles.ayuda, { color: C.textAmber }]}>
+                  Es muy bajo. Si querías decir miles, escribe el precio completo: 28000, no 28.
+                </Text>
+              ) : null}
             </Card>
 
             <Card>
@@ -318,7 +324,7 @@ export default function CanchaScreen({ navigation, route }) {
               <Text style={styles.ayuda}>
                 Así se parte el día en el calendario del jugador.
                 {!esNueva && cancha?.tiene_tarifas
-                  ? ' Ojo: esta cancha tiene tarifas por horario, y cambiar la duración mueve qué bloques cae en cada una.'
+                  ? ' Ojo: esta cancha tiene tarifas por horario, y cambiar la duración mueve qué bloques caen en cada una.'
                   : ''}
               </Text>
             </Card>

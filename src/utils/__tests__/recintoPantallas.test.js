@@ -29,6 +29,12 @@ const {
   fechaLarga,
   fechaRelativa,
   rotuloDeSemana,
+  semanaCorta,
+  enFrase,
+  moverSemana,
+  empezarDespuesDe,
+  quedaTarifaGeneral,
+  precioSospechoso,
   pluraliza,
   duracionEnMinutos,
   etiquetaDuracion,
@@ -604,4 +610,41 @@ test('un rango que termina a medianoche tiene bloques', () => {
     assert.deepEqual(bloquesEnRango(NOCHE, '23:00', fin).map((s) => s.hora_inicio), ['23:00'], fin);
     assert.deepEqual(bloquesEnRango(NOCHE, '22:00', fin).map((s) => s.hora_inicio), ['22:00', '23:00'], fin);
   }
+});
+
+test('el dueño puede pasar de semana, hasta donde se puede reservar', () => {
+  const domingo = '2027-01-03';
+  assert.equal(moverSemana(domingo, 1, domingo), '2027-01-04', 'un domingo se llega al lunes');
+  assert.equal(moverSemana('2027-01-04', -1, domingo), domingo, 'volver a la semana en curso cae en hoy');
+  assert.equal(moverSemana(domingo, -1, domingo), '2026-12-21');
+  assert.equal(moverSemana('2027-06-30', 1, domingo), null, 'más allá de 180 días la flecha se apaga');
+  assert.equal(semanaCorta('2026-12-29'), '28 dic \u2013 3 ene');
+  assert.equal(semanaCorta('2027-01-06'), '4 \u2013 10 ene');
+});
+
+test('«Empezar a las…» nunca deja un horario que termina donde empieza', () => {
+  assert.deepEqual(empezarDespuesDe('23:00:00', '23:00'), { desde: '23:00', hasta: '24:00' });
+  assert.deepEqual(empezarDespuesDe('16:00:00', '20:00'), { desde: '16:00', hasta: '20:00' });
+  assert.equal(empezarDespuesDe('24:00:00', '23:00'), null);
+});
+
+test('quitar la tarifa de un día no promete el precio base si hay una general', () => {
+  const general = { id: 'g', dia_semana: null, hora_desde: '09:00', hora_hasta: '16:00' };
+  const sabado = { id: 's', dia_semana: 6, hora_desde: '09:00', hora_hasta: '16:00' };
+  assert.equal(quedaTarifaGeneral([general, sabado], sabado), true);
+  assert.equal(quedaTarifaGeneral([general, sabado], general), false);
+  assert.equal(quedaTarifaGeneral([sabado], sabado), false);
+});
+
+test('un precio escrito en miles se advierte', () => {
+  assert.equal(precioSospechoso(14), true);
+  assert.equal(precioSospechoso(14000), false);
+  assert.equal(precioSospechoso(0), false);
+});
+
+test('una fecha dentro de una frase lleva artículo, hoy y mañana no', () => {
+  const ahora = new Date('2026-12-29T15:00:00Z');
+  assert.equal(enFrase('2027-01-04', ahora), 'el lunes 4 de enero');
+  assert.equal(enFrase('2026-12-29', ahora), 'hoy');
+  assert.equal(enFrase('2026-12-30', ahora), 'mañana');
 });

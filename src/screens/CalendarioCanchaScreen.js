@@ -6,10 +6,10 @@ import { ArrowLeft, AlertTriangle, Plus, ChevronDown, ChevronUp } from 'lucide-r
 
 import { paleta as C, medidas as S, fuentes as F } from '../theme/colors';
 import { Card, IconButton, Chip, Button, NoticeCard, StickyFooter } from '../components/reservas/ui';
-import { Skeleton, WeekStrip, BloqueFila } from '../components/reservas/recintoUi';
+import { Skeleton, SemanaNavegable, BloqueFila } from '../components/reservas/recintoUi';
 import { canchasDelRecinto, calendarioDeCancha, agendaDelDia, eliminarBloqueo } from '../services/recinto';
 import { estadoDeBloque, reservasFueraDeHorario } from '../utils/recintoAgenda';
-import { hoyISO, semanaDe, rotuloDeSemana, fechaRelativa, bloqueYaPaso } from '../utils/recintoPantallas';
+import { hoyISO, fechaRelativa, enFrase, bloqueYaPaso } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 import useConfirmacion from '../components/useConfirmacion';
 
@@ -138,7 +138,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Calendario</Text>
           <Text style={styles.headerSub} numberOfLines={1}>
-            {cancha?.nombre || route.params?.nombre || ''} · {rotuloDeSemana(fecha)}
+            {[route.params?.nombre, cancha?.nombre].filter(Boolean).join(' · ')}
           </Text>
         </View>
       </View>
@@ -165,7 +165,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
       ) : null}
 
       <View style={styles.semanaWrap}>
-        <WeekStrip dias={semanaDe(fecha)} seleccionada={fecha} onSelect={setFecha} />
+        <SemanaNavegable fecha={fecha} onSelect={setFecha} />
       </View>
 
       <ScrollView
@@ -203,7 +203,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
             </Text>
             <Text style={styles.vacioTexto}>
               {cancha?.tiene_horario
-                ? `La cancha no atiende ${fechaRelativa(fecha).toLowerCase()}. El horario de atención se define por día de la semana.`
+                ? `La cancha no atiende ${enFrase(fecha)}. El horario de atención se define por día de la semana.`
                 : 'Mientras no tenga horario de atención no se puede reservar ni ocupar ninguna hora.'}
             </Text>
           </Card>

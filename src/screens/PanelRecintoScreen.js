@@ -8,6 +8,7 @@ import {
   FileText, Users, Globe, EyeOff,
 } from 'lucide-react-native';
 
+import { direccionCorta } from '../utils/direccionCorta';
 import { paleta as C, medidas as S, fuentes as F } from '../theme/colors';
 import { Card, IconButton, Button, Badge, ListRow, SectionLabel, Sheet, NoticeCard } from '../components/reservas/ui';
 import { Skeleton, StatTrio, StatusBanner, HojaBienvenida } from '../components/reservas/recintoUi';
@@ -609,7 +610,7 @@ function Cabecera({ recinto }) {
       {recinto.direccion ? (
         <View style={styles.filaIcono}>
           <MapPin color={C.textSecondary} size={12.5} strokeWidth={2.2} />
-          <Text style={styles.direccion} numberOfLines={2}>{recinto.direccion}</Text>
+          <Text style={styles.direccion} numberOfLines={2}>{direccionCorta(recinto.direccion, recinto.nombre)}</Text>
         </View>
       ) : null}
       {tieneRating ? (

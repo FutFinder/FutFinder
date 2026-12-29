@@ -161,14 +161,14 @@ export function avancePago(reserva) {
 export function textoPagoDeReserva(reserva) {
   const pago = avancePago(reserva);
   if (!pago) {
-    return reserva?.medio_pago === 'tarjeta' ? 'Pago único con tarjeta.' : 'Pago único con balance FutFinder.';
+    return reserva?.medio_pago === 'tarjeta' ? 'Pago único con tarjeta.' : 'Pago único con saldo FutFinder.';
   }
   const entre = reserva.modalidad === 'capitanes'
     ? 'Pago dividido entre los dos capitanes'
     : `Pago dividido entre ${pago.total}`;
   if (pago.pagadas === null) return `${entre}: todavía lo están juntando.`;
   if (reserva.modalidad === 'capitanes') return `${entre}: ${pago.pagadas} de ${pago.total} pagaron su parte.`;
-  return `${entre}: ${pago.pagadas} ya pagaron su parte con su balance FutFinder.`;
+  return `${entre}: ${pago.pagadas} ya pagaron su parte con su saldo FutFinder.`;
 }
 
 /**

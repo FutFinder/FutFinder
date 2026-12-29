@@ -478,7 +478,7 @@ export default function LoginScreen({ navigation, route }) {
                 returnKeyType="go"
                 onSubmitEditing={handleLogin}
               />
-              <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
+              <Pressable accessibilityRole="button" accessibilityLabel={showPassword ? 'Ocultar la contraseña' : 'Mostrar la contraseña'} onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
                 {showPassword ? (
                   <EyeOff color={C.textMuted} size={18} strokeWidth={1.8} />
                 ) : (

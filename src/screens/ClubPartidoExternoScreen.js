@@ -67,6 +67,8 @@ export default function ClubPartidoExternoScreen({ navigation, route }) {
   const marcarSucio = useCallback((v) => {
     sucioRef.current = v;
     setSucio(v);
+    // Al corregir, el aviso rojo anterior ya no dice la verdad.
+    if (v) setBanner(null);
   }, []);
   const guardandoRef = useRef(false);
 
@@ -176,7 +178,7 @@ export default function ClubPartidoExternoScreen({ navigation, route }) {
             {titulo}
           </Text>
           <Text style={styles.headerSubtitle} numberOfLines={1}>
-            {club?.nombre ? `${club.nombre} · fuera de la app` : 'Fuera de la app'}
+            {['Fuera de la app', club?.nombre].filter(Boolean).join(' · ')}
           </Text>
         </View>
         {!esNuevo && editable ? (

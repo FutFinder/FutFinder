@@ -233,6 +233,8 @@ export default function TrustScoreHistoryScreen({ navigation }) {
       <View style={styles.header}>
         <Pressable
           onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
           hitSlop={12}
           style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
         >

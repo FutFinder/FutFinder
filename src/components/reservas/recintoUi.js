@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, Linking, StyleSheet } from 'react-native';
-import { Phone, MessageCircle, Lock, Check, Circle } from 'lucide-react-native';
+import { Phone, MessageCircle, Lock, Check, Circle, ChevronLeft, ChevronRight } from 'lucide-react-native';
 
 import {
   paleta as C,
@@ -11,7 +11,7 @@ import {
 } from '../../theme/colors';
 import { Card, Sheet, Button } from './ui';
 import { formatCLP } from '../../services/reservasRules';
-import { diaCorto, numeroDeDia } from '../../utils/recintoPantallas';
+import { diaCorto, numeroDeDia, hoyISO, moverSemana, semanaCorta, semanaDe } from '../../utils/recintoPantallas';
 
 /**
  * Piezas propias de las pantallas del RECINTO.
@@ -120,6 +120,41 @@ export function WeekStrip({ dias = [], seleccionada, onSelect, marcados = [] }) 
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/**
+ * La tira de días con flechas para cambiar de semana. Sin ellas el dueño solo
+ * llegaba al domingo, mientras los jugadores reservan hasta seis meses
+ * adelante: un domingo no podía bloquear ni el lunes.
+ */
+export function SemanaNavegable({ fecha, onSelect }) {
+  const hoy = hoyISO();
+  const flecha = (n, Icono, etiqueta) => {
+    const destino = moverSemana(fecha, n, hoy);
+    return (
+      <Pressable
+        onPress={() => onSelect(destino)}
+        disabled={!destino}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={etiqueta}
+        accessibilityState={{ disabled: !destino }}
+        style={({ pressed }) => [styles.semanaFlecha, (!destino || pressed) && { opacity: 0.4 }]}
+      >
+        <Icono color={C.textPrimary} size={17} strokeWidth={2.2} />
+      </Pressable>
+    );
+  };
+  return (
+    <View style={{ gap: 9 }}>
+      <View style={styles.semanaBarra}>
+        {flecha(-1, ChevronLeft, 'Semana anterior')}
+        <Text style={styles.semanaTexto}>{semanaCorta(fecha)}</Text>
+        {flecha(1, ChevronRight, 'Semana siguiente')}
+      </View>
+      <WeekStrip dias={semanaDe(fecha)} seleccionada={fecha} onSelect={onSelect} />
     </View>
   );
 }
@@ -508,6 +543,12 @@ const styles = StyleSheet.create({
   statRotulo: { fontFamily: F.medium, fontSize: 11, color: C.textSecondary, textAlign: 'center', lineHeight: 14 },
 
   semana: { flexDirection: 'row', gap: 6 },
+  semanaBarra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  semanaFlecha: {
+    width: 38, height: 34, alignItems: 'center', justifyContent: 'center',
+    borderRadius: R.chip, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface,
+  },
+  semanaTexto: { fontFamily: F.bold, fontSize: 13, color: C.textPrimary },
   diaCelda: {
     flex: 1,
     alignItems: 'center',

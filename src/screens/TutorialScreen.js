@@ -267,7 +267,7 @@ export default function TutorialScreen({ navigation }) {
         <View style={styles.footer}>
           <View style={styles.dotsRow}>
             {STEPS.map((_, i) => (
-              <Pressable key={i} onPress={() => goStep(i)} hitSlop={8}>
+              <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Paso ${i + 1} de ${STEPS.length}`} onPress={() => goStep(i)} hitSlop={8}>
                 <View
                   style={[
                     styles.dot,

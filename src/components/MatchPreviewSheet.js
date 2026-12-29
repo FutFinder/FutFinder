@@ -26,6 +26,7 @@ import {
   Ban,
 } from 'lucide-react-native';
 
+import { direccionCorta } from '../utils/direccionCorta';
 import { paleta as C, radios as R, fuentes as F } from '../theme/colors';
 import MatchMap from './MatchMap';
 import { nivelLabel } from '../services/matchRules';
@@ -285,6 +286,8 @@ export default function MatchPreviewSheet({
                   </Text>
                   <Pressable
                     onPress={doClose}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cerrar"
                     hitSlop={12}
                     style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.6 }]}
                   >
@@ -347,7 +350,7 @@ export default function MatchPreviewSheet({
                       {[match.comuna, match.region].filter(Boolean).join(', ')}
                     </Text>
                     {match.direccion ? (
-                      <Text style={styles.locationAddr}>{match.direccion}</Text>
+                      <Text style={styles.locationAddr}>{direccionCorta(match.direccion, match.cancha_nombre)}</Text>
                     ) : null}
                   </View>
                 </View>

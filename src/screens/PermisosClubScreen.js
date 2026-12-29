@@ -397,6 +397,8 @@ export default function PermisosClubScreen({ navigation, route }) {
         <View style={styles.header}>
           <Pressable
             onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Volver"
             hitSlop={8}
             style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}
           >

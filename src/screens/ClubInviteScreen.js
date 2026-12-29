@@ -298,11 +298,8 @@ export default function ClubInviteScreen({ navigation, route }) {
                   </View>
                 )}
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.playerName}>{item.username}</Text>
-                  <Text style={styles.playerMeta}>
-                    @{item.username}
-                    {item.comuna ? ` · ${item.comuna}` : ''}
-                  </Text>
+                  <Text style={styles.playerName}>@{item.username}</Text>
+                  {item.comuna ? <Text style={styles.playerMeta}>{item.comuna}</Text> : null}
                 </View>
                 {esDelClub ? (
                   <View style={styles.chipNeutro}>

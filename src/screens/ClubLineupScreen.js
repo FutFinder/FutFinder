@@ -514,6 +514,8 @@ export default function ClubLineupScreen({ navigation, route }) {
           <Pressable
             onPress={() => navigation.goBack()}
             hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Volver"
             style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}
           >
             <ArrowLeft color={C.textPrimary} size={18} strokeWidth={2.2} />
@@ -550,6 +552,8 @@ export default function ClubLineupScreen({ navigation, route }) {
         <Pressable
           onPress={() => navigation.goBack()}
           hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
           style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}
         >
           <ArrowLeft color={C.textPrimary} size={18} strokeWidth={2.2} />
@@ -562,9 +566,9 @@ export default function ClubLineupScreen({ navigation, route }) {
             {/* EL NOMBRE DEL CLUB VA SIEMPRE: quien administra dos clubes no
                 tenía cómo saber cuál de los dos estaba editando. */}
             {canEdit
-              ? `${club.nombre} · ${formacionMostrada(personalizado, formacion)} · ${placedCount}/${slots.length}`
+              ? `${placedCount}/${slots.length} · ${formacionMostrada(personalizado, formacion)} · ${club.nombre}`
               : lineup
-                ? `${club.nombre} · ${formacionMostrada(lineup.personalizado, lineup.formacion)}`
+                ? `${formacionMostrada(lineup.personalizado, lineup.formacion)} · ${club.nombre}`
                 : club.nombre}
           </Text>
         </View>
@@ -572,6 +576,8 @@ export default function ClubLineupScreen({ navigation, route }) {
           <Pressable
             onPress={onGuardar}
             disabled={saving}
+            accessibilityRole="button"
+            accessibilityLabel="Guardar la alineación"
             style={({ pressed }) => [
               styles.saveBtn,
               pressed && !saving && { opacity: 0.85 },
@@ -608,6 +614,8 @@ export default function ClubLineupScreen({ navigation, route }) {
                   <Pressable
                     key={m}
                     onPress={() => cambiarModo(m)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: modo === m }}
                     style={[styles.modeBtn, modo === m && styles.modeBtnActive]}
                   >
                     <Text style={[styles.modeLabel, modo === m && styles.modeLabelActive]}>
@@ -626,6 +634,8 @@ export default function ClubLineupScreen({ navigation, route }) {
                 {personalizado && (
                   <Pressable
                     onPress={quitarPersonalizacion}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: true }}
                     style={[styles.formationChip, styles.formationChipActive]}
                   >
                     <Text style={[styles.formationChipText, styles.formationChipTextActive]}>
@@ -639,6 +649,9 @@ export default function ClubLineupScreen({ navigation, route }) {
                     <Pressable
                       key={f}
                       onPress={() => cambiarFormacion(f)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Formación ${f}`}
+                      accessibilityState={{ selected: activa }}
                       style={[styles.formationChip, activa && styles.formationChipActive]}
                     >
                       <Text style={[styles.formationChipText, activa && styles.formationChipTextActive]}>
@@ -780,6 +793,9 @@ export default function ClubLineupScreen({ navigation, route }) {
                       <Pressable
                         key={m.member_id}
                         onPress={() => onBenchPress(m)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${m.username}, en la banca`}
+                        accessibilityState={{ selected: seleccionado }}
                         style={[styles.benchCard, seleccionado && styles.benchCardSelected]}
                       >
                         <View style={styles.benchAvatarWrap}>
@@ -992,6 +1008,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     paddingHorizontal: S.screenPadding,
     paddingTop: 10,
+    paddingBottom: 10,
   },
 
   instrucciones: { gap: 2 },

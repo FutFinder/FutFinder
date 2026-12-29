@@ -447,6 +447,8 @@ export default function NotificationCard({ notification: n, onPress, onDelete, o
 
       <Pressable
         onPress={() => !busy && onDelete(n.id)}
+        accessibilityRole="button"
+        accessibilityLabel="Borrar este aviso"
         disabled={busy}
         hitSlop={8}
         className="h-[30px] w-[30px] items-center justify-center rounded-[10px] active:bg-rojo/14"

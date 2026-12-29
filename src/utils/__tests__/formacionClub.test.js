@@ -317,3 +317,25 @@ test('formacionesDe y modoInicialDeClub conocen el 5', () => {
   assert.equal(modoInicialDeClub('ambos'), 7);
   assert.equal(modoInicialDeClub(null), 7);
 });
+
+test('autocompletarAsignaciones: sin arquero, nadie deja su puesto para tapar el arco', () => {
+  const slots = layoutSlots('2-3-1');
+  const banca = [
+    { member_id: 'nueve', posicion_preferida: ['delantero'] },
+    { member_id: 'defensa', posicion_preferida: ['defensa'] },
+  ];
+  const asignaciones = autocompletarAsignaciones(slots, banca);
+  const puestoDe = (id) => slots.find((s) => asignaciones[s.key] === id)?.label;
+  assert.equal(puestoDe('nueve'), 'DC');
+  assert.equal(puestoDe('defensa'), 'DFC');
+  assert.equal(asignaciones.gk, undefined);
+});
+
+test('autocompletarAsignaciones: a quien no calza en ninguno se le da un puesto libre', () => {
+  const slots = [{ key: 'gk', label: 'POR' }, { key: 'dc', label: 'DC' }];
+  const banca = [
+    { member_id: 'nueve', posicion_preferida: ['delantero'] },
+    { member_id: 'otro', posicion_preferida: ['delantero'] },
+  ];
+  assert.deepEqual(autocompletarAsignaciones(slots, banca), { dc: 'nueve', gk: 'otro' });
+});

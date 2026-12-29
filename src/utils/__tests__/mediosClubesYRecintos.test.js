@@ -19,7 +19,7 @@ test('#129: la reserva entre capitanes no se llama «Pago único»', () => {
   assert.match(textoPagoDeReserva({ modalidad: 'capitanes', estado: 'armando' }), /dos capitanes/);
   assert.match(textoPagoDeReserva({ modalidad: 'jugadores', n_jugadores: 10, partes_pagadas: 3 }), /entre 10: 3 ya pagaron/);
   assert.equal(textoPagoDeReserva({ modalidad: 'completa', medio_pago: 'tarjeta' }), 'Pago único con tarjeta.');
-  assert.equal(textoPagoDeReserva({ modalidad: 'completa' }), 'Pago único con balance FutFinder.');
+  assert.equal(textoPagoDeReserva({ modalidad: 'completa' }), 'Pago único con saldo FutFinder.');
   assert.match(src('screens/ReservaRecintoScreen.js'), /textoPagoDeReserva\(reserva\)/);
 });
 
