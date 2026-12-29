@@ -86,10 +86,10 @@ begin
   insert into public.club_members (club_id, user_id, rol) values (v_a, u1, 'admin'), (v_b, u2, 'admin'), (v_c, u3, 'admin');
 
   -- ── A. Galería de fotos de club ───────────────────────────────
-  insert into public.club_photos (club_id, photo_url, uploaded_by) values (v_b, 'https://x/b.png', u2) returning id into v_foto_b;
+  insert into public.club_photos (club_id, photo_url, uploaded_by) values (v_b, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/b.png', u2) returning id into v_foto_b;
 
   r := pg_temp.intenta(u1, format(
-    $q$insert into public.club_photos (club_id, photo_url, uploaded_by) values (%L, 'https://x/intruso.png', %L)$q$, v_b, u1));
+    $q$insert into public.club_photos (club_id, photo_url, uploaded_by) values (%L, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/intruso.png', %L)$q$, v_b, u1));
   insert into r165 values ('A1 un admin ajeno no mete fotos en otra galeria', r = 'err:42501', r);
 
   r := pg_temp.intenta(u1, format($q$delete from public.club_photos where id = %L$q$, v_foto_b));
@@ -97,7 +97,7 @@ begin
   insert into r165 values ('A2 ni borra las de otro club', r = 'ok:0' and v_n = 1, r || ' sigue=' || v_n);
 
   r := pg_temp.intenta(u1, format(
-    $q$insert into public.club_photos (club_id, photo_url, uploaded_by) values (%L, 'https://x/mia.png', %L)$q$, v_a, u1));
+    $q$insert into public.club_photos (club_id, photo_url, uploaded_by) values (%L, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/mia.png', %L)$q$, v_a, u1));
   insert into r165 values ('A3 en su propio club si puede subir', r = 'ok:1', r);
   r := pg_temp.intenta(u1, format($q$delete from public.club_photos where club_id = %L$q$, v_a));
   insert into r165 values ('A3 y borrar', r = 'ok:1', r);

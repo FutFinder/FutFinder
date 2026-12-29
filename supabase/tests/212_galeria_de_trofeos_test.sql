@@ -26,7 +26,7 @@ declare
   v_adminA uuid := gen_random_uuid(); v_j1 uuid := gen_random_uuid();
   v_adminB uuid := gen_random_uuid(); v_otro uuid := gen_random_uuid();
   v_cA uuid; v_cB uuid; v_t uuid; v_n int; v_err text;
-  v_base text := 'https://x.supabase.co/storage/v1/object/public/club-gallery/';
+  v_base text := 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/club-gallery/';
 begin
   -- ── Caso 1 ────────────────────────────────────────────────────
   if has_table_privilege('anon', 'public.club_trofeos', 'select')

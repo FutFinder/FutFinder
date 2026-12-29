@@ -48,7 +48,7 @@ begin
   insert into public.clubs (nombre, slug, created_by) values ('T153 X ' || mk, 't153-x-' || mk, a) returning id into club_x;
   insert into public.clubs (nombre, slug, created_by) values ('T153 Y ' || mk, 't153-y-' || mk, b) returning id into club_y;
   insert into public.club_members (club_id, user_id, rol) values (club_x, a, 'admin'), (club_y, b, 'admin');
-  insert into public.club_photos (club_id, photo_url, uploaded_by) values (club_y, 'https://t153/y.jpg', b);
+  insert into public.club_photos (club_id, photo_url, uploaded_by) values (club_y, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/y.jpg', b);
 
   -- Dos solicitudes pendientes hacia `a`, de su cuenta cómplice `c`, y
   -- una de `b` hacia `c` para el uso legítimo.
@@ -92,7 +92,7 @@ begin
   set local role authenticated;
   ok := true;
   begin
-    insert into public.club_photos (club_id, photo_url, uploaded_by) values (club_y, 'https://t153/evil.jpg', a);
+    insert into public.club_photos (club_id, photo_url, uploaded_by) values (club_y, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/evil.jpg', a);
   exception when insufficient_privilege then ok := false; end;
   if ok then reset role; raise exception 'P1 FALLA: un admin ajeno subió a la galería de otro club'; end if;
   delete from public.club_photos where club_id = club_y;
@@ -102,7 +102,7 @@ begin
 
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  insert into public.club_photos (club_id, photo_url, uploaded_by) values (club_y, 'https://t153/y2.jpg', b);
+  insert into public.club_photos (club_id, photo_url, uploaded_by) values (club_y, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/y2.jpg', b);
   delete from public.club_photos where club_id = club_y;
   get diagnostics n = row_count;
   reset role;

@@ -92,19 +92,19 @@ begin
                  json_build_object('sub', v_dueno, 'role', 'authenticated')::text);
 
   -- ── Galería ──────────────────────────────────────────────────
-  v_res := public.admin_agregar_foto_complejo(v_cpl, 'https://x/1.jpg');
+  v_res := public.admin_agregar_foto_complejo(v_cpl, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/1.jpg');
   insert into r80 values ('1',
     (v_res->>'ok')::boolean and (v_res->>'orden')::int = 0, v_res::text);
 
-  v_res := public.admin_agregar_foto_complejo(v_cpl, 'https://x/2.jpg');
+  v_res := public.admin_agregar_foto_complejo(v_cpl, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/2.jpg');
   insert into r80 values ('2', (v_res->>'orden')::int = 1, v_res::text);
 
   -- Hasta ocho.
   for v_n in 3..8 loop
-    perform public.admin_agregar_foto_complejo(v_cpl, 'https://x/' || v_n || '.jpg');
+    perform public.admin_agregar_foto_complejo(v_cpl, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/' || v_n || '.jpg');
   end loop;
 
-  v_res := public.admin_agregar_foto_complejo(v_cpl, 'https://x/9.jpg');
+  v_res := public.admin_agregar_foto_complejo(v_cpl, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/9.jpg');
   insert into r80 values ('3', not (v_res->>'ok')::boolean, v_res->>'reason');
 
   select count(*) into v_n from public.complejo_fotos where complejo_id = v_cpl;
@@ -114,16 +114,16 @@ begin
    where complejo_id = v_cpl and orden = 0;
   v_res := public.admin_quitar_foto_galeria(v_id);
   insert into r80 values ('5',
-    (v_res->>'ok')::boolean and v_res->>'url' = 'https://x/1.jpg', v_res::text);
+    (v_res->>'ok')::boolean and v_res->>'url' = 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/1.jpg', v_res::text);
 
   v_res := public.admin_quitar_foto_galeria(v_id);
   insert into r80 values ('6',
     (v_res->>'ok')::boolean and (v_res->>'ya_estaba')::boolean, v_res::text);
 
   -- ── La cancha ────────────────────────────────────────────────
-  perform public.admin_actualizar_foto_cancha(v_cancha, 'https://x/cancha.jpg');
+  perform public.admin_actualizar_foto_cancha(v_cancha, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/cancha.jpg');
   select foto_url into v_txt from public.canchas_reservables where id = v_cancha;
-  insert into r80 values ('9', v_txt = 'https://x/cancha.jpg', coalesce(v_txt, 'null'));
+  insert into r80 values ('9', v_txt = 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/cancha.jpg', coalesce(v_txt, 'null'));
 
   perform public.admin_actualizar_foto_cancha(v_cancha, null);
   select foto_url into v_txt from public.canchas_reservables where id = v_cancha;
@@ -133,10 +133,10 @@ begin
   select foto_url into v_txt from public.canchas_reservables where id = v_cancha;
   insert into r80 values ('11', v_txt is null, coalesce(v_txt, 'null'));
 
-  perform public.admin_actualizar_foto_cancha(v_cancha, 'https://x/cancha.jpg');
+  perform public.admin_actualizar_foto_cancha(v_cancha, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/cancha.jpg');
   select c.foto_url into v_txt
     from public.admin_canchas_complejo(v_cpl) c where c.id = v_cancha;
-  insert into r80 values ('13', v_txt = 'https://x/cancha.jpg', coalesce(v_txt, 'null'));
+  insert into r80 values ('13', v_txt = 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/cancha.jpg', coalesce(v_txt, 'null'));
 
   -- ── Un recinto sin publicar: su dueño igual ve la galería ────
   select publicado into v_publicado from public.complejos where id = v_cpl;
@@ -155,7 +155,7 @@ begin
                  json_build_object('sub', v_ajeno, 'role', 'authenticated')::text);
 
   begin
-    perform public.admin_agregar_foto_complejo(v_cpl, 'https://x/intruso.jpg');
+    perform public.admin_agregar_foto_complejo(v_cpl, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/intruso.jpg');
     v_rechazado := false;
   exception when others then v_rechazado := true; end;
   insert into r80 values ('7', v_rechazado, 'agregar siendo ajeno');
@@ -167,7 +167,7 @@ begin
   insert into r80 values ('8', v_rechazado, 'quitar siendo ajeno');
 
   begin
-    perform public.admin_actualizar_foto_cancha(v_cancha, 'https://x/intruso.jpg');
+    perform public.admin_actualizar_foto_cancha(v_cancha, 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/intruso.jpg');
     v_rechazado := false;
   exception when others then v_rechazado := true; end;
   insert into r80 values ('12', v_rechazado, 'foto de cancha siendo ajeno');

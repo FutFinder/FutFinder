@@ -50,13 +50,13 @@ begin
   insert into public.clubs (nombre, slug, created_by) values ('r166 club', 'r166-' || substr(u1::text, 1, 8), u1) returning id into v_club;
   insert into public.club_members (club_id, user_id, rol) values (v_club, u1, 'admin');
 
-  -- ── A1: los once disparadores, con sus topes ──────────────────
+  -- ── A1: los doce disparadores (matches tiene dos desde la 273), con sus topes ──────────────────
   select count(*) into v_tg
     from pg_trigger t join pg_class c on c.oid = t.tgrelid
    where not t.tgisinternal and t.tgname in ('trg_limite_de_uso_alta', 'trg_limite_de_uso_edicion')
      and c.relname in ('friendships','user_reports','support_tickets','messages','club_join_requests',
                        'solicitudes_recinto','reservas','pagos','matches','fairplay_reportes');
-  insert into r166 values ('A1 las diez tablas (la de solicitudes_recinto con dos) tienen su limite', v_tg = 11, v_tg::text);
+  insert into r166 values ('A1 las diez tablas (solicitudes_recinto y matches con dos) tienen su limite', v_tg = 12, v_tg::text);
 
   -- ── B: tickets de soporte (10 por hora) ───────────────────────
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);

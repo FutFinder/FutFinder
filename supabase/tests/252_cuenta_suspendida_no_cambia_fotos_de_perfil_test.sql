@@ -39,16 +39,16 @@ begin
     from unnest(array[u_malo, u_bien]) u;
   insert into public.profiles (id, username) select u, 'r252' || substr(replace(u::text, '-', ''), 1, 10)
     from unnest(array[u_malo, u_bien]) u on conflict (id) do nothing;
-  update public.profiles set foto_url = 'https://x/a.jpg', banner_url = 'https://x/b.jpg' where id = u_malo;
+  update public.profiles set foto_url = 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/a.jpg', banner_url = 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/b.jpg' where id = u_malo;
   insert into storage.objects (bucket_id, name, owner)
   values ('avatars', u_malo || '/avatar-r252.jpg', u_malo), ('avatars', u_bien || '/avatar-r252.jpg', u_bien);
   insert into public.moderacion_suspensiones (user_id, hasta) values (u_malo, now() + interval '7 days');
 
-  r := pg_temp.como(u_malo, format('update public.profiles set foto_url = %L where id = %L', 'https://x/otra.jpg', u_malo));
+  r := pg_temp.como(u_malo, format('update public.profiles set foto_url = %L where id = %L', 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/otra.jpg', u_malo));
   insert into r252 values ('F1 foto nueva', r like 'err:Tu cuenta está suspendida%', r);
-  r := pg_temp.como(u_malo, format('update public.profiles set banner_url = %L where id = %L', 'https://x/otra.jpg', u_malo));
+  r := pg_temp.como(u_malo, format('update public.profiles set banner_url = %L where id = %L', 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/otra.jpg', u_malo));
   insert into r252 values ('F1b portada nueva', r like 'err:Tu cuenta está suspendida%', r);
-  r := pg_temp.como(u_malo, format('update public.profiles set bio = %L, foto_url = %L where id = %L', 'hola', 'https://x/a.jpg', u_malo));
+  r := pg_temp.como(u_malo, format('update public.profiles set bio = %L, foto_url = %L where id = %L', 'hola', 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/a.jpg', u_malo));
   insert into r252 values ('F2 guardar sin cambiar la foto', r = 'ok:1', r);
   r := pg_temp.como(u_malo, format('update public.profiles set foto_url = null, banner_url = null where id = %L', u_malo));
   insert into r252 values ('F2b quitar', r = 'ok:1', r);
@@ -56,10 +56,10 @@ begin
   insert into r252 values ('F3 no pisa su archivo', r = 'ok:0', r);
   r := pg_temp.como(u_bien, format('update storage.objects set metadata = %L where bucket_id = %L and name = %L', '{"size":1}', 'avatars', u_bien || '/avatar-r252.jpg'));
   insert into r252 values ('F4 sin suspensión pisa', r = 'ok:1', r);
-  r := pg_temp.como(u_bien, format('update public.profiles set foto_url = %L where id = %L', 'https://x/n.jpg', u_bien));
+  r := pg_temp.como(u_bien, format('update public.profiles set foto_url = %L where id = %L', 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/n.jpg', u_bien));
   insert into r252 values ('F4b sin suspensión cambia foto', r = 'ok:1', r);
   update public.moderacion_suspensiones set hasta = now() - interval '1 minute' where user_id = u_malo;
-  r := pg_temp.como(u_malo, format('update public.profiles set foto_url = %L where id = %L', 'https://x/n.jpg', u_malo));
+  r := pg_temp.como(u_malo, format('update public.profiles set foto_url = %L where id = %L', 'https://jvfoendzblkoxvwvommz.supabase.co/storage/v1/object/public/arnes/n.jpg', u_malo));
   insert into r252 values ('F4c vencida cambia foto', r = 'ok:1', r);
 end $$;
 

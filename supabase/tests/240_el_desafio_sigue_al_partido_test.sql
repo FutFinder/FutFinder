@@ -127,6 +127,8 @@ begin
   select count(*) into v_n from public.notifications where type = 'club_challenge_accepted' and user_id = U2 and data->>'challengeId' = v_row.id::text;
   insert into r240 values ('T3 el que respondió se entera', v_n = 1, v_n::text);
   update public.club_challenges set estado = 'cancelado' where id = v_row.id;
+  -- El tope por rival (273) no es lo que se prueba acá.
+  delete from public.rate_limit_hits where clave = U1::text;
   insert into public.club_challenges (club_retador_id, club_retado_id, creado_por, estado, modalidad)
   values (A, B, U1, 'pendiente', 'futbol7') returning id into c;
   select count(*) into v_n from public.notifications where type = 'club_challenge' and data->>'challengeId' = c::text;
