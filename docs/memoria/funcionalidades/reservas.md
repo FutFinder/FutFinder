@@ -330,6 +330,13 @@ Comprobado tocándolo: pedir desde un club, ver la tarjeta en el otro, rechazar,
 
 **«¿Cuándo?» en la portada de Reservas** (2026-12-01; migración 207 aplicada en producción el mismo día). El chip fijo «Libre hoy» pasa a ser «¿Cuándo?»: se elige un día (hoy y seis más) y, si se quiere, una hora en punto (08:00–23:00), y la lista la arma el servidor con `complejos_libres_en(fecha, hora)` — función nueva y aparte de `buscar_complejos`, mismas columnas, sólo los recintos con ese bloque libre (horario, sin reserva confirmada, sin bloqueo). Con un día elegido se oculta «Juega hoy» y la tarjeta dice «libre 20:00». **Orden:** primero la 207 en producción, después la app. **Ojo:** la hoja «Filtros» (ubicación, tipo, horario, precio) sigue siendo decorativa: no filtra nada.
 
+## Reglas de dinero que pone el servidor (migración 270, aplicada en producción el 2026-12-29)
+
+- Sólo se reserva el inicio de un bloque que la cancha ofrece (`es_bloque_de_la_cancha`, el mismo `generate_series` de `get_disponibilidad_cancha`: si uno cambia, cambia el otro) y hasta 180 días hacia adelante.
+- Cancelar el partido de clubes suelta y devuelve la cancha **salvo que esté confirmada y falten menos de 12 horas**: el partido se cancela igual, la reserva sigue en pie y se avisa a los dos capitanes. La pantalla de cancelar lo dice antes (`DEVOLUCION_CANCHA_HORAS`).
+- Quien rechazó la invitación no paga (`invitacion_rechazada`) hasta que lo inviten de nuevo; volver a invitarlo lo deja pendiente. Insistir a quien ya está invitado no repite el aviso.
+- Una reserva a nombre de dos clubes exige dirigir el club local de un partido abierto entre ambos.
+
 ## Auditoría 124–128 (migraciones 246–249, aplicada en producción el 2026-12-26)
 
 - **246:** la solicitud de cancelación de un desafío vence 12 horas antes del partido. La pantalla ya la esconde sin la migración.

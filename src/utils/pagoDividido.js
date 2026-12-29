@@ -277,6 +277,8 @@ const MOTIVOS = {
   faltan_jugadores: 'Falta gente por sumarse.',
   falta_capitan: 'Falta el segundo capitán.',
   autorizacion_pendiente: 'Falta que alguien ponga su parte.',
+  // 270: quien rechazó no puede pagar hasta que lo inviten de nuevo.
+  invitacion_rechazada: 'Rechazaste esta invitación. Pídele a quien organiza que te invite de nuevo. No se te cobró nada.',
   error_al_confirmar: 'No se pudo cerrar la reserva. Tu parte quedó pagada: vuelve a intentar.',
 };
 

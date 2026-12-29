@@ -130,6 +130,9 @@ begin
   values
     (v_cancha,     v_complejo, 'Cancha 1', 'futbol_7', 30000, 60, true),
     (v_cancha_off, v_complejo, 'Cancha 2', 'futbol_7', 30000, 60, false);
+  -- Desde la 270 sólo se reserva un bloque que la cancha ofrece.
+  insert into public.cancha_horario_reglas (cancha_id, dia_semana, hora_apertura, hora_cierre)
+  select k, d, time '07:00', time '23:00' from unnest(array[v_cancha, v_cancha_off]) k, generate_series(0, 6) d;
 
   -- ── Setup: dos clubes para el desafío ─────────────────────────────
   insert into public.clubs (id, nombre, slug, created_by)
@@ -685,6 +688,13 @@ begin
   -- DESAFÍO DE CLUB: cancelación en dos pasos
   -- ══════════════════════════════════════════════════════════════
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_admin1, 'role', 'authenticated')::text);
+  -- Desde la 270 hace falta un partido abierto entre los dos clubes.
+  insert into public.matches (id_organizador, titulo, comuna, cancha_nombre, latitud, longitud,
+      hora, cupos_totales, cupos_disponibles, precio_cuota, estado, duracion_min, aprobacion,
+      min_trust_score, club_local_id, club_visitante_id)
+  values (v_admin1, 'Desafío 55', 'Santiago', 'Cancha', -33.45, -70.66,
+      (v_fecha + time '20:00') at time zone 'America/Santiago', 14, 14, 0, 'abierto', 60, 'inmediata', 0,
+      v_club1, v_club2);
   v_j := public.crear_reserva(
     v_cancha, v_fecha, time '07:00', 'completa', 'balance',
     null, true, v_club1, v_club2,

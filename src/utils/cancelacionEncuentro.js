@@ -58,6 +58,12 @@ const ESTADOS_CANCELABLES = ['publicado', 'en_juego'];
 /** Estados del partido que admiten la cancelación. */
 const ESTADOS_PARTIDO_CANCELABLES = ['abierto', 'lleno', 'en_curso'];
 
+/**
+ * Horas antes del partido hasta las que la cancha pagada se devuelve. Espejo de
+ * la migración 270 (y de `cancelar_reserva`): manda el servidor.
+ */
+export const DEVOLUCION_CANCHA_HORAS = 12;
+
 const MESES_LARGOS = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
@@ -196,6 +202,16 @@ export function accionesDeCancelacion({
   return salida;
 }
 
+function textoDeLaCancha(hora, ahora) {
+  const ref = aFecha(ahora) || new Date();
+  // Sin hora legible no se promete el dinero: mismo criterio que la sanción.
+  const aTiempo = !!hora
+    && hora.getTime() - ref.getTime() >= DEVOLUCION_CANCHA_HORAS * 3600 * 1000;
+  return aTiempo
+    ? ' Si la cancha ya está pagada en FutFinder, el dinero vuelve al saldo de cada capitán.'
+    : ` Si la cancha ya está pagada en FutFinder, el dinero no se devuelve: quedan menos de ${DEVOLUCION_CANCHA_HORAS} horas.`;
+}
+
 /**
  * Lo que hay que leer ANTES de confirmar la cancelación.
  *
@@ -214,7 +230,8 @@ export function avisoDeCancelacion({ partido = null, ahora = new Date() } = {}) 
       detalle:
         `Faltan menos de ${CANCELACION_SANCION_HORAS} horas para el encuentro. Tu club quedará `
         + `${SANCION_DIAS} días sin poder crear ni aceptar desafíos. Los partidos que ya publicó `
-        + 'siguen en pie y se juegan igual.',
+        + 'siguen en pie y se juegan igual.'
+        + textoDeLaCancha(hora, ahora),
     };
   }
 
@@ -224,7 +241,8 @@ export function avisoDeCancelacion({ partido = null, ahora = new Date() } = {}) 
     detalle:
       `Faltan más de ${CANCELACION_SANCION_HORAS} horas, así que no hay sanción. Se avisará a los `
       + 'administradores de ambos clubes y a los jugadores ya inscritos, y el partido quedará '
-      + 'cancelado en el historial con el motivo que escribas.',
+      + 'cancelado en el historial con el motivo que escribas.'
+      + textoDeLaCancha(hora, ahora),
   };
 }
 

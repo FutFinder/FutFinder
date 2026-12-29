@@ -303,6 +303,16 @@ test('dentro de las 2 horas previas, cancelar sanciona 14 días', () => {
   assert.match(aviso.detalle, new RegExp(String(SANCION_DIAS)));
 });
 
+test('antes de cancelar se dice si la cancha pagada se devuelve (migración 270)', () => {
+  const detalleA = (horas) => avisoDeCancelacion({
+    partido: partidoDeClubes({ hora: new Date(AHORA.getTime() + horas * 3600 * 1000).toISOString() }),
+    ahora: AHORA,
+  }).detalle;
+  for (const h of [30, 12]) assert.match(detalleA(h), /vuelve al saldo de cada capitán/);
+  for (const h of [11, 1, -3]) assert.match(detalleA(h), /no se devuelve/);
+  assert.match(avisoDeCancelacion({ partido: { hora: null }, ahora: AHORA }).detalle, /no se devuelve/);
+});
+
 test('el borde exacto de las 2 horas sanciona, igual que en el servidor', () => {
   // El servidor compara con `<=`: a exactamente 2 horas ya se sanciona. Si el
   // cliente usara `<`, prometería «sin sanción» justo donde sí la hay.
