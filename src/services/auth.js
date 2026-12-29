@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { supabase, isSupabaseConfigured, crearClienteEfimero } from './supabase';
+import { supabase, isSupabaseConfigured, crearClienteEfimero, proveedorEncendido } from './supabase';
 import { marcarSalidaVoluntaria, olvidarSalidaVoluntaria } from '../utils/salidaVoluntaria.js';
 import { COLUMNAS_PUBLICAS } from './perfilColumnas';
 import { misAjustes } from './profile';
@@ -137,7 +137,8 @@ export async function signInWithGoogle() {
 
 /**
  * ¿Está encendido Google en el panel de Supabase? Se pregunta UNA vez por
- * sesión de la página (pidiendo `/authorize` sin seguir la redirección) y las
+ * sesión de la página, leyendo la configuración pública de Auth (pedir
+ * `/authorize` dejaba un error 400 en el registro por cada visita), y las
  * pantallas muestran el botón sólo si contesta que sí: un botón que dice «no
  * está activado» es un botón de relleno. Sin poder preguntar (red caída), se
  * asume que no.
@@ -145,23 +146,7 @@ export async function signInWithGoogle() {
 let googleActivoPromesa = null;
 export function googleActivo() {
   if (!GOOGLE.disponible || !isSupabaseConfigured) return Promise.resolve(false);
-  if (!googleActivoPromesa) {
-    googleActivoPromesa = (async () => {
-      try {
-        // En un cliente aparte: con PKCE cada pedido guarda un código en el
-        // navegador, y preguntar no puede pisar el de un ingreso en curso.
-        const { data, error } = await crearClienteEfimero().auth.signInWithOAuth({
-          provider: 'google',
-          options: { redirectTo: globalThis.location?.origin, skipBrowserRedirect: true },
-        });
-        if (error || !data?.url || typeof fetch !== 'function') return false;
-        const r = await fetch(data.url, { redirect: 'manual', credentials: 'omit' });
-        return r.type === 'opaqueredirect' || r.status === 0 || (r.status >= 300 && r.status < 400);
-      } catch {
-        return false;
-      }
-    })();
-  }
+  if (!googleActivoPromesa) googleActivoPromesa = proveedorEncendido('google');
   return googleActivoPromesa;
 }
 

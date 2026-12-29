@@ -294,7 +294,9 @@ export function resolveNotificationTarget(n) {
     // Moderación (migración 194): a los términos, donde están las reglas de
     // convivencia que explican la decisión. `Terminos` (para leer), NUNCA
     // `Terms`: ése es el paso del registro que marca el onboarding.
+    // El aviso diario de salud (migración 274) sí es para quien modera.
     case 'moderacion':
+      if (data.motivo === 'salud') return { screen: 'Moderacion', params: {} };
       return { screen: 'Terminos', params: {} };
 
     default:

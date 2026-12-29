@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { errorDeSubida } from '../utils/errorDeSubida';
 import { recorteParaProporcion, PROPORCION_PORTADA } from '../utils/encuadre';
 import { computeTargetDimensions, rutaDeFotoDePerfil, motivoDePesoExcedido } from '../utils/profileEdit';
 import { leerUsuarioLocal } from './sesionLocal';
@@ -138,7 +139,10 @@ async function uploadToBucket(bucket, path, body, contentType) {
       contentType,
       cacheControl: '3600',
     });
-  if (error) return { error };
+  if (error) {
+    console.error(`[FutFinder] subir a ${bucket}:`, error);
+    return { error: errorDeSubida(error) };
+  }
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   // Cache-bust por si actualizamos la misma URL
   const url = data?.publicUrl ? `${data.publicUrl}?t=${Date.now()}` : null;
@@ -611,7 +615,7 @@ export async function uploadFotoSolicitud(asset) {
     .upload(path, body, { contentType, cacheControl: '3600' });
   if (error) {
     console.error('[FutFinder] uploadFotoSolicitud:', error);
-    return { error: { message: 'No pudimos subir la foto. Inténtalo de nuevo.' } };
+    return { error: errorDeSubida(error) };
   }
 
   // La copia local es la que se muestra mientras se llena el formulario: el

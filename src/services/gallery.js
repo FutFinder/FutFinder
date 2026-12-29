@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { errorDeSubida } from '../utils/errorDeSubida';
 import {
   computeTargetDimensions,
   uploadGalleryPhotoWithCleanup,
@@ -112,7 +113,7 @@ export async function uploadGalleryPhoto(asset, userId) {
         .upload(path, body, { contentType, cacheControl: '3600' });
       if (uploadError) {
         console.error('[FutFinder] uploadGalleryPhoto storage:', uploadError);
-        return { error: uploadError };
+        return { error: errorDeSubida(uploadError) };
       }
 
       const { data: urlData } = supabase.storage.from('profile-gallery').getPublicUrl(path);

@@ -177,6 +177,7 @@ test('resolveNotificationTarget: no queda ningún tipo de NOTIF_TYPE_TO_PREFEREN
 
 test('resolveNotificationTarget: un aviso de moderación lleva a las reglas de convivencia', () => {
   assert.equal(resolveNotificationTarget({ type: 'moderacion', data: { decision: 'suspender' } }).screen, 'Terminos');
+  assert.equal(resolveNotificationTarget({ type: 'moderacion', data: { motivo: 'salud' } }).screen, 'Moderacion');
 });
 
 test('resolveNotificationTarget: un tipo desconocido no inventa un destino', () => {

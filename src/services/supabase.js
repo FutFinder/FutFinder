@@ -66,6 +66,22 @@ export const supabase = createClient(
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 /**
+ * ¿Está encendido este proveedor de ingreso en el panel de Supabase? Lo dice
+ * la configuración pública de Auth. Sin poder preguntar, `false`.
+ */
+export async function proveedorEncendido(nombre) {
+  if (!isSupabaseConfigured || typeof fetch !== 'function') return false;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } });
+    if (!r.ok) return false;
+    const cuerpo = await r.json();
+    return cuerpo?.external?.[nombre] === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Un cliente aparte, sin sesión guardada, para comprobar una contraseña.
  *
  * `signInWithPassword` REEMPLAZA la sesión del cliente. Con la verificación

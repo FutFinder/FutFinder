@@ -89,7 +89,10 @@ test('la web no acepta una sesión que venga en la dirección', () => {
   assert.match(cliente, /detectSessionInUrl: Platform\.OS === 'web' \? \(\) => false : false/);
   // Preguntar si Google está encendido no puede pisar el código de un ingreso.
   const auth = sinComentarios(leer('services/auth.js'));
-  assert.match(auth, /crearClienteEfimero\(\)\.auth\.signInWithOAuth/);
+  // ni dejar un error 400 en el registro por cada visita.
+  assert.match(auth, /googleActivoPromesa = proveedorEncendido\('google'\)/);
+  assert.match(cliente, /\/auth\/v1\/settings`[\s\S]*?external\?\.\[nombre\] === true/);
+  assert.equal((auth.match(/signInWithOAuth/g) || []).length, 0);
 });
 
 test('signInWithGoogle usa signInWithOAuth con google y no se intenta fuera de la web', () => {

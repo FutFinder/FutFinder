@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { errorDeSubida } from '../utils/errorDeSubida';
 import { leerUsuarioLocal } from './sesionLocal';
 import { comprimirParaSubir } from './storage';
 
@@ -79,7 +80,7 @@ export async function uploadClubPhoto(asset, clubId) {
 
   if (uploadError) {
     console.error('[FutFinder] uploadClubPhoto storage:', uploadError);
-    return { data: null, error: uploadError };
+    return { data: null, error: errorDeSubida(uploadError) };
   }
 
   const { data: urlData } = supabase.storage

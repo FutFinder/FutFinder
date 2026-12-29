@@ -2,6 +2,8 @@
 
 Lo que hay que mirar todos los días mientras no exista un panel de administración completo. Son cuatro revisiones y ninguna toma más de un minuto. Desde la migración 151 hay una pantalla para lo que son conflictos entre personas —Ajustes → Moderación, sólo para quien está en el padrón—, y la sección 2 la usa; lo demás sigue siendo consultas en el editor SQL.
 
+**Desde la migración 274 el servidor avisa solo.** A las 12:30 UTC (`futfinder-salud`) junta lo que anda mal —auditoría de saldos, pagos por devolver, tareas programadas caídas o detenidas, avisos al teléfono que fallan, reportes, recintos y solicitudes sin atender— y, sólo si hay algo, deja un aviso a cada moderador. El del día anterior sin leer se reemplaza. Para mirarlo a mano: `select public.salud_del_servidor();` (vacío = todo bien). No reemplaza las consultas de abajo, dice cuándo hacerlas.
+
 **La primera es la única urgente**: es plata de otra persona.
 
 ## 1. Plata por devolver

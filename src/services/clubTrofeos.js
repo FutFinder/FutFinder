@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
+import { errorDeSubida } from '../utils/errorDeSubida';
 import { extFromAsset, getUploadBody } from './clubGallery';
 import { comprimirParaSubir } from './storage';
 import { filaDeTrofeo, normalizarTrofeo, rutaDeTrofeo } from '../utils/trofeos';
@@ -41,7 +42,7 @@ export async function agregarTrofeo(clubId, asset, formulario) {
     .upload(path, body, { contentType, cacheControl: '3600' });
   if (subidaError) {
     console.error('[FutFinder] agregarTrofeo storage:', subidaError);
-    return { data: null, error: subidaError };
+    return { data: null, error: errorDeSubida(subidaError) };
   }
 
   const { data: urlData } = supabase.storage.from('club-gallery').getPublicUrl(path);
