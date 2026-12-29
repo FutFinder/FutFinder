@@ -39,6 +39,15 @@ export function ubicacionElegible(perfil, regionesValidas, comunasDe) {
   return { region, comuna: region && comunasDe(region).includes(comuna) ? comuna : '' };
 }
 
+/**
+ * Con qué región abren «Crear club» y «Publicar partido»: la de la persona
+ * (la de Ajustes o la del perfil), y `porDefecto` si no eligió ninguna.
+ * Abrían siempre en la Metropolitana (2026-12-29).
+ */
+export function regionParaFormulario(perfil, regionesValidas, porDefecto) {
+  return [perfil?.pref_region, perfil?.region].find((r) => r && regionesValidas.includes(r)) || porDefecto;
+}
+
 export function filtrosConPreferencia(filtros, perfil, regionesValidas = []) {
   if (!perfil || filtros?.region || perfil.pref_region === TODAS_LAS_REGIONES) return filtros;
   const region = [perfil.pref_region, perfil.region].find((r) => r && regionesValidas.includes(r));

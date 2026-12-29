@@ -125,6 +125,7 @@ import {
   horaYaPaso,
   validateDraft,
 } from '../services/matchRules';
+import { regionParaFormulario } from '../utils/filtrosIniciales.js';
 import { shorten } from '../components/partidos/FiltersSheet';
 import { fechasRapidas, horasRapidas } from '../utils/accesosDePublicar';
 import { useTrueScoreAjustes } from '../services/trueScore';
@@ -133,7 +134,7 @@ import { nombrePuntajeDe } from '../utils/trueScore';
 const REGION_DEFAULT = PRIMERA_REGION;
 
 /** Borrador inicial. Los tres pasos comparten este objeto. */
-function initialDraft() {
+function initialDraft(region = REGION_DEFAULT) {
   const d = startOfDay(new Date());
   return {
     // Paso 1 · formato y cupos
@@ -166,7 +167,7 @@ function initialDraft() {
     // `{ lat, lng, direccion }` o `null`: el punto viaja con la dirección de
     // la que salió (ver `utils/ubicacionPropuesta`).
     coords: null,
-    region: REGION_DEFAULT,
+    region,
     comuna: '',
     fecha: d,
     // Desde las 20:00 esa hora de hoy ya pasó: se pide.
@@ -206,7 +207,9 @@ export default function PublishMatchScreen({ navigation, route }) {
   const [clubChallenge, setClubChallenge] = useState(null);
 
   const [step, setStep] = useState(1);
-  const [draft, setDraft] = useState(initialDraft);
+  const [draft, setDraft] = useState(() => initialDraft());
+  // La región de la persona, para los borradores que se abran después.
+  const regionPropiaRef = useRef(REGION_DEFAULT);
   const [errors, setErrors] = useState({});
   const [touchedStep, setTouchedStep] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -300,7 +303,7 @@ export default function PublishMatchScreen({ navigation, route }) {
       if (!entradaNueva) return;
       if (!isFreshPublishEntry(route?.params)) return;
       setStep(1);
-      setDraft(initialDraft());
+      setDraft(initialDraft(regionPropiaRef.current));
       setErrors({});
       setTouchedStep(null);
       setSubmitting(false);
@@ -360,7 +363,12 @@ export default function PublishMatchScreen({ navigation, route }) {
   useEffect(() => {
     let vivo = true;
     getMyProfile().then((p) => {
-      if (vivo && p?.id) setCreador({ username: p.username, foto_url: p.foto_url, user_id: p.id });
+      if (!vivo || !p?.id) return;
+      setCreador({ username: p.username, foto_url: p.foto_url, user_id: p.id });
+      const propia = regionParaFormulario(p, REGIONES.map((r) => r.nombre), REGION_DEFAULT);
+      regionPropiaRef.current = propia;
+      // Con comuna o dirección puestas, la región ya la decidió la persona.
+      setDraft((d) => (d.region === REGION_DEFAULT && !d.comuna && !d.direccion ? { ...d, region: propia } : d));
     });
     return () => {
       vivo = false;

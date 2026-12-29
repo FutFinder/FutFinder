@@ -35,6 +35,8 @@ import { NOMBRES_REGIONES, PRIMERA_REGION, getComunasOfRegion } from '../data/re
 import { shorten } from '../components/partidos/FiltersSheet';
 import { OPCIONES_MODALIDAD } from '../utils/clubMeta';
 import { CATEGORIAS } from '../services/matchRules';
+import { regionParaFormulario } from '../utils/filtrosIniciales.js';
+import { getMyProfile } from '../services/profile';
 import { alternarModalidad, modalidadesDe } from '../utils/clubModalidad';
 import { enumerar } from '../utils/passwordStrength';
 
@@ -45,7 +47,18 @@ import { enumerar } from '../utils/passwordStrength';
 export default function CreateClubScreen({ navigation }) {
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
-  const [region, setRegion] = useState(PRIMERA_REGION);
+  // Parte en la región de la persona. `regionInicial` es la propuesta: sólo
+  // cambiarla a mano cuenta como haber escrito algo (`sucio`).
+  const [regionInicial, setRegionInicial] = useState(PRIMERA_REGION);
+  const [regionElegida, setRegion] = useState(null);
+  const region = regionElegida || regionInicial;
+  useEffect(() => {
+    let vivo = true;
+    getMyProfile().then((p) => {
+      if (vivo) setRegionInicial(regionParaFormulario(p, NOMBRES_REGIONES, PRIMERA_REGION));
+    }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
   const [comuna, setComuna] = useState(null);
   // MODALIDAD CON VALOR DE PARTIDA (2026-10-19). Empezaba en `null` y es uno
   // de los cuatro datos que exige `listo`, así que el botón quedaba
@@ -84,7 +97,7 @@ export default function CreateClubScreen({ navigation }) {
   const sucio =
     nombre.trim() !== '' ||
     descripcion.trim() !== '' ||
-    region !== PRIMERA_REGION ||
+    region !== regionInicial ||
     !!comuna ||
     !!logoAsset ||
     !!bannerAsset;
@@ -397,7 +410,9 @@ export default function CreateClubScreen({ navigation }) {
                     <Pressable
                       key={c}
                       onPress={() => {
-                        setComuna(c);
+                        // Fija la región: el perfil puede llegar después.
+                      setRegion(region);
+                      setComuna(c);
                         setShowComunas(false);
                       }}
                       accessibilityRole="button"
