@@ -50,6 +50,7 @@ Sacada del código, no escrita a mano: la mantiene al día `src/utils/__tests__/
 | `EXPO_PUBLIC_SUPABASE_URL` | no hay sesión posible: `AuthContext` deja `isAuthenticated` en falso y las rutas privadas mandan a Login (la app queda cerrada, no en demostración) |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | lo mismo |
 | `EXPO_PUBLIC_MAPBOX_TOKEN` | sin mapa ni autocompletado de direcciones; la lista y los filtros siguen |
+| `EXPO_PUBLIC_TURNSTILE_SITE_KEY` | no hay captcha. Con el captcha encendido en Supabase, **nadie puede entrar ni registrarse** en ese build |
 | `EXPO_PUBLIC_SENTRY_DSN` | no se manda ningún informe de error; la app funciona igual |
 | `GOOGLE_SERVICES_JSON` (secreto de archivo) | el APK compila pero Android queda **sin push** |
 

@@ -36,7 +36,7 @@ test('#154: el temporizador de un aviso anterior no borra el siguiente', () => {
 });
 
 test('#155: Ajustes cambia la contraseña cerrando las otras sesiones y lo cuenta', () => {
-  assert.match(servicio, /cambiarPasswordCerrandoOtras\(supabase\.auth, newPassword\)/);
+  assert.match(servicio, /cambiarPasswordCerrandoOtras\(supabase\.auth, newPassword, currentPassword\)/);
   assert.match(pantalla, /Cerramos tus otras sesiones/);
   assert.match(pantalla, /otrasSinCerrar/);
   assert.match(pantalla, /reintentarCierreDeSesiones/);

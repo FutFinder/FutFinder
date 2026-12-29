@@ -31,6 +31,13 @@ test('tras cambiar la contraseña se cierran las otras sesiones, no la propia', 
   assert.equal(r.otrasSinCerrar, false);
 });
 
+test('la contraseña actual viaja al servidor, para que la compruebe él', async () => {
+  const { cambiarPasswordCerrandoOtras } = await cargar();
+  const auth = authFalso();
+  await cambiarPasswordCerrandoOtras(auth, 'Nueva.clave1', 'Vieja.clave1');
+  assert.deepEqual(auth.llamadas[0], ['updateUser', { password: 'Nueva.clave1', current_password: 'Vieja.clave1' }]);
+});
+
 test('si la contraseña no cambió, no se cierra ninguna sesión', async () => {
   const { cambiarPasswordCerrandoOtras } = await cargar();
   const auth = authFalso({ update: { data: null, error: { code: 'same_password' } } });

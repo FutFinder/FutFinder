@@ -133,6 +133,9 @@ const hijo = spawn('npx', ['expo', 'start', '--web', '--clear'], {
     // gasta cuota de un token real en una prueba local.
     EXPO_PUBLIC_MAPBOX_TOKEN: process.env.EXPO_PUBLIC_MAPBOX_TOKEN || '',
     EXPO_PUBLIC_SENTRY_DSN: '',
+    // Con la clave de prueba de Cloudflare que siempre aprueba, salvo que se
+    // pida otra (1x…BB aprueba, 2x…AB rechaza, 3x…FF muestra el desafío).
+    EXPO_PUBLIC_TURNSTILE_SITE_KEY: process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA',
   },
 });
 hijo.on('exit', (c) => {

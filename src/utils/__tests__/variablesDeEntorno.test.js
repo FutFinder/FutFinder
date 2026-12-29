@@ -61,6 +61,7 @@ const CONOCIDAS = {
   EXPO_PUBLIC_SUPABASE_URL: 'sin ella la app entra en modo de demostración: pantallas sin backend',
   EXPO_PUBLIC_SUPABASE_ANON_KEY: 'lo mismo que la anterior',
   EXPO_PUBLIC_MAPBOX_TOKEN: 'sin ella no hay mapa ni autocompletado de direcciones; la lista y los filtros siguen',
+  EXPO_PUBLIC_TURNSTILE_SITE_KEY: 'sin ella no hay captcha; con el captcha encendido en Supabase, nadie puede entrar ni registrarse',
   EXPO_PUBLIC_SENTRY_DSN: 'sin ella no se manda ningún informe de error; la app funciona igual',
 };
 

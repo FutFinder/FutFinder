@@ -29,6 +29,7 @@ import { cerrarSesionEnOrden } from '../utils/cierreDeSesion';
 import { limpiarNombre } from '../utils/saludo';
 import { unregisterPushToken } from './notifications';
 import { leerUsuarioLocal } from './sesionLocal';
+import { conCaptcha } from './captcha';
 
 /**
  * Servicio de autenticación de FutFinder.
@@ -64,7 +65,7 @@ function faltaConfiguracion() {
  */
 export async function loginWithEmail({ email, password }) {
   if (!isSupabaseConfigured) return faltaConfiguracion();
-  return performLogin({ email, password }, supabase.auth);
+  return performLogin({ email, password }, conCaptcha(supabase.auth));
 }
 
 /**
@@ -78,7 +79,7 @@ export async function loginWithEmail({ email, password }) {
  */
 export async function registerWithEmail({ email, password, username, nombre }) {
   if (!isSupabaseConfigured) return faltaConfiguracion();
-  const result = await performSignUp({ email, password, username, nombre }, supabase.auth);
+  const result = await performSignUp({ email, password, username, nombre }, conCaptcha(supabase.auth));
   if (!result.error) {
     guardarPasswordPendiente(result.email, password);
   } else {
@@ -258,7 +259,7 @@ export async function verifyEmailOtp({ email, token }) {
  */
 export async function resendOtp({ email }) {
   if (!isSupabaseConfigured) return { error: { message: MENSAJES.faltaConfiguracion }, esperar: 0 };
-  const { error } = await supabase.auth.signInWithOtp({
+  const { error } = await conCaptcha(supabase.auth).signInWithOtp({
     email: String(email || '').trim().toLowerCase(),
     options: { shouldCreateUser: false },
   });
@@ -276,7 +277,7 @@ export async function resendOtp({ email }) {
  */
 export async function pedirCodigoDeRecuperacion(email) {
   if (!isSupabaseConfigured) return faltaConfiguracion();
-  return pedirCodigo(email, supabase.auth);
+  return pedirCodigo(email, conCaptcha(supabase.auth));
 }
 
 export async function verificarCodigoDeRecuperacion({ email, codigo }) {

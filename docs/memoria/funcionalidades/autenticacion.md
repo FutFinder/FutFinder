@@ -64,6 +64,8 @@ Relacionado y también sin resolver: el texto corto de `TermsScreen` (`TERMS_TEX
 
 ## Un solo mínimo de contraseña: 8
 
+**Captcha (Turnstile), apagado hasta tener su clave.** `conCaptcha(auth)` (`src/services/captcha.js`) adjunta un comprobante nuevo a `signInWithPassword` y `signInWithOtp`; ninguna llamada va directo a `supabase.auth` (lo vigila `captcha.test.js`). Si no consigue comprobante llama igual y decide el servidor. En la web corre en la página; en el teléfono, en un visor (`CaptchaHost`, `react-native-webview`), y cada hoja de Ajustes monta el suyo porque en iOS un `Modal` tapa la raíz. **El del teléfono no se ha probado en un aparato.** Cómo encenderlo: [Lanzamiento](../operacion/lanzamiento.md).
+
 `MIN_PASSWORD` vive en `src/utils/passwordStrength.js` y lo leen los tres sitios que lo necesitan: el registro, el cambio de contraseña en Ajustes y el medidor de fuerza. Está en `utils/` y no en `services/authPolicy` porque acá los servicios importan utilidades, no al revés — y `authPolicy` lo importa **con extensión** (`'../utils/passwordStrength.js'`), porque en `npm test` lo carga Node como ESM y ahí la ruta sin extensión no resuelve.
 
 Hasta el 2026-09-18 el número estaba escrito dos veces y en desacuerdo: el registro exigía 8 y Ajustes exigía 6, así que alguien se registraba con ocho caracteres y se la bajaba a seis por la otra puerta. `src/utils/__tests__/unSoloMinimoDeContrasena.test.js` falla si el número vuelve a aparecer escrito a mano en cualquier pantalla.

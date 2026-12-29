@@ -44,6 +44,7 @@ import {
 } from 'lucide-react-native';
 
 import { useActionSheet } from '@expo/react-native-action-sheet';
+import CaptchaHost from '../components/CaptchaHost';
 
 import { paleta as C, radios as R, fuentes as F, alfa } from '../theme/colors';
 import { Card, SectionLabel, Sheet, Button, IconButton } from '../components/reservas/ui';
@@ -311,6 +312,7 @@ function HojaAjustes({ visible, title, onClose, error, onCerrarError, descartand
           <Button label="Descartar" variant="secondary" onPress={onDescartar} style={{ marginTop: 10 }} />
         </View>
       ) : children}
+      <CaptchaHost />
     </Sheet>
   );
 }
@@ -727,7 +729,7 @@ export default function SettingsScreen({ navigation }) {
       showBanner('error', verifyErr.titulo, verifyErr.message);
       return;
     }
-    const { error, otrasSinCerrar } = await changePassword(passwordInput);
+    const { error, otrasSinCerrar } = await changePassword(passwordInput, currentPwdInput);
     setSaving(false);
     // Traducido, nunca el texto crudo del proveedor: Supabase responde en
     // inglés y con la lista entera de símbolos permitidos.

@@ -56,8 +56,10 @@ export async function cerrarOtrasSesiones(auth) {
  * Si el cierre falla, la contraseña YA quedó cambiada: `error` va en null y
  * `otrasSinCerrar` en true, para avisarlo sin decir que no se cambió.
  */
-export async function cambiarPasswordCerrandoOtras(auth, password) {
-  const { data, error } = await auth.updateUser({ password });
+export async function cambiarPasswordCerrandoOtras(auth, password, actual) {
+  const { data, error } = await auth.updateUser(
+    actual ? { password, current_password: actual } : { password }
+  );
   if (error) return { data, error, otrasSinCerrar: false };
   const cierre = await cerrarOtrasSesiones(auth);
   return { data, error: null, otrasSinCerrar: Boolean(cierre.error) };

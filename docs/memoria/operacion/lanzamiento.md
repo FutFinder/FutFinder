@@ -10,6 +10,14 @@ El detalle de los cuatro primeros está en [Pendientes](pendientes.md), «Operac
 2. **Sentry**: el DSN en `EXPO_PUBLIC_SENTRY_DSN` (EAS y Vercel) y `SENTRY_AUTH_TOKEN` en EAS.
 3. **Expo, seguridad reforzada de push**: `EXPO_ACCESS_TOKEN` en `send-push` y `expo_access_token` en Vault.
 4. **Supabase → Authentication**: TOTP habilitado, duración del OTP, JWT y rotación.
+   **Captcha y contraseña actual (la app está lista desde el 2026-12-29).** El orden importa: con el captcha encendido antes de tiempo nadie entra.
+   1. Cloudflare → Turnstile: crear un widget **Managed** con el dominio `futfinder.cl`. Entrega una clave de sitio (pública) y una secreta.
+   2. `EXPO_PUBLIC_TURNSTILE_SITE_KEY` en Vercel (Production) y en EAS (`preview` y `production`), y volver a publicar la web.
+   3. Comprobar en futfinder.cl que se puede entrar. Con el captcha todavía apagado en Supabase, el comprobante se manda y no se exige.
+   4. Que los teléfonos de prueba tengan un build con la clave: los anteriores dejan de poder entrar.
+   5. Supabase → Authentication → Bot and Abuse Protection: elegir Turnstile, pegar la **secreta** y encenderlo.
+   6. Supabase → Authentication → Email: «Require current password when changing password». No depende del captcha. La que pide reautenticación («Secure password change») **no**: exige un código que la app no pide.
+   Si algo falla, apagar el interruptor de Supabase lo deja como antes.
 5. **Enlaces universales**: el Team ID de Apple y la huella SHA-256 de la firma de Android ([Navegación](../arquitectura/navegacion.md)).
 6. **Correo con dominio propio en Resend** y `SOLICITUDES_EMAIL_FROM`: con el remitente de prueba los correos sólo le llegan al dueño de la cuenta de Resend ([Despliegue](../arquitectura/despliegue-y-entornos.md)).
 7. **Conciliar pagos**: aplicar la migración 190 y desplegar `conciliar-pagos` con su secreto ([Pendientes](pendientes.md)). Está construida y probada, pero al 2026-11-18 no está en producción.

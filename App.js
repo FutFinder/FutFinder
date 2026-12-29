@@ -42,6 +42,7 @@ import { markAsRead } from './src/services/notifications';
 import { CommonActions } from '@react-navigation/native';
 import { getMatchById } from './src/services/matches';
 import { getClubById } from './src/services/clubs';
+import CaptchaHost from './src/components/CaptchaHost';
 import AvisosHost from './src/components/AvisosHost';
 import NotificationToastHost from './src/components/NotificationToastHost';
 import AvisoCookies from './src/components/AvisoCookies';
@@ -218,6 +219,7 @@ export default function App() {
             {/* Fuera del navegador a propósito: un aviso lanzado por una
                 acción que cambia de pantalla se leería a medias si muriera
                 con la pantalla que lo lanzó. */}
+            <CaptchaHost />
             <AvisosHost />
             <NotificationToastHost />
             <AvisoCookies

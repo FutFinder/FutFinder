@@ -43,6 +43,9 @@ export const MENSAJES = {
   demasiadosIntentos: 'Demasiados intentos. Espera un momento y vuelve a intentar.',
   codigoInvalido: 'El código no es correcto o ya venció. Pide uno nuevo.',
   sinConexion: 'Sin conexión. Revisa tu internet e intenta de nuevo.',
+  captcha:
+    'No pudimos confirmar que eres una persona. Revisa tu internet o desactiva el bloqueador de anuncios, e intenta de nuevo.',
+  contrasenaActual: 'La contraseña actual no es la que escribiste.',
   inesperado: 'No pudimos completar la operación. Intenta de nuevo.',
   faltaConfiguracion:
     'La app no está conectada a su servidor. Avisa al equipo de FutFinder.',
@@ -67,6 +70,9 @@ const POR_CODIGO = {
   email_address_invalid: MENSAJES.correoNoRecibeMensajes,
   validation_failed: MENSAJES.correoNoRecibeMensajes,
   otp_expired: MENSAJES.codigoInvalido,
+  captcha_failed: MENSAJES.captcha,
+  current_password_required: MENSAJES.contrasenaActual,
+  current_password_invalid: MENSAJES.contrasenaActual,
 };
 
 const PARECE_DE_RED = /network|fetch|load failed|timeout|econn|offline|revisa tu internet/i;

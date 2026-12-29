@@ -5,6 +5,7 @@ import {
   cambiarPasswordCerrandoOtras,
   cerrarOtrasSesiones,
 } from '../utils/seguridadDeLaCuenta.js';
+import { conCaptcha } from './captcha';
 
 export async function verifyPassword(email, password) {
   if (!isSupabaseConfigured) return { error: null };
@@ -13,7 +14,7 @@ export async function verifyPassword(email, password) {
   // su cuenta). Ver `crearClienteEfimero` y `conClienteAparte`, que además
   // suelta la sesión de prueba.
   const { error } = await conClienteAparte(crearClienteEfimero, (auth) =>
-    auth.signInWithPassword({ email, password })
+    conCaptcha(auth).signInWithPassword({ email, password })
   );
   if (error) return { error: describirContrasenaActual(error) };
   return { error: null };
@@ -57,7 +58,7 @@ export async function usuarioVigente() {
  */
 export async function requestEmailChangeOtp(currentEmail) {
   if (!isSupabaseConfigured) return { error: null };
-  const { error } = await supabase.auth.signInWithOtp({
+  const { error } = await conCaptcha(supabase.auth).signInWithOtp({
     email: currentEmail,
     options: { shouldCreateUser: false },
   });
@@ -93,10 +94,14 @@ export async function changeEmail(newEmail) {
   return { data, error };
 }
 
-/** Cambia la contraseña y cierra las otras sesiones (ver `otrasSinCerrar`). */
-export async function changePassword(newPassword) {
+/**
+ * Cambia la contraseña y cierra las otras sesiones (ver `otrasSinCerrar`).
+ * La actual viaja también, para «Require current password when changing
+ * password» del panel de Supabase.
+ */
+export async function changePassword(newPassword, currentPassword) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
-  const resultado = await cambiarPasswordCerrandoOtras(supabase.auth, newPassword);
+  const resultado = await cambiarPasswordCerrandoOtras(supabase.auth, newPassword, currentPassword);
   if (resultado.error) console.error('[FutFinder] changePassword:', resultado.error);
   return resultado;
 }
