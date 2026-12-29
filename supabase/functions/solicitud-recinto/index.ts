@@ -133,6 +133,16 @@ Deno.serve(async (req) => {
   // null al corregir, así que esta misma línea la deja pasar sola.
   if (fila.avisada_at) return json({ ok: true, id, reusada, corregida, avisada: true });
 
+  // Los avisos al equipo comparten proveedor con los códigos de registro: la
+  // base (migración 272) pone tope por persona y uno diario entre todos. La
+  // solicitud ya quedó guardada; sin cupo sólo falta el correo, y como
+  // `avisada_at` sigue en null se reconoce en la tabla.
+  const { data: cabe, error: eLimite } = await comoUsuario.rpc("limite_correo_de_solicitud");
+  if (!eLimite && cabe === false) {
+    console.warn(`[solicitud-recinto] sin cupo de correos; solicitud ${id} guardada sin aviso.`);
+    return json({ ok: true, id, reusada, corregida, avisada: false });
+  }
+
   // Un enlace que no se pudo firmar no puede voltear el aviso: se manda el
   // correo con las fotos que sí se pudieron firmar —o con ninguna— y el equipo
   // las ve igual desde Supabase, que es donde están.

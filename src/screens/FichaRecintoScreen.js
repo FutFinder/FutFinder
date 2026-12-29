@@ -36,6 +36,11 @@ import useConfirmarSalida from '../components/useConfirmarSalida';
  * para todos, así que los cambia el equipo de FutFinder. La RPC ni siquiera
  * los recibe.
  *
+ * EL NOMBRE Y LA DIRECCIÓN TAMPOCO, UNA VEZ APROBADO (migración 272): la
+ * aprobación vale para el recinto que se revisó. Antes de eso se editan
+ * libremente. Lo impide la base; acá se muestran como texto para no ofrecer
+ * un campo que el servidor va a rechazar.
+ *
  * LAS FOTOS SE GUARDAN SOLAS, y por eso el botón «Guardar cambios» no se
  * enciende al cambiarlas. No es un descuido: subir una foto ya la deja
  * guardada en el servidor, así que no hay nada que guardar después. Pero un
@@ -122,6 +127,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
     if (fotos) setGaleria(fotos);
   }, [complejoId]);
 
+  const aprobado = !!recinto?.aprobado_futfinder;
   const nombreOk = nombre.trim().length > 0;
   const mismosServicios = servicios.length === serviciosGuardados.length
     && servicios.every((x) => serviciosGuardados.includes(x));
@@ -333,13 +339,24 @@ export default function FichaRecintoScreen({ navigation, route }) {
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <View style={{ gap: 16 }}>
             <NoticeCard tone="info">
-              Lo que dejes en blanco se queda como está. Por ahora no se puede vaciar la descripción
-              ni la dirección.
+              {aprobado
+                ? 'Lo que dejes en blanco se queda como está. Por ahora no se puede vaciar la descripción.'
+                : 'Lo que dejes en blanco se queda como está. Por ahora no se puede vaciar la descripción ni la dirección.'}
             </NoticeCard>
 
             <Card>
               <FieldLabel>Nombre</FieldLabel>
-              <TextField value={nombre} onChangeText={setNombre} placeholder="Ej: Complejo Deportivo El Bosque" maxLength={80} />
+              {aprobado ? (
+                <>
+                  <Text style={styles.fijo}>{recinto.nombre}</Text>
+                  <Text style={styles.ayuda}>
+                    Tu recinto ya está aprobado: el nombre lo cambia el equipo de FutFinder. Escríbenos
+                    desde «Reportar un problema», en Ajustes.
+                  </Text>
+                </>
+              ) : (
+                <TextField value={nombre} onChangeText={setNombre} placeholder="Ej: Complejo Deportivo El Bosque" maxLength={80} />
+              )}
               {!nombreOk ? (
                 <Text style={styles.errorCampo}>El recinto necesita un nombre.</Text>
               ) : null}
@@ -360,12 +377,16 @@ export default function FichaRecintoScreen({ navigation, route }) {
 
             <Card>
               <FieldLabel>Dirección</FieldLabel>
-              <TextField
-                value={direccion}
-                onChangeText={setDireccion}
-                placeholder="Avenida El Rosal 6281"
-                maxLength={160}
-              />
+              {aprobado ? (
+                <Text style={styles.fijo}>{recinto.direccion || 'Sin dirección'}</Text>
+              ) : (
+                <TextField
+                  value={direccion}
+                  onChangeText={setDireccion}
+                  placeholder="Avenida El Rosal 6281"
+                  maxLength={160}
+                />
+              )}
               <View style={styles.ubicacion}>
                 <MapPin color={C.textSecondary} size={13} strokeWidth={2.2} />
                 <Text style={styles.ubicacionTexto}>
@@ -373,8 +394,9 @@ export default function FichaRecintoScreen({ navigation, route }) {
                 </Text>
               </View>
               <Text style={styles.ayuda}>
-                La región, la comuna y las coordenadas del mapa las cambia el equipo de FutFinder: son
-                con las que el recinto aparece en el buscador. Escríbenos si están mal.
+                {aprobado
+                  ? 'La dirección, la comuna y el punto del mapa los cambia el equipo de FutFinder: son con los que el recinto aparece en el buscador. Escríbenos si están mal.'
+                  : 'La región, la comuna y las coordenadas del mapa las cambia el equipo de FutFinder: son con las que el recinto aparece en el buscador. Escríbenos si están mal.'}
               </Text>
             </Card>
 
@@ -542,6 +564,7 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1, fontFamily: F.extraBold, fontSize: 20, color: C.textPrimary },
   scroll: { paddingHorizontal: S.screenPadding, paddingBottom: 120 },
 
+  fijo: { fontFamily: F.semiBold, fontSize: 14.5, color: C.textPrimary, marginTop: 8 },
   ayuda: { fontFamily: F.medium, fontSize: 11.5, color: C.textSecondary, lineHeight: 16.5, marginTop: 9 },
   errorCampo: { fontFamily: F.semiBold, fontSize: 11.5, color: C.red, marginTop: 7 },
   ubicacion: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 11 },

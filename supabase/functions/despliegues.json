@@ -16,7 +16,8 @@
     "2026-12-19: con la migración 222 aplicada en producción se desplegaron cargar-saldo (nueva, verify_jwt=true, la plataforma reporta version 1) y pagar-reserva (reducida a sólo contestar el estado de la pasarela; la plataforma reporta version 8, una más que acá, y un primer envío llevó por error archivos de relleno y se corrigió en seguida). Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: ambas contestan «pasarela no conectada» mientras no estén las claves de Flow.",
     "2026-12-19: flow-retorno se redesplegó (la plataforma reporta version 4) con el rebote por omisión a https://www.futfinder.cl/saldo. Se mandó el contenido exacto del repositorio; `comparada: null`. Comprobado por comportamiento: la página devuelve ese destino.",
     "2026-12-20: con el sí de Vicente se desplegaron juntas flow-retorno (la plataforma reporta version 5) y cargar-saldo (version 2), después de aplicar la 227. Se mandó el contenido exacto del repositorio; `comparada: null`. Comprobado por comportamiento: flow-retorno con ?pago=&reserva= rebota a /saldo/cargar?pagoId=…&reservaId=… y sin ellos a /saldo; cargar-saldo sin sesión contesta 401.",
-    "2026-12-28: con el sí de Vicente se desplegaron cargar-saldo (la plataforma reporta version 3) y flow-retorno (version 6): si Flow rechaza el correo de la persona (código 1620) se le dice qué cambiar. Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: flow-retorno rebota al cobro con ?pago=&reserva= y a /saldo sin ellos; cargar-saldo sin sesión contesta 401."
+    "2026-12-28: con el sí de Vicente se desplegaron cargar-saldo (la plataforma reporta version 3) y flow-retorno (version 6): si Flow rechaza el correo de la persona (código 1620) se le dice qué cambiar. Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: flow-retorno rebota al cobro con ?pago=&reserva= y a /saldo sin ellos; cargar-saldo sin sesión contesta 401.",
+    "2026-12-29: con el sí de Vicente se desplegó solicitud-recinto (la plataforma reporta version 10) después de aplicar la 272: pide cupo de correo antes de avisar. Los archivos enviados dan el mismo sha256 que el repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: sin token contesta 401 y con la clave anónima pide iniciar sesión."
   ],
   "proyecto": "jvfoendzblkoxvwvommz",
   "funciones": {
@@ -120,6 +121,12 @@
       "archivos": {
         "reportar-problema/index.ts": "72c15fd4c8bd4a586169d3894d46031d3a7c3aa347810aa9c9fdb85a24b5aeed",
         "_shared/correoReporte.ts": "66fe8c0874f6eaf22cb7d03f8ac0d474b74754af41c50054d9eda9dbba63dee2"
+      },
+      "pendiente": {
+        "motivo": "Sólo cambió un comentario: el tope nuevo (272) vive en la base. Puede ir cuando toque otro despliegue.",
+        "archivos": {
+          "reportar-problema/index.ts": "9bbc597e3ada150d5729f37176de81a685edabbbd9d69b09ee7f5d02864dae06"
+        }
       }
     },
     "send-push": {
@@ -132,11 +139,11 @@
       }
     },
     "solicitud-recinto": {
-      "version": 8,
-      "desplegada": "2026-11-10T01:23:05Z",
-      "comparada": "2026-11-13",
+      "version": 9,
+      "desplegada": "2026-12-29T03:24:43Z",
+      "comparada": null,
       "archivos": {
-        "solicitud-recinto/index.ts": "cd6919e9ce1870575fede9e41a4fd87723f083a993846aa0d4e3ffea43a63621",
+        "solicitud-recinto/index.ts": "a9c3d9a242f29cfc694877dc2f04ac41fe9630ac44a7201e1084f961b8b8fed9",
         "_shared/correoSolicitud.ts": "b0f4ba51d671685ac01caacfbf109487f816668b2844cd4562decbc835071593"
       }
     }

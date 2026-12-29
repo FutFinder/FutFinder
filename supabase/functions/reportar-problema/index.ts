@@ -94,8 +94,8 @@ Deno.serve(async (req) => {
 
   // Un mismo ticket no puede disparar correos sin fin: el id ya guardado
   // sigue sirviendo, y repetir la llamada repetía el aviso al equipo. La
-  // base (migración 166) deja pasar 5 por hora y persona; el ticket queda
-  // guardado igual, sólo que sin correo. Si la RPC todavía no existe (la
+  // base (migraciones 166 y 272) pone tope por persona y uno diario entre
+  // todos; el ticket queda guardado igual, sólo que sin correo. Si la RPC todavía no existe (la
   // función se despliega antes que la migración) se manda como siempre.
   const { data: cabe, error: eLimite } = await comoUsuario.rpc("limite_correo_de_reporte");
   if (!eLimite && cabe === false) {

@@ -95,6 +95,27 @@ Quitar la aprobación (`aprobado_futfinder = false`) **no despublica** lo que ya
 
 `verificado_futfinder` es otra cosa: es la insignia que ve el jugador, y no tiene nada que ver con poder publicar. Un recinto aprobado y publicado puede no estar verificado.
 
+## Cambiar el nombre o la dirección de un recinto aprobado
+
+Desde la migración 272 el recinto no puede: la aprobación vale para lo que se revisó. Escriben por «Reportar un problema» y se cambia acá (sin sesión, el disparador `tg_recinto_aprobado` deja pasar). Antes de aprobarse lo editan ellos. Si cambia de lugar, van juntos dirección, comuna, región y coordenadas.
+
+```sql
+update public.complejos
+   set nombre = '<nombre>', direccion = '<dirección>', updated_at = now()
+ where id = '<complejo_id>'
+returning nombre, direccion, comuna, latitud, longitud;
+```
+
+## Solicitudes que llegaron sin correo
+
+Los avisos por correo tienen tope diario (272), para no gastar el cupo de los códigos de registro. La solicitud se guarda siempre; las que nadie avisó se ven así:
+
+```sql
+select id, nombre_recinto, comuna, created_at
+  from public.solicitudes_recinto
+ where avisada_at is null and estado = 'nueva' order by created_at;
+```
+
 ## Notas relacionadas
 
 - [Reservas](../funcionalidades/reservas.md)
