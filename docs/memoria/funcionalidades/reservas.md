@@ -348,5 +348,5 @@ Comprobado tocándolo: pedir desde un club, ver la tarjeta en el otro, rechazar,
 
 ## Cambio de día y cancelación (2026-12-29)
 
-- «Fecha y horario» tiene dos cargas con turno (`loadTokenRef`): `load` y el refresco de «al volver». El refresco va por ref, **sin dependencias**, y no corre con una carga en curso: entre el 2026-12-20 y el 2026-12-29 dependía de la fecha, le quitaba el turno a `load` y elegir otro día dejaba la pantalla girando para siempre. La app ofrece 7 días (`DIAS_A_OFRECER`), aunque el servidor acepta 180.
+- «Fecha y horario» tiene dos cargas con turno (`loadTokenRef`): `load` y el refresco de «al volver». El refresco va por ref, **sin dependencias**, y no corre con una carga en curso: entre el 2026-12-20 y el 2026-12-29 dependía de la fecha, le quitaba el turno a `load` y elegir otro día dejaba la pantalla girando para siempre. La app ofrece 14 días (`DIAS_A_OFRECER`, decisión de Vicente; antes 7), aunque el servidor acepta 180.
 - Al cancelar se dice dónde quedó el dinero (`textoTrasCancelar`), y una reserva cerrada no ofrece «Cómo llegar» (`estaCerrada`).

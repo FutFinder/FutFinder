@@ -126,7 +126,7 @@ function toLocalISODate(d) {
  * del reloj del sistema; en la app se llama sin argumento.
  *
  * `primeraEsHoy: false` cuando la tira parte otro día (la del partido de un
- * desafío que queda a más de 6 días): entonces ninguna dice «HOY».
+ * desafío que queda más allá de los días que se ofrecen): entonces ninguna dice «HOY».
  */
 export function buildFechaOptions(baseDate = new Date(), days = 6, { primeraEsHoy = true } = {}) {
   return Array.from({ length: days }, (_, i) => {

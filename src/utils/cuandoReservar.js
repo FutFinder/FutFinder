@@ -10,8 +10,8 @@ import { ahoraEnChile } from './recintoPantallas.js';
 
 const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
-/** Hoy y los seis días siguientes. */
-export const DIAS_A_OFRECER = 7;
+/** Hoy y los trece días siguientes: alcanza para dejar lista la semana que viene. */
+export const DIAS_A_OFRECER = 14;
 
 /** Horas en punto que se pueden elegir. */
 export const HORAS_PARA_ELEGIR = Array.from({ length: 16 }, (_, i) => `${String(8 + i).padStart(2, '0')}:00`);

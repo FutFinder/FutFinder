@@ -15,6 +15,10 @@ import { DIAS_A_OFRECER } from '../utils/cuandoReservar';
 import { hoyISO, desdeISO } from '../utils/recintoPantallas';
 
 
+const ANCHO_FECHA = 62;
+const SEPARACION_FECHAS = 9;
+const PASO_FECHA = ANCHO_FECHA + SEPARACION_FECHAS;
+
 /** Pantalla 7 del handoff `Reservas.dc.html`: elegir fecha y horario. */
 export default function FechaHoraScreen({ navigation, route }) {
   // `fecha` y `cercaDe` llegan desde el chat de un desafío cuando el
@@ -50,6 +54,16 @@ export default function FechaHoraScreen({ navigation, route }) {
     return i >= 0 ? i : 0;
   });
   const [horaIdx, setHoraIdx] = useState(null);
+  // Con dos semanas en la tira, el día que ya viene elegido («¿Cuándo?» o el
+  // partido de un desafío) puede nacer fuera de la vista. Sólo al abrir: después
+  // la tira es de quien la mueve.
+  const tiraRef = useRef(null);
+  const tiraUbicada = useRef(false);
+  const ubicarTira = () => {
+    if (tiraUbicada.current) return;
+    tiraUbicada.current = true;
+    if (fechaIdx > 1) tiraRef.current?.scrollTo({ x: (fechaIdx - 1) * PASO_FECHA, animated: false });
+  };
 
   // La disponibilidad se vuelve a pedir CADA VEZ que cambia la fecha. Con los
   // datos de ejemplo daba lo mismo —la grilla era siempre la misma— pero
@@ -203,7 +217,13 @@ export default function FechaHoraScreen({ navigation, route }) {
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Text style={styles.sectionLabel}>FECHA</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>
+        <ScrollView
+          ref={tiraRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: SEPARACION_FECHAS }}
+          onContentSizeChange={ubicarTira}
+        >
           {fechas.map((f, i) => {
             const on = i === fechaIdx;
             return (
@@ -326,7 +346,7 @@ const styles = StyleSheet.create({
   dispCount: { fontFamily: F.semiBold, color: C.textSecondary, fontSize: 12 },
 
   fechaPill: {
-    width: 62, height: 76, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 5,
+    width: ANCHO_FECHA, height: 76, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 5,
     backgroundColor: C.surface, borderWidth: 1, borderColor: C.border,
   },
   fechaPillOn: { backgroundColor: C.green, borderColor: C.green },

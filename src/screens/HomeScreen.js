@@ -265,7 +265,7 @@ export default function HomeScreen({ navigation }) {
   // Lo que se hace, no a dónde se va: «Buscar partido» y «Explorar clubes»
   // repetían las pestañas de abajo.
   const quickActions = [
-    { label: 'Reservar cancha', hint: 'Horas libres hoy y esta semana', onPress: () => navigation.navigate('Main', { screen: 'ReservasTab' }) },
+    { label: 'Reservar cancha', hint: 'Elige el día y la hora', onPress: () => navigation.navigate('Main', { screen: 'ReservasTab' }) },
     { label: 'Publicar partido', hint: 'Te falta gente para jugar', onPress: () => navigation.navigate('CreateMatch') },
     // Sin club no hay con quién desafiar: lo que sirve es unirse a uno.
     // Desafiar es cosa del admin o de quien tenga el permiso delegado: a un

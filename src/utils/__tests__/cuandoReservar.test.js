@@ -23,13 +23,15 @@ const {
 const RAIZ = path.resolve(__dirname, '..', '..', '..');
 const leer = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
 
-test('se ofrecen hoy, mañana y cinco días más, con su nombre', () => {
+test('se ofrecen dos semanas, y dos días del mismo nombre se distinguen por el número', () => {
   const dias = diasParaElegir('2026-12-01'); // martes
-  assert.equal(dias.length, 7);
+  assert.equal(dias.length, 14);
   assert.deepEqual(dias[0], { fecha: '2026-12-01', label: 'Hoy' });
   assert.deepEqual(dias[1], { fecha: '2026-12-02', label: 'Mañana' });
   assert.deepEqual(dias[2], { fecha: '2026-12-03', label: 'Jue 3' });
   assert.deepEqual(dias[6], { fecha: '2026-12-07', label: 'Lun 7' });
+  assert.deepEqual(dias[13], { fecha: '2026-12-14', label: 'Lun 14' });
+  assert.equal(new Set(dias.map((d) => d.label)).size, 14);
 });
 
 test('los días cruzan bien el fin de mes y de año', () => {

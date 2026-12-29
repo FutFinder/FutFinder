@@ -6,7 +6,7 @@ import { paleta as C, fuentes as F } from '../../theme/colors';
 import { diasParaElegir, horasParaElegir } from '../../utils/cuandoReservar';
 
 /**
- * «¿Cuándo?» de la portada de Reservas: un día (hoy y los seis siguientes) y,
+ * «¿Cuándo?» de la portada de Reservas: un día (hoy y los trece siguientes) y,
  * si se quiere, una hora. Lo elegido se aplica al tocar «Ver canchas libres»;
  * cerrar la hoja sin aplicarlo no cambia nada.
  */
