@@ -606,3 +606,13 @@ test('un partido entre clubes cancelado no culpa a «el organizador»', () => {
   assert.equal(R.getBlockReason({ match: clubes }).detail, 'Motivo: No juntamos equipo');
   assert.doesNotMatch(R.estadoDeMiCupo({ match: clubes }).texto, /organizador/);
 });
+
+test('«Mi cupo» no ofrece salirse cuando el servidor lo rechaza siempre', () => {
+  const partido = { ...partidoDeHoy, id_organizador: 'yo' };
+  const organiza = R.estadoDeMiCupo({ match: partido, mine: { estado: 'inscrito', user_id: 'yo' } });
+  assert.equal(organiza.puedeSalir, false, 'quien organiza cancela, no se sale');
+  assert.match(organiza.titulo, /Organizas/);
+  assert.equal(R.estadoDeMiCupo({ match: partido, mine: { estado: 'inscrito', user_id: 'otra' } }).puedeSalir, true);
+  const deClubes = { ...partido, challenge_proposal_id: 'p1' };
+  assert.equal(R.estadoDeMiCupo({ match: deClubes, mine: { estado: 'inscrito', user_id: 'otra' } }).puedeSalir, false);
+});

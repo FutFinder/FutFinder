@@ -235,6 +235,11 @@ export function expedienteLegible(contexto, fecha = (iso) => String(iso)) {
   return lineas;
 }
 
+/** El servidor dijo que esta cuenta no modera: reintentar no sirve. */
+export function sinPermisoDeModerar(error) {
+  return error?.code === '42501';
+}
+
 /**
  * Qué mostrar en una cola: su contenido, que está vacía, o que no se pudo
  * leer. El tercer caso es el que se pierde si nadie lo separa.

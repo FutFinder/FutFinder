@@ -227,7 +227,7 @@ function Tarjeta({ reserva, onAccion, onResponder, ocupado }) {
   const solicitud = solicitudDeCancelacion(reserva);
 
   return (
-    <Card padded={false}>
+    <Card padded={false} style={{ overflow: 'hidden' }}>
       <Foto uri={reserva.fotoUrl} style={styles.foto} alt={`Foto de ${reserva.complejoNombre}`}>
         <View style={styles.fotoBadge}>
           <Badge label={etiqueta.texto} tone={etiqueta.tono} />
@@ -294,21 +294,29 @@ function Tarjeta({ reserva, onAccion, onResponder, ocupado }) {
 
         {mapa || acciones.length ? (
           <View style={styles.acciones}>
+            {acciones.filter((a) => a.clave !== 'cancelar').map((a) => (
+              <Button
+                key={a.clave}
+                label={a.label}
+                style={styles.accionPrincipal}
+                onPress={() => onAccion(reserva, a.clave)}
+              />
+            ))}
             {mapa ? (
               <Button
                 label="Cómo llegar"
                 variant="secondary"
                 icon={MapPin}
-                style={{ flex: 1 }}
+                style={styles.accion}
                 onPress={() => Linking.openURL(mapa).catch(() => {})}
               />
             ) : null}
-            {acciones.map((a) => (
+            {acciones.filter((a) => a.clave === 'cancelar').map((a) => (
               <Button
                 key={a.clave}
                 label={a.label}
-                variant={a.clave === 'cancelar' ? 'secondary' : 'primary'}
-                style={{ flex: 1 }}
+                variant="secondary"
+                style={styles.accion}
                 onPress={() => onAccion(reserva, a.clave)}
               />
             ))}
@@ -380,7 +388,11 @@ const styles = StyleSheet.create({
   solicitudBotones: { flexDirection: 'row', gap: 9, marginTop: 10 },
 
   nota: { fontFamily: F.medium, fontSize: 11.5, lineHeight: 16.5, color: C.textMuted, marginTop: 11 },
-  acciones: { flexDirection: 'row', gap: 9, marginTop: 13 },
+  // La principal va sola en su fila: con tres en una, en un celular de 360
+  // todos los textos se partían en dos líneas.
+  acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginTop: 13 },
+  accion: { flexGrow: 1 },
+  accionPrincipal: { flexBasis: '100%' },
 
   hojaTexto: { fontFamily: F.medium, fontSize: 13, lineHeight: 19.5, color: C.textSecondary },
   vacioTitulo: { fontFamily: F.extraBold, fontSize: 17, color: C.textPrimary },

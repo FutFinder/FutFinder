@@ -338,3 +338,11 @@ test('con la solicitud vencida no se sigue diciendo «falta que respondan»', ()
     }), ahora), /venció/);
   }
 });
+
+test('los botones de «Mis reservas» caben: la acción principal va en su propia fila', () => {
+  const fuente = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '../../screens/MisReservasScreen.js'), 'utf8'
+  );
+  assert.match(fuente, /accionPrincipal: \{ flexBasis: '100%' \}/);
+  assert.match(fuente, /acciones: \{[^}]*flexWrap: 'wrap'/);
+});

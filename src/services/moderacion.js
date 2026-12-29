@@ -47,7 +47,7 @@ export async function getColaModeracion() {
   if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo' } };
   const { data, error } = await supabase.rpc('moderacion_cola');
   if (error) {
-    console.error('[FutFinder] getColaModeracion:', error);
+    if (error.code !== '42501') console.error('[FutFinder] getColaModeracion:', error);
     return { data: null, error };
   }
   return { data: data || {}, error: null };

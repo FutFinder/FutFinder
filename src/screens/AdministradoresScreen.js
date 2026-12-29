@@ -271,8 +271,8 @@ export default function AdministradoresScreen({ navigation, route }) {
 
             {soyDueno ? (
               <Text style={styles.pie}>
-                Las filas de dueño no traen acción — ni la de otro dueño ni la tuya. Para cambiar un
-                dueño hay que escribirle a FutFinder.
+                A los dueños no se les cambian los permisos desde acá. Para agregar o quitar un dueño,
+                escríbenos desde «Reportar un problema», en Ajustes.
               </Text>
             ) : null}
           </View>

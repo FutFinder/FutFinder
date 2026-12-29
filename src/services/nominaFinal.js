@@ -64,7 +64,8 @@ export async function getCobrosClub(clubId) {
   if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo' } };
   const { data, error } = await supabase.rpc('cobros_club', { p_club_id: clubId });
   if (error) {
-    console.error('[FutFinder] getCobrosClub:', error);
+    // 42501 es la respuesta normal al mirar un club ajeno, no un fallo.
+    if (error.code !== '42501') console.error('[FutFinder] getCobrosClub:', error);
     return { data: null, error };
   }
   return { data: normalizarCobros(data), error: null };

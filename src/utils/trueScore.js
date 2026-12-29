@@ -320,10 +320,12 @@ export function describirEvento(e) {
   if (!e) return null;
   const aplicados = Number(e.puntos_aplicados) || 0;
   const esInicio = e.tipo === 'inicio';
+  const titulo = TITULOS_EVENTO[e.tipo] || 'Movimiento';
   return {
     id: e.id,
-    titulo: TITULOS_EVENTO[e.tipo] || 'Movimiento',
-    detalle: e.motivo || '',
+    titulo,
+    // El motivo que repite el título se veía dos veces en la misma fila.
+    detalle: e.motivo && e.motivo !== titulo ? e.motivo : '',
     // El inicio fija el puntaje: se muestra el valor, no la diferencia.
     cambio: esInicio ? `${e.puntaje_despues}` : aplicados > 0 ? `+${aplicados}` : `${aplicados}`,
     tono: esInicio || aplicados === 0 ? 'neutro' : aplicados > 0 ? 'positivo' : 'negativo',

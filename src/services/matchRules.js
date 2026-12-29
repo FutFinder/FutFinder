@@ -1092,16 +1092,21 @@ export function estadoDeMiCupo({ match, mine, ahora = new Date() } = {}) {
   // Desde el inicio ya no se ofrece salirse (auditoría 67): el cupo que se
   // liberara no lo puede tomar nadie y quién llegó lo resuelve la asistencia.
   const empezado = match.estado === 'en_curso' || hasStarted(match, ahora);
+  // Quien organiza no se sale: cancela. Y de un partido entre clubes se sale
+  // por la nómina. El servidor rechaza las dos, así que no se ofrecen.
+  const organiza = !!mine.is_organizer || (!!mine.user_id && mine.user_id === match.id_organizador);
 
   return {
     code: 'confirmado',
-    titulo: 'Cupo confirmado',
+    titulo: organiza ? 'Organizas este partido' : 'Cupo confirmado',
     texto: empezado
-      ? 'El partido ya empezó. La asistencia la registra el organizador.'
+      ? organiza
+        ? 'El partido ya empezó. Al terminar, registra quién asistió.'
+        : 'El partido ya empezó. La asistencia la registra el organizador.'
       : match.recordatorio_1h !== false
         ? 'Estás en la lista. Te recordamos el partido una hora antes.'
         : 'Estás en la lista. Anota la hora: este partido no envía recordatorio.',
-    puedeSalir: !empezado,
+    puedeSalir: !empezado && !organiza && !match.challenge_proposal_id,
     puedeConfirmarGps: mine.estado === 'inscrito' && enVentanaGps(match, ahora),
     puedeChat: true,
   };

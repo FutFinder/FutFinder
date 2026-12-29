@@ -194,7 +194,7 @@ export default function HorariosScreen({ navigation, route }) {
                             <Pressable
                               onPress={() => abrirEdicion(r)}
                               accessibilityRole="button"
-                              accessibilityLabel={`Editar ${d.largo} ${r.hora_apertura} a ${r.hora_cierre}`}
+                              accessibilityLabel={`Editar ${d.largo} ${rangoLegible(r.hora_apertura, r.hora_cierre)}`}
                               style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.8 }]}
                             >
                               <Text style={styles.rango}>
@@ -204,7 +204,7 @@ export default function HorariosScreen({ navigation, route }) {
                             <Pressable
                               onPress={() => borrar(r.id)}
                               accessibilityRole="button"
-                              accessibilityLabel={`Quitar ${d.largo} ${r.hora_apertura} a ${r.hora_cierre}`}
+                              accessibilityLabel={`Quitar ${d.largo} ${rangoLegible(r.hora_apertura, r.hora_cierre)}`}
                               style={({ pressed }) => [styles.borrar, pressed && { opacity: 0.8 }]}
                             >
                               <Trash2 color={C.textSecondary} size={15} strokeWidth={2.2} />

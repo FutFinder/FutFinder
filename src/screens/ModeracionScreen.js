@@ -42,6 +42,7 @@ import {
   queQuitaElContenido,
   puedeResolverReporte,
   decisionesDeSolicitud,
+  sinPermisoDeModerar,
 } from '../utils/moderacion';
 import { enlacesDeContacto } from '../utils/recintoAgenda';
 import { nombreDeServicio } from '../utils/serviciosRecinto';
@@ -217,6 +218,7 @@ export default function ModeracionScreen({ navigation }) {
   };
 
   const total = totalPendiente(cola);
+  const sinPermiso = sinPermisoDeModerar(error);
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
@@ -233,7 +235,7 @@ export default function ModeracionScreen({ navigation }) {
         <View style={{ flex: 1 }}>
           <Text style={styles.titulo}>Moderación</Text>
           <Text style={styles.subtitulo}>
-            {cargando ? 'Cargando…' : `${total} ${total === 1 ? 'cosa' : 'cosas'} esperando`}
+            {cargando ? 'Cargando…' : sinPermiso ? 'Sin acceso' : error ? 'No se pudo cargar' : `${total} ${total === 1 ? 'cosa' : 'cosas'} esperando`}
           </Text>
         </View>
         <Gavel color={C.green} size={20} strokeWidth={2} />
@@ -255,7 +257,15 @@ export default function ModeracionScreen({ navigation }) {
           />
         }
       >
-        {COLAS.map((def) => {
+        {sinPermiso ? (
+          <View style={styles.aviso}>
+            <TriangleAlert color={C.red} size={16} strokeWidth={2} />
+            <Text style={styles.avisoTexto}>
+              Tu cuenta no tiene acceso a Moderación. Solo la ve el equipo de FutFinder.
+            </Text>
+          </View>
+        ) : null}
+        {(sinPermiso ? [] : COLAS).map((def) => {
           const estado = estadoDeLaCola({ cargando, error, cola, clave: def.clave });
           const filas = filasDe(cola, def.clave);
 

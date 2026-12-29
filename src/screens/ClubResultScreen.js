@@ -274,7 +274,7 @@ export default function ClubResultScreen({ navigation, route }) {
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Resultado del encuentro</Text>
             <Text style={styles.headerSubtitle} numberOfLines={1}>
-              {match ? `${clubes.local.nombre} vs ${clubes.visitante.nombre}` : 'Cargando…'}
+              {match ? `${clubes.local.nombre} vs ${clubes.visitante.nombre}` : loading ? 'Cargando…' : 'Desafío entre clubes'}
             </Text>
           </View>
           <IconButton icon={X} onPress={() => navigation.goBack()} accessibilityLabel="Cerrar" />

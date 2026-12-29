@@ -410,3 +410,8 @@ test('las reglas puras escriben el nombre activo, no uno fijo', () => {
 
   fijarNombrePuntaje(false);
 });
+
+test('el historial no repite el título como detalle', () => {
+  assert.equal(describirEvento({ tipo: 'inicio', motivo: 'Inicio de TrueScore', puntaje_despues: 75 }).detalle, '');
+  assert.equal(describirEvento({ tipo: 'asistio', motivo: 'Partido del jueves' }).detalle, 'Partido del jueves');
+});

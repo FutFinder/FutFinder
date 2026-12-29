@@ -147,8 +147,8 @@ export function accionesDeReserva(reserva) {
   // quedaba huérfana con «Cancelar» como única salida. Las viejas con tarjeta
   // no se ofrecen: el servidor ya no las cobra (`iniciar_carga_saldo` las
   // rechaza), así que sólo se pueden cancelar.
-  if (puedeRetomarPago(reserva)) acciones.push({ clave: 'pagar', label: 'Continuar al pago' });
-  if (reserva.puedeCancelar) acciones.push({ clave: 'cancelar', label: 'Cancelar reserva' });
+  if (puedeRetomarPago(reserva)) acciones.push({ clave: 'pagar', label: 'Ir a pagar' });
+  if (reserva.puedeCancelar) acciones.push({ clave: 'cancelar', label: 'Cancelar' });
   return acciones;
 }
 

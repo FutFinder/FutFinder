@@ -190,7 +190,7 @@ export function Button({
       ) : (
         <>
           {Icon ? <Icon color={fg} size={18} strokeWidth={2.2} /> : null}
-          <Text style={{ fontFamily: fontWeight, fontSize, color: fg }}>{label}</Text>
+          <Text style={[styles.btnTexto, { fontFamily: fontWeight, fontSize, color: fg }]}>{label}</Text>
         </>
       )}
     </Pressable>
@@ -525,6 +525,8 @@ const styles = StyleSheet.create({
     borderColor: C.green,
   },
 
+  // Si no cabe en una línea, que se parta centrado y no pegado a la izquierda.
+  btnTexto: { flexShrink: 1, textAlign: 'center' },
   btnBase: {
     flexDirection: 'row',
     alignItems: 'center',

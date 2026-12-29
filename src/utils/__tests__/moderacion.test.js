@@ -217,3 +217,9 @@ test('una solicitud de recinto sin cuenta no se puede autorizar (migración 275)
   assert.deepEqual(M.decisionesDeSolicitud({ estado: 'contactada', tiene_cuenta: true }), ['autorizar', 'descartada']);
   assert.deepEqual(M.decisionesDeSolicitud({ estado: 'nueva', tiene_cuenta: false }), ['contactada', 'descartada']);
 });
+
+test('sin permiso no es una falla que se reintente', () => {
+  assert.equal(M.sinPermisoDeModerar({ code: '42501' }), true);
+  assert.equal(M.sinPermisoDeModerar({ message: 'Failed to fetch' }), false);
+  assert.equal(M.sinPermisoDeModerar(null), false);
+});

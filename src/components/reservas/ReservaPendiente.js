@@ -39,7 +39,7 @@ export default function ReservaPendiente({ reserva, onVer, onCancelar }) {
       <Text style={styles.estado}>{textoDePendiente(r)}</Text>
       {r.cuota ? (
         <Text style={styles.monto}>
-          {r.modalidad === 'capitanes' ? 'Cada capitán' : 'Cada uno'}: {formatCLP(r.cuota)}
+          {cupos <= 1 ? 'Total' : r.modalidad === 'capitanes' ? 'Cada capitán' : 'Cada uno'}: {formatCLP(r.cuota)}
         </Text>
       ) : null}
       <View style={styles.botones}>
@@ -47,7 +47,7 @@ export default function ReservaPendiente({ reserva, onVer, onCancelar }) {
             «El grupo». El nombre del botón dice cuál de las dos pasa. */}
         <Button
           variant={puedeRetomarPago(r) ? 'primary' : 'secondary'}
-          label={puedeRetomarPago(r) ? 'Continuar al pago' : cupos > 1 ? 'Ver el grupo' : 'Ver'}
+          label={puedeRetomarPago(r) ? 'Ir a pagar' : cupos > 1 ? 'Ver el grupo' : 'Ver'}
           onPress={() => onVer(r)}
           style={{ flex: 1 }}
         />
@@ -72,5 +72,5 @@ const styles = StyleSheet.create({
   cuando: { fontFamily: F.medium, fontSize: 12.5, color: C.textSecondary, marginTop: 2 },
   estado: { fontFamily: F.bold, fontSize: 13, color: C.textPrimary, marginTop: 10 },
   monto: { fontFamily: F.medium, fontSize: 12, color: C.textSecondary, marginTop: 3 },
-  botones: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  botones: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
 });
