@@ -784,9 +784,9 @@ export default function ManageMatchScreen({ route, navigation }) {
                             <TrueScoreChip score={r.trust_score} conNivel />
                           </View>
                           <Text style={styles.historyText}>
-                            {r.partidos_jugados > 0
-                              ? `${r.partidos_jugados} ${r.partidos_jugados === 1 ? 'partido jugado' : 'partidos jugados'} · ${r.asistencias_confirmadas} confirmados con GPS`
-                              : 'Sin partidos jugados todavía'}
+                            {r.asistencias_confirmadas > 0
+                              ? `${r.asistencias_confirmadas} ${r.asistencias_confirmadas === 1 ? 'partido verificado' : 'partidos verificados'}`
+                              : 'Sin partidos verificados todavía'}
                             {r.edad ? ` · ${r.edad} años` : ''}
                           </Text>
                         </View>

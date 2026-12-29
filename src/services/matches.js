@@ -3,6 +3,7 @@ import { crearRegistroDeColumnas } from '../utils/columnasOpcionales';
 import { cargarClubesDePartido } from '../utils/clubesDePartidoQuery.js';
 import { ordenarPartidos, aplicarOrdenYCursor } from '../utils/paginacionPartidos.js';
 import { nombrePuntaje } from '../utils/trueScore.js';
+import { asistenciasVerificadas } from '../utils/playerMeta.js';
 import { cancelarConMotivo } from '../utils/motivoDeCancelacion.js';
 import { cajaDeBusqueda } from '../utils/cajaDeBusqueda.js';
 import { choqueDeAgendaPropia } from '../utils/agendaPropia.js';
@@ -1204,8 +1205,14 @@ export async function getMatchRequests(matchId) {
 
   const { data: profs } = await supabase
     .from('profiles')
-    .select('id, username, foto_url, trust_score, edad, comuna, posicion_preferida, partidos_jugados, asistencias_confirmadas')
+    .select('id, username, foto_url, trust_score, edad, comuna, posicion_preferida, asistencias_confirmadas')
     .in('id', ids);
+  // Si no llegan las filas, queda el contador del perfil.
+  const { data: verificadas } = await supabase
+    .from('attendees')
+    .select('id_jugador')
+    .in('id_jugador', ids)
+    .eq('estado', 'confirmado_gps');
   const byId = new Map((profs || []).map((p) => [p.id, p]));
 
   return {
@@ -1220,8 +1227,10 @@ export async function getMatchRequests(matchId) {
         edad: p.edad ?? null,
         comuna: p.comuna || null,
         posicion_preferida: p.posicion_preferida || null,
-        partidos_jugados: p.partidos_jugados ?? 0,
-        asistencias_confirmadas: p.asistencias_confirmadas ?? 0,
+        asistencias_confirmadas: asistenciasVerificadas(
+          p.asistencias_confirmadas,
+          (verificadas || []).filter((v) => v.id_jugador === a.id_jugador).length,
+        ),
         solicitado_at: a.inscrito_at,
       };
     }),

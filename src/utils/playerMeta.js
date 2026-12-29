@@ -392,6 +392,16 @@ export function contadoresDeAsistencia(history, conteo = null) {
 }
 
 /**
+ * Cuántas asistencias verificadas mostrar. El contador del perfil no suma los
+ * partidos entre clubes ni otros cierres que sí marcan la nómina, y salía
+ * «0 verificados» junto a una tasa del 100 %. Las filas, en cambio, se pierden
+ * si se borra el partido. Vale la mayor de las dos.
+ */
+export function asistenciasVerificadas(contador, filas) {
+  return Math.max(Number(contador) || 0, Number(filas) || 0);
+}
+
+/**
  * El club que muestra la ficha del perfil.
  *
  * En el perfil PROPIO es el club activo, el mismo que el Inicio muestra como

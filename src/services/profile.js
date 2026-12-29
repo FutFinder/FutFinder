@@ -4,7 +4,7 @@ import { buildBuscarJugadoresParams } from '../utils/buscarJugadoresParams';
 import { COLUMNAS_PUBLICAS } from './perfilColumnas';
 import { esFaltaDeEsquema } from '../utils/cambioRpc.js';
 import {
-  contadoresDeAsistencia, cuentaComoParticipacion, esProximoPartido, ESTADOS_PARTICIPACION,
+  asistenciasVerificadas, contadoresDeAsistencia, cuentaComoParticipacion, esProximoPartido, ESTADOS_PARTICIPACION,
 } from '../utils/playerMeta.js';
 import { leerUsuarioLocal } from './sesionLocal';
 import { cerrarSiLaCuentaNoExiste } from './cuentaEliminada';
@@ -438,10 +438,9 @@ export function deriveStats(profile, history, conteo = null) {
 
   return {
     // `partidos_jugados` es un contador de la BD; hoy nada lo incrementa, así
-    // que en la práctica vale 0. Se usa `asistencias_confirmadas` como la
-    // cifra real de partidos jugados y verificados por GPS.
-    partidos_jugados: profile.asistencias_confirmadas ?? 0,
-    asistencias_confirmadas: profile.asistencias_confirmadas ?? 0,
+    // que en la práctica vale 0. La cifra real son las asistencias verificadas.
+    partidos_jugados: asistenciasVerificadas(profile.asistencias_confirmadas, confirmados),
+    asistencias_confirmadas: asistenciasVerificadas(profile.asistencias_confirmadas, confirmados),
     mvps: profile.mvps ?? 0,
     // Inscripciones vigentes (partido futuro, sin cancelar).
     inscritos: rows.filter((h) => esProximoPartido(h)).length,
