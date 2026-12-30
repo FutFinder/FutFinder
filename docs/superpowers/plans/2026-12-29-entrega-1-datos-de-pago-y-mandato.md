@@ -47,4 +47,4 @@
 - [x] Ningún texto promete «precio completo» ni «1 a 2 días hábiles»
 
 ### 5. Cierre
-- [x] `npm run verify` · [x] revisión independiente · [x] notas de memoria · [ ] commit y push cuando la migración esté en producción
+- [x] `npm run verify` · [x] revisión independiente · [x] notas de memoria · [x] commit y push cuando la migración esté en producción

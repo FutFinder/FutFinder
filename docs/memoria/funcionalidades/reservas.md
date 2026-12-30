@@ -346,9 +346,9 @@ Comprobado tocándolo: pedir desde un club, ver la tarjeta en el otro, rechazar,
 - **248:** la agenda y el detalle del recinto traen `partes_pagadas`/`partes_total` (cupos: `n_jugadores`, 2 capitanes); sin la migración la app no afirma cuántos pagaron.
 - **249:** dueño y administradores reciben `reserva_confirmada`/`reserva_cancelada` con `data.paraRecinto`, que abre `ReservaRecinto`. No requiere desplegar `send-push`.
 
-## Datos de pago del recinto (migración 279, construida el 2026-12-29, SIN aplicar en producción)
+## Datos de pago del recinto (migración 279, aplicada en producción el 2026-12-29)
 
-Diseño: `docs/superpowers/specs/2026-12-29-pagos-y-liquidaciones-a-recintos-design.md`. Va primero la migración y después el cliente.
+Diseño: `docs/superpowers/specs/2026-12-29-pagos-y-liquidaciones-a-recintos-design.md`.
 
 - **El recinto recibe su precio menos el costo de la pasarela** (3,19 % + IVA: $30.000 → $1.139). Se congela al confirmar en `reserva_descuentos_pasarela`; cancelada vale 0, y las reservas viejas con `reserva_comisiones` no lo pagan. El jugador no lo ve. Ningún texto puede prometer el precio completo (hay prueba).
 - **Datos bancarios:** `DatosPagoRecintoScreen`, sólo el dueño y siempre con dos pasos (`aal2`, `MFA_REQUERIDA`), aunque la exigencia al personal esté apagada. Cambiar la cuenta la deja sin confirmar. El RUT y la cuenta no van a avisos ni a la consola.
