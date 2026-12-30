@@ -52,7 +52,7 @@
 --       exactamente precio_total.
 --   23. `recalcular_cuota_reserva`: $28.000 de 3 a 4 → 7.350 (29.400 / 4).
 --   24. «recinto»: `admin_reserva_detalle` de una reserva nueva → comisión 0,
---       neto = precio_total, y no trae cargo_servicio, total_jugador ni
+--       neto = precio_total menos la pasarela (279), y no trae cargo_servicio, total_jugador ni
 --       cuota; 24b, lo mismo para una `jugadores` (cuya cuota trae el cargo).
 --   25. `anon` no ejecuta `mis_reservas` ni `detalle_reserva`.
 --   26. `mis_reservas.cuota` de una completa = total_jugador (21.000), la
@@ -645,10 +645,12 @@ begin
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_dueno, 'role', 'authenticated')::text);
   v_j := public.admin_reserva_detalle(v_cap);
   if (v_j->>'comision')::int is distinct from 0
-     or (v_j->>'neto')::int is distinct from 28000
+     -- Desde la 279 paga la pasarela: 28.000 × 3,19 % + IVA = 1.063.
+     or (v_j->>'descuento_pasarela')::int is distinct from 1063
+     or (v_j->>'neto')::int is distinct from 26937
      or (v_j->>'precio_total')::int is distinct from 28000
      or (v_j::jsonb ? 'cargo_servicio') or (v_j::jsonb ? 'total_jugador') or (v_j::jsonb ? 'cuota') then
-    raise exception 'FALLÓ (caso 24): el recinto debería ver comisión 0, neto 28000 y nada del cargo: %', v_j::text;
+    raise exception 'FALLÓ (caso 24): el recinto debería ver comisión 0, pasarela 1063, neto 26937 y nada del cargo: %', v_j::text;
   end if;
   -- 24b: la de `jugadores` del caso 23 (cuota 7.350 con cargo): el recinto
   -- no ve ni el cargo, ni el total del jugador, ni la cuota que lo delata.
@@ -660,7 +662,7 @@ begin
      or (v_j::jsonb ? 'cargo_servicio') or (v_j::jsonb ? 'total_jugador') or (v_j::jsonb ? 'cuota') then
     raise exception 'FALLÓ (caso 24b): el detalle del recinto de una jugadores no debe traer cargo, total ni cuota: %', v_j::text;
   end if;
-  raise notice 'OK (caso 24): el recinto ve comisión 0 y neto = precio_total, sin cargo, total ni cuota';
+  raise notice 'OK (caso 24): el recinto ve comisión 0 y neto = precio_total menos la pasarela, sin cargo, total ni cuota';
 
   -- ── Caso 25: anon no ejecuta las lecturas nuevas ───────────────
   execute 'set local role anon';
