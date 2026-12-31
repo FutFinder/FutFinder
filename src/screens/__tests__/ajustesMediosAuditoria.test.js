@@ -87,7 +87,7 @@ test('#165: pedir otro correo olvida la cuenta guardada; al salir se guarda el v
   assert.match(cambio, /forgetRememberedAccount\(\)/);
   const salida = pantalla.slice(pantalla.indexOf('const handleLogout'), pantalla.indexOf('const handleExportData'));
   assert.ok(salida.indexOf('recordarCorreoVigente()') > 0);
-  assert.ok(salida.indexOf('recordarCorreoVigente()') < salida.indexOf('await signOut()'));
+  assert.ok(salida.indexOf('recordarCorreoVigente()') < salida.indexOf('await signOut('));
 });
 
 test('#167: cada interruptor se anuncia con el título de su fila', () => {

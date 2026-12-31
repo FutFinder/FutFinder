@@ -143,6 +143,13 @@ export async function estadoDelPermisoPush() {
   }
 }
 
+/** Al cerrar la sesión en todos los equipos: ninguno sigue recibiendo avisos. */
+export async function borrarTodosMisTokens(userId) {
+  if (!isSupabaseConfigured || !userId) return { error: null };
+  const { error } = await supabase.from('push_tokens').delete().eq('user_id', userId);
+  return { error };
+}
+
 /**
  * Borra el token del dispositivo actual al hacer logout.
  * (Si no lo borras, ese dispositivo seguirá recibiendo pushes del usuario anterior.)

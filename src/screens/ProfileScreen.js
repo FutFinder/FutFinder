@@ -334,7 +334,23 @@ export default function ProfileScreen({ navigation, route }) {
   const goSettings = () => navigation.navigate('Settings');
   const goTrustHistory = () => navigation.navigate('TrustScoreHistory');
 
-  const handleShare = async () => {
+  // Oculto en las búsquedas, el enlace sólo lo abre quien ya comparte algo
+  // contigo; a los demás les dice «no disponible». Mejor saberlo antes.
+  const esMenor = Number(profile?.edad) > 0 && Number(profile?.edad) < 18;
+  const perfilOculto = isOwnProfile && profile?.privacy_visible_in_search === false;
+  const handleShare = () => {
+    if (!perfilOculto) return compartirPerfil();
+    confirmar(
+      'Tu perfil está oculto en las búsquedas',
+      'Este enlace sólo lo podrán abrir tus amigos y quienes comparten un club o un partido contigo. '
+        + 'Para que lo abra cualquiera, enciende «Visible en búsquedas» en Ajustes.',
+      compartirPerfil,
+      { confirmar: 'Compartir igual' }
+    );
+    return undefined;
+  };
+
+  const compartirPerfil = async () => {
     if (!profile) return;
     const como = await compartirTexto(
       `Mira el perfil de @${profile.username || 'jugador'} en FutFinder${
@@ -589,7 +605,8 @@ export default function ProfileScreen({ navigation, route }) {
         showBack={route?.name === 'UserProfile'}
         title={isOwnProfile ? 'Mi perfil' : `@${profile.username || 'jugador'}`}
         onBack={() => goBackOrPartidos(navigation)}
-        onShare={handleShare}
+        // Un perfil de menor nunca es público: no se ofrece compartirlo.
+        onShare={isOwnProfile && esMenor ? undefined : handleShare}
         onEdit={goEdit}
         onSettings={goSettings}
         onReport={() => setReportOpen(true)}

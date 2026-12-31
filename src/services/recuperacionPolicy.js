@@ -88,8 +88,10 @@ export async function verificarCodigo({ email, codigo }, authClient) {
     token: codigo,
     type: 'email',
   });
+  // Sin red o con demasiados intentos el código puede estar bien: se dice lo
+  // que pasó y la pantalla lo deja escrito.
   if (error) {
-    return { session: null, necesitaMfa: false, error: { message: MENSAJES.codigoInvalido } };
+    return { session: null, necesitaMfa: false, error: { message: describeAuthError(error) } };
   }
   const session = data?.session ?? null;
   if (!isSessionUsable(session)) {

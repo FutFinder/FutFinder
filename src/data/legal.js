@@ -132,7 +132,7 @@ const privacidad = {
       ],
       lista: [
         'Editar tu perfil y tus preferencias en cualquier momento.',
-        'Descargar tus datos con «Exportar mis datos» en Ajustes: perfil, fecha de nacimiento, teléfono, partidos, amigos, clubes, reservas, pagos, movimientos de saldo, calificaciones y reportes que hiciste, tickets de soporte, cuentas que bloqueaste, historial de tu puntaje, las versiones de los términos que aceptaste y los últimos 5.000 mensajes que escribiste. No incluye lo que escribieron otras personas.',
+        'Descargar tus datos con «Exportar mis datos» en Ajustes: perfil, fecha de nacimiento, teléfono, partidos, amigos, clubes, reservas, pagos, movimientos de saldo, calificaciones y reportes que hiciste, tickets de soporte, cuentas que bloqueaste, historial de tu puntaje, las versiones de los términos que aceptaste, las fotos de tu galería, los datos de pago y acuerdos de tus recintos y los últimos 5.000 mensajes que escribiste. No incluye lo que escribieron otras personas.',
         'Elegir qué notificaciones recibes y desactivar el permiso de ubicación desde tu teléfono o navegador.',
         'Eliminar tu cuenta desde Ajustes → Cuenta.',
       ],
@@ -359,7 +359,7 @@ const eliminarCuenta = {
       titulo: 'Qué se elimina',
       parrafos: [
         'Tu perfil (nombre de usuario, foto, portada, bio, fecha de nacimiento, edad, comuna y posición), tus fotos, tu teléfono, tu ubicación, tus amistades y bloqueos, tus mensajes, tus avisos, tus inscripciones en partidos y tus preferencias.',
-        'Si tienes partidos por jugar que organizaste, se cancelan y se avisa a los inscritos. Si eras la única persona que administraba un club con integrantes, la administración pasa a quien lleva más tiempo en él.',
+        'Si tienes partidos por jugar que organizaste, se cancelan y se avisa a los inscritos. Si eras la única persona que administraba un club con integrantes, la administración pasa a un capitán y, si no hay, a quien lleva más tiempo en él.',
       ],
     },
     {

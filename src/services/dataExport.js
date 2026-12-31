@@ -13,8 +13,9 @@ import { misAceptacionesLegales } from './aceptacionLegal';
  * los términos aceptadas (migración 181), armados acá; y todo lo demás que es
  * de la persona —teléfono, ubicación guardada, reservas, pagos, movimientos de
  * saldo, calificaciones que dio, reportes que hizo, tickets, solicitudes de
- * recinto, bloqueos, historial de puntaje y los últimos 5.000 mensajes que
- * escribió— desde `exportar_mis_datos` (migración 192), porque varias de esas
+ * recinto, bloqueos, fotos de la galería, datos de pago y acuerdos de los recintos
+ * propios, historial de puntaje y los últimos 5.000 mensajes que
+ * escribió— desde `exportar_mis_datos` (migraciones 192 y 288), porque varias de esas
  * tablas el cliente no las puede leer enteras. Nada escrito por otras
  * personas (ni mensajes recibidos ni calificaciones recibidas con su autor).
  *
@@ -44,6 +45,8 @@ export async function buildMyDataExport() {
     clubes.error ? 'tus clubes' : null,
     aceptaciones.error ? 'los términos que aceptaste' : null,
     nacimiento.error ? 'tu fecha de nacimiento' : null,
+    servidor.data?.datos_de_pago_de_tus_recintos?.some((d) => d.protegido)
+      ? 'los datos de pago de tu recinto (entra con tu código de dos pasos para incluirlos)' : null,
     servidor.error ? 'reservas, pagos, mensajes y el resto de tus datos del servidor' : null,
   ].filter(Boolean);
   const delServidor = servidor.data && typeof servidor.data === 'object' ? servidor.data : {};

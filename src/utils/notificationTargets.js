@@ -304,6 +304,10 @@ export function resolveNotificationTarget(n) {
       if (data.motivo === 'salud') return { screen: 'Moderacion', params: {} };
       return { screen: 'Terminos', params: {} };
 
+    // Sobre la propia cuenta (288): cumplió 18 y ya puede aparecer en las búsquedas.
+    case 'cuenta':
+      return { screen: 'Settings', params: {} };
+
     default:
       return null;
   }

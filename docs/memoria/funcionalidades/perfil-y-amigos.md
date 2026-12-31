@@ -42,6 +42,8 @@ Editar distingue carga, error y formulario listo para no mostrar datos vacíos. 
 
 **Editar perfil y participaciones (2026-12-26).** Si falla la consulta de la fecha de nacimiento o de las fotos, se dice y se ofrece reintentar; nunca se muestra como vacío. Las fotos no se rechazan por el peso del original: el tope de 5 MB se aplica a lo que se sube, ya reducido. En el historial, quien organizó un partido pasado ve «Organizaste» (su fila sigue `inscrito`: no suma verificados ni toca el TrueScore).
 
+**Editar y compartir el perfil (migración 288, 2026-12-31; pendiente de aplicar en producción).** El flanco parte sin elegir y se puede desmarcar. «Quitar foto» y «Quitar portada» se aplican al guardar, y el archivo se borra después de confirmar. El @usuario se valida sólo si cambió; el que asigna el servidor ya cumple las reglas. Compartir un perfil oculto avisa quién lo podrá abrir, y a un menor no se le ofrece. La búsqueda de jugadores toma `_` y `%` como texto.
+
 ## Notas relacionadas
 
 - [Seguridad y privacidad](../arquitectura/seguridad-y-privacidad.md)

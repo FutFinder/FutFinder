@@ -163,10 +163,10 @@ test('el login solo navega a una ruta privada usando decideAuthDestination', () 
 test('cerrar sesión llama al proveedor y saca al usuario del área privada', () => {
   const settings = leer('screens/SettingsScreen.js');
   assert.match(settings, /import\s+\{\s*signOut\s*\}/, 'Ajustes importa signOut');
-  assert.match(settings, /await\s+signOut\(\)/, 'Ajustes llama a signOut');
+  assert.match(settings, /await\s+signOut\(\{ enTodos \}\)/, 'Ajustes llama a signOut');
 
   const auth = leer('services/auth.js');
-  assert.match(auth, /supabase\.auth\.signOut\(\)/, 'signOut debe llamar al proveedor');
+  assert.match(auth, /supabase\.auth\.signOut\(\{ scope: enTodos \? 'global' : 'local' \}\)/, 'signOut debe llamar al proveedor');
 
   // La guarda reacciona a la pérdida de sesión con un reset: sin historial que
   // permita volver atrás a una pantalla privada.

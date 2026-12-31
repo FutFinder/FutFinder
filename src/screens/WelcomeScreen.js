@@ -17,6 +17,7 @@ import { Card, SectionLabel, Button } from '../components/reservas/ui';
 import { paleta as C, fuentes as F } from '../theme/colors';
 import { getOnboardingState } from '../services/profile';
 import { signInWithGoogle, GOOGLE } from '../services/auth';
+import { useAuth } from '../contexts/AuthContext';
 import useGoogleActivo from '../utils/useGoogleActivo';
 
 /** La «G» de Google como texto, en la paleta de la app (firma de icono de `Button`). */
@@ -189,6 +190,7 @@ export default function WelcomeScreen({ navigation }) {
   const BARRA_ACCIONES = BARRA_BASE + (GOOGLE.disponible && googleActivo ? ALTO_GOOGLE : 0);
   const insets = useSafeAreaInsets();
   const [checking, setChecking] = useState(true);
+  const { isAuthenticated } = useAuth();
   const { height: windowHeight } = useWindowDimensions();
   const expandedHeroHeight = windowHeight;
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -202,8 +204,10 @@ export default function WelcomeScreen({ navigation }) {
 
   // Auth gate: si el usuario ya está logueado y completó el onboarding,
   // lo mandamos directo al Home. Si está logueado pero no terminó,
-  // lo retomamos en LocationPermission.
+  // lo retomamos en LocationPermission. Se vuelve a mirar si aparece una
+  // sesión con la portada a la vista (volvió la señal).
   useEffect(() => {
+    if (navigation.isFocused?.() === false) return undefined;
     let cancelled = false;
     (async () => {
       const state = await getOnboardingState();
@@ -220,7 +224,7 @@ export default function WelcomeScreen({ navigation }) {
       setChecking(false);
     })();
     return () => { cancelled = true; };
-  }, [navigation]);
+  }, [navigation, isAuthenticated]);
 
   // «Continuar con Google» (sólo web, ver services/auth.js). Guarda de doble
   // toque con ref; `pageshow` lo suelta si el navegador restaura la página al

@@ -26,6 +26,7 @@ import {
   getCurrentProfile,
 } from '../services/auth';
 import { isSessionUsable } from '../services/authPolicy';
+import { necesitaSegundoPaso, nivelDesdeSesion } from '../services/mfaPolicy';
 import { notify } from '../utils/notify';
 import { guardarFechaNacimiento, getOnboardingState } from '../services/profile';
 import { isSupabaseConfigured } from '../services/supabase';
@@ -267,6 +268,17 @@ export default function VerificationScreen({ navigation, route }) {
     if (!isSessionUsable(session)) {
       setLoading(false);
       setError('Código incorrecto. Inténtalo de nuevo');
+      return;
+    }
+
+    // La cuenta ya existía y tiene dos pasos: sin su código no se le puede
+    // cambiar nada. Se sigue en Login, que lo pide y entra con ella; no es un
+    // abandono, así que la sesión a medias se conserva.
+    if (necesitaSegundoPaso(nivelDesdeSesion(session))) {
+      terminadoRef.current = true;
+      abandonSignUp();
+      olvidarDatosParaVerificar();
+      navigation.reset({ index: 0, routes: [{ name: 'Login', params: { cuentaPrevia: true } }] });
       return;
     }
 

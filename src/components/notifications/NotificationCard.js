@@ -101,6 +101,7 @@ export const CATEGORY = {
   // Moderación (migración 194): es sobre la cuenta, no sobre un partido ni
   // un club.
   moderacion: 'social',
+  cuenta: 'social',
 };
 
 export const ICON = {
@@ -166,6 +167,7 @@ export const ICON = {
   complejo_admin_agregado: Shield,
   waitlist_turno_vencido: ListOrdered,
   moderacion: ShieldAlert,
+  cuenta: UserPlus,
 };
 
 /**
@@ -264,6 +266,7 @@ export const TAG = {
   complejo_admin_agregado: { label: 'RECINTO', ...VERDE },
   waitlist_turno_vencido: { label: 'PARTIDO', ...AMBAR },
   moderacion: { label: 'MODERACIÓN', ...ROJO },
+  cuenta: { label: 'TU CUENTA', ...VERDE },
 };
 
 export const FALLBACK_TAG = { label: 'AVISO', color: C.textDim, bg: alfa(C.tinta, 0.06), border: alfa(C.tinta, 0.12) };

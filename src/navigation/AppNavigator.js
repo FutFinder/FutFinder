@@ -1,5 +1,4 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
 import {
   NavigationContainer,
   createNavigationContainerRef,
@@ -106,6 +105,7 @@ import CobrosScreen from '../screens/CobrosScreen';
 import FichaRecintoScreen from '../screens/FichaRecintoScreen';
 import SolicitudRecintoScreen from '../screens/SolicitudRecintoScreen';
 import AdministradoresScreen from '../screens/AdministradoresScreen';
+import SinConexionScreen from '../screens/SinConexionScreen';
 import MainTabs from './MainTabs';
 import withAuthGuard from './withAuthGuard';
 import withTerminosVigentes from './withTerminosVigentes';
@@ -297,14 +297,16 @@ const linking = {
  *  * CreateTab intercepta el press y navega al stack CreateMatch.
  */
 export default function AppNavigator() {
-  const { isReady } = useAuth();
+  const { isReady, sinConexion, reintentarSesion } = useAuth();
 
   // La sesión tiene que quedar resuelta ANTES de montar el NavigationContainer:
   // es el dueño de `linking`, así que si lo montamos antes, un deep link
   // (ej. futfinder.cl/p/123) se procesaría sin saber todavía si hay sesión.
   if (!isReady) {
-    return <View style={styles.authLoading} />;
+    return <SinConexionScreen conectando />;
   }
+  // Hay sesión guardada pero no señal para renovarla: ni la portada ni Login.
+  if (sinConexion) return <SinConexionScreen onReintentar={reintentarSesion} />;
 
   return (
     <NavigationContainer
@@ -711,7 +713,3 @@ export default function AppNavigator() {
     </NavigationContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  authLoading: { flex: 1, backgroundColor: C.bg },
-});

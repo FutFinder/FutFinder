@@ -1,8 +1,11 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { isSessionUsable } from '../services/authPolicy';
 import { nivelDesdeSesion, necesitaSegundoPaso } from '../services/mfaPolicy';
 import { elegirDestinoPendiente } from '../utils/routing';
+import {
+  leerRespuestaDeSesion, olvidarFalloDeRenovacion, CADA_CUANTO_REINTENTA_MS,
+} from '../utils/sesionAlEntrar.js';
 import { esSalidaVoluntaria, olvidarSalidaVoluntaria } from '../utils/salidaVoluntaria.js';
 import { guardarDestinoPendiente, leerDestinoPendiente, olvidarDestinoPendiente } from '../utils/destinoPendiente';
 
@@ -32,35 +35,75 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [isReady, setIsReady] = useState(!isSupabaseConfigured);
+  // Hay una sesión guardada que no se pudo renovar por falta de señal.
+  const [sinConexion, setSinConexion] = useState(false);
+  const montadoRef = useRef(true);
   // Arranca con lo que haya quedado de una recarga en medio del alta (web).
   const pendingRef = useRef(leerDestinoPendiente());
   // ¿Había alguien adentro? Lo lee el aviso de SIGNED_OUT, que vive en un
   // efecto de una sola vez.
   const autenticadoRef = useRef(false);
 
+  const leerSesion = useCallback(async () => {
+    try {
+      const leida = leerRespuestaDeSesion(await supabase.auth.getSession());
+      if (!montadoRef.current) return;
+      setSinConexion(leida.sinConexion);
+      setSession(leida.session);
+    } catch (e) {
+      // Si leer la sesión falla (el almacén seguro del teléfono no responde,
+      // un dato corrupto), es «sin sesión» y a Login. Sin esto `isReady` no
+      // llegaba nunca a true y la app se quedaba en blanco.
+      console.warn('[FutFinder] getSession falló, se sigue sin sesión:', e?.message || e);
+      if (!montadoRef.current) return;
+      setSinConexion(false);
+      setSession(null);
+    }
+    setIsReady(true);
+  }, []);
+
+  // supabase-js recuerda el último fallo 60 s y lo devuelve sin volver a
+  // pedir nada: con eso «Reintentar» no hacía nada. Se olvida antes de leer.
+  // Es un campo interno: si algún día cambia de nombre, queda el reintento de
+  // abajo, que pasa solo esos 60 s.
+  const reintentarSesion = useCallback(() => {
+    olvidarFalloDeRenovacion(supabase.auth);
+    return leerSesion();
+  }, [leerSesion]);
+
+  // Mientras no hay señal se vuelve a intentar solo, uno tras otro (nunca dos
+  // a la vez), y en la web también apenas el navegador avisa que hay red.
+  useEffect(() => {
+    if (!sinConexion) return undefined;
+    let t = null;
+    let vivo = true;
+    const otra = () => {
+      t = setTimeout(async () => { await leerSesion(); if (vivo) otra(); }, CADA_CUANTO_REINTENTA_MS);
+    };
+    otra();
+    const web = typeof window !== 'undefined' && window.addEventListener ? window : null;
+    web?.addEventListener('online', reintentarSesion);
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+      web?.removeEventListener('online', reintentarSesion);
+    };
+  }, [sinConexion, leerSesion, reintentarSesion]);
+
   useEffect(() => {
     if (!isSupabaseConfigured) return;
 
     let mounted = true;
 
-    supabase.auth.getSession()
-      .then(({ data }) => {
-        if (!mounted) return;
-        setSession(data?.session ?? null);
-        setIsReady(true);
-      })
-      // Si leer la sesión falla (el almacén seguro del teléfono no responde,
-      // un dato corrupto), es «sin sesión» y a Login. Sin esto `isReady` no
-      // llegaba nunca a true y la app se quedaba en blanco.
-      .catch((e) => {
-        console.warn('[FutFinder] getSession falló, se sigue sin sesión:', e?.message || e);
-        if (!mounted) return;
-        setSession(null);
-        setIsReady(true);
-      });
+    montadoRef.current = true;
+    leerSesion();
 
     const { data: sub } = supabase.auth.onAuthStateChange((evento, newSession) => {
       if (!mounted) return;
+      // El primer aviso repite lo que ya resuelve `leerSesion`, pero sin decir
+      // si faltó la red: vacío no aporta nada.
+      if (evento === 'INITIAL_SESSION' && !newSession) return;
+      setSinConexion(false);
       // Una sesión nueva termina cualquier salida voluntaria anterior.
       if (evento === 'SIGNED_IN') olvidarSalidaVoluntaria();
       // Cerrar la sesión de una cuenta que estaba adentro no deja destino para
@@ -76,9 +119,10 @@ export function AuthProvider({ children }) {
 
     return () => {
       mounted = false;
+      montadoRef.current = false;
       sub?.subscription?.unsubscribe?.();
     };
-  }, []);
+  }, [leerSesion]);
 
   const setPendingDestination = (destination) => {
     // Nada de destino heredado tras un «Cerrar sesión».
@@ -109,6 +153,8 @@ export function AuthProvider({ children }) {
     session,
     user: session?.user ?? null,
     isReady,
+    sinConexion,
+    reintentarSesion,
     isAuthenticated,
     mfaPendiente,
     setPendingDestination,

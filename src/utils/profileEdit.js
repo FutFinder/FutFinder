@@ -152,6 +152,8 @@ export function rutaDeFotoDePerfil(userId, tipo, ext) {
  * @param {object} deps
  * @param {object|null} deps.pendingAvatar   asset local en espera, o null
  * @param {object|null} deps.pendingBanner   asset local en espera, o null
+ * @param {boolean} deps.quitarAvatar  dejar el perfil sin foto (si no hay una nueva)
+ * @param {boolean} deps.quitarBanner  lo mismo con la portada
  * @param {string|null} deps.oldAvatarPath   path en Storage del avatar actual
  * @param {string|null} deps.oldBannerPath   path en Storage de la portada actual
  * @param {(asset) => Promise<{url,path,error}>} deps.uploadAvatarFile
@@ -162,6 +164,8 @@ export function rutaDeFotoDePerfil(userId, tipo, ext) {
 export async function commitProfileSave({
   pendingAvatar = null,
   pendingBanner = null,
+  quitarAvatar = false,
+  quitarBanner = false,
   oldAvatarPath = null,
   oldBannerPath = null,
   uploadAvatarFile,
@@ -188,8 +192,8 @@ export async function commitProfileSave({
   }
 
   const { error: updateError } = await updateProfile({
-    foto_url: newAvatar?.url,
-    banner_url: newBanner?.url,
+    foto_url: newAvatar ? newAvatar.url : quitarAvatar ? null : undefined,
+    banner_url: newBanner ? newBanner.url : quitarBanner ? null : undefined,
   });
 
   if (updateError) {
@@ -202,10 +206,10 @@ export async function commitProfileSave({
 
   // Confirmado: recién ahora es seguro borrar la imagen anterior. La
   // comparación de rutas es la última red: nunca se borra la que quedó en uso.
-  if (newAvatar && oldAvatarPath && oldAvatarPath !== newAvatar.path) {
+  if ((newAvatar || quitarAvatar) && oldAvatarPath && oldAvatarPath !== newAvatar?.path) {
     await removeFile(oldAvatarPath).catch(() => {});
   }
-  if (newBanner && oldBannerPath && oldBannerPath !== newBanner.path) {
+  if ((newBanner || quitarBanner) && oldBannerPath && oldBannerPath !== newBanner?.path) {
     await removeFile(oldBannerPath).catch(() => {});
   }
 

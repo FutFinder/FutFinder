@@ -58,7 +58,12 @@ export default function LoginScreen({ navigation, route }) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [banner, setBanner] = useState(null);
+  // Viene de «Crear cuenta» con un correo que ya tenía cuenta y dos pasos.
+  const [banner, setBanner] = useState(() => (route?.params?.cuentaPrevia ? {
+    type: 'info',
+    title: 'Ya tenías una cuenta con este correo',
+    message: 'Ingresa el código de tu app de autenticación para entrar con ella. Tu contraseña no cambió.',
+  } : null));
   const [remembered, setRemembered] = useState(null);
   // Segundo paso: quien activó la verificación en dos pasos presenta el código
   // de su app de autenticación después de la contraseña.

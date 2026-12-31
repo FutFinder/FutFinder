@@ -171,10 +171,12 @@ export default function EditProfileScreen({ navigation, route }) {
   const escribioFecha = Boolean(nacimiento.dd || nacimiento.mm || nacimiento.yyyy);
   const [bio, setBio] = useState('');
   const [posiciones, setPosiciones] = useState(['sin_definir']);
-  const [flanco, setFlanco] = useState('derecho');
+  const [flanco, setFlanco] = useState(null); // null: no lo ha elegido
   const [region, setRegion] = useState('');
   const [comuna, setComuna] = useState('');
   const [fotoUrl, setFotoUrl] = useState(null);
+  // Quitar queda como cambio local, igual que elegir una nueva: se aplica al
+  // guardar. La marca es que ya no hay url y el perfil guardado sí la tenía.
   const [bannerUrl, setBannerUrl] = useState(null);
   const [modalidad, setModalidad] = useState(null);
   const [nivel, setNivel] = useState(null);
@@ -230,7 +232,7 @@ export default function EditProfileScreen({ navigation, route }) {
       } else {
         setPosiciones(['sin_definir']);
       }
-      setFlanco(p.flanco || 'derecho');
+      setFlanco(p.flanco || null);
       setRegion(p.region || '');
       setComuna(p.comuna || '');
       setFotoUrl(p.foto_url || null);
@@ -354,12 +356,18 @@ export default function EditProfileScreen({ navigation, route }) {
     });
   };
 
+  const quitaFoto = !pendingAvatar && !fotoUrl && !!initialProfile?.foto_url;
+  const quitaPortada = !pendingBanner && !bannerUrl && !!initialProfile?.banner_url;
+
   const validate = () => {
-    if (!username.trim()) return 'El @usuario no puede estar vacío';
-    if (username.length < 3) return 'El @usuario debe tener al menos 3 caracteres';
-    if (username.length > 20) return 'El @usuario no puede tener más de 20 caracteres';
-    if (!/^[a-zA-Z0-9_]+$/.test(username))
-      return 'El @usuario solo puede tener letras, números y guion bajo';
+    // Las reglas son para un @ nuevo: el que ya tiene no le impide guardar.
+    if (username.trim() !== (initialProfile?.username || '')) {
+      if (!username.trim()) return 'El @usuario no puede estar vacío';
+      if (username.length < 3) return 'El @usuario debe tener al menos 3 caracteres';
+      if (username.length > 20) return 'El @usuario no puede tener más de 20 caracteres';
+      if (!/^[a-zA-Z0-9_]+$/.test(username))
+        return 'El @usuario solo puede tener letras, números y guion bajo';
+    }
     // Es opcional acá: sólo se valida si empezó a escribirla.
     if (escribioFecha) {
       const r = validarFechaNacimiento(nacimiento.dd, nacimiento.mm, nacimiento.yyyy);
@@ -403,16 +411,19 @@ export default function EditProfileScreen({ navigation, route }) {
     const { error, newAvatarUrl, newBannerUrl } = await commitProfileSave({
       pendingAvatar,
       pendingBanner,
+      quitarAvatar: quitaFoto,
+      quitarBanner: quitaPortada,
       oldAvatarPath: pathFromPublicUrl(initialProfile?.foto_url, 'avatars'),
       oldBannerPath: pathFromPublicUrl(initialProfile?.banner_url, 'avatars'),
       uploadAvatarFile,
       uploadBannerFile,
       updateProfile: ({ foto_url, banner_url }) => {
         const patch = {
-          username: username.trim(),
+          // Sólo si cambió: el servidor asignó alguno que hoy no pasaría la regla.
+          ...(username.trim() !== (initialProfile?.username || '') ? { username: username.trim() } : {}),
           bio: bio.trim() || null,
           posicion_preferida: posiciones,
-          flanco,
+          flanco: flanco || null,
           region: region || null,
           comuna: comuna || null,
           modalidad: modalidad || null,
@@ -464,7 +475,7 @@ export default function EditProfileScreen({ navigation, route }) {
       setBannerUrl(newBannerUrl);
       setPendingBanner(null);
     }
-    setInitialProfile((prev) => (prev ? { ...prev, foto_url: newAvatarUrl || prev.foto_url, banner_url: newBannerUrl || prev.banner_url } : prev));
+    setInitialProfile((prev) => (prev ? { ...prev, foto_url: newAvatarUrl || (quitaFoto ? null : prev.foto_url), banner_url: newBannerUrl || (quitaPortada ? null : prev.banner_url) } : prev));
 
     // El nombre va aparte (metadatos de la cuenta) y sólo si cambió.
     if (limpiarNombre(nombre) !== nombreGuardado) {
@@ -493,7 +504,7 @@ export default function EditProfileScreen({ navigation, route }) {
   // suben). Se compara con el perfil tal como se cargó.
   const hayCambios = (() => {
     if (loadStatus !== 'ready' || !initialProfile) return false;
-    if (pendingAvatar || pendingBanner) return true;
+    if (pendingAvatar || pendingBanner || quitaFoto || quitaPortada) return true;
     const p = initialProfile;
     const posIniciales = Array.isArray(p.posicion_preferida) && p.posicion_preferida.length
       ? p.posicion_preferida
@@ -504,7 +515,7 @@ export default function EditProfileScreen({ navigation, route }) {
       || escribioFecha
       || bio !== (p.bio || '')
       || posiciones.join('|') !== posIniciales.join('|')
-      || flanco !== (p.flanco || 'derecho')
+      || (flanco || null) !== (p.flanco || null)
       || region !== (p.region || '')
       || comuna !== (p.comuna || '')
       || (modalidad || null) !== (p.modalidad || null)
@@ -627,8 +638,34 @@ export default function EditProfileScreen({ navigation, route }) {
                   <Text style={styles.avatarHint}>
                     {pendingAvatar
                       ? 'Foto lista — pulsa «Guardar cambios» para aplicarla'
+                      : quitaFoto || quitaPortada
+                      ? 'Pulsa «Guardar cambios» para quitarla'
                       : 'Toca el avatar para cambiar tu foto'}
                   </Text>
+                  {fotoUrl || pendingAvatar || bannerUrl || pendingBanner ? (
+                    <View style={styles.quitarFila}>
+                      {fotoUrl || pendingAvatar ? (
+                        <Pressable
+                          onPress={() => { setPendingAvatar(null); if (!pendingAvatar) setFotoUrl(null); }}
+                          disabled={saving}
+                          accessibilityRole="button"
+                          hitSlop={8}
+                        >
+                          <Text style={styles.quitarTexto}>{pendingAvatar ? 'Descartar foto nueva' : 'Quitar foto'}</Text>
+                        </Pressable>
+                      ) : null}
+                      {bannerUrl || pendingBanner ? (
+                        <Pressable
+                          onPress={() => { setPendingBanner(null); if (!pendingBanner) setBannerUrl(null); }}
+                          disabled={saving}
+                          accessibilityRole="button"
+                          hitSlop={8}
+                        >
+                          <Text style={styles.quitarTexto}>{pendingBanner ? 'Descartar portada nueva' : 'Quitar portada'}</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
               </View>
 
@@ -707,7 +744,7 @@ export default function EditProfileScreen({ navigation, route }) {
                           key={f.value}
                           label={f.label}
                           active={flanco === f.value}
-                          onPress={() => setFlanco(f.value)}
+                          onPress={() => setFlanco((v) => (v === f.value ? null : f.value))}
                           flex
                         />
                       ))}
@@ -1016,6 +1053,8 @@ const styles = StyleSheet.create({
     position: 'absolute', bottom: -2, right: -2, width: 30, height: 30, borderRadius: 15,
     backgroundColor: C.green, borderWidth: 3, borderColor: C.surface, alignItems: 'center', justifyContent: 'center',
   },
+  quitarFila: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 18, marginTop: 12 },
+  quitarTexto: { fontFamily: F.bold, color: C.textSecondary, fontSize: 12.5, textDecorationLine: 'underline' },
   avatarHint: { fontFamily: F.medium, color: C.textMuted, fontSize: 11.5, marginTop: 10, textAlign: 'center' },
 
   fieldLabel: { fontFamily: F.bold, color: C.textSecondary, fontSize: 12, marginTop: 14 },

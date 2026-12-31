@@ -249,6 +249,7 @@ export default function ReportarProblemaScreen({ navigation }) {
             placeholderTextColor={C.textMuted}
             value={title}
             onChangeText={setTitle}
+            maxLength={200}
           />
 
           <Text style={[styles.fieldLabel, { marginTop: 16 }]}>Descripción</Text>

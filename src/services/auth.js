@@ -27,7 +27,7 @@ import { olvidarIntencion } from '../utils/intencionDeReserva';
 import { olvidarDatosDeLaCuenta } from '../utils/datosLocales';
 import { cerrarSesionEnOrden } from '../utils/cierreDeSesion';
 import { limpiarNombre } from '../utils/saludo';
-import { unregisterPushToken } from './notifications';
+import { unregisterPushToken, borrarTodosMisTokens } from './notifications';
 import { leerUsuarioLocal } from './sesionLocal';
 import { conCaptcha } from './captcha';
 
@@ -198,6 +198,12 @@ export async function completeSignUpPassword({ email }) {
     olvidarPasswordPendiente();
     return { error: null, applied: true };
   }
+  // La cuenta ya tenía esa misma contraseña (o la guardó un intento cuya
+  // respuesta se perdió): es lo que se quería, no un fallo.
+  if (error.code === 'same_password' || error.error_code === 'same_password') {
+    olvidarPasswordPendiente();
+    return { error: null, applied: true };
+  }
   const debil = error.code === 'weak_password' || error.error_code === 'weak_password';
   if (debil) olvidarPasswordPendiente();
   return { error: { message: describeAuthError(error) }, applied: false, rechazada: debil };
@@ -281,7 +287,12 @@ export async function fijarPasswordRecuperada({ password, confirmacion }) {
   return fijarNuevaPassword({ password, confirmacion }, supabase.auth);
 }
 
-export async function signOut() {
+/**
+ * Cierra la sesión SÓLO en este equipo. Vale también para soltar una sesión a
+ * medias (código de dos pasos, recuperación): abandonar un paso acá no puede
+ * sacar a la persona de su teléfono. `enTodos` cierra además las otras.
+ */
+export async function signOut({ enTodos = false } = {}) {
   // Salida pedida por la persona: la guarda de la pantalla privada no anota
   // destino pendiente ni manda a Login (ver utils/salidaVoluntaria.js).
   marcarSalidaVoluntaria();
@@ -299,9 +310,10 @@ export async function signOut() {
   // delete sale como anon y la base lo rechaza (ver utils/cierreDeSesion.js).
   const resultado = await cerrarSesionEnOrden({
     usuarioActual: async () => (await supabase.auth.getSession())?.data?.session?.user?.id ?? null,
-    darDeBajaToken: (uid) => unregisterPushToken(uid),
+    // En todos los equipos: ninguno debe seguir recibiendo sus avisos.
+    darDeBajaToken: (uid) => (enTodos ? borrarTodosMisTokens(uid) : unregisterPushToken(uid)),
     cerrar: async () => {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut({ scope: enTodos ? 'global' : 'local' });
       return { error };
     },
   });

@@ -26,6 +26,8 @@ Las preferencias de partidos, clubes, chat y amistades sólo cancelan el push ex
 
 **Hay tipos que empujan siempre, y ahora está dicho.** `isPushAllowed` falla abierto, lo cual está bien para un tipo desconocido; el problema era que tipos que la propia app crea caían ahí por olvido. `PUSH_SIEMPRE` es el inventario explícito de lo que queda fuera de las cuatro preferencias: `complejo_admin_agregado`, toda la familia `reserva_*`, `balance_cargado` y `waitlist_turno_vencido`. No cambia el comportamiento —siguen empujando— pero lo vuelve una decisión. Poder silenciarlos necesita una columna nueva y su interruptor en Ajustes: `notif_matches`, `notif_clubs`, `notif_chat` y `notif_friends` no cubren ni plata ni administración de recintos.
 
+**Tipo `cuenta` (migración 288).** Avisa una vez al cumplir 18 que ya se puede activar «Visible en búsquedas» (no se activa solo) y abre Ajustes. Va en `PUSH_SIEMPRE`.
+
 **`complejo_admin_agregado` no tenía destino** (migración 60): tocarlo respondía «No pudimos abrir este aviso», sobre el único sitio donde esa persona puede ejercer lo que le acaban de dar. Lleva `complejoId`, que es justo lo que pide `PanelRecinto`, y ahí va desde el 22-09. **Un tipo nuevo no llega a los teléfonos hasta que `send-push` se redespliega**, porque `pushLogic.ts` viaja dentro de la función: la 47c se acompañó de la versión 8, y **la desplegada hoy es la versión 10 (2026-10-16)**, según `supabase/functions/despliegues.json`, que guarda además el hash de cada archivo tal como se desplegó (una prueba falla si el archivo del repositorio ya no lo da). Al desplegar hay que actualizar ese archivo a mano.
 
 ## Pantallas y dependencias

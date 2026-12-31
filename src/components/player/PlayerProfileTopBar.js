@@ -80,14 +80,16 @@ export default function PlayerProfileTopBar({
           40 px el título quedaba en «M…». Medido en el navegador, no
           estimado. Meterlo acá exige darle dos filas a esta barra, como ya
           tienen Clubes y Chat, y eso es un cambio de diseño aparte. */}
-      <Pressable
-        onPress={onShare}
-        accessibilityRole="button"
-        accessibilityLabel={isOwnProfile ? 'Compartir mi perfil' : `Compartir el perfil de ${title}`}
-        style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-      >
-        <Share2 color={C.textPrimary} size={17} strokeWidth={2} />
-      </Pressable>
+      {onShare ? (
+        <Pressable
+          onPress={onShare}
+          accessibilityRole="button"
+          accessibilityLabel={isOwnProfile ? 'Compartir mi perfil' : `Compartir el perfil de ${title}`}
+          style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
+        >
+          <Share2 color={C.textPrimary} size={17} strokeWidth={2} />
+        </Pressable>
+      ) : null}
 
       {isOwnProfile ? (
         <>

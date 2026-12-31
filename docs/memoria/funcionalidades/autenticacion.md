@@ -107,6 +107,13 @@ Revisión como jugador nuevo en el stack local. Ahora es bienvenida → «Crear 
 
 «Crear cuenta» pide «Nombre y apellido»; antes sólo servía para armar el @usuario y se descartaba, así que el Inicio decía «¡Hola, diego_soto!». Decisión de Vicente: el nombre lo ve **sólo su dueño**. Se guarda en los **metadatos de la cuenta** (`user_metadata.nombre`, junto al `username` que el registro ya mandaba en `signInWithOtp`), no en `profiles`: mientras la 149 no esté aplicada, cualquier cuenta con sesión lee todas las columnas de `profiles` (el `select` de tabla anula los privilegios por columna). Sin migración. El Inicio saluda con el primer nombre (`utils/saludo.js`, `nombreParaSaludo`); sin nombre, con el @usuario. Se cambia en «Editar perfil» («Tu nombre · Sólo lo ves tú»), con `guardarMiNombre()` (`auth.updateUser`). Se borra con la cuenta. No entra en «Exportar mis datos» (que lee de la base, no de Auth).
 
+## Sesión: abrir, cerrar y retomar (2026-12-31)
+
+- **Sin señal no es «sin sesión».** Con el token vencido y sin red, `getSession()` responde vacío más un error de red. `AuthContext` lo distingue (`utils/sesionAlEntrar.js`, `sinConexion`) y `AppNavigator` muestra `SinConexionScreen` en vez de la portada; si la lectura tarda, «Conectando…». Reintenta solo cada 15 s y al volver la red. auth-js guarda el último fallo 60 s: «Reintentar» lo olvida antes de leer (una prueba lo comprueba contra la librería real).
+- **Cerrar sesión es sólo en este equipo**; «Cerrar en todos los equipos» va aparte en Ajustes y además borra todos los `push_tokens` de la cuenta. Soltar una sesión a medias nunca cierra las otras.
+- **«Crear cuenta» con un correo que ya tiene cuenta y dos pasos** sigue en Login, en el paso del código, y no toca la contraseña.
+- Al recuperar la contraseña, el código escrito se borra sólo si era incorrecto.
+
 ## Notas relacionadas
 
 - [Navegación](../arquitectura/navegacion.md)

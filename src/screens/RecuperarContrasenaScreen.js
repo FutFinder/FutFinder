@@ -191,7 +191,7 @@ export default function RecuperarContrasenaScreen({ navigation, route }) {
     const { error, necesitaMfa } = await verificar({ email, codigo: valor });
     setCargando(false);
     if (error) {
-      setCodigo('');
+      if (error.message === MENSAJES.codigoInvalido) setCodigo('');
       mostrar('error', 'No pudimos verificar el código', error.message);
       codigoRef.current?.focus();
       return;

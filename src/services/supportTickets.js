@@ -143,7 +143,11 @@ export async function submitSupportTicket({ category, title, description, screen
       };
     }
     console.error('[FutFinder] submitSupportTicket:', error.code || '', error.message || error);
-    return { data: null, error };
+    // El texto de la base viene en inglés y no dice qué corregir.
+    const message = error.code === '23514'
+      ? 'El asunto o la descripción son muy largos. Acórtalos e inténtalo de nuevo.'
+      : error.details === 'RATE_LIMIT' ? error.message : 'Revisa tu conexión e inténtalo de nuevo.';
+    return { data: null, error: { message } };
   }
 
   avisarAlEquipo(data.id);

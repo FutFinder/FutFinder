@@ -763,7 +763,8 @@ export default function SettingsScreen({ navigation }) {
   // arriba (la pide). Antes esto mandaba un enlace que la app no sabía abrir;
   // ahora lleva al mismo flujo con código de Iniciar sesión.
   const handleForgotPassword = () => {
-    closePasswordModal();
+    if (modal === 'email') closeEmailModal();
+    else closePasswordModal();
     navigation.navigate('RecuperarContrasena', { desdeAjustes: true });
   };
 
@@ -814,14 +815,16 @@ export default function SettingsScreen({ navigation }) {
     await saveRememberedAccount({ email: guardar, username: profile?.username || recordada?.username });
   };
 
-  const handleLogout = () => {
+  const handleLogout = ({ enTodos = false } = {}) => {
     confirmar(
-      'Cerrar sesión',
-      '¿Seguro que quieres salir de tu cuenta?',
+      enTodos ? 'Cerrar en todos los equipos' : 'Cerrar sesión',
+      enTodos
+        ? 'Se cierra tu sesión en este equipo y en todos los demás, y dejan de recibir tus avisos.'
+        : 'Sales de tu cuenta en este equipo. En los demás sigues con tu sesión abierta.',
       () => unaVez(async () => {
         setSaving(true);
         await recordarCorreoVigente();
-        const { error } = await signOut();
+        const { error } = await signOut({ enTodos });
         if (error) {
           // La sesión sigue viva: no se manda a la bienvenida como si no.
           setSaving(false);
@@ -830,7 +833,7 @@ export default function SettingsScreen({ navigation }) {
         }
         respaldoDeSalida();
       }),
-      { confirmar: 'Cerrar sesión' },
+      { confirmar: enTodos ? 'Cerrar en todos' : 'Cerrar sesión' },
     );
   };
 
@@ -1201,7 +1204,12 @@ export default function SettingsScreen({ navigation }) {
         </Card>
 
         <View style={styles.footerBtns}>
-          <Button label="Cerrar sesión" variant="secondary" onPress={handleLogout} />
+          <Button label="Cerrar sesión" variant="secondary" onPress={() => handleLogout()} />
+          <Button
+            label="Cerrar en todos los equipos"
+            variant="secondary"
+            onPress={() => handleLogout({ enTodos: true })}
+          />
           <Pressable
             onPress={handleDeleteAccount}
             accessibilityRole="button"
@@ -1247,6 +1255,16 @@ export default function SettingsScreen({ navigation }) {
               secureTextEntry
               autoFocus
             />
+            <Pressable
+              onPress={handleForgotPassword}
+              style={{ marginTop: 8, marginBottom: 4 }}
+              accessibilityRole="link"
+            >
+              <Text style={styles.forgotLink}>¿No tienes contraseña o la olvidaste? Crea una</Text>
+            </Pressable>
+            <Text style={styles.pistaPassword}>
+              Si entras con Google, primero crea tu contraseña y después vuelve acá a cambiar el correo.
+            </Text>
             <Input
               style={[styles.input, { marginTop: 10 }]}
               placeholder="Correo nuevo"

@@ -106,6 +106,8 @@ export const PUSH_SIEMPRE = [
   // advertencia o una suspensión. Silenciarla dejaría a la persona sin saber
   // por qué ya no puede publicar.
   'moderacion',
+  // Una sola vez, al cumplir 18.
+  'cuenta',
 ];
 
 /**
