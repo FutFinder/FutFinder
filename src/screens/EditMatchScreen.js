@@ -223,6 +223,7 @@ export default function EditMatchScreen({ route, navigation }) {
   const usaAsientos = !!contadorDeJugadores(original);
   // Un partido que ya terminó no se reprograma (auditoría 60, migración 242).
   const terminado = !!original && hasFinished(original);
+  const empezo = !!original && new Date(original.hora).getTime() <= Date.now();
 
   const dirty = useMemo(() => {
     if (!form || !original) return false;
@@ -260,6 +261,7 @@ export default function EditMatchScreen({ route, navigation }) {
     if (newDt && newDt.getTime() !== origDt.getTime()) {
       out.push('la fecha y la hora');
     }
+    if (Number(form.duracion) !== Number(original.duracion_min ?? 90)) out.push('la duración');
     if (form.cancha.trim() !== (original.cancha_nombre || '')) out.push('la cancha');
     if (form.comuna !== (original.comuna || '')) out.push('la comuna');
     if (cambioDeLugar(form, original)) out.push('la dirección');
@@ -411,7 +413,7 @@ export default function EditMatchScreen({ route, navigation }) {
       edad_min: edad.min,
       edad_max: edad.max,
       recordatorio_1h: form.recordatorio1h,
-      pedir_asistencia: form.pedirAsistencia,
+      pedir_asistencia: empezo ? original.pedir_asistencia : form.pedirAsistencia,
       descripcion: form.descripcion.trim() || null,
     });
     setSaving(false);
@@ -946,9 +948,11 @@ export default function EditMatchScreen({ route, navigation }) {
                 title="Pedir confirmación de asistencia"
                 value={form.pedirAsistencia}
                 onChange={(v) => set({ pedirAsistencia: v })}
+                disabled={empezo}
                 last
               />
             </Card>
+            {empezo ? <Note>El partido ya empezó: no se puede cambiar si pide confirmar la asistencia.</Note> : null}
 
             <Field label="Descripción" hint="opcional" right={`${form.descripcion.length}/${DESC_MAX}`}>
               <Input
@@ -1180,7 +1184,7 @@ function Field({ label, hint, right, children }) {
   );
 }
 
-function ToggleRow({ title, value, onChange, last }) {
+function ToggleRow({ title, value, onChange, last, disabled = false }) {
   return (
     <View
       style={{
@@ -1193,7 +1197,7 @@ function ToggleRow({ title, value, onChange, last }) {
       }}
     >
       <Text style={{ flex: 1, fontSize: 13, fontFamily: F.bold, color: C.textPrimary }}>{title}</Text>
-      <Toggle value={value} onValueChange={onChange} accessibilityLabel={title} />
+      <Toggle value={value} onValueChange={onChange} accessibilityLabel={title} disabled={disabled} />
     </View>
   );
 }

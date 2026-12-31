@@ -870,6 +870,9 @@ function translateJoinError(msg = '') {
   if (msg.includes('EXPULSADO')) {
     return 'El organizador te sacó de este partido, así que no puedes volver a entrar.';
   }
+  if (msg.includes('CUPO_RESERVADO')) {
+    return 'El cupo que se liberó está reservado unos minutos para quien venía esperando en la lista.';
+  }
   if (msg.includes('TELEFONO_NO_VERIFICADO')) {
     return 'Para inscribirte necesitas registrar tu teléfono en Ajustes → Teléfono.';
   }
@@ -928,7 +931,7 @@ export async function swapMatch(oldMatchId, newMatchId) {
     p_new: newMatchId,
   });
   if (error) return { ok: false, reason: translateJoinError(error.message), error };
-  return data;
+  return conNombreDelPuntaje(data);
 }
 
 /**
@@ -970,7 +973,7 @@ export async function cancelMatchAndJoin(oldMatchId, newMatchId) {
     p_new: newMatchId,
   });
   if (error) return { ok: false, reason: translateJoinError(error.message), error };
-  return data;
+  return conNombreDelPuntaje(data);
 }
 
 /**

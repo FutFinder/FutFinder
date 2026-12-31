@@ -1246,7 +1246,7 @@ export default function ManageMatchScreen({ route, navigation }) {
 
       {/* Cancelación destructiva */}
       <Sheet
-        visible={sheet === 'cancelar'}
+        visible={sheet === 'cancelar' && !finished && !canceled}
         onClose={() => setSheet(null)}
         title="¿Cancelar este partido?"
         subtitle={`${match.titulo} · ${formatFechaCorta(match.hora)} ${timeOf(match.hora)}`}

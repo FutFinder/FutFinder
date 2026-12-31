@@ -41,6 +41,9 @@ export function traducirChoqueDeAgenda(error) {
     return 'Ya tienes otro partido a esa hora. Elige otro horario, o cancela o sal de ese partido primero.';
   }
   // Migración 271.
+  if (msg.includes('ASISTENCIA_YA_EMPEZO')) {
+    return 'El partido ya empezó: no se puede cambiar si pide confirmar la asistencia.';
+  }
   if (msg.includes('HORA_PASADA')) {
     return 'Con ese cambio el partido ya habría empezado o terminado. Elige una hora futura.';
   }

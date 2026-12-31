@@ -76,6 +76,8 @@ begin
   select fairplay_score into n from public.profiles where id = a;
   insert into r271 values ('A ni puede confirmarlo', v like '%otro jugador%' and n = 100, v || ' ' || n);
   v := pg_temp.como(b, format('select public.fairplay_reportar(%L, %L, ''agresion_fisica'')', m, a));
+  -- 284: quien reporta tiene que haber asistido.
+  update public.attendees set estado = 'confirmado_gps' where id_partido = m and id_jugador = b;
   v := pg_temp.como(o[10], format('select usuario is not null and reportes = 2 from public.fairplay_agresiones_del_partido(%L)', m));
   insert into r271 values ('A con el reporte de otro, aparece', v = 'true', v);
   v := pg_temp.como(o[10], format('select public.fairplay_confirmar_agresion(%s)', rid));

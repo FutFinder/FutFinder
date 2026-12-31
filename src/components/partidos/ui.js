@@ -417,15 +417,17 @@ function Chevron() {
   );
 }
 
-export function Toggle({ value, onValueChange, accessibilityLabel }) {
+export function Toggle({ value, onValueChange, accessibilityLabel, disabled = false }) {
   return (
     <Pressable
       onPress={() => onValueChange(!value)}
+      disabled={disabled}
       accessibilityRole="switch"
-      accessibilityState={{ checked: !!value }}
+      accessibilityState={{ checked: !!value, disabled }}
       accessibilityLabel={accessibilityLabel}
       hitSlop={8}
       style={{
+        opacity: disabled ? 0.45 : 1,
         width: 42,
         height: 24,
         borderRadius: 12,
