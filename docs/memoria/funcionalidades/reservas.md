@@ -376,7 +376,7 @@ Diseño: `docs/superpowers/specs/2026-12-29-pagos-y-liquidaciones-a-recintos-des
 - **`pagos.ambiente`** guarda si el cobro fue de sandbox o de producción. **`conciliar-pagos`** toma los pendientes por turnos (`conciliado_at`) y sigue sin cerrar los que Flow da por pendientes.
 - **Borrar la cuenta** pide esperar si hay un cobro enviado a Flow hace menos de 20 minutos.
 
-## El día a día del recinto, migración 287 (2026-12-31, pendiente de aplicar en producción)
+## El día a día del recinto, migración 287 (2026-12-31, aplicada en producción)
 
 - **Archivos:** en `complejo-fotos`, subir, cambiar o borrar exige el mismo permiso que la ficha, y en la carpeta `canchas/` el de canchas.
 - **Organizador sin cuenta:** la reserva sigue en agenda, detalle, calendario y próximas (`left join`); la app dice «Cuenta eliminada» (`organizadorVisible`).

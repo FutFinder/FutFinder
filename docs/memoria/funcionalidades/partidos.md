@@ -116,7 +116,7 @@ Se muestran estados de carga, vacío, sin red, sin ubicación y bloqueos acciona
 - **Publicar sin saber quiénes son**: el borrador sigue abriendo con 14 y falta 1, y bajo la lista hay un botón que deja como cupos libres a los sin identificar (`soloIdentificados`).
 - **Niveles**: partido (cinco) y perfil (A–D) no se cambian; se muestra la equivalencia en Publicar, Editar y Editar perfil (`utils/equivalenciaNivel.js`).
 
-## Después de inscribirse (migración 284, 2026-12-31; pendiente de aplicar en producción)
+## Después de inscribirse (migración 284, 2026-12-31; aplicada en producción)
 
 - **A quien sentó el organizador** (`origen = 'asiento_asignado'`) y no marcó su llegada por GPS no se le cobra ausencia ni atraso: el evento queda `neutro`.
 - **La lista de espera avanza** también al rechazar o retirar una solicitud y al anotarse con un cupo ya libre. La tarea de cada 5 minutos además encuentra cupos libres sin turno; en un partido con aprobación manual espera a que se respondan las solicitudes pendientes.

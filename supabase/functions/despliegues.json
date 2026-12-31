@@ -17,7 +17,8 @@
     "2026-12-19: flow-retorno se redesplegó (la plataforma reporta version 4) con el rebote por omisión a https://www.futfinder.cl/saldo. Se mandó el contenido exacto del repositorio; `comparada: null`. Comprobado por comportamiento: la página devuelve ese destino.",
     "2026-12-20: con el sí de Vicente se desplegaron juntas flow-retorno (la plataforma reporta version 5) y cargar-saldo (version 2), después de aplicar la 227. Se mandó el contenido exacto del repositorio; `comparada: null`. Comprobado por comportamiento: flow-retorno con ?pago=&reserva= rebota a /saldo/cargar?pagoId=…&reservaId=… y sin ellos a /saldo; cargar-saldo sin sesión contesta 401.",
     "2026-12-28: con el sí de Vicente se desplegaron cargar-saldo (la plataforma reporta version 3) y flow-retorno (version 6): si Flow rechaza el correo de la persona (código 1620) se le dice qué cambiar. Se mandó el contenido exacto del repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: flow-retorno rebota al cobro con ?pago=&reserva= y a /saldo sin ellos; cargar-saldo sin sesión contesta 401.",
-    "2026-12-29: con el sí de Vicente se desplegó solicitud-recinto (la plataforma reporta version 10) después de aplicar la 272: pide cupo de correo antes de avisar. Los archivos enviados dan el mismo sha256 que el repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: sin token contesta 401 y con la clave anónima pide iniciar sesión."
+    "2026-12-29: con el sí de Vicente se desplegó solicitud-recinto (la plataforma reporta version 10) después de aplicar la 272: pide cupo de correo antes de avisar. Los archivos enviados dan el mismo sha256 que el repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: sin token contesta 401 y con la clave anónima pide iniciar sesión.",
+    "2026-12-31: con el sí de Vicente se desplegaron eliminar-cuenta (la plataforma reporta version 3) y solicitud-recinto (version 11), después de aplicar las migraciones 280 a 289. Los archivos enviados dan el mismo sha256 que el repositorio; `comparada: null` porque no se trajo la copia. Comprobado por comportamiento: sin token contestan 401 y con la clave anónima piden iniciar sesión."
   ],
   "proyecto": "jvfoendzblkoxvwvommz",
   "funciones": {
@@ -65,19 +66,12 @@
       }
     },
     "eliminar-cuenta": {
-      "version": 1,
-      "desplegada": "2026-11-13T22:31:28Z",
-      "comparada": "2026-11-13",
+      "version": 2,
+      "desplegada": "2026-12-31T23:09:32Z",
+      "comparada": null,
       "archivos": {
-        "eliminar-cuenta/index.ts": "a8db72cf11dea2a59b5b6409bf88ef04f4a22cc8084824b94aafb83e0339e8c2",
-        "_shared/borrarCuenta.ts": "72a023768af957d007127208ccecf2e94ce64dcb94eb16bc08c4462ad5033d81"
-      },
-      "pendiente": {
-        "motivo": "También limpia las fotos de los clubes cerrados (cola de la migración 282). Se despliega después de aplicar la 282, con el sí de Vicente.",
-        "archivos": {
-          "eliminar-cuenta/index.ts": "f73b2c1977f347f12c7254c9718ce421e4c120230270af2a5c783f829d5da910",
-          "_shared/borrarCuenta.ts": "515ab31def5023e4c1d816aeba21fe535ec43050b1fb26c9c2c1321dedf5aa04"
-        }
+        "eliminar-cuenta/index.ts": "f73b2c1977f347f12c7254c9718ce421e4c120230270af2a5c783f829d5da910",
+        "_shared/borrarCuenta.ts": "515ab31def5023e4c1d816aeba21fe535ec43050b1fb26c9c2c1321dedf5aa04"
       }
     },
     "flow-confirmacion": {
@@ -146,18 +140,12 @@
       }
     },
     "solicitud-recinto": {
-      "version": 9,
-      "desplegada": "2026-12-29T03:24:43Z",
+      "version": 10,
+      "desplegada": "2026-12-31T23:09:33Z",
       "comparada": null,
       "archivos": {
-        "solicitud-recinto/index.ts": "a9c3d9a242f29cfc694877dc2f04ac41fe9630ac44a7201e1084f961b8b8fed9",
+        "solicitud-recinto/index.ts": "568ce5ff66946ceb06b417014c3ff5f3479f275956893b3f8ca4e64c966d3af7",
         "_shared/correoSolicitud.ts": "b0f4ba51d671685ac01caacfbf109487f816668b2844cd4562decbc835071593"
-      },
-      "pendiente": {
-        "motivo": "muestra el texto del límite de uso (287); espera el sí de Vicente",
-        "archivos": {
-          "solicitud-recinto/index.ts": "568ce5ff66946ceb06b417014c3ff5f3479f275956893b3f8ca4e64c966d3af7"
-        }
       }
     }
   }

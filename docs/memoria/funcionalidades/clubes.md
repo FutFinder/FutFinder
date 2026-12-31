@@ -10,7 +10,7 @@ Gestionar clubes, membresías, administración, galería, desafíos y partidos e
 
 La pestaña Clubes abre una PORTADA propia, no el detalle de un club: `ClubsScreen` deja de embeber `ClubDetailScreen` y el detalle queda a un toque explícito, desde «Mi club» o «Ver club». Con membresía muestra pendientes, próximo partido, accesos rápidos, resumen, actividad y rivales; sin ella, el estado de invitado con «Crear club» y «Explorar clubes». El estado lo sirve `ClubsHomeContext`, que es un contexto y no un hook suelto porque la portada y el badge de la barra inferior necesitan el MISMO número: con un hook por consumidor serían dos cargas completas y dos conteos que tarde o temprano discrepan. Creación agrega al fundador como administrador; solicitudes e invitaciones se resuelven en `club_join_requests`, cuyo trigger crea la membresía aprobada. Administra miembros, fotos, desafíos y la publicación de partido asociado.
 
-## El club que se va (migración 282, 2026-12-31; pendiente de aplicar en producción)
+## El club que se va (migración 282, 2026-12-31; aplicada en producción)
 
 - **Borrar o archivar** lo decide `trg_club_se_archiva` (BEFORE DELETE en `clubs`), así que vale igual para «Eliminar club», para la última persona que sale, para el borrado de cuenta y para las apps ya instaladas. Sin historia, la fila se borra. Con desafíos, partidos, resultados, sanciones o reservas queda como **«Club eliminado»**: `eliminado_at`, slug `eliminado-<id>`, sin integrantes, datos, fotos ni chat. Sus rivales conservan resultados, sanciones y reservas.
 - Un DELETE sobre un club con historia devuelve **0 filas** aunque haya salido bien (el disparador lo reemplaza). Por eso `leaveClub` borra la membresía y deja que `trg_auto_delete_empty_club` cierre el club.
@@ -781,7 +781,7 @@ La tab mantiene un loader hasta resolver membresía y refresca al aceptar invita
 - En «Gestionar partido» de un encuentro entre clubes el botón dice «Proponer un cambio» y lleva a `ClubMatchChange`: lo acordado se cambia con el sí de los dos.
 - En el tablero, reconsiderar un rechazo le toca a quien publicó; volver después de retirarse, a quien respondió.
 
-## Las nóminas y el historial (migración 289, 2026-12-31; pendiente de aplicar en producción)
+## Las nóminas y el historial (migración 289, 2026-12-31; aplicada en producción)
 
 - **Nómina final**: con marcador confirmado, los goles y las asistencias no pueden pasar de los goles a favor (menos sí: hay autogoles). Una nómina guardada antes del marcador no se toca; se pide corregirla al volver a guardarla. Se puede sumar a un integrante que jugó sin inscribirse, y quien pagó o ya estaba en la nómina se conserva aunque haya salido del club.
 - **Partido fuera de la app**: el límite de 180 días rige sólo al elegir o cambiar la fecha. Al corregirlo se conserva a quien ya estaba y dejó el club.
@@ -789,7 +789,7 @@ La tab mantiene un loader hasta resolver membresía y refresca al aceptar invita
 - **Invitaciones**: quien puede invitar puede retirar cualquier invitación pendiente del club; su aviso se borra. Rechazar una invitación no depende del tope de tres clubes. Un club completo no ofrece «Solicitar unirme».
 - **Buscar**: el texto se compara con el nombre y con el `slug` (sin tildes). «Rivales cercanos» ordena por distancia todos los clubes de la región y recién después completa con el resto.
 
-## Los desafíos terminan (migración 285, 2026-12-31; pendiente de aplicar en producción)
+## Los desafíos terminan (migración 285, 2026-12-31; aplicada en producción)
 
 - **Sin marcador confirmado:** a los 5 días del partido se avisa y a los 7 el encuentro se cierra sin resultado, con al menos 2 días desde el aviso y desde el último marcador propuesto. Reabrir el resultado o resolver una revisión parte el plazo de nuevo. Una incomparecencia confirmada también cierra el encuentro; su hilo queda de lectura.
 - **Propuesta oficial:** quien la envió puede verla y retirarla (`retirar_propuesta`, «Retirar la propuesta»), y el desafío vuelve a negociación. Si pasa su fecha sin respuesta, se cierra «sin acuerdo».

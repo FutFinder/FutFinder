@@ -60,7 +60,7 @@ El proyecto SÍ tiene ESLint y `CLAUDE.md` exige cero errores en `npm run lint`;
 - [Base de datos](../arquitectura/base-de-datos.md)
 - [Avisos y push](avisos-y-push.md)
 
-## Ponerse al día y no repetir (migración 286, 2026-12-31; pendiente de aplicar en producción)
+## Ponerse al día y no repetir (migración 286, 2026-12-31; aplicada en producción)
 
 - **Broadcast no guarda lo emitido sin conexión.** Al volver la app, el foco, la red o el canal, `ChatThreadScreen` pide desde el final hacia atrás hasta empalmar con lo que ya mostraba (`src/utils/ponerseAlDia.js`). Mientras falte algo, nada se marca leído.
 - **`messages.client_id`** lo genera la app por mensaje y es único por remitente: reintentar un envío que sí se guardó devuelve la misma fila. Las apps anteriores lo dejan nulo.

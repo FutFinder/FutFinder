@@ -56,7 +56,7 @@ La pantalla muestra error y devuelve la UI al valor anterior si un cambio optimi
 
 **Ajustes, accesibilidad y textos legales (2026-12-26, auditoría 30 y 170–180).** Partidos relee `pref_region`/`pref_comuna` al volver a la pestaña y sólo cambia los filtros si la preferencia cambió. En el teléfono «Exportar mis datos» entrega un archivo `.json` (`utils/entregarArchivo.js`): iOS lo comparte y Android lo guarda en la carpeta que se elija; requiere un build nuevo y no está probado en aparato. La privacidad nombra a Vercel y a Google con fecha propia del documento, **sin subir `VERSION_LEGAL`**. Teléfono suma «Eliminar número» mientras no sea obligatorio ni verificado (`quitar_telefono`, migración 266, **sin aplicar en producción**; la app sólo lo muestra si `mi_telefono` trae `se_puede_quitar`).
 
-**Exportar y cambiar correo (migración 288, 2026-12-31; pendiente de aplicar en producción).** El archivo suma fotos de la galería, datos de pago y acuerdos de los recintos propios; los datos de pago exigen la sesión con los dos pasos, y sin ella el archivo dice que faltan. «Cambiar correo» lleva a crear una contraseña a quien entró con Google. El asunto de un reporte tiene tope de 200.
+**Exportar y cambiar correo (migración 288, 2026-12-31; aplicada en producción).** El archivo suma fotos de la galería, datos de pago y acuerdos de los recintos propios; los datos de pago exigen la sesión con los dos pasos, y sin ella el archivo dice que faltan. «Cambiar correo» lleva a crear una contraseña a quien entró con Google. El asunto de un reporte tiene tope de 200.
 
 ## Notas relacionadas
 
