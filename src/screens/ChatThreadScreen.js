@@ -72,6 +72,7 @@ import {
   cargaPermiteMarcarLeido,
   crearAcuseDeLectura,
 } from '../utils/lecturaDeHilo';
+import { fusionarRecientes, traerRecientes } from '../utils/ponerseAlDia';
 import { cursorDeHistorial } from '../utils/cursorDeMensajes';
 import {
   listThreadMessages,
@@ -105,6 +106,7 @@ import {
   responderProrroga,
   listRespuestasProrroga,
   getPropuestaVigente,
+  nuevoClientToken,
 } from '../services/clubProposals';
 import { getChallengeCta, estadoLabel } from '../services/clubChallengeRules';
 import {
@@ -359,6 +361,9 @@ export default function ChatThreadScreen({ route, navigation }) {
   const nearBottomRef = useRef(true);
   const isPrependingRef = useRef(false);
   const didInitialScrollRef = useRef(false);
+  // Al ponerse al día entran muchos de golpe y la lista crece por tandas:
+  // hasta esta hora se sigue pegada al final, sin animar.
+  const pegadoHastaRef = useRef(0);
 
   /**
    * En la web `scrollToEnd` calcula el final con la posición ESTIMADA de la
@@ -382,30 +387,91 @@ export default function ChatThreadScreen({ route, navigation }) {
       enfocado: enfocadoRef.current,
       appActiva: appActivaRef.current,
       cercaDelFinal: nearBottomRef.current,
+      alDia: alDiaRef.current,
     }),
     []
   );
 
+  // ── Ponerse al día ───────────────────────────────────────────
+  // Volver a la app, al hilo o a la red: se pide lo que no llegó en vivo y
+  // sólo después se marca leído. Mientras falte, `alDia` frena el acuse.
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  const myIdRef = useRef(myId);
+  myIdRef.current = myId;
+  const cacheSendersRef = useRef(null);
+  const alDiaRef = useRef(true);
+  const cargadoRef = useRef(false);
+  const poniendoRef = useRef(false);
+  const repetirRef = useRef(false);
+  const ponerseAlDia = useCallback(async () => {
+    if (!cargadoRef.current || poniendoRef.current) {
+      repetirRef.current = true;
+      return;
+    }
+    poniendoRef.current = true;
+    alDiaRef.current = false;
+    try {
+      do {
+        repetirRef.current = false;
+        const conocidos = new Set(messagesRef.current.filter((m) => !m._local).map((m) => m.id));
+        const res = await traerRecientes(
+          (before) => listThreadMessages(threadKey, { limit: PAGE_SIZE, before }),
+          conocidos
+        );
+        // Sin red sigue atrasado: lo reintenta el próximo aviso de conexión.
+        if (!mountedRef.current || res.error) return;
+        cacheSendersRef.current?.(res.filas);
+        if (nearBottomRef.current && res.filas.some((m) => !conocidos.has(m.id))) {
+          pegadoHastaRef.current = Date.now() + 1500;
+        }
+        setMessages((prev) => fusionarRecientes(prev, res));
+        if (!res.empalmo) setHasMore(!!res.hasMore);
+        alDiaRef.current = !repetirRef.current;
+        if (res.filas.some((m) => !conocidos.has(m.id) && m.sender_id !== myIdRef.current)) {
+          acuseRef.current?.llegoAjeno(estadoDeLectura());
+        } else {
+          acuseRef.current?.revisar(estadoDeLectura());
+        }
+      } while (repetirRef.current);
+    } catch (e) {
+      console.warn('[FutFinder] ponerseAlDia:', e?.message || e);
+    } finally {
+      poniendoRef.current = false;
+    }
+  }, [threadKey, estadoDeLectura]);
+
   useEffect(() => {
     const alEnfocar = navigation?.addListener?.('focus', () => {
       enfocadoRef.current = true;
-      acuseRef.current?.revisar(estadoDeLectura());
+      ponerseAlDia();
     });
     const alDesenfocar = navigation?.addListener?.('blur', () => {
       enfocadoRef.current = false;
     });
     const alCambiarApp = AppState.addEventListener('change', (estado) => {
+      const antes = appActivaRef.current;
       appActivaRef.current = appEstaActiva(estado);
-      acuseRef.current?.revisar(estadoDeLectura());
+      if (!antes && appActivaRef.current) ponerseAlDia();
     });
     return () => {
       try { alEnfocar?.(); } catch {}
       try { alDesenfocar?.(); } catch {}
       try { alCambiarApp?.remove?.(); } catch {}
     };
-  }, [navigation, estadoDeLectura]);
+  }, [navigation, ponerseAlDia]);
 
   const { connection, reportChannelStatus } = useConnection();
+
+  // Cada `SUBSCRIBED` cierra un hueco: el de la carga o el de un corte.
+  const alCambiarCanal = useCallback((status) => {
+    reportChannelStatus(status);
+    if (status === 'SUBSCRIBED') ponerseAlDia();
+  }, [reportChannelStatus, ponerseAlDia]);
+  useEffect(() => {
+    if (connection === 'online') ponerseAlDia();
+    else alDiaRef.current = false;
+  }, [connection, ponerseAlDia]);
 
   const canWrite = access ? access.canWrite : true;
   const canRead = access ? access.canRead : true;
@@ -416,6 +482,7 @@ export default function ChatThreadScreen({ route, navigation }) {
       if (m?.sender && m?.sender_id) profilesRef.current.set(m.sender_id, m.sender);
     }
   }, []);
+  cacheSendersRef.current = cacheSenders;
 
   // ── Carga inicial ────────────────────────────────────────────
   useEffect(() => {
@@ -427,6 +494,8 @@ export default function ChatThreadScreen({ route, navigation }) {
     nearBottomRef.current = true;
     isPrependingRef.current = false;
     didInitialScrollRef.current = false;
+    cargadoRef.current = false;
+    alDiaRef.current = true;
     firmaChallengeRef.current = '';
     expedienteRef.current = EXPEDIENTE_VACIO;
     acuseRef.current = crearAcuseDeLectura(() => {
@@ -468,6 +537,9 @@ export default function ChatThreadScreen({ route, navigation }) {
         setLoading(false);
         // Sólo se da por leído lo que llegó: con error no hay nada en pantalla.
         if (cargaPermiteMarcarLeido(page)) markThreadAsRead(threadKey).catch(() => {});
+        cargadoRef.current = true;
+        // El canal se abrió mientras cargaba: lo de ese rato se pide ahora.
+        if (repetirRef.current || page.error) ponerseAlDia();
       } catch (e) {
         console.error('[FutFinder] ChatThread load:', e);
         if (!mountedRef.current) return;
@@ -483,7 +555,7 @@ export default function ChatThreadScreen({ route, navigation }) {
     return () => {
       mountedRef.current = false;
     };
-  }, [threadKey, challengeId, recargaHilo]);
+  }, [threadKey, challengeId, recargaHilo, cacheSenders, ponerseAlDia]);
 
   // El silencio y el acceso (bloqueo, salir del club o del partido) se
   // leían sólo al montar: si se cambiaban en otra pantalla —silenciar desde
@@ -506,6 +578,8 @@ export default function ChatThreadScreen({ route, navigation }) {
           // Si recién se puede leer (p. ej. se desbloqueó), hay que traer
           // los mensajes: se repite la carga completa.
           const antes = accessRef.current;
+          // Un corte al volver no tapa una conversación que ya se lee.
+          if (acc?.reason === 'network' && antes?.canRead) return;
           setAccess(acc);
           if (antes && !antes.canRead && acc?.canRead) setRecargaHilo((n) => n + 1);
           if (acc?.canRead) {
@@ -673,9 +747,11 @@ export default function ChatThreadScreen({ route, navigation }) {
             // reemplaza en vez de duplicarse.
             const pendingIdx = prev.findIndex(
               (m) =>
+                (m._local && !!m.client_id && m.client_id === enrichedRow.client_id) ||
+                (!enrichedRow.client_id &&
                 m._status === 'sending' &&
                 m.content === enrichedRow.content &&
-                m.sender_id === enrichedRow.sender_id
+                m.sender_id === enrichedRow.sender_id)
             );
             if (pendingIdx >= 0) {
               const next = [...prev];
@@ -692,6 +768,8 @@ export default function ChatThreadScreen({ route, navigation }) {
           });
           if (row.sender_id !== myId) {
             acuseRef.current?.llegoAjeno(estadoDeLectura());
+            // Llegó uno en vivo y todavía falta lo del medio.
+            if (!alDiaRef.current) ponerseAlDia();
             if (needsSenderFetch(row, { isGroup, myId, profilesById: profilesRef.current })) {
               fetchAndAttachSender(row.sender_id);
             }
@@ -700,13 +778,13 @@ export default function ChatThreadScreen({ route, navigation }) {
           setMessages((prev) => prev.map((m) => (m.id === row.id ? { ...m, ...row } : m)));
         }
       },
-      { onStatus: reportChannelStatus }
+      { onStatus: alCambiarCanal }
     );
 
     return () => {
       try { unsubscribe(); } catch {}
     };
-  }, [threadKey, myId, canRead, isGroup, reportChannelStatus, fetchAndAttachSender, estadoDeLectura]);
+  }, [threadKey, myId, canRead, isGroup, alCambiarCanal, fetchAndAttachSender, estadoDeLectura, ponerseAlDia]);
 
   // ── Cargar mensajes anteriores ───────────────────────────────
   const loadEarlier = useCallback(async () => {
@@ -736,8 +814,8 @@ export default function ChatThreadScreen({ route, navigation }) {
 
   // ── Envío ────────────────────────────────────────────────────
   const deliver = useCallback(
-    async (localId, body, important, mentionAll) => {
-      const { data, error } = await sendMessage(threadKey, body, { important, mentionAll });
+    async (localId, body, important, mentionAll, clientId) => {
+      const { data, error } = await sendMessage(threadKey, body, { important, mentionAll, clientId });
       if (!mountedRef.current) return;
 
       if (error) {
@@ -749,7 +827,7 @@ export default function ChatThreadScreen({ route, navigation }) {
         // Pudo cambiar el permiso con el chat abierto (en pausa, ya no son
         // amigos): se relee, y el compositor dice por qué no se escribe.
         getThreadAccess(threadKey, { challengeId })
-          .then((acc) => { if (acc && mountedRef.current) setAccess(acc); })
+          .then((acc) => { if (acc && acc.reason !== 'network' && mountedRef.current) setAccess(acc); })
           .catch(() => {});
         return;
       }
@@ -800,8 +878,11 @@ export default function ChatThreadScreen({ route, navigation }) {
     setDraft('');
 
     const localId = `local_${Date.now()}_${Math.round(Math.random() * 1e6)}`;
+    // El mismo en cada intento: reintentar no lo manda dos veces (286).
+    const clientId = nuevoClientToken();
     const optimistic = {
       id: localId,
+      client_id: clientId,
       created_at: new Date().toISOString(),
       sender_id: myId,
       content: body,
@@ -822,7 +903,7 @@ export default function ChatThreadScreen({ route, navigation }) {
     nearBottomRef.current = true;
     setMessages((prev) => [...prev, optimistic]);
 
-    await deliver(localId, body, important, mentionAll);
+    await deliver(localId, body, important, mentionAll, clientId);
     if (mountedRef.current) setSending(false);
   }, [draft, sending, canWrite, offline, isClubAdmin, myId, t?.type, t?.id, deliver]);
 
@@ -832,7 +913,7 @@ export default function ChatThreadScreen({ route, navigation }) {
       setMessages((prev) =>
         prev.map((m) => (m.id === message.id ? { ...m, _status: 'sending' } : m))
       );
-      await deliver(message.id, message.content, !!message.is_important, !!message.mention_all);
+      await deliver(message.id, message.content, !!message.is_important, !!message.mention_all, message.client_id);
     },
     [deliver]
   );
@@ -2129,10 +2210,12 @@ export default function ChatThreadScreen({ route, navigation }) {
               scrollYRef.current = contentOffset.y;
               const distanceFromBottom =
                 contentSize.height - contentOffset.y - layoutMeasurement.height;
-              nearBottomRef.current = distanceFromBottom < 120;
+              nearBottomRef.current =
+                distanceFromBottom < 120 || Date.now() < pegadoHastaRef.current;
               // Bajar hasta lo último cuenta como leerlo.
               acuseRef.current?.revisar(estadoDeLectura());
             }}
+            onScrollBeginDrag={() => { pegadoHastaRef.current = 0; }}
             scrollEventThrottle={32}
             // La barra y el compositor cambian de alto con el estado del desafío:
             // si la lista se achica con el final a la vista, el final tapado
@@ -2145,7 +2228,7 @@ export default function ChatThreadScreen({ route, navigation }) {
             onContentSizeChange={(_w, newHeight) => {
               const action = decideAutoScroll({
                 isPrepending: isPrependingRef.current,
-                isInitial: !didInitialScrollRef.current,
+                isInitial: !didInitialScrollRef.current || Date.now() < pegadoHastaRef.current,
                 nearBottom: nearBottomRef.current,
                 prevHeight: listHeightRef.current,
                 newHeight,

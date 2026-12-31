@@ -9,8 +9,8 @@
 --
 --   Q1. DM entre amigos.
 --   Q2. DM a alguien que NO es amigo (sembrado por debajo de la RLS):
---       nadie lo puede leer, así que no se le manda a nadie, ni a quien
---       lo escribió.
+--       desde la 286 lo leen sus dos participantes (dejar de ser amigos no
+--       borra la conversación), así que les llega a los dos y a nadie más.
 --   Q3. Mensaje de club: sus miembros.
 --   Q4. Mensaje de partido: inscritos y confirmados; la solicitud pendiente no.
 --   Q5. Mensaje de desafío: quien tenga permiso de verlo en los dos clubes.
@@ -157,7 +157,7 @@ begin
   insert into public.messages (sender_id, receiver_id, content) values (v_a, v_c, v_marca || ' dm2')
   returning id into v_m;
   v_r := pg_temp.r175_compara(v_m, 'INSERT', v_todos);
-  insert into r175 values ('Q2 DM sin amistad no le llega a nadie', v_r = 'ok:0', v_r);
+  insert into r175 values ('Q2 DM sin amistad: a sus dos lados y a nadie más', v_r = 'ok:2', v_r);
 
   -- Q3: club
   insert into public.messages (sender_id, club_id, content) values (v_d, v_club1, v_marca || ' club')

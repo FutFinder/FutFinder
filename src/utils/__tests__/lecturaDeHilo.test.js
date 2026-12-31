@@ -112,7 +112,7 @@ test('C02: un mensaje que llega a la vista se marca en el acto', () => {
 test('C02: el Realtime de la pantalla pasa por el acuse, no por markThreadAsRead directo', () => {
   const ini = PANTALLA.indexOf('const unsubscribe = subscribeToMessages(');
   assert.ok(ini > 0, 'no se encontró la suscripción Realtime del hilo');
-  const fin = PANTALLA.indexOf('{ onStatus: reportChannelStatus }', ini);
+  const fin = PANTALLA.indexOf('{ onStatus: alCambiarCanal }', ini);
   assert.ok(fin > ini);
   const bloque = PANTALLA.slice(ini, fin);
   assert.ok(!/markThreadAsRead\(/.test(bloque), 'el Realtime vuelve a marcar leído sin mirar si se ve');

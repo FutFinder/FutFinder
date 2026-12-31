@@ -396,7 +396,7 @@ export default function ProfileScreen({ navigation, route }) {
   const handleRemoveFriend = () =>
     confirmar(
       '¿Quitar de tus amigos?',
-      `@${profile?.username || 'jugador'} dejará de estar en tu lista de amigos.`,
+      `@${profile?.username || 'jugador'} dejará de estar en tu lista de amigos. Los dos conservan la conversación, pero no podrán escribirse.`,
       () => runFriendAction(() => removeFriend(viewUserId), null, null, 'No pude eliminar'),
       { confirmar: 'Quitar amigo' }
     );

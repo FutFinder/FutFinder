@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell, X } from 'lucide-react-native';
@@ -15,7 +15,7 @@ import { getMatchById } from '../services/matches';
 import { getClubById } from '../services/clubs';
 import { ICON, TAG, FALLBACK_TAG } from './notifications/NotificationCard';
 import {
-  empujarToast, quitarToast, limpiarToasts, suscribirseAToasts, toastsDelUsuario, debeAbrirToast, DURACION_TOAST_MS, avisoDelChatAbierto } from '../utils/notificationToasts';
+  empujarToast, quitarToast, limpiarToasts, suscribirseAToasts, toastsDelUsuario, debeAbrirToast, crearRelojesDeToasts, avisoDelChatAbierto } from '../utils/notificationToasts';
 import { navigationRef } from '../navigation/AppNavigator';
 
 /**
@@ -81,11 +81,10 @@ export default function NotificationToastHost() {
 
   useEffect(() => suscribirseAToasts(setToasts), []);
 
-  useEffect(() => {
-    if (toasts.length === 0) return undefined;
-    const relojes = toasts.map((n) => setTimeout(() => quitarToast(n.id), DURACION_TOAST_MS));
-    return () => relojes.forEach(clearTimeout);
-  }, [toasts]);
+  const relojesRef = useRef(null);
+  if (!relojesRef.current) relojesRef.current = crearRelojesDeToasts(quitarToast);
+  useEffect(() => { relojesRef.current.alCambiar(toasts); }, [toasts]);
+  useEffect(() => () => relojesRef.current.parar(), []);
 
   const visibles = toastsDelUsuario(toasts, user?.id);
   if (visibles.length === 0) return null;

@@ -326,6 +326,12 @@ export const UNRESOLVED_NOTIFICATION_COPY = {
   message: 'Puedes revisarlo desde la bandeja de Avisos.',
 };
 
+/** Estos servicios no lanzan: un corte llega en `error`, y no es «no existe». */
+function sigueAhi(res) {
+  if (res?.data) return true;
+  return !!res?.error && res.error.code !== 'PGRST116';
+}
+
 /**
  * Confirma que el recurso al que apunta un destino sigue existiendo.
  * Si el target no trae `resource`, se asume válido (pantallas de pestaña,
@@ -344,12 +350,10 @@ export async function verifyTargetExists(target, { getMatchById, getClubById } =
 
   try {
     if (resource.kind === 'match') {
-      const { data } = await getMatchById(resource.id);
-      return { ok: !!data, copy: MISSING_COPY.match };
+      return { ok: sigueAhi(await getMatchById(resource.id)), copy: MISSING_COPY.match };
     }
     if (resource.kind === 'club') {
-      const { data } = await getClubById(resource.id);
-      return { ok: !!data, copy: MISSING_COPY.club };
+      return { ok: sigueAhi(await getClubById(resource.id)), copy: MISSING_COPY.club };
     }
   } catch (e) {
     // Un error de red no significa que el recurso no exista: preferimos

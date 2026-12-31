@@ -103,6 +103,10 @@ begin
     (v_club_id, v_me, 'admin'),
     (v_club_id, v_club_mate, 'jugador'),
     (v_club_id, v_other_mate, 'jugador');
+  -- 286: entrar al club lo marca leído con `now()`. Los mensajes de este arnés
+  -- viven una hora antes, así que la entrada va antes que ellos.
+  update public.chat_reads set last_read_at = now() - interval '2 hours'
+   where thread_key = 'club:' || v_club_id::text;
 
   -- ── Setup: 3 partidos — ruidoso, silencioso y sin mensajes ─────
   insert into public.matches (

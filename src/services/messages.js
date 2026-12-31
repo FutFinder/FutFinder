@@ -579,11 +579,13 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
     // `chat_puede_escribir_desafio`, vía `tiene_permiso_de_club`), derivada
     // de `club_members` en vivo: si te degradan o te quitan el permiso,
     // dejas de tener acceso.
-    const { data: membresias } = await supabase
+    const { data: membresias, error: errMembresias } = await supabase
       .from('club_members')
       .select('club_id, rol')
       .eq('user_id', me)
       .in('club_id', [challenge.club_retador_id, challenge.club_retado_id]);
+    // Un corte no es falta de permiso: se ofrece reintentar.
+    if (errMembresias) return sinConexion;
 
     const miAdmin = (membresias || []).find((m) => m.rol === 'admin');
     let tengoAcceso = !!miAdmin;
@@ -592,6 +594,7 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
         membresias.map((m) => getMisPermisosEnClub(m.club_id))
       );
       tengoAcceso = resultados.some((r) => r?.data?.permisos?.chatClubs);
+      if (!tengoAcceso && resultados.some((r) => r?.error)) return sinConexion;
     }
 
     if (!tengoAcceso) {
@@ -663,7 +666,7 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
     // Los chats de desafío entre clubes se permiten aunque no sean amigos.
     if (challengeId) return ok;
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('friendships')
       .select('status')
       .or(
@@ -672,6 +675,7 @@ export async function getThreadAccess(threadKeyStr, { challengeId = null } = {})
       )
       .order('created_at', { ascending: false })
       .limit(1);
+    if (error) return sinConexion;
     const status = data?.[0]?.status;
     // Sin amistad no hay fila «blocked» que mirar: el bloqueo mío se pregunta
     // igual, para no contestar «tienen que ser amigos» a quien bloqueó.
@@ -811,7 +815,7 @@ export async function listThreadMessages(threadKeyStr, { limit = 40, before = nu
       };
     }
     const baseCols =
-      'id, created_at, sender_id, receiver_id, match_id, content, read_at, tarjeta' +
+      'id, created_at, sender_id, receiver_id, match_id, content, read_at, tarjeta, client_id' +
       (v32 ? ', is_important' : '') +
       (v39 ? ', mention_all' : '');
     const cols =
@@ -904,7 +908,7 @@ export async function getRemitente(senderId) {
  * @param {{ important?: boolean, mentionAll?: boolean }} opts
  * @returns {{ data, error }}
  */
-export async function sendMessage(threadKeyStr, content, { important = false, mentionAll = false } = {}) {
+export async function sendMessage(threadKeyStr, content, { important = false, mentionAll = false, clientId = null } = {}) {
   if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo' } };
 
   const cleaned = (content || '').trim();
@@ -983,9 +987,10 @@ export async function sendMessage(threadKeyStr, content, { important = false, me
   else if (t.type === 'challenge') payload.challenge_id = t.id;
   if (important) payload.is_important = true;
   if (mentionAll) payload.mention_all = true;
+  if (clientId) payload.client_id = clientId;
 
   const baseCols =
-    'id, created_at, sender_id, receiver_id, match_id, content, read_at, tarjeta' +
+    'id, created_at, sender_id, receiver_id, match_id, content, read_at, tarjeta, client_id' +
     (v32 ? ', is_important' : '') +
     (v39 ? ', mention_all' : '');
   const cols =
@@ -1001,6 +1006,10 @@ export async function sendMessage(threadKeyStr, content, { important = false, me
     .select(cols)
     .single();
 
+  // El intento anterior sí se guardó y se perdió la respuesta: es ése.
+  if (error?.code === '23505' && clientId) {
+    return supabase.from('messages').select(cols).eq('sender_id', me).eq('client_id', clientId).single();
+  }
   if (error) console.error('[FutFinder] sendMessage:', error);
   return { data, error };
 }

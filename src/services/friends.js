@@ -51,7 +51,11 @@ export async function sendFriendRequest(addresseeId) {
   if (!me) return { error: { message: 'No autenticado' } };
   if (me === addresseeId) return { error: { message: 'No puedes agregarte a ti mismo' } };
 
-  const existing = await getFriendshipWith(addresseeId);
+  const { data: existing, error: errorAlLeer } = await leerAmistad(me, addresseeId);
+  // Sin saber qué hay entre los dos no se pide nada: podrían ser amigos ya.
+  if (errorAlLeer) {
+    return { data: null, error: { message: 'No pudimos enviar la solicitud. Revisa tu conexión e intenta de nuevo.' } };
+  }
 
   // Esa persona ya me lo había pedido: agregarla es aceptar.
   if (existing?.status === 'pending' && existing.requester_id === addresseeId) {
@@ -96,6 +100,12 @@ export async function sendFriendRequest(addresseeId) {
     .select()
     .single();
 
+  // Ninguna fila: la otra persona la pidió al mismo tiempo y el servidor la
+  // aceptó en vez de crear una segunda (286).
+  if (error?.code === 'PGRST116') {
+    const { data: actual } = await leerAmistad(me, addresseeId);
+    if (actual) return { data: actual, error: null, existed: true };
+  }
   if (error) {
     console.error('[FutFinder] sendFriendRequest:', error);
     const described = describeFriendRequestError(error);
@@ -211,7 +221,11 @@ export async function getFriendshipWith(otherUserId) {
   const me = await getMe();
   if (!me) return null;
   if (me === otherUserId) return null;
+  return (await leerAmistad(me, otherUserId)).data;
+}
 
+/** `error` es «no se sabe»; `data: null` sin error, «no hay relación». */
+async function leerAmistad(me, otherUserId) {
   const { data, error } = await supabase
     .from('friendships')
     .select('id, requester_id, addressee_id, status, created_at, responded_at')
@@ -221,8 +235,7 @@ export async function getFriendshipWith(otherUserId) {
     )
     .order('created_at', { ascending: false })
     .limit(1);
-  if (error || !data || data.length === 0) return null;
-  return data[0];
+  return { data: data?.[0] || null, error: error || null };
 }
 
 /**

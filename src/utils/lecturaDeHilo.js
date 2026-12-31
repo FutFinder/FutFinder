@@ -37,8 +37,9 @@ export function appEstaActiva(estado) {
 }
 
 /** ¿Lo que acaba de llegar está, de verdad, delante de la persona? */
-export function puedeAcusarLectura({ enfocado, appActiva, cercaDelFinal } = {}) {
-  return enfocado === true && appActiva === true && cercaDelFinal === true;
+/** Con mensajes por traer (`alDia` false) nada se da por leído todavía. */
+export function puedeAcusarLectura({ enfocado, appActiva, cercaDelFinal, alDia = true } = {}) {
+  return alDia === true && enfocado === true && appActiva === true && cercaDelFinal === true;
 }
 
 /**

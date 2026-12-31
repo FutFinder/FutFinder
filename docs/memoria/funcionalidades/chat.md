@@ -22,7 +22,7 @@ El hilo de desafío (`messages.challenge_id`, migración 42) es un grupo con tod
 
 ## Reglas y permisos
 
-RLS decide acceso: DM sólo con amistad aceptada, excepto administradores de dos clubes con desafío `aceptado` legado; partido sólo para `inscrito` o `confirmado_gps`; club sólo para miembros. Con un bloqueo, el hilo distingue los dos lados: a quien fue bloqueado se le dice lo mínimo («Conversación no disponible», sin motivo) y a quien bloqueó se le nombra lo que él mismo hizo y la salida («Bloqueaste a esta persona · Ajustes > Bloqueados»). La pregunta se responde con `isBlockedByMe()`, que sólo mira MIS filas, así que no revela nada de la otra dirección.
+RLS decide acceso: un DM se ESCRIBE sólo con amistad aceptada, excepto administradores de dos clubes con desafío `aceptado` legado, y se LEE por sus dos lados mientras no haya bloqueo (286: dejar de ser amigos no borra la conversación; marcar leído, no leídos y difusión usan la misma regla); partido sólo para `inscrito` o `confirmado_gps`; club sólo para miembros. Con un bloqueo, el hilo distingue los dos lados: a quien fue bloqueado se le dice lo mínimo («Conversación no disponible», sin motivo) y a quien bloqueó se le nombra lo que él mismo hizo y la salida («Bloqueaste a esta persona · Ajustes > Bloqueados»). La pregunta se responde con `isBlockedByMe()`, que sólo mira MIS filas, así que no revela nada de la otra dirección.
 
 En el desafío se separan dos permisos: `chat_puede_ver_desafio()` deja leer a un administrador vigente de cualquiera de los dos clubes en cualquier estado, y `chat_puede_escribir_desafio()` exige además estado activo, de modo que un desafío cerrado queda archivado en solo lectura en vez de desaparecer. Ambos derivan de `club_members` en vivo: degradar a un administrador le quita el acceso en la consulta siguiente. El servidor asigna autor y hora, prohíbe editar mensajes —incluido cambiar de hilo— y deja marcar importante sólo a administradores de club. `/todos` sólo es válido en grupos y genera avisos para participantes derivados por el backend. Silenciar es por usuario y los importantes conservan su señal en no leídos. **Pero el silencio sólo llega a la bandeja del chat (el indicador `muted` de `get_my_threads()`), al contador de no leídos y, desde el commit `eed4ffd` (C05, sólo cliente), al popup de aviso nuevo:** `NotificationToastHost` consulta `listMutedThreads()` antes de abrir el popup de un `message_new` o `chat_mention_all` y lo descarta si el hilo está silenciado. `notify_message_new()` (migración 15) y `send-push` siguen sin mirar `chat_mutes`, así que un DM de una conversación silenciada sigue creando su aviso en `notifications` y mandando push. Ver «Estados, errores y problemas conocidos».
 
@@ -59,3 +59,10 @@ El proyecto SÍ tiene ESLint y `CLAUDE.md` exige cero errores en `npm run lint`;
 - [Seguridad y privacidad](../arquitectura/seguridad-y-privacidad.md)
 - [Base de datos](../arquitectura/base-de-datos.md)
 - [Avisos y push](avisos-y-push.md)
+
+## Ponerse al día y no repetir (migración 286, 2026-12-31; pendiente de aplicar en producción)
+
+- **Broadcast no guarda lo emitido sin conexión.** Al volver la app, el foco, la red o el canal, `ChatThreadScreen` pide desde el final hacia atrás hasta empalmar con lo que ya mostraba (`src/utils/ponerseAlDia.js`). Mientras falte algo, nada se marca leído.
+- **`messages.client_id`** lo genera la app por mensaje y es único por remitente: reintentar un envío que sí se guardó devuelve la misma fila. Las apps anteriores lo dejan nulo.
+- Entrar o volver a un partido o a un club parte con el hilo leído. Un partido futuro sin mensajes se puede ocultar de la bandeja; un mensaje nuevo lo devuelve.
+- Los no leídos del desafío los cuenta quien tiene `chatClubs`, no sólo el administrador.

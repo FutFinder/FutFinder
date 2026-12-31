@@ -155,7 +155,7 @@ export async function getMisPermisosEnClub(clubId) {
     return { data: { rol: 'admin', isAdmin: true, permisos: todo }, error: null };
   }
 
-  const [{ data: rolePermissions }, { data: overrides }] = await Promise.all([
+  const [{ data: rolePermissions, error: errRol }, { data: overrides, error: errPropios }] = await Promise.all([
     getRolePermissions(clubId),
     getMemberOverrides(clubId, userId),
   ]);
@@ -166,7 +166,7 @@ export async function getMisPermisosEnClub(clubId) {
       isAdmin: false,
       permisos: resolvePermisos({ rol: miembro.rol, isAdmin: false, rolePermissions, overrides }),
     },
-    error: null,
+    error: errRol || errPropios || null,
   };
 }
 

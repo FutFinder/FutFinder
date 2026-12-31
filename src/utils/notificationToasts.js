@@ -20,6 +20,9 @@
 import { isPushAllowed } from './notificationPreferences.js';
 
 let cola = [];
+
+/** Los que se ven a la vez; el resto queda en la bandeja de Avisos. */
+export const MAX_TOASTS = 3;
 let suscriptores = [];
 
 function avisar() {
@@ -31,7 +34,7 @@ export function empujarToast(notificacion) {
   const id = notificacion?.id;
   if (!id) return null;
   const existe = cola.some((n) => n.id === id);
-  cola = existe ? cola.map((n) => (n.id === id ? notificacion : n)) : [...cola, notificacion];
+  cola = existe ? cola.map((n) => (n.id === id ? notificacion : n)) : [...cola, notificacion].slice(-MAX_TOASTS);
   avisar();
   return id;
 }
@@ -121,4 +124,29 @@ export function avisoDelChatAbierto(notif, rutaActual) {
   if (rutaActual?.name !== 'ChatThread') return false;
   const threadKey = notif.data?.threadKey || notif.data?.threadId;
   return !!threadKey && rutaActual?.params?.threadKey === threadKey;
+}
+
+/**
+ * Un reloj por aviso, por `id`: que llegue otro no le devuelve el tiempo al
+ * anterior. `alCambiar(cola)` arma los que faltan y suelta los que ya no están.
+ */
+export function crearRelojesDeToasts(alVencer, duracion = DURACION_TOAST_MS) {
+  const relojes = new Map();
+  const soltar = (id) => {
+    clearTimeout(relojes.get(id));
+    relojes.delete(id);
+  };
+  return {
+    alCambiar(toasts) {
+      const vivos = new Set(toasts.map((n) => n.id));
+      [...relojes.keys()].filter((id) => !vivos.has(id)).forEach(soltar);
+      vivos.forEach((id) => {
+        if (relojes.has(id)) return;
+        relojes.set(id, setTimeout(() => { relojes.delete(id); alVencer(id); }, duracion));
+      });
+    },
+    parar() {
+      [...relojes.keys()].forEach(soltar);
+    },
+  };
 }

@@ -182,8 +182,10 @@ begin
 
   -- ══ CASO 2: no amigo ══════════════════════════════════════════
   select count(*) into v_count from public.messages where id = v_msg_stranger;
-  if v_count <> 0 then
-    raise exception 'FALLÓ (caso 2): sin amistad, ni el propio remitente debería poder leer el DM';
+  -- 286: la conversación que ya existe la leen sus dos lados; escribir sigue
+  -- pidiendo amistad.
+  if v_count <> 1 then
+    raise exception 'FALLÓ (caso 2): sin amistad, cada lado debería conservar la lectura del DM';
   end if;
 
   begin
@@ -195,12 +197,12 @@ begin
   if v_inserted then
     raise exception 'FALLÓ (caso 2): sin amistad no debería poder escribir el DM';
   end if;
-  raise notice 'OK (caso 2): usuario sin amistad no lee ni escribe el DM';
+  raise notice 'OK (caso 2): sin amistad se lee lo que había y no se escribe';
 
   -- ══ CASO 3: solicitud pendiente ═══════════════════════════════
   select count(*) into v_count from public.messages where id = v_msg_pending;
-  if v_count <> 0 then
-    raise exception 'FALLÓ (caso 3): una solicitud "pending" no debería habilitar la lectura del DM';
+  if v_count <> 1 then
+    raise exception 'FALLÓ (caso 3): con la solicitud "pending" se conserva la lectura del DM';
   end if;
 
   begin
@@ -214,8 +216,14 @@ begin
   end if;
   raise notice 'OK (caso 3): solicitud de amistad pendiente no habilita el DM';
 
-  -- ══ CASO 4: usuario ajeno (partido y club) ════════════════════
+  -- ══ CASO 4: usuario ajeno (partido, club y DM) ═════════════════
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_ajeno, 'role', 'authenticated')::text);
+
+  select count(*) into v_count from public.messages
+   where id in (v_msg_friend, v_msg_stranger, v_msg_pending, v_msg_challenge_pend, v_msg_challenge_ok, v_msg_challenge_rej);
+  if v_count <> 0 then
+    raise exception 'FALLÓ (caso 4): un ajeno no debería poder leer DMs de otros';
+  end if;
 
   select count(*) into v_count from public.messages where id = v_msg_match_ok;
   if v_count <> 0 then
@@ -329,8 +337,8 @@ begin
 
   -- 9a: todavía 'pendiente' — no alcanza para el DM.
   select count(*) into v_count from public.messages where id = v_msg_challenge_pend;
-  if v_count <> 0 then
-    raise exception 'FALLÓ (caso 9a): un desafío "pendiente" no debería dar acceso al DM todavía';
+  if v_count <> 1 then
+    raise exception 'FALLÓ (caso 9a): quien escribió el DM debería conservar la lectura';
   end if;
 
   begin
@@ -345,8 +353,8 @@ begin
 
   -- 9b: 'rechazado' — tampoco, ni siquiera para quien lo envió.
   select count(*) into v_count from public.messages where id = v_msg_challenge_rej;
-  if v_count <> 0 then
-    raise exception 'FALLÓ (caso 9b): un desafío "rechazado" no debería seguir dando acceso al DM, ni al que lo envió';
+  if v_count <> 1 then
+    raise exception 'FALLÓ (caso 9b): quien escribió el DM debería conservar la lectura';
   end if;
 
   begin
@@ -358,7 +366,7 @@ begin
   if v_inserted then
     raise exception 'FALLÓ (caso 9b): un desafío "rechazado" no debería habilitar nuevos mensajes por DM';
   end if;
-  raise notice 'OK (caso 9): sólo "aceptado" da acceso — "pendiente" y "rechazado" quedan bloqueados';
+  raise notice 'OK (caso 9): sólo "aceptado" deja escribir — "pendiente" y "rechazado" quedan de lectura';
 
   -- ══ CASO 10: marcador de lectura respeta las mismas reglas ═════
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_bob, 'role', 'authenticated')::text);
@@ -371,10 +379,11 @@ begin
 
   execute format('set local request.jwt.claims to %L', json_build_object('sub', v_carol, 'role', 'authenticated')::text);
   select public.mark_thread_as_read(v_alice, null) into v_marked;
-  if v_marked <> 0 then
-    raise exception 'FALLÓ (caso 10): mark_thread_as_read no debería marcar nada para un DM sin amistad vigente';
+  -- 286: lo que se puede leer se puede marcar leído.
+  if v_marked <> 1 then
+    raise exception 'FALLÓ (caso 10): mark_thread_as_read debería marcar el DM que todavía se lee';
   end if;
-  raise notice 'OK (caso 10): mark_thread_as_read respeta las mismas reglas de amistad/desafío';
+  raise notice 'OK (caso 10): mark_thread_as_read respeta la misma regla que la lectura';
 
   raise notice 'TODAS LAS PRUEBAS DE SEGURIDAD DEL CHAT PASARON';
 end $$;
