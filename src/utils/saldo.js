@@ -16,7 +16,7 @@
 /** Lo que dice cada movimiento, según de qué se trate. */
 const TIPOS = {
   carga: { titulo: 'Cargaste saldo', tono: 'entra' },
-  cobro_reserva: { titulo: 'Pagaste tu parte', tono: 'sale' },
+  cobro_reserva: { titulo: 'Pagaste una reserva', tono: 'sale' },
   devolucion_cancelacion: { titulo: 'Te devolvimos', tono: 'entra' },
   // Migración 214: la parte de una reserva entre varios que no se concretó.
   devolucion_reserva: { titulo: 'Te devolvimos tu parte', tono: 'entra' },

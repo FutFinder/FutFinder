@@ -137,8 +137,8 @@ export default function CanchaDelDesafioCard({
         <Tarjeta Icono={Timer} titulo="Reserva de la cancha"
           chip={restante !== 0 ? `${rival} tiene 15 min` : 'Se acabó el tiempo'} texto={lugar}
           detalle={restante !== 0
-            ? `${local} pagó su mitad${reserva?.mitad ? ` (${formatCLP(reserva.mitad)} apartados, sin cobrar)` : ''}. Falta ${rival}: quedan ${formatoReloj(restante)}.`
-            : `${rival} no pagó a tiempo. La cancha se suelta en menos de un minuto y no se le cobra nada a ${local}.`}>
+            ? `${local} pagó su mitad${reserva?.mitad ? ` (${formatCLP(reserva.mitad)})` : ''}. Falta ${rival}: quedan ${formatoReloj(restante)}.`
+            : `${rival} no pagó a tiempo. La cancha se suelta en menos de un minuto y lo que pagó ${local} vuelve a su saldo.`}>
           <Boton etiqueta="Ver reserva" ancho onPress={onVerReserva} />
         </Tarjeta>
       );

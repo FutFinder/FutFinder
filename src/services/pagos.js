@@ -200,7 +200,7 @@ export async function estadoDeCarga(pagoId) {
   if (!pagoId) return { data: null, error: { message: 'Falta el pago' } };
   const { data, error } = await supabase
     .from('pagos')
-    .select('id, estado, monto, pagado_at')
+    .select('id, estado, monto, pagado_at, para_reserva_id')
     .eq('id', pagoId)
     .maybeSingle();
   if (error) {

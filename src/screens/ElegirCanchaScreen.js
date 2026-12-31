@@ -14,7 +14,7 @@ import { leerIntencion } from '../utils/intencionDeReserva';
 
 /** Pantalla 6 del handoff `Reservas.dc.html`: elegir cancha dentro del complejo. */
 export default function ElegirCanchaScreen({ navigation, route }) {
-  const { complejoId, canchaId, fecha } = route.params || {};
+  const { complejoId, canchaId, fecha, cercaDe } = route.params || {};
   const [complejo, setComplejo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState(false);
@@ -128,7 +128,7 @@ export default function ElegirCanchaScreen({ navigation, route }) {
         <StickyFooter>
           <Button
             label={`Ver horarios de ${selected.nombre}`}
-            onPress={() => navigation.navigate('FechaHora', { complejoId, canchaId: selected.id, ...(fecha ? { fecha } : {}) })}
+            onPress={() => navigation.navigate('FechaHora', { complejoId, canchaId: selected.id, ...(fecha ? { fecha } : {}), ...(cercaDe ? { cercaDe } : {}) })}
           />
         </StickyFooter>
       ) : null}

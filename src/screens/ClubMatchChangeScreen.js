@@ -30,8 +30,9 @@ import { formularioCambiado } from '../utils/salidaDePantalla';
 import { cuotaPorEquipoLabel } from '../services/matchRules';
 import { nuevoClientToken } from '../services/clubProposals';
 import { getMisMembresiasEn } from '../services/clubs';
+import { canchaDelDesafio } from '../services/reservas';
 import { getCambioPendiente, proponerCambioPartido } from '../services/clubMatchChanges';
-import { accionesDeCambio, construirCampos, filasDeComparacion } from '../utils/cambioPartido';
+import { accionesDeCambio, avisoDeCanchaReservada, construirCampos, filasDeComparacion } from '../utils/cambioPartido';
 import {
   UBICACION_VACIA,
   seleccionarLugar,
@@ -93,6 +94,8 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
   const [partido, setPartido] = useState(null);
   const [exacta, setExacta] = useState(null);
   const [pendiente, setPendiente] = useState(null);
+  // La cancha reservada por la app, si hay: no se mueve con el partido.
+  const [reserva, setReserva] = useState(null);
   const [userId, setUserId] = useState(null);
   const [clubesAdmin, setClubesAdmin] = useState([]);
   const [clubesTodos, setClubesTodos] = useState([]);
@@ -158,6 +161,13 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
       });
     }
 
+    const desafio = challengeId || m.challenge_id;
+    if (desafio) {
+      const { data: cancha } = await canchaDelDesafio(desafio);
+      if (!mountedRef.current) return;
+      setReserva(cancha?.reserva || null);
+    }
+
     setPartido(m);
     setExacta(loc || null);
     setPendiente(pend || null);
@@ -198,7 +208,7 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
 
     setNacidos((n) => n + 1);
     setLoading(false);
-  }, [matchId]);
+  }, [matchId, challengeId]);
 
   // La foto de cómo nació el formulario, una vez que los campos están puestos.
   const [nacidos, setNacidos] = useState(0);
@@ -287,6 +297,7 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
       cuota,
     });
   }, [vigente, fechaStr, horaStr, cuotaStr, canchaNombre, ubicacion, tocoCancha]);
+  const avisoCancha = avisoDeCanchaReservada(propuesta.campos, reserva);
 
   const filas = useMemo(
     () =>
@@ -556,6 +567,10 @@ export default function ClubMatchChangeScreen({ navigation, route }) {
                 )}
               </View>
 
+              {avisoCancha ? (
+                <Text style={styles.avisoCancha}>{avisoCancha}</Text>
+              ) : null}
+
               <Button
                 label="Enviar solicitud"
                 onPress={enviar}
@@ -665,6 +680,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   filaDespues: { fontFamily: F.extraBold, fontSize: 14, color: C.textPrimary, flexShrink: 1 },
+
+  avisoCancha: { fontFamily: F.semiBold, fontSize: 12.5, color: C.amber, lineHeight: 18 },
 
   submit: { marginTop: 4 },
 });

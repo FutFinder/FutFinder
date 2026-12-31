@@ -3,13 +3,14 @@ const assert = require('node:assert/strict');
 
 const {
   accionesDeReserva, comoReserva, comoRetomarPago, puedeRetomarPago, enlaceDeMapa, etiquetaDeEstado, lineaDePrecio,
-  estaCerrada, separaReservas, solicitudDeCancelacion, textoDeCancelacion, textoTrasCancelar,
+  estaCerrada, pendientesDeArmar, separaReservas, soloMiraElDesafio, solicitudDeCancelacion, textoDeCancelacion, textoTrasCancelar,
 } = require('../misReservas.js');
 
 const AHORA = new Date('2026-09-14T18:00:00Z');
 const r = (extra) => ({
   id: extra.id || 'x', estado: 'confirmada', soyOrganizador: true,
-  medioPago: 'tarjeta', puedeCancelar: true, ...extra,
+  medioPago: 'tarjeta', puedeCancelar: true,
+  puedoCancelar: (extra.puedeCancelar ?? true) && (extra.soyOrganizador ?? true), ...extra,
 });
 
 test('«próxima» es que todavía va a pasar, no solo que la fecha sea futura', () => {
@@ -151,7 +152,8 @@ test('la fila del servidor se traduce sin perder nada importante', () => {
 
 const dividida = (extra) => ({
   id: 'd1', estado: 'armando', soyOrganizador: true, medioPago: 'balance',
-  puedeCancelar: true, cupos: 3, listos: 1, miEstado: 'aceptado', ...extra,
+  puedeCancelar: true, puedoCancelar: (extra?.puedeCancelar ?? true) && (extra?.soyOrganizador ?? true),
+  cupos: 3, listos: 1, miEstado: 'aceptado', ...extra,
 });
 
 test('en una dividida la insignia muestra el avance, no la palabra', () => {
@@ -358,4 +360,42 @@ test('una reserva cancelada no ofrece cómo llegar', () => {
   for (const estado of ['cancelada', 'rechazada', 'vencida']) assert.equal(estaCerrada({ estado }), true);
   for (const estado of ['confirmada', 'armando', 'procesando']) assert.equal(estaCerrada({ estado }), false);
   assert.equal(estaCerrada(null), false);
+});
+
+/* ── Quién cancela y qué ve cada uno (281) ──────────────────────── */
+
+test('un admin del otro club ve «Cancelar» aunque no haya reservado', () => {
+  const fila = { reserva_id: 'd', estado: 'confirmada', es_desafio_club: true, puede_cancelar: true, soy_organizador: false };
+  const claves = (extra) => accionesDeReserva(comoReserva({ ...fila, ...extra })).map((a) => a.clave);
+  assert.ok(claves({ puedo_cancelar: true }).includes('cancelar'));
+  assert.ok(!claves({ puedo_cancelar: false }).includes('cancelar'));
+  assert.ok(!claves({}).includes('cancelar'), 'sin la columna, sólo quien organiza');
+  assert.ok(claves({ soy_organizador: true }).includes('cancelar'));
+});
+
+test('a quien no puede cancelar no se le dice que puede', () => {
+  const t = textoDeCancelacion(desafio({ puedoCancelar: false }));
+  assert.doesNotMatch(t, /^Puedes cancelar/);
+  assert.match(t, /administradores de los clubes/);
+});
+
+test('el admin que no es capitán mira la cancha del desafío, sin parte ni grupo', () => {
+  const d = desafio({
+    estado: 'armando', miEstado: null, puedoCancelar: true, cupos: 2, listos: 1, cuota: 9000, totalJugador: 18000,
+    inicio: '2026-09-20T18:00:00Z',
+  });
+  assert.equal(soloMiraElDesafio(d), true);
+  assert.doesNotMatch(textoDeCancelacion(d, AHORA), /pagues|no pagas/);
+  assert.deepEqual(accionesDeReserva(d).map((a) => a.clave), ['cancelar']);
+  assert.deepEqual([lineaDePrecio(d).etiqueta, lineaDePrecio(d).monto], ['Cancha del desafío de tu club', 18000]);
+  assert.deepEqual(pendientesDeArmar([d], AHORA), []);
+  assert.equal(pendientesDeArmar([{ ...d, miEstado: 'pendiente' }], AHORA).length, 1);
+});
+
+test('una reserva que rechacé no cuenta como mía, salvo que me toque decidir', () => {
+  const base = { inicio: '2026-09-20T18:00:00Z', soyOrganizador: false, miEstado: 'rechazado' };
+  const total = (x) => { const s = separaReservas([r({ ...base, ...x })], AHORA); return s.proximas.length + s.historial.length; };
+  assert.equal(total({}), 0);
+  assert.equal(total({ puedoResponderCancelacion: true }), 1);
+  assert.equal(total({ miEstado: 'aceptado' }), 1);
 });

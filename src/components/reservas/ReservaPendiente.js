@@ -51,7 +51,7 @@ export default function ReservaPendiente({ reserva, onVer, onCancelar }) {
           onPress={() => onVer(r)}
           style={{ flex: 1 }}
         />
-        {r.soyOrganizador && r.puedeCancelar ? (
+        {r.puedoCancelar ? (
           <Button
             variant="secondary"
             label="Cancelar"

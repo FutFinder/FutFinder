@@ -21,17 +21,46 @@
 //
 // Sin red: la base y Flow se inyectan, así se prueba con `deno test`.
 
+// deno-lint-ignore-file no-explicit-any
 import { accionSegunEstado, tokenConForma } from "./flowLogic.ts";
 import { type BaseDePagos, registrarCobro } from "./flowPagos.ts";
 
 /** Cuánto se espera antes de mirar un pendiente: 15 del enlace + 5 de margen. */
 export const ESPERA_MINUTOS = 20;
-/** Cuántos pagos se revisan por pasada, los más viejos primero. */
+/** Cuántos pagos se revisan por pasada. */
 export const LOTE = 20;
 
 export interface PagoPendiente {
   orden_comercio: string;
   referencia_externa: string | null;
+}
+
+/** Lo que hace falta de la base para elegir a quiénes preguntarle. */
+export interface BaseDelLote {
+  /** Pendientes creados antes de `corte`: primero los nunca mirados, después
+   *  los que llevan más tiempo sin mirarse; a igualdad, el más viejo. */
+  pendientes(corte: string, limite: number): PromiseLike<{ data: PagoPendiente[] | null; error: any }>;
+  marcar(ordenes: string[], cuando: string): PromiseLike<{ error: any }>;
+}
+
+/**
+ * El lote de esta pasada, ya marcado como mirado (`conciliado_at`, 281).
+ *
+ * Se marca ANTES de preguntar: con el orden por antigüedad, veinte que Flow
+ * sigue dando por pendientes ocupaban todas las pasadas y el resto no se
+ * miraba nunca. Si la marca falla se pregunta igual: sólo se pierde el turno.
+ */
+export async function tomarLote(
+  base: BaseDelLote,
+  ahora: Date,
+  limite = LOTE,
+): Promise<{ pagos: PagoPendiente[]; error: any; errorMarca: any }> {
+  const { data, error } = await base.pendientes(corteDeEspera(ahora), limite);
+  if (error) return { pagos: [], error, errorMarca: null };
+  const pagos = data ?? [];
+  if (pagos.length === 0) return { pagos, error: null, errorMarca: null };
+  const { error: errorMarca } = await base.marcar(pagos.map((p) => p.orden_comercio), ahora.toISOString());
+  return { pagos, error: null, errorMarca: errorMarca ?? null };
 }
 
 /** Lo que contestó Flow a `payment/getStatus`, o `null` si no contestó. */

@@ -112,7 +112,7 @@ import {
   responderCambioPartido,
 } from '../services/clubMatchChanges';
 import { getResultadoActivo } from '../services/clubResults';
-import { accionesDeCambio, nombresDeLosClubes } from '../utils/cambioPartido';
+import { accionesDeCambio, avisoDeCanchaReservada, nombresDeLosClubes } from '../utils/cambioPartido';
 import {
   cancelarEncuentroClub,
   refrescarExpedienteDeSancion,
@@ -2199,6 +2199,7 @@ export default function ChatThreadScreen({ route, navigation }) {
                 clubContrarioNombre={nombresClubes.contrario}
                 ocupado={cambioBusy}
                 error={cambioError}
+                avisoCancha={avisoDeCanchaReservada(cambioPendiente.campos, canchaInfo?.reserva)}
                 onAceptar={() => responderCambio(true)}
                 onRechazar={(motivo) => responderCambio(false, motivo)}
                 tema={temaDesafio}

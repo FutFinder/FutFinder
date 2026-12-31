@@ -38,6 +38,8 @@ export default function CambioPartidoCard({
   clubContrarioNombre,
   ocupado = false,
   error = null,
+  // La cancha pagada por la app no se mueve sola: se dice antes de aceptar.
+  avisoCancha = null,
   onAceptar,
   onRechazar,
   // Sin club propio resuelto todavía (o un caso sin membresía reconocible),
@@ -82,6 +84,13 @@ export default function CambioPartidoCard({
           </View>
         ))}
       </View>
+
+      {!!avisoCancha && (
+        <View style={styles.errorBox}>
+          <TriangleAlert color={C.amber} size={13} strokeWidth={2.2} />
+          <Text style={styles.errorTxt}>{avisoCancha}</Text>
+        </View>
+      )}
 
       {!!error && (
         <View style={styles.errorBox}>

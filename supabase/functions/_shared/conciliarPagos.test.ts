@@ -9,6 +9,7 @@ import {
   corteDeEspera,
   type PagoPendiente,
   secretoValido,
+  tomarLote,
 } from "./conciliarPagos.ts";
 
 const TOKEN = "T0KEN0000000000000000";
@@ -154,4 +155,48 @@ Deno.test("secreto: igual pasa; distinto, vacío o corto no", () => {
   assertEquals(secretoValido("", ""), false);
   assertEquals(secretoValido("corto", "corto"), false);
   assertEquals(secretoValido(s, undefined), false);
+});
+
+Deno.test("25 pendientes que no se resuelven: en dos pasadas se miran todos", async () => {
+  const filas = Array.from({ length: 25 }, (_, i) => ({
+    orden_comercio: `FF-${i}`,
+    referencia_externa: TOKEN,
+    created_at: i,
+    conciliado_at: null as string | null,
+  }));
+  const base = {
+    pendientes: (_corte: string, limite: number) =>
+      Promise.resolve({
+        data: [...filas].sort((a, b) =>
+          (a.conciliado_at ?? "").localeCompare(b.conciliado_at ?? "") || a.created_at - b.created_at
+        ).slice(0, limite),
+        error: null,
+      }),
+    marcar: (ordenes: string[], cuando: string) => {
+      for (const f of filas) if (ordenes.includes(f.orden_comercio)) f.conciliado_at = cuando;
+      return Promise.resolve({ error: null });
+    },
+  };
+  const uno = await tomarLote(base, new Date("2026-12-31T12:00:00Z"));
+  const dos = await tomarLote(base, new Date("2026-12-31T12:10:00Z"));
+  assertEquals(uno.pagos.length, 20);
+  assertEquals(new Set([...uno.pagos, ...dos.pagos].map((p) => p.orden_comercio)).size, 25);
+});
+
+Deno.test("si la marca falla se pregunta igual, y si no se puede leer no se marca", async () => {
+  const pagos = [pago()];
+  const sinMarca = await tomarLote({
+    pendientes: () => Promise.resolve({ data: pagos, error: null }),
+    marcar: () => Promise.resolve({ error: { code: "x" } }),
+  }, new Date());
+  assertEquals([sinMarca.pagos.length, sinMarca.errorMarca.code], [1, "x"]);
+  let marco = false;
+  const sinLote = await tomarLote({
+    pendientes: () => Promise.resolve({ data: null, error: { code: "y" } }),
+    marcar: () => {
+      marco = true;
+      return Promise.resolve({ error: null });
+    },
+  }, new Date());
+  assertEquals([sinLote.pagos.length, sinLote.error.code, marco], [0, "y", false]);
 });

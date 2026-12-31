@@ -148,6 +148,7 @@ export function comoDetalle(json) {
     nJugadores: r.n_jugadores,
     cuota: r.cuota,
     organizadorId: r.organizador_id,
+    esDesafioClub: !!r.es_desafio_club,
     canchaNombre: k.nombre,
     canchaTipo: k.tipo,
     complejoId: k.complejo_id,
@@ -208,6 +209,10 @@ export function miAccion(detalle) {
   if (detalle.soyOrganizador && detalle.faltanInvitar > 0) {
     return { clave: 'invitar', label: textosDeModalidad(detalle.modalidad).invitar };
   }
+  // Pagaron todos y la confirmación no pasó: esperar no la destraba.
+  if (detalle.cupos > 0 && detalle.listos >= detalle.cupos) {
+    return { clave: 'confirmar', label: 'Confirmar la reserva' };
+  }
   return { clave: 'esperar', label: 'Esperando a los demás' };
 }
 
@@ -252,9 +257,10 @@ export function puedeRecordar(detalle) {
     && detalle.faltanAutorizar > 0 && detalle.enReserva > 1);
 }
 
-/** Y solo puede sacar a alguien que no sea él mismo, mientras se arma. */
+/** Y solo puede sacar a alguien que no sea él mismo, mientras se arma. En un
+ *  desafío no: la otra mitad es del club rival (281). */
 export function puedeQuitar(detalle, participante) {
-  return !!(detalle && participante && detalle.soyOrganizador
+  return !!(detalle && participante && detalle.soyOrganizador && !detalle.esDesafioClub
     && detalle.estado === 'armando' && !participante.soyYo
     && participante.userId !== detalle.organizadorId);
 }
@@ -268,6 +274,7 @@ export function puedeQuitar(detalle, participante) {
  */
 const MOTIVOS = {
   ocupado: 'Justo tomaron esa hora. No se te cobró nada: elige otro horario.',
+  bloqueado: 'El recinto ya no ofrece esa hora. No se te cobró nada: elige otra.',
   // 228/229: el recinto apagó la cancha o se despublicó mientras se armaba.
   // Llega al confirmar (228) o al poner una parte (229, ya no se cobra): en
   // los dos casos el grupo se cerró y se devolvió todo.
@@ -279,8 +286,14 @@ const MOTIVOS = {
   autorizacion_pendiente: 'Falta que alguien ponga su parte.',
   // 270: quien rechazó no puede pagar hasta que lo inviten de nuevo.
   invitacion_rechazada: 'Rechazaste esta invitación. Pídele a quien organiza que te invite de nuevo. No se te cobró nada.',
-  error_al_confirmar: 'No se pudo cerrar la reserva. Tu parte quedó pagada: vuelve a intentar.',
+  error_al_confirmar: 'No se pudo cerrar la reserva. Tu parte quedó pagada: toca «Confirmar la reserva» para intentarlo de nuevo.',
 };
+
+/** ¿El total que calculó el servidor es otro que el que mostraba el botón? */
+export function totalCambio(delServidor, enPantalla) {
+  const a = Number(delServidor);
+  return delServidor != null && Number.isFinite(a) && a !== Number(enPantalla);
+}
 
 export function motivoLegible(reason) {
   if (!reason) return null;

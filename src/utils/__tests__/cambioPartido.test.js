@@ -909,3 +909,15 @@ test('lo mismo para responder una solicitud pendiente', () => {
   assert.equal(terminado.puedeResponder, false);
   assert.match(terminado.bloqueoResponder, /ya empezó/);
 });
+
+test('mover el partido avisa que la cancha reservada no se mueve sola', () => {
+  const { avisoDeCanchaReservada } = require('../cambioPartido.js');
+  const reserva = { estado: 'confirmada', fecha: '2026-09-20', hora: '19:00', complejo_nombre: 'Los Mojojo' };
+  const t = avisoDeCanchaReservada({ hora: '2026-09-21T22:00:00Z' }, reserva);
+  assert.match(t, /Los Mojojo, .*19:00.*no se mueve/);
+  assert.ok(avisoDeCanchaReservada({ cancha: { cancha_nombre: 'Otra' } }, reserva));
+  assert.equal(avisoDeCanchaReservada({ cuota: 5000 }, reserva), null);
+  assert.equal(avisoDeCanchaReservada({ hora: 'x' }, { ...reserva, estado: 'cancelada' }), null);
+  assert.equal(avisoDeCanchaReservada({ hora: 'x' }, null), null);
+  assert.equal(avisoDeCanchaReservada(null, reserva), null);
+});

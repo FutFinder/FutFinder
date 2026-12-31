@@ -142,7 +142,48 @@ export function faseDeCargaParaReserva(pago, reserva) {
   // confirmó: afirmar «otro grupo se llevó la hora» sería inventarlo. Se sigue
   // esperando hasta leerla (auditoría de flujos 2026-12-20, D9).
   if (!reserva?.estado) return 'esperando';
-  return 'saldo_quedo';
+  if (['cancelada', 'rechazada', 'vencida'].includes(reserva.estado)) return 'saldo_quedo';
+  // El cobro acreditado era de otra carga: esta reserva sigue por pagar.
+  if (pago.para_reserva_id !== undefined && reserva.id && pago.para_reserva_id !== reserva.id) return 'otra_carga';
+  return 'reserva_pendiente';
+}
+
+/**
+ * Los rechazos que contestarían lo mismo al reintentar (`codigo` de
+ * `iniciar_carga_saldo`, 281), y qué se ofrece en vez de «Intentar de nuevo».
+ */
+const SIN_REINTENTO = {
+  saldo_alcanza: 'reserva',
+  ya_pagada: 'reserva',
+  reserva_cerrada: 'reserva',
+  tope: 'reserva',
+  ocupado: 'buscar',
+  hora_pasada: 'buscar',
+  cancha_no_disponible: 'buscar',
+};
+
+export function accionTrasRechazo(codigo) {
+  const accion = SIN_REINTENTO[codigo];
+  if (!accion) return null;
+  return { accion, label: accion === 'buscar' ? 'Buscar otra cancha' : 'Ir a Mis reservas' };
+}
+
+/**
+ * Por qué lo que falta no se puede pagar hoy con tarjeta, o `null` si cabe (o
+ * si no se sabe). Se mira ANTES de crear la reserva: después sólo queda una
+ * reserva que no se puede pagar.
+ */
+export function motivoDeReservaSinCupo({ total, faltante, cupo } = {}) {
+  if (!cupo || !Number.isFinite(total) || !Number.isFinite(faltante)) return null;
+  if (faltante <= cupo.puedeCargarHasta) return null;
+  if (cupo.saldoMaximo !== null && total > cupo.saldoMaximo) {
+    return `Con tarjeta o saldo se pueden pagar reservas de hasta ${formatCLP(cupo.saldoMaximo)} por persona. Divide esta cancha con otros.`;
+  }
+  if (cupo.limita === 'intentos') return motivoSinCupo(cupo);
+  if (cupo.limita === 'dia') {
+    return `Te faltan ${formatCLP(faltante)} y hoy puedes cargar hasta ${formatCLP(cupo.puedeCargarHasta)}. Divide la cancha con otros o inténtalo mañana.`;
+  }
+  return `Te faltan ${formatCLP(faltante)} y de una vez puedes cargar hasta ${formatCLP(cupo.puedeCargarHasta)}. Carga una parte primero desde «Mi saldo» o divide la cancha con otros.`;
 }
 
 /**
@@ -192,6 +233,15 @@ const TEXTOS = {
     cuerpo: 'El pago salió bien, pero la reserva ya no se pudo confirmar: otro grupo se llevó la hora '
       + 'o la reserva venció. No perdiste nada: el dinero está en tu saldo FutFinder y lo puedes usar '
       + 'en otra reserva.',
+  },
+  reserva_pendiente: {
+    titulo: 'Tu dinero está en tu saldo',
+    cuerpo: 'El pago salió bien, pero la reserva todavía no queda confirmada. Tu dinero está en tu saldo '
+      + 'FutFinder: puedes terminar de pagarla desde «Mis reservas».',
+  },
+  otra_carga: {
+    titulo: 'Se acreditó una carga anterior',
+    cuerpo: 'Tenías un pago con tarjeta sin acreditar y ya está en tu saldo. Esta reserva sigue por pagar.',
   },
   preparando: {
     titulo: 'Preparando el cobro',
@@ -245,6 +295,8 @@ export function textoDeFaseDeCarga(fase) {
 /** Qué ofrece el botón principal según cómo quedó. */
 export function accionDeFaseDeCarga(fase) {
   if (fase === 'confirmada') return { label: 'Ver mi reserva', accion: 'reserva' };
+  if (fase === 'reserva_pendiente') return { label: 'Ir a Mis reservas', accion: 'reserva' };
+  if (fase === 'otra_carga') return { label: 'Seguir con el pago', accion: 'reintentar' };
   if (fase === 'saldo_quedo') return { label: 'Buscar otra cancha', accion: 'buscar' };
   if (fase === 'cargada') return { label: 'Listo', accion: 'saldo' };
   if (fase === 'rechazada' || fase === 'expirada' || fase === 'error') {

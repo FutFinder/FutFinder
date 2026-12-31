@@ -13,7 +13,7 @@ import { sigueEsperando, esperaSiguiente, seAcaboLaEspera } from '../utils/pagos
 import {
   comoCupo, montosRapidos, montoDeTexto, motivoDeMonto, motivoSinCupo, resumenDeLimites,
   faseDeCarga, faseDeCargaParaReserva, textoDeFaseDeCarga, accionDeFaseDeCarga, faseAlFallarLaCarga,
-  siguienteFaseDeCarga,
+  siguienteFaseDeCarga, accionTrasRechazo,
 } from '../utils/cargaSaldo';
 import { formatCLP } from '../services/reservasRules';
 import { irAPestana } from '../utils/navigation';
@@ -78,7 +78,8 @@ export default function CargarSaldoScreen({ navigation, route }) {
   // El monto del cobro según el servidor (con reserva no hay monto escrito).
   const [montoCobro, setMontoCobro] = useState(null);
   // El pago salió pero la reserva no se pudo leer: no se afirma nada de ella.
-  const [sinReintento, setSinReintento] = useState(false);
+  // Lo que se ofrece cuando reintentar contestaría lo mismo, o `null`.
+  const [trasRechazo, setTrasRechazo] = useState(null);
   const [sinReserva, setSinReserva] = useState(false);
 
   const timer = useRef(null);
@@ -220,8 +221,8 @@ export default function CargarSaldoScreen({ navigation, route }) {
         // El saldo ya alcanza o ya está pagada: reintentar contestaría lo
         // mismo para siempre. Se ofrece ir a la reserva (segunda inspección, R4).
         // Igual si el recinto apagó la cancha (migración 229).
-        setSinReintento(data?.codigo === 'saldo_alcanza' || data?.codigo === 'cancha_no_disponible'
-          || /ya est[aá] pagada/i.test(error.message));
+        // Con la 281 todos los rechazos definitivos traen su código.
+        setTrasRechazo(accionTrasRechazo(data?.codigo));
         fijarFase('error');
       } else {
         setErrorDeMonto(error.message);
@@ -287,9 +288,7 @@ export default function CargarSaldoScreen({ navigation, route }) {
   // ── El cobro en curso ─────────────────────────────────────────
   if (fase) {
     const t = textoDeFaseDeCarga(fase);
-    const accion = sinReintento && fase === 'error'
-      ? { accion: 'reserva', label: 'Ir a Mis reservas' }
-      : accionDeFaseDeCarga(fase);
+    const accion = (fase === 'error' && trasRechazo) || accionDeFaseDeCarga(fase);
     const esperando = sigueEsperando(fase);
     const exito = fase === 'cargada' || fase === 'confirmada';
     const Icono = exito ? CheckCircle2 : esperando ? Clock : AlertTriangle;

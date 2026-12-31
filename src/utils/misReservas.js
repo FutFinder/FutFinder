@@ -44,6 +44,9 @@ export function comoReserva(fila) {
     pagoEstado: fila.pago_estado || null,
     cobros: fila.cobros || [],
     puedeCancelar: !!fila.puede_cancelar,
+    // `puedeCancelar` = está a tiempo; `puedoCancelar` = lo puede pedir quien
+    // mira (281). Sin la 281 en el servidor, sólo quien organiza.
+    puedoCancelar: fila.puedo_cancelar ?? (!!fila.soy_organizador && !!fila.puede_cancelar),
     cancelacionHasta: fila.cancelacion_hasta || null,
     // El avance del grupo, para la tarjeta de una reserva dividida
     // (migración 90). `cupos` vale 1 en una reserva normal, así que la
@@ -62,7 +65,22 @@ export function comoReserva(fila) {
 }
 
 /**
- * Próximas arriba, el resto abajo.
+ * La cancha del desafío de mi club, sin ser uno de los dos capitanes. El
+ * servidor se la muestra a los administradores para que puedan cancelarla o
+ * responder (101), pero no pagan nada ni pueden entrar al grupo.
+ */
+export function soloMiraElDesafio(reserva) {
+  return Boolean(reserva?.esDesafioClub) && !reserva.soyOrganizador && !reserva.miEstado;
+}
+
+/** Dije que no iba: no es mía, salvo que me toque decidir por mi club. */
+function laRechace(r) {
+  return r.miEstado === 'rechazado' && !r.soyOrganizador
+    && !r.puedoResponderCancelacion && !r.puedoCancelar;
+}
+
+/**
+ * Próximas arriba, el resto abajo. Las que rechacé no van en ninguna.
  *
  * «Próxima» es que TODAVÍA VA A PASAR: viva y con su hora por delante. Una
  * cancelada del sábado que viene no es una próxima —no hay que ir— y ponerla
@@ -78,7 +96,7 @@ export function separaReservas(lista = [], ahora = new Date()) {
   const historial = [];
 
   for (const r of lista) {
-    if (!r) continue;
+    if (!r || laRechace(r)) continue;
     const inicio = r.inicio ? new Date(r.inicio).getTime() : NaN;
     const viva = VIVAS.includes(r.estado);
     if (viva && Number.isFinite(inicio) && inicio > t) proximas.push(r);
@@ -119,8 +137,8 @@ export function etiquetaDeEstado(reserva) {
 /**
  * Qué ofrece la tarjeta. `null` cuando no hay nada que hacer.
  *
- * Solo quien organiza paga o cancela: a un invitado ofrecerle cancelar sería
- * ofrecerle cancelarle el partido a otro.
+ * A un invitado ofrecerle cancelar sería ofrecerle cancelarle el partido a
+ * otro: cancela quien organiza y, en un desafío, los admins de los dos clubes.
  */
 export function accionesDeReserva(reserva) {
   if (!reserva) return [];
@@ -134,11 +152,9 @@ export function accionesDeReserva(reserva) {
   // nada que armar»— y era mirar el botón en vez de mirar para qué sirve:
   // después de confirmar es JUSTO cuando uno quiere ver quiénes van, y para
   // un invitado es la única forma de saber con quién juega.
-  if (reserva.cupos > 1 && VIVAS.includes(reserva.estado)) {
+  if (reserva.cupos > 1 && VIVAS.includes(reserva.estado) && !soloMiraElDesafio(reserva)) {
     acciones.push({ clave: 'grupo', label: ['aceptado', 'rechazado'].includes(reserva.miEstado) ? 'Ver el grupo' : 'Poner mi parte' });
   }
-
-  if (!reserva.soyOrganizador) return acciones;
 
   // RETOMAR EL PAGO (2026-12-20). Desde la migración 222 todo pago pasa por el
   // saldo: una reserva «Pago yo todo» que se dejó a medias (se abrió la
@@ -148,7 +164,7 @@ export function accionesDeReserva(reserva) {
   // no se ofrecen: el servidor ya no las cobra (`iniciar_carga_saldo` las
   // rechaza), así que sólo se pueden cancelar.
   if (puedeRetomarPago(reserva)) acciones.push({ clave: 'pagar', label: 'Ir a pagar' });
-  if (reserva.puedeCancelar) acciones.push({ clave: 'cancelar', label: 'Cancelar' });
+  if (reserva.puedoCancelar) acciones.push({ clave: 'cancelar', label: 'Cancelar' });
   return acciones;
 }
 
@@ -270,15 +286,23 @@ export function textoDeCancelacion(reserva, ahora = new Date()) {
     return 'No hubo acuerdo para cancelar, así que la cancha sigue reservada.';
   }
   if (reserva.estado !== 'confirmada') {
-    if (reserva.puedeCancelar && yaHayPartesPagadas(reserva)) {
+    if (soloMiraElDesafio(reserva)) {
+      return 'La pagan los dos capitanes. La hora todavía no está tomada.';
+    }
+    if (reserva.puedoCancelar && yaHayPartesPagadas(reserva)) {
       return 'Puedes cancelarla: lo pagado vuelve al saldo de cada uno. La hora todavía no está tomada.';
     }
-    return reserva.puedeCancelar
+    return reserva.puedoCancelar
       ? 'Todavía no pagas, así que puedes cancelarla cuando quieras. La hora tampoco es tuya hasta que pagues.'
       : null;
   }
-  if (reserva.puedeCancelar) {
+  if (reserva.puedoCancelar) {
     return 'Puedes cancelar con devolución hasta 12 horas antes del partido.';
+  }
+  if (reserva.puedeCancelar) {
+    return reserva.esDesafioClub
+      ? 'La cancelación la piden quien reservó o los administradores de los clubes, hasta 12 horas antes del partido.'
+      : 'La cancela quien la organizó, hasta 12 horas antes del partido.';
   }
   return 'Ya no se puede cancelar: quedan menos de 12 horas para el partido.';
 }
@@ -299,6 +323,9 @@ export function textoDeCancelacion(reserva, ahora = new Date()) {
 export function lineaDePrecio(reserva) {
   if (!reserva) return null;
   const cupos = reserva.cupos || 1;
+  if (soloMiraElDesafio(reserva)) {
+    return { etiqueta: 'Cancha del desafío de tu club', monto: reserva.totalJugador ?? reserva.precioTotal, total: null, cupos };
+  }
   if (cupos <= 1) {
     return {
       etiqueta: reserva.soyOrganizador ? 'Total' : 'Total del partido',
@@ -339,7 +366,7 @@ export function enlaceDeMapa(reserva, plataforma) {
 export function pendientesDeArmar(lista = [], ahora = new Date()) {
   return (lista || [])
     .filter((r) => r && (r.estado === 'armando' || r.estado === 'procesando'))
-    .filter((r) => r.miEstado !== 'rechazado')
+    .filter((r) => r.miEstado !== 'rechazado' && !soloMiraElDesafio(r))
     .filter((r) => !r.inicio || new Date(r.inicio) > ahora)
     .sort((a, b) => String(a.inicio || '').localeCompare(String(b.inicio || '')));
 }

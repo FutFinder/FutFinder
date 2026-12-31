@@ -2,7 +2,7 @@
 //
 // CONCILIA LOS PAGOS QUE QUEDARON `pendiente`. La llama `pg_cron` cada 10
 // minutos (`llamar_conciliar_pagos()`, migración 190). Le pregunta a Flow por
-// los pendientes con más de 20 minutos, de a 20 y los más viejos primero, y
+// los pendientes con más de 20 minutos, de a 20 y por turnos, y
 // resuelve cada uno por el mismo camino que el aviso de Flow. La lógica está
 // en `_shared/conciliarPagos.ts`.
 //
@@ -20,7 +20,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { firmados, leerConfig } from "../_shared/flowLogic.ts";
-import { conciliarLote, corteDeEspera, LOTE, secretoValido } from "../_shared/conciliarPagos.ts";
+import { conciliarLote, secretoValido, tomarLote } from "../_shared/conciliarPagos.ts";
 
 const json = (cuerpo: unknown, status = 200) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { "Content-Type": "application/json" } });
@@ -36,13 +36,16 @@ Deno.serve(async (req) => {
 
   const supa = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-  const { data: pagos, error } = await supa
-    .from("pagos")
-    .select("orden_comercio, referencia_externa")
-    .eq("estado", "pendiente")
-    .lt("created_at", corteDeEspera(new Date()))
-    .order("created_at", { ascending: true })
-    .limit(LOTE);
+  const { pagos, error, errorMarca } = await tomarLote({
+    pendientes: (corte, limite) =>
+      supa.from("pagos").select("orden_comercio, referencia_externa")
+        .eq("estado", "pendiente").lt("created_at", corte)
+        .order("conciliado_at", { ascending: true, nullsFirst: true })
+        .order("created_at", { ascending: true })
+        .limit(limite),
+    marcar: (ordenes, cuando) => supa.from("pagos").update({ conciliado_at: cuando }).in("orden_comercio", ordenes),
+  }, new Date());
+  if (errorMarca) console.error("[conciliar] no se pudo marcar el lote:", errorMarca.code);
   if (error) {
     console.error("[conciliar] no se pudo leer el lote:", error.code);
     return json({ error: "no se pudo leer el lote" }, 500);
@@ -66,7 +69,7 @@ Deno.serve(async (req) => {
       rpc: (fn, args) => supa.rpc(fn, args) as any,
     },
     preguntar,
-    pagos ?? [],
+    pagos,
   );
 
   // Una fila por pasada que revisó algo: la revisión diaria mira esto.

@@ -36,11 +36,13 @@ export async function cerrarPagoConSaldo({
   }
 
   // La autorización no mueve dinero: sólo se cancela si ya no hay nada que reintentar.
-  if (!cancelarSiempre && !autorizo && razon !== 'ocupado') return { tipo: 'sin_cambios', razon };
+  if (!cancelarSiempre && !autorizo && razon !== 'ocupado' && razon !== 'cancha_no_disponible') return { tipo: 'sin_cambios', razon };
   const cancelada = await cancelar();
   if (cancelada?.error || cancelada?.data?.ok === false) {
     const como = await estado();
     if (como === 'confirmada') return { tipo: 'pagada', razon: null };
+    // Ya la había cerrado el servidor (el recinto cerró la hora, 281).
+    if (['cancelada', 'rechazada', 'vencida'].includes(como)) return { tipo: 'cancelada', razon };
     return { tipo: 'incierta', razon };
   }
   return { tipo: 'cancelada', razon };

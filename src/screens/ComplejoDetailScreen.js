@@ -19,7 +19,9 @@ import BarraDelPartido from '../components/reservas/BarraDelPartido';
 
 /** Pantalla 5 del handoff `Reservas.dc.html`: perfil de un complejo. */
 export default function ComplejoDetailScreen({ navigation, route }) {
-  const { complejoId } = route.params || {};
+  // El día y la hora elegidos en «¿Cuándo?» siguen hasta la grilla de horarios.
+  const { complejoId, fecha = null, cercaDe = null } = route.params || {};
+  const dia = { ...(fecha ? { fecha } : {}), ...(cercaDe ? { cercaDe } : {}) };
   const [complejo, setComplejo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState(false);
@@ -42,7 +44,7 @@ export default function ComplejoDetailScreen({ navigation, route }) {
    * cuál quedó.
    */
   const goHorariosDeCancha = (canchaId) =>
-    navigation.navigate('FechaHora', { complejoId, canchaId });
+    navigation.navigate('FechaHora', { complejoId, canchaId, ...dia });
 
   /**
    * El botón de abajo es el general: ahí sí corresponde el selector, porque
@@ -55,7 +57,7 @@ export default function ComplejoDetailScreen({ navigation, route }) {
       goHorariosDeCancha(canchas[0].id);
       return;
     }
-    navigation.navigate('ElegirCancha', { complejoId });
+    navigation.navigate('ElegirCancha', { complejoId, ...dia });
   };
 
   if (loading) {

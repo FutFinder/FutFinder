@@ -361,3 +361,17 @@ Diseño: `docs/superpowers/specs/2026-12-29-pagos-y-liquidaciones-a-recintos-des
 
 - «Fecha y horario» tiene dos cargas con turno (`loadTokenRef`): `load` y el refresco de «al volver». El refresco va por ref, **sin dependencias**, y no corre con una carga en curso: entre el 2026-12-20 y el 2026-12-29 dependía de la fecha, le quitaba el turno a `load` y elegir otro día dejaba la pantalla girando para siempre. La app ofrece 14 días (`DIAS_A_OFRECER`, decisión de Vicente; antes 7), aunque el servidor acepta 180.
 - Al cancelar se dice dónde quedó el dinero (`textoTrasCancelar`), y una reserva cerrada no ofrece «Cómo llegar» (`estaCerrada`).
+
+## Lo pagado siempre tiene dónde quedar (migración 281, 2026-12-31)
+
+- **La hora se mira antes de cobrar.** Si se ocupó, o el recinto cerró la hora o apagó la cancha (`_hora_perdida`: `ocupado` / `cancha_no_disponible`), `autorizar_cobro_reserva` no cobra: cierra la reserva como `rechazada`, devuelve lo puesto y avisa. Un bloqueo nuevo del recinto cierra también los grupos que armaban sobre ese tramo, y una hora confirmada los que se cruzan aunque no partan igual.
+- **Todos pagaron y la confirmación no pasó:** «El grupo» muestra «Confirmar la reserva», que repite `autorizar_mi_parte` sin cobrar de nuevo.
+- **`mis_reservas` trae dos columnas distintas:** `puede_cancelar` (está a tiempo) y `puedo_cancelar` (lo puede pedir quien mira: el organizador y, en un desafío, los admins de los dos clubes). Las apps instaladas siguen leyendo la primera.
+- **Cancelar un desafío:** el organizador pide por el club local; si los dos clubes lo piden, es un acuerdo y se cancela. Pedirlo dos veces no repite el aviso.
+- **El admin que no es capitán** ve «Cancha del desafío de tu club», sin parte ni grupo (`soloMiraElDesafio`). En un desafío no se saca al capitán rival. Una reserva que rechacé no sale en ninguna lista, salvo que me toque decidir por mi club.
+- **Precio que cambió entre el resumen y el botón:** se deshace la recién creada y se muestra el nuevo (`totalCambio`); no se autoriza un monto que la persona no vio.
+- **Topes:** si lo que falta no cabe en los límites de carga, el resumen lo dice y apaga el botón antes de crear la reserva (`motivoDeReservaSinCupo`). `iniciar_carga_saldo` contesta `codigo` en cada rechazo definitivo y la pantalla no ofrece reintentar.
+- **Mover un partido no mueve la cancha pagada:** se avisa al proponer y al aceptar (`avisoDeCanchaReservada`).
+- **El día elegido en «¿Cuándo?»** viaja por recinto → cancha → horarios (`fecha`, `cercaDe`).
+- **`pagos.ambiente`** guarda si el cobro fue de sandbox o de producción. **`conciliar-pagos`** toma los pendientes por turnos (`conciliado_at`) y sigue sin cerrar los que Flow da por pendientes.
+- **Borrar la cuenta** pide esperar si hay un cobro enviado a Flow hace menos de 20 minutos.

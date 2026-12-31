@@ -132,6 +132,23 @@ export default function ArmarReservaScreen({ navigation, route }) {
     );
   };
 
+  // Pagaron todos y falta confirmar: el mismo llamado no cobra otra vez, sólo
+  // reintenta la confirmación (281).
+  const confirmarDeNuevo = async () => {
+    if (!tomar()) return;
+    setAviso(null);
+    const { data, error: e } = await autorizarMiParte(reservaId, detalle.cuota);
+    soltar();
+    setAviso(data?.confirmada
+      ? { tono: 'success', texto: '¡Listo! La cancha quedó reservada.' }
+      : {
+        tono: 'warning',
+        texto: motivoLegible(data?.confirmacion?.reason || data?.reason || e?.message)
+          || 'No pudimos confirmar la reserva. Inténtalo de nuevo.',
+      });
+    load();
+  };
+
   const sacar = (p) => {
     confirmar(
       `¿Sacar a ${p.nombre}?`,
@@ -383,6 +400,7 @@ export default function ArmarReservaScreen({ navigation, route }) {
             loading={ocupado}
             onPress={accion.clave === 'autorizar'
               ? poneMiParte
+              : accion.clave === 'confirmar' ? confirmarDeNuevo
               : () => navigation.navigate('InvitarJugadores', aInvitar)}
           />
         </StickyFooter>

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {
   comoCupo, montosRapidos, montoDeTexto, motivoDeMonto, motivoSinCupo, resumenDeLimites,
   faseDeCarga, faseDeCargaParaReserva, textoDeFaseDeCarga, accionDeFaseDeCarga, faseAlFallarLaCarga,
-  siguienteFaseDeCarga, cargaEnCursoVisible,
+  siguienteFaseDeCarga, cargaEnCursoVisible, accionTrasRechazo, motivoDeReservaSinCupo,
 } = require('../cargaSaldo.js');
 const { sigueEsperando } = require('../pagosCliente.js');
 const { comoMovimiento } = require('../saldo.js');
@@ -128,7 +128,7 @@ test('el texto que ve la persona no usa «plata»', () => {
 test('cargar para pagar una reserva: o quedó confirmada, o el dinero quedó en el saldo', () => {
   assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, { estado: 'confirmada' }), 'confirmada');
   // Pagó y la reserva no se pudo confirmar: no es un fracaso ni hay nada que devolver.
-  assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, { estado: 'armando' }), 'saldo_quedo');
+  assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, { estado: 'armando' }), 'reserva_pendiente');
   assert.equal(faseDeCargaParaReserva({ estado: 'pagado' }, { estado: 'vencida' }), 'saldo_quedo');
   // Sin la reserva a la vista (falló la lectura) no se afirma que otro grupo
   // se llevó la hora: se sigue esperando (auditoría 2026-12-20, D9).
@@ -184,4 +184,33 @@ test('«Mi saldo» muestra sólo una carga pendiente propia y reciente', () => {
   assert.equal(cargaEnCursoVisible(p({ created_at: 'basura' }), ahora), null);
   // Sin monto legible igual se avisa, sin inventar la cifra.
   assert.deepEqual(cargaEnCursoVisible(p({ monto: null }), ahora), { id: 'p1', monto: null });
+});
+
+/* ── Otra carga, rechazos definitivos y topes (281) ─────────────── */
+
+test('si lo acreditado era otra carga, se sigue con el pago de esta reserva', () => {
+  const pago = { estado: 'pagado', para_reserva_id: null };
+  assert.equal(faseDeCargaParaReserva(pago, { id: 'r1', estado: 'armando' }), 'otra_carga');
+  assert.equal(faseDeCargaParaReserva({ ...pago, para_reserva_id: 'r1' }, { id: 'r1', estado: 'armando' }), 'reserva_pendiente');
+  assert.equal(faseDeCargaParaReserva(pago, { id: 'r1', estado: 'rechazada' }), 'saldo_quedo');
+  assert.equal(accionDeFaseDeCarga('otra_carga').accion, 'reintentar');
+  assert.equal(accionDeFaseDeCarga('reserva_pendiente').accion, 'reserva');
+  for (const f of ['otra_carga', 'reserva_pendiente']) assert.ok(textoDeFaseDeCarga(f)?.titulo, f);
+});
+
+test('un rechazo definitivo no ofrece «Intentar de nuevo»', () => {
+  for (const c of ['ocupado', 'hora_pasada', 'cancha_no_disponible']) assert.equal(accionTrasRechazo(c).accion, 'buscar', c);
+  for (const c of ['saldo_alcanza', 'ya_pagada', 'reserva_cerrada', 'tope']) assert.equal(accionTrasRechazo(c).accion, 'reserva', c);
+  assert.equal(accionTrasRechazo(undefined), null);
+  assert.equal(accionTrasRechazo('red_caida'), null);
+});
+
+test('lo que no cabe en los topes se dice antes de reservar', () => {
+  const cupo = comoCupo(json());
+  assert.equal(motivoDeReservaSinCupo({ total: 40000, faltante: 40000, cupo }), null);
+  assert.match(motivoDeReservaSinCupo({ total: 60000, faltante: 60000, cupo }), /Carga una parte primero/);
+  assert.match(motivoDeReservaSinCupo({ total: 120000, faltante: 120000, cupo }), /hasta \$100\.000/);
+  const dia = comoCupo(json({ limita: 'dia', puede_cargar_hasta: 10000 }));
+  assert.match(motivoDeReservaSinCupo({ total: 40000, faltante: 40000, cupo: dia }), /mañana/);
+  assert.equal(motivoDeReservaSinCupo({ total: 60000, faltante: 60000, cupo: null }), null, 'sin leer los topes decide la base');
 });

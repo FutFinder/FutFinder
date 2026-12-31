@@ -18,10 +18,11 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { claveDeReserva, leerCapitan, olvidarCapitan } from '../utils/capitanElegido';
 import { leerContacto, guardarContacto } from '../utils/contactoReserva';
-import { estadoPasarela } from '../services/pagos';
+import { estadoPasarela, limitesDeCarga } from '../services/pagos';
+import { comoCupo, motivoDeReservaSinCupo } from '../utils/cargaSaldo';
 import { contactoQueFalta, totalDeReserva, reservaLista } from '../utils/reservasJugador';
 import { telefonoAceptable } from '../utils/recintoPantallas';
-import { MAX_JUGADORES, MIN_JUGADORES, motivoLegible, repartoDeCuotas } from '../utils/pagoDividido';
+import { MAX_JUGADORES, MIN_JUGADORES, motivoLegible, repartoDeCuotas, totalCambio } from '../utils/pagoDividido';
 import { alcanzaPara } from '../utils/saldo';
 import { calzaConElPartido, leerIntencion, olvidarIntencion } from '../utils/intencionDeReserva';
 import { minutosEntre } from '../utils/canchaDelDesafio';
@@ -128,6 +129,10 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const [modalidad, setModalidad] = useState(() => (leerIntencion() ? 'capitanes' : 'completa'));
   const [nJugadores, setNJugadores] = useState(null);
   const [saldo, setSaldo] = useState(null);
+  // Cuánto se puede cargar hoy (281): lo que no cabe se dice antes de reservar.
+  const [cupo, setCupo] = useState(null);
+  // El valor de la cancha si cambió desde que se eligió la hora.
+  const [precioVigente, setPrecioVigente] = useState(null);
   const { user } = useAuth();
   // El otro capitán, elegido en el selector antes de crear la reserva.
   const claveCapitan = claveDeReserva(canchaId, fecha, horaInicio);
@@ -152,12 +157,14 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const load = useCallback(async () => {
     if (sinDatos) { setLoading(false); return; }
     setLoading(true);
-    const [{ data, error: eComplejo }, { data: cs }, { data: ps }, { data: sal }] = await Promise.all([
+    const [{ data, error: eComplejo }, { data: cs }, { data: ps }, { data: sal }, { data: lim }] = await Promise.all([
       getComplejoById(complejoId),
       cobrosDelComplejo(complejoId),
       estadoPasarela(),
       getMiBalance(),
+      limitesDeCarga(),
     ]);
+    setCupo(comoCupo(lim));
     setComplejo(data);
     setErrorCarga(eComplejo ? (eComplejo.message || 'No pudimos cargar el recinto.') : null);
     setSaldo(sal?.saldo ?? null);
@@ -188,7 +195,9 @@ export default function ResumenReservaScreen({ navigation, route }) {
 
   // El cargo por servicio se calcula sobre el precio de la cancha (sin los
   // adicionales) y lo responde el servidor.
-  const baseDelCargo = precioBloque != null
+  const baseDelCargo = precioVigente != null
+    ? precioVigente
+    : precioBloque != null
     ? Number(precioBloque)
     : (complejo?.canchas || []).find((k) => k.id === canchaId)?.base;
   useEffect(() => {
@@ -305,7 +314,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
         // Los rechazos `{ ok:false, reason }` llegan en `error.message` (ver
         // `comoResultadoRecinto`): mirar sólo `data.reason` no los veía nunca.
         const razon = r.data?.reason || r.error?.message;
-        if (razon === 'ocupado') setHoraTomada(true);
+        if (razon === 'ocupado' || razon === 'bloqueado') setHoraTomada(true);
         setToast(motivoLegible(razon) || 'No pudimos reservar la cancha del partido.');
         return;
       }
@@ -341,13 +350,32 @@ export default function ResumenReservaScreen({ navigation, route }) {
         setToast('Otro grupo tomó esa hora recién. Elige otra. No se te cobró nada.');
         return;
       }
+      if (razonCrear === 'bloqueado') setHoraTomada(true);
       setToast(motivoLegible(razonCrear) || 'No pudimos crear la reserva.');
+      return;
+    }
+    // El precio cambió desde que se abrió el resumen: no se paga un monto que
+    // nadie vio. Se deshace la recién creada y se muestra el nuevo.
+    if (totalCambio(data.total_jugador, dinero.total)) {
+      const deshecha = await cancelarMiReserva(data.reserva_id, 'El precio cambió antes de pagar');
+      if (deshecha.error || deshecha.data?.ok === false) {
+        setCreando(false);
+        setToast('El recinto cambió el precio y no pudimos cerrar esta reserva. No se te cobró nada: revísala en «Mis reservas».');
+        return;
+      }
+      const { data: vigentes } = await cobrosDelComplejo(complejoId);
+      if (vigentes) setCobros(vigentes);
+      const extras = (vigentes || cobros).filter((c) => elegidos.includes(c.id))
+        .reduce((suma, c) => suma + Number(c.precio || 0), 0);
+      setPrecioVigente(Number(data.total_jugador) - Number(data.cargo_servicio || 0) - extras);
+      setCreando(false);
+      setToast(`El recinto cambió el precio: ahora el total es ${formatCLP(data.total_jugador)}. No se te cobró nada. Revísalo y vuelve a tocar el botón si estás de acuerdo.`);
+      // El aviso va al final de la pantalla: sin bajar no se veía.
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
       return;
     }
     guardarContacto(user?.id, nombre.trim(), telefono);
     if (!divide && conSaldo) {
-      // El monto que se autoriza es el que calculó el servidor al crearla,
-      // no el de la pantalla: si difieren, el rechazo dice cuál esperaba.
       const pagado = await pagarConSaldo(data.reserva_id, data.total_jugador ?? dinero.total);
       setCreando(false);
       // Con el comprobante arriba (auditoría B10): antes caía en Mis reservas
@@ -512,6 +540,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
   const faltante = cargoListo
     ? Math.max(dinero.total - (saldo ?? 0), MIN_TOPUP_CLP)
     : null;
+  const noCabe = porTarjeta ? motivoDeReservaSinCupo({ total: dinero.total, faltante, cupo }) : null;
   const vuelto = cargoListo ? vueltoPorMinimo(dinero.total, saldo) : 0;
   const calza = desafio ? calzaConElPartido(desafio.horaPartido, fecha, horaInicio) : null;
   // Entre capitanes (sin desafío) el otro capitán va elegido antes de pagar.
@@ -856,6 +885,8 @@ export default function ResumenReservaScreen({ navigation, route }) {
           </NoticeCard>
         ) : null}
 
+        {noCabe && pasarela !== false && !enPausa ? <NoticeCard tone="warning">{noCabe}</NoticeCard> : null}
+
         {saldoCorto ? (
           <NoticeCard tone="warning">
             {`Tu parte son ${formatCLP(reparto.cuota)} y tu saldo es ${formatCLP(saldo)}. `}
@@ -905,7 +936,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
             : medio === 'saldo'
               ? (listo ? `Pagar con saldo · ${formatCLP(dinero.total)}` : 'Pagar con saldo')
               : (listo && faltante != null ? `Pagar con tarjeta · ${formatCLP(faltante)}` : 'Pagar con tarjeta')}
-          disabled={!listo || (porTarjeta && (pasarela === false || enPausa))}
+          disabled={!listo || !!noCabe || (porTarjeta && (pasarela === false || enPausa))}
           loading={creando}
           onPress={continuar}
         />

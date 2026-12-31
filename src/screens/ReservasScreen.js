@@ -306,7 +306,11 @@ export default function ReservasScreen({ navigation, route }) {
   }, [navigation, recintos, autorizacion]);
 
   const goComplejo = useCallback(
-    (complejoId) => navigation.navigate('ComplejoDetail', { complejoId }),
+    (complejoId, dia = null) => navigation.navigate('ComplejoDetail', {
+      complejoId,
+      ...(dia?.fecha ? { fecha: dia.fecha } : {}),
+      ...(dia?.hora ? { cercaDe: dia.hora } : {}),
+    }),
     [navigation]
   );
 
@@ -478,7 +482,7 @@ export default function ReservasScreen({ navigation, route }) {
                     </View>
                     <Pressable
                       accessibilityRole="button"
-                      onPress={() => goComplejo(h.complejoId)}
+                      onPress={() => goComplejo(h.complejoId, { fecha: hoyISO(), hora: h.hora })}
                       style={({ pressed }) => [styles.horaReservarBtn, pressed && { opacity: 0.85 }]}
                     >
                       <Text style={styles.horaReservarText}>Reservar</Text>
@@ -514,7 +518,7 @@ export default function ReservasScreen({ navigation, route }) {
           ) : (
             <View style={{ gap: 11 }}>
               {complejosFiltrados.map((c) => (
-                <ComplejoCard key={c.id} complejo={c} conHoraElegida={!!cuando?.hora} onPress={() => goComplejo(c.id)} />
+                <ComplejoCard key={c.id} complejo={c} conHoraElegida={!!cuando?.hora} onPress={() => goComplejo(c.id, cuando)} />
               ))}
             </View>
           )}

@@ -51,3 +51,12 @@ test('si no alcanzó a autorizar, la reserva queda para reintentar (salvo que se
   assert.equal((await cerrarPagoConSaldo(servicios({ autorizar: fallo }).base)).tipo, 'sin_cambios');
   assert.equal((await cerrarPagoConSaldo({ ...servicios({ autorizar: fallo }).base, cancelarSiempre: true })).tipo, 'cancelada');
 });
+
+test('si el servidor ya cerró la reserva porque se perdió la hora, se dice cancelada', async () => {
+  const { base } = servicios({
+    autorizar: async () => ({ data: { ok: false, reason: 'cancha_no_disponible' }, error: null }),
+    cancelar: async () => ({ data: { ok: false, reason: 'ya cerrada' }, error: null }),
+    leerEstado: como('rechazada'),
+  });
+  assert.deepEqual(await cerrarPagoConSaldo(base), { tipo: 'cancelada', razon: 'cancha_no_disponible' });
+});

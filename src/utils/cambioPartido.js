@@ -17,6 +17,8 @@
  * frase. Así la redacción se corrige sin migrar filas.
  */
 
+import { cuandoDeLaCancha } from './canchaDelDesafio.js';
+
 /** Lo único negociable después de publicar. Espejo del CHECK de la 46. */
 export const CAMPOS_NEGOCIABLES = ['hora', 'cancha', 'cuota'];
 
@@ -341,6 +343,20 @@ function valorLegible(campo, valor) {
     return comuna ? `${nombre} · ${comuna}` : nombre;
   }
   return null;
+}
+
+/**
+ * La cancha pagada por la app no se mueve con el partido: se dice antes de
+ * proponer y antes de aceptar. `null` si el cambio no toca hora ni cancha, o si
+ * no hay reserva viva. `reserva` es la de `cancha_del_desafio()`.
+ */
+export function avisoDeCanchaReservada(campos, reserva) {
+  if (!campos || (campos.hora === undefined && campos.cancha === undefined)) return null;
+  if (!reserva || !['armando', 'procesando', 'confirmada'].includes(reserva.estado)) return null;
+  const cuando = cuandoDeLaCancha(reserva.fecha, reserva.hora);
+  const donde = reserva.complejo_nombre || reserva.cancha_nombre;
+  return `La cancha reservada en FutFinder${donde ? ` (${[donde, cuando].filter(Boolean).join(', ')})` : ''} no se mueve con este cambio. `
+    + 'Si ya no les sirve, pidan cancelarla desde «Mis reservas» hasta 12 horas antes y reserven otra.';
 }
 
 /**

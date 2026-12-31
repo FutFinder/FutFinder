@@ -228,3 +228,30 @@ test('la mitad de capitanes es la MISMA cuenta que hace el servidor', () => {
   assert.equal(repartoDeCuotas(18001, 2).cuota, 9001);
   assert.equal(repartoDeCuotas(18001, 2).excedente, 1);
 });
+
+/* ── Todos pagaron y falta confirmar; desafíos; precio (281) ────── */
+
+test('si pagaron todos y sigue armando, se puede reintentar la confirmación', () => {
+  assert.equal(miAccion(DET({ listos: 3, faltan_autorizar: 0 })).clave, 'confirmar');
+  assert.equal(miAccion(DET({ listos: 2, faltan_autorizar: 1 })).clave, 'esperar');
+  assert.match(motivoLegible('error_al_confirmar'), /Confirmar la reserva/);
+});
+
+test('en un desafío no se saca al capitán rival', () => {
+  const p = { userId: 'u2', rol: 'capitan', listo: false };
+  const det = (es) => { const d = DET(); return { ...d, esDesafioClub: es }; };
+  assert.equal(puedeQuitar(det(false), p), true);
+  assert.equal(puedeQuitar(det(true), p), false);
+});
+
+test('el total cambió sólo si el servidor contestó otro', () => {
+  const { totalCambio } = require('../pagoDividido.js');
+  assert.equal(totalCambio(22000, 20000), true);
+  assert.equal(totalCambio(20000, 20000), false);
+  assert.equal(totalCambio(undefined, 20000), false);
+  assert.equal(totalCambio(null, 20000), false);
+});
+
+test('una hora bloqueada por el recinto se explica', () => {
+  assert.match(motivoLegible('bloqueado'), /ya no ofrece esa hora/);
+});

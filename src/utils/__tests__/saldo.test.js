@@ -32,7 +32,7 @@ test('EL SIGNO SE LEE DEL LIBRO, NO SE DECIDE ACÁ', () => {
 
 test('cada movimiento dice qué fue, en chileno', () => {
   assert.equal(comoMovimiento(carga).titulo, 'Cargaste saldo');
-  assert.equal(comoMovimiento(cobro).titulo, 'Pagaste tu parte');
+  assert.equal(comoMovimiento(cobro).titulo, 'Pagaste una reserva');
   assert.equal(
     comoMovimiento({ ...carga, tipo: 'devolucion_cancelacion' }).titulo,
     'Te devolvimos',
