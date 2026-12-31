@@ -74,7 +74,9 @@ declare
 begin
   select array_agg(pg_temp.persona()) into p from generate_series(1, 40);
   update public.profiles set edad = 30, onboarding_completed = true where id = any(p);
-  update public.feature_flags set activo = true where nombre like 'truescore_fase%';
+  -- Encendidas hace tiempo, como en producción: el cierre no cobra plazos
+  -- vencidos antes de encenderlas, y una base recién armada las enciende hoy.
+  update public.feature_flags set activo = true, activado_at = now() - interval '30 days' where nombre like 'truescore_fase%';
 
   -- ── 66 y 74 ──
   m := pg_temp.partido(p[1], now() - interval '3 hours', array[p[2], p[3], p[4], p[5]]);
