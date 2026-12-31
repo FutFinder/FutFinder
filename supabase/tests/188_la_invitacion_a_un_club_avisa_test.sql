@@ -69,8 +69,15 @@ begin
 
     -- I3 y I4
     perform pg_temp.soy(f.admin);
-    insert into public.club_join_requests (club_id, user_id, tipo) values (f.club, f.bloq, 'invitacion');
-    insert into public.club_join_requests (club_id, user_id, tipo) values (f.club, f.bloqueado, 'invitacion');
+    -- 283: con un bloqueo de por medio la invitación ni se crea.
+    begin
+        insert into public.club_join_requests (club_id, user_id, tipo) values (f.club, f.bloq, 'invitacion');
+        raise exception 'FALLÓ I3: invitó a quien lo bloqueó';
+    exception when insufficient_privilege then null; end;
+    begin
+        insert into public.club_join_requests (club_id, user_id, tipo) values (f.club, f.bloqueado, 'invitacion');
+        raise exception 'FALLÓ I4: invitó a quien bloqueó';
+    exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 

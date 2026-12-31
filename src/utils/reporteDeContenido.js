@@ -1,11 +1,11 @@
 /**
- * Reportar un club, una foto de club o un partido (migración 186, guía 1.2
- * de Apple). Lo puro vive acá para probarlo en Node; la llamada está en
+ * Reportar un club, una foto de club, un partido (migración 186, guía 1.2
+ * de Apple), un trofeo o un mensaje (283). Lo puro vive acá para probarlo en Node; la llamada está en
  * `services/reports.js` (`reportarContenido`).
  */
 
 /** Lo que se puede reportar además de una cuenta: los `p_tipo` de la RPC. */
-export const TIPOS_DE_CONTENIDO = ['club', 'foto_club', 'partido'];
+export const TIPOS_DE_CONTENIDO = ['club', 'foto_club', 'partido', 'trofeo', 'mensaje'];
 
 const FALLO = 'No pudimos enviar el reporte. Intenta de nuevo.';
 export const YA_HAY_UNO = 'Ya reportaste esto y sigue en revisión.';

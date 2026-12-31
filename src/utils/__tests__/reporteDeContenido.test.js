@@ -24,9 +24,10 @@ test('un error de transporte no se muestra crudo', () => {
   assert.doesNotMatch(r.error.message, /permission|function/);
 });
 
-test('los tipos son los que entiende la RPC de la 186', () => {
-  const sql = leer('supabase/migrations/186_reportar_contenido_y_edad_minima.sql');
-  for (const t of TIPOS_DE_CONTENIDO) assert.match(sql, new RegExp(`p_tipo = '${t}'`));
+test('los tipos son los que entiende la RPC de la 283', () => {
+  const sql = leer('supabase/migrations/283_cada_dato_lo_ve_quien_corresponde.sql');
+  const lista = sql.match(/p_tipo not in \(([^)]*)\)/)[1].match(/\w+/g);
+  assert.deepEqual([...lista].sort(), [...TIPOS_DE_CONTENIDO].sort());
 });
 
 test('cada pantalla reporta su propio tipo', () => {

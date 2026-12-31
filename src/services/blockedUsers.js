@@ -1,5 +1,4 @@
 import { supabase, isSupabaseConfigured } from './supabase';
-import { buildBlockedUsersSelect } from '../utils/blockedUsersQuery';
 import { leerUsuarioLocal } from './sesionLocal';
 
 /**
@@ -29,7 +28,7 @@ async function getMe() {
 function faltaLaMigracion(error) {
   if (!error) return false;
   if (error.code === '42P01' || error.code === 'PGRST205' || error.code === 'PGRST202') return true;
-  return /blocked_users|bloquear_usuario|desbloquear_usuario/.test(error.message || '');
+  return /blocked_users|bloquear_usuario|desbloquear_usuario|mis_bloqueados/.test(error.message || '');
 }
 
 /** Bloquea a otro usuario. */
@@ -113,14 +112,9 @@ export async function idsQueBloquee() {
 export async function listBlockedUsers() {
   if (!isSupabaseConfigured) return { data: [], error: null };
 
-  // El `select` se arma en `utils/blockedUsersQuery.js`, que es puro y está
-  // probado contra el esquema versionado: pedir acá una columna inventada
-  // —`profiles.nombre`, la piedra con la que este repo ya tropezó tres veces—
-  // no deja la lista sin ese dato, la tumba entera con 400 y 42703.
-  const { data, error } = await supabase
-    .from('blocked_users')
-    .select(buildBlockedUsersSelect())
-    .order('created_at', { ascending: false });
+  // Por RPC (283): bloquear a alguien no da acceso a su perfil, así que el
+  // nombre y la foto de esta lista los entrega el servidor y nada más.
+  const { data, error } = await supabase.rpc('mis_bloqueados');
 
   if (error) {
     if (faltaLaMigracion(error)) return { data: [], error: null };
@@ -132,7 +126,7 @@ export async function listBlockedUsers() {
     id: r.id,
     blockedId: r.blocked_id,
     blockedAt: r.created_at,
-    profile: r.profile || null,
+    profile: r.username ? { id: r.blocked_id, username: r.username, foto_url: r.foto_url } : null,
   }));
   return { data: rows, error: null };
 }

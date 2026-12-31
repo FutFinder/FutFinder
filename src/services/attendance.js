@@ -50,7 +50,7 @@ export async function listMyAttendances() {
   const { data, error } = await supabase
     .from('attendees')
     .select(
-      'id, estado, inscrito_at, confirmado_at, distancia_metros, ' +
+      'id, estado, inscrito_at, ' +
         'match:matches(id, titulo, comuna, cancha_nombre, hora, latitud, longitud)'
     )
     .eq('id_jugador', user.id)

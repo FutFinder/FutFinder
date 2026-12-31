@@ -317,7 +317,7 @@ export async function getMyAttendanceHistory(limit = 8) {
  * público de otro jugador puede mostrar sus participaciones. Solo se exponen
  * campos públicos del partido: nada de datos de contacto ni de organización.
  *
- * @returns {Array} filas `{ id, estado, inscrito_at, confirmado_at, match }`
+ * @returns {Array} filas `{ id, estado, inscrito_at, match }`
  *                  ordenadas por fecha del partido (más reciente primero).
  *                  `match` puede ser null si el partido fue eliminado.
  *                  `null` si la consulta falló: «no se sabe» no es «nunca jugó».
@@ -328,7 +328,7 @@ export async function getAttendanceHistoryFor(userId, limit = 8) {
   const { data, error } = await supabase
     .from('attendees')
     .select(
-      'id, id_jugador, estado, inscrito_at, confirmado_at, ' +
+      'id, id_jugador, estado, inscrito_at, ' +
       'match:matches(id, id_organizador, titulo, cancha_nombre, comuna, hora, estado)'
     )
     .eq('id_jugador', userId)

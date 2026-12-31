@@ -30,6 +30,7 @@ import {
   estadoDeLaCola,
   motivoLegible,
   tipoSancionLegible,
+  accionesDeRevision,
   expedienteLegible,
   totalPendiente,
   puedeResolver,
@@ -159,13 +160,13 @@ export default function ModeracionScreen({ navigation }) {
   const resolver = (rev, decision) => {
     const nota = notaDe(rev.id).trim() || null;
     if (!puedeResolver({ decision, nota })) return;
+    const accion = accionesDeRevision(rev).find((a) => a.decision === decision);
+    if (!accion) return;
     confirmar(
-      decision === 'retirar' ? 'Retirar la sanción' : 'Mantener la sanción',
-      decision === 'retirar'
-        ? 'La sanción se levanta y el club queda sin castigo por este encuentro.'
-        : 'La sanción se confirma y el club la cumple.',
+      accion.titulo,
+      accion.texto + (nota ? ' Tu mensaje lo van a leer los dos clubes.' : ''),
       () => aplicar(rev.id, () => resolverRevision(rev.id, decision, nota), 'Revisión resuelta'),
-      decision === 'retirar' ? { confirmar: 'Retirar sanción', tono: 'positivo' } : { confirmar: 'Mantener sanción' }
+      accion.positivo ? { confirmar: accion.etiqueta, tono: 'positivo' } : { confirmar: accion.etiqueta }
     );
   };
 
@@ -316,7 +317,8 @@ export default function ModeracionScreen({ navigation }) {
                       <TextInput
                         value={notaDe(rev.id)}
                         onChangeText={(v) => setNota(rev.id, v)}
-                        placeholder="Nota (opcional)"
+                        placeholder="Mensaje para los clubes (opcional)"
+                        accessibilityLabel="Mensaje para los clubes"
                         placeholderTextColor={C.textDim}
                         maxLength={NOTA_MAX}
                         multiline
@@ -324,24 +326,24 @@ export default function ModeracionScreen({ navigation }) {
                       />
 
                       <View style={styles.acciones}>
-                        <Pressable
-                          onPress={() => resolver(rev, 'retirar')}
-                          disabled={enCurso === rev.id}
-                          accessibilityRole="button"
-                          accessibilityLabel="Retirar la sanción"
-                          style={({ pressed }) => [styles.btn, styles.btnPrimario, pressed && styles.pressed]}
-                        >
-                          <Text style={styles.btnPrimarioTexto}>Retirar sanción</Text>
-                        </Pressable>
-                        <Pressable
-                          onPress={() => resolver(rev, 'mantener')}
-                          disabled={enCurso === rev.id}
-                          accessibilityRole="button"
-                          accessibilityLabel="Mantener la sanción"
-                          style={({ pressed }) => [styles.btn, styles.btnSecundario, pressed && styles.pressed]}
-                        >
-                          <Text style={styles.btnSecundarioTexto}>Mantener</Text>
-                        </Pressable>
+                        {accionesDeRevision(rev).map((a) => (
+                          <Pressable
+                            key={a.decision}
+                            onPress={() => resolver(rev, a.decision)}
+                            disabled={enCurso === rev.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={a.titulo}
+                            style={({ pressed }) => [
+                              styles.btn,
+                              a.principal ? styles.btnPrimario : styles.btnSecundario,
+                              pressed && styles.pressed,
+                            ]}
+                          >
+                            <Text style={a.principal ? styles.btnPrimarioTexto : styles.btnSecundarioTexto}>
+                              {a.etiqueta}
+                            </Text>
+                          </Pressable>
+                        ))}
                       </View>
                     </View>
                   ))
@@ -393,6 +395,9 @@ export default function ModeracionScreen({ navigation }) {
                         {elementoLegible(rep.elemento, rep.elemento_nombre, rep.elemento_hora)}
                         {rep.reportado ? ` · @${rep.reportado}` : ''}
                       </Text>
+                      {rep.evidencia ? (
+                        <Text style={styles.filaContexto}>Mensaje: «{rep.evidencia}»</Text>
+                      ) : null}
                       {rep.descripcion ? (
                         <Text style={styles.filaContexto}>«{rep.descripcion}»</Text>
                       ) : null}

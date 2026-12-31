@@ -72,6 +72,8 @@ begin
         edad = excluded.edad,
         flanco = excluded.flanco,
         posicion_preferida = excluded.posicion_preferida;
+  -- 283: sólo aparece quien terminó de crear su cuenta.
+  update public.profiles set onboarding_completed = true where id in (v_yo, v_visible, v_oculto, v_tercero);
 
   -- ── Caso 5a: anon no puede ejecutar la función ────────────────
   if has_function_privilege('anon',

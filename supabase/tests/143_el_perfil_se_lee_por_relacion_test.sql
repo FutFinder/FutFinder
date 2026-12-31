@@ -79,6 +79,8 @@ begin
   insert into public.attendees (id_partido, id_jugador, estado) values (v_match_id, v_partido, 'inscrito');
   insert into public.match_waitlist (id_partido, id_jugador) values (v_match_id, v_espera);
   insert into public.blocked_users (blocker_id, blocked_id) values (v_yo, v_bloq);
+  -- 283: en la búsqueda sólo sale quien terminó de crear su cuenta.
+  update public.profiles set onboarding_completed = true where username like v_marca || '%';
   insert into public.complejos (id, nombre, direccion, region, comuna, latitud, longitud, created_by)
     values (v_cx, v_marca || ' Complejo', 'Calle 1', 'Region', 'Comuna', -33.4, -70.6, v_yo);
   insert into public.complejo_admins (complejo_id, user_id, rol) values (v_cx, v_admin, 'admin');
@@ -110,7 +112,9 @@ begin
   select count(*) into v_n from public.profiles where id = v_espera;
   if v_n <> 1 then raise exception 'CASO 8 FALLA: alguien en la lista de espera de mi partido dejó de verse'; end if;
   select count(*) into v_n from public.profiles where id = v_bloq;
-  if v_n <> 1 then raise exception 'CASO 9 FALLA: no puedo ver a quien bloqueé'; end if;
+  if v_n <> 0 then raise exception 'CASO 9 FALLA: bloquear abre un perfil oculto (283)'; end if;
+  select count(*) into v_n from public.mis_bloqueados() where blocked_id = v_bloq and username is not null;
+  if v_n <> 1 then raise exception 'CASO 9 FALLA: la lista de bloqueados no trae su nombre'; end if;
   select count(*) into v_n from public.profiles where id = v_admin;
   if v_n <> 1 then raise exception 'CASO 10 FALLA: no veo a quien administra mi recinto'; end if;
 

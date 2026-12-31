@@ -17,7 +17,7 @@ export async function getClubPhotos(clubId) {
   if (!isSupabaseConfigured || !clubId) return { data: [], error: null };
   const { data, error } = await supabase
     .from('club_photos')
-    .select('id, photo_url, created_at')
+    .select('id, photo_url, created_at, uploaded_by')
     .eq('club_id', clubId)
     .order('created_at', { ascending: false });
   if (error) console.error('[FutFinder] getClubPhotos:', error);

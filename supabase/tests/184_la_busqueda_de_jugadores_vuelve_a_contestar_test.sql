@@ -85,6 +85,7 @@ begin
          'r184-' || u || '@futfinder.test', 'x', now(), now(), now(), '{}', '{}', '', '', '', ''
     from unnest(array[u1, u2, u3]) u;
 
+  update public.profiles set onboarding_completed = true where id in (u1, u2, u3);  -- 283
   update public.profiles set username = v_tag || 'yo',      privacy_visible_in_search = true  where id = u1;
   update public.profiles set username = v_tag || 'visible', privacy_visible_in_search = true  where id = u2;
   update public.profiles set username = v_tag || 'oculto',  privacy_visible_in_search = false where id = u3;

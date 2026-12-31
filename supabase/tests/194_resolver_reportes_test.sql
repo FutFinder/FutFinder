@@ -77,7 +77,7 @@ begin
   insert into r194 select 'C1 quitar contenido borra la foto del club y avisa',
     r like '%"ok" : true%' and not exists (select 1 from public.club_photos where id = v_foto)
       and exists (select 1 from public.notifications where user_id = u_malo and type = 'moderacion' and title = 'Quitamos contenido tuyo')
-      and (select decision from public.user_reports where id = rep_foto) = 'quitar_contenido', r;
+      and (select decision from public.moderacion_decisiones where reporte_id = rep_foto) = 'quitar_contenido', r;
 
   -- ── D ──
   r := pg_temp.como(u_mod, format($q$select public.moderacion_resolver_reporte(%L, 'suspender', 7, 'insultos')::text$q$, rep_p1));

@@ -129,10 +129,44 @@ export function motivoLegible(motivo) {
 
 /** El tipo de una revisión de sanción, en español. */
 const TIPOS_SANCION = {
+  sancion: 'Sanción',
+  cancelacion: 'Cancelación',
   incomparecencia: 'Incomparecencia',
   cancelacion_tardia: 'Cancelación tardía',
   resultado_en_disputa: 'Resultado en disputa',
 };
+
+/**
+ * Qué se puede hacer con una revisión. Una cancelación no trae sanción que
+ * retirar: sólo se cierra, que para el servidor es «mantener».
+ */
+export function accionesDeRevision(rev) {
+  if (rev?.tipo === 'cancelacion') {
+    return [{
+      decision: 'mantener',
+      etiqueta: 'Cerrar la revisión',
+      titulo: 'Cerrar la revisión',
+      texto: 'La cancelación queda como está y no hay sanción que retirar.',
+      principal: true,
+    }];
+  }
+  return [
+    {
+      decision: 'retirar',
+      etiqueta: 'Retirar sanción',
+      titulo: 'Retirar la sanción',
+      texto: 'La sanción se levanta y el club queda sin castigo por este encuentro.',
+      principal: true,
+      positivo: true,
+    },
+    {
+      decision: 'mantener',
+      etiqueta: 'Mantener sanción',
+      titulo: 'Mantener la sanción',
+      texto: 'La sanción se confirma y el club la cumple.',
+    },
+  ];
+}
 
 export function tipoSancionLegible(tipo) {
   if (!tipo) return 'Sanción';
@@ -332,6 +366,7 @@ export function elementoLegible(elemento, nombre, hora) {
   const conNombre = typeof nombre === 'string' && nombre.trim() !== '';
   if (tipo === 'club' && conNombre) return `El club «${nombre}»`;
   if (tipo === 'foto_club' && conNombre) return `Una foto del club «${nombre}»`;
+  if (tipo === 'trofeo' && conNombre) return `El trofeo «${nombre}»`;
   if (tipo === 'partido' && conNombre) {
     const dia = hora ? diaDelPartido(hora) : null;
     return dia ? `El partido «${nombre}» del ${dia}` : `El partido «${nombre}»`;
@@ -339,6 +374,7 @@ export function elementoLegible(elemento, nombre, hora) {
   if (nombre === null) {
     if (tipo === 'club') return 'Un club que ya no existe';
     if (tipo === 'foto_club') return 'Una foto de club que ya no existe';
+    if (tipo === 'trofeo') return 'Un trofeo que ya no existe';
     if (tipo === 'partido') return 'Un partido que ya no existe';
   }
   switch (tipo) {
@@ -346,6 +382,8 @@ export function elementoLegible(elemento, nombre, hora) {
     case 'foto': return 'Una foto de su perfil';
     case 'club': return 'Un club';
     case 'partido': return 'Un partido';
+    case 'trofeo': return 'Un trofeo de un club';
+    case 'mensaje': return 'Un mensaje de chat';
     case null: return 'Su perfil';
     default: return String(elemento);
   }
@@ -359,6 +397,8 @@ export function queQuitaElContenido(elemento) {
   switch (tipo) {
     case 'foto_club': return 'Se borra la foto del club.';
     case 'foto': return 'Se borra esa foto de su perfil.';
+    case 'trofeo': return 'Se borra el trofeo de la galería del club.';
+    case 'mensaje': return 'Se borra el mensaje del chat.';
     case 'club': return 'Se quitan el escudo, la portada y la descripción del club.';
     case 'partido': return 'Se quitan la descripción y la portada del partido.';
     default: return 'Se quitan su foto, su portada y su bio.';

@@ -43,6 +43,7 @@ export function normalizarTrofeo(fila = {}) {
     titulo: fila.titulo || 'Trofeo',
     descripcion: fila.descripcion || null,
     anio: anio && /^\d{4}$/.test(anio) ? anio : null,
+    subidoPor: fila.created_by || null,
   };
 }
 

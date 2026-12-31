@@ -25,6 +25,11 @@ Apple (guía 1.2) y Google Play exigen actuar sobre lo reportado: quitar el cont
 - **Fotos de perfil** (migración 252, aplicada en producción el 2026-12-26): la suspensión tampoco deja poner foto o portada nueva ni pisar un archivo del bucket `avatars`; quitarlas sí.
 - **Apelación:** por correo a futfindercl@gmail.com, que es lo que dice el mensaje de la suspensión y lo que ya decían los términos. No hay apelación dentro de la app.
 - **Plazo:** 24 horas, en [Revisión diaria](revision-diaria.md).
+- **Mensajes y trofeos (283, pendiente de aplicar en producción):** `reportar_contenido()` acepta `mensaje` (sólo de un chat en que estás; guarda una copia en `evidencia`) y `trofeo`. Se reportan con la bandera de cada mensaje ajeno y de cada trofeo.
+- **Quién responde (283):** `_responsable_de_contenido()` lo decide al reportar y otra vez al quitar; el aviso va a esa persona. Quien es parte de un reporte o de un desafío no lo resuelve si hay otra persona del equipo que pueda.
+- **Notas:** la de un reporte es interna y queda en `moderacion_decisiones`; la de una revisión de sanción **la leen los clubes**, y la pantalla lo dice. Una revisión de cancelación sólo se cierra: no hay sanción que retirar.
+- **Un reporte no se borra con la cuenta de quien lo hizo** (283): `reporter_id` queda vacío.
+- **La suspensión alcanza** subir fotos de perfil y de recinto, y cambiar nombre, fotos o descripción de un recinto o cancha (283). La agenda y las cancelaciones del recinto siguen.
 - **Verificación:** arnés `194_resolver_reportes_test.sql` 12/12 contra producción revertido. Sin probar con la sesión real: [Por probar](por-probar.md), 6i.
 
 ## Notas relacionadas

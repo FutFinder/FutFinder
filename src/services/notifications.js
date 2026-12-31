@@ -185,11 +185,12 @@ export async function unregisterPushToken(userId) {
  */
 export function addNotificationListeners({ onReceived, onTapped } = {}) {
   const sub1 = Notifications.addNotificationReceivedListener((notif) => {
-    console.log('[push] received', notif);
+    // Sólo el tipo: el aviso entero trae mensajes y nombres.
+    if (__DEV__) console.log('[push] recibido', notif?.request?.content?.data?.type);
     onReceived?.(notif);
   });
   const sub2 = Notifications.addNotificationResponseReceivedListener((resp) => {
-    console.log('[push] tapped', resp);
+    if (__DEV__) console.log('[push] abierto', resp?.notification?.request?.content?.data?.type);
     onTapped?.(resp);
   });
   return () => {

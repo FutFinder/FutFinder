@@ -12,17 +12,19 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { ArrowLeft, Crown, ImagePlus, Trash2, Trophy } from 'lucide-react-native';
+import { ArrowLeft, Crown, Flag, ImagePlus, Trash2, Trophy } from 'lucide-react-native';
 
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
 import { temaDeClub } from '../theme/clubThemes';
 import Banner from '../components/Banner';
+import ReportPlayerSheet from '../components/player/ReportPlayerSheet';
 import EmptyStateCard from '../components/ds/EmptyStateCard';
 import useConfirmacion from '../components/useConfirmacion';
 import useConfirmarSalida from '../components/useConfirmarSalida';
 import { getCurrentUser } from '../services/auth';
 import { getClubById, listMembers } from '../services/clubs';
 import { pickImage } from '../services/storage';
+import { reportarContenido } from '../services/reports';
 import { getClubTrofeos, agregarTrofeo, quitarTrofeo } from '../services/clubTrofeos';
 import { esClubPremium } from '../utils/clubLimits';
 import {
@@ -49,6 +51,8 @@ export default function ClubTrofeosScreen({ navigation, route }) {
   const [club, setClub] = useState(null);
   const [soyAdmin, setSoyAdmin] = useState(false);
   const [trofeos, setTrofeos] = useState([]);
+  const [miId, setMiId] = useState(null);
+  const [aReportar, setAReportar] = useState(null);
   const [error, setError] = useState(null);
   const [banner, setBanner] = useState(null);
   const [foto, setFoto] = useState(null);
@@ -75,6 +79,7 @@ export default function ClubTrofeosScreen({ navigation, route }) {
     ]);
     // Un fallo al leer el club no borra el que ya estaba.
     if (c) setClub(c);
+    setMiId(user?.id || null);
     setSoyAdmin(Boolean(user?.id && (miembros || []).some((m) => m.user_id === user.id && m.rol === 'admin')));
     setTrofeos(data || []);
     setError(err || null);
@@ -338,6 +343,16 @@ export default function ClubTrofeosScreen({ navigation, route }) {
                     >
                       <Trash2 color={C.textPrimary} size={14} />
                     </Pressable>
+                  ) : miId && t.subidoPor !== miId ? (
+                    <Pressable
+                      onPress={() => setAReportar(t)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Reportar ${t.titulo}`}
+                      style={styles.quitar}
+                    >
+                      <Flag color={C.textPrimary} size={14} />
+                    </Pressable>
                   ) : null}
                 </View>
               ))}
@@ -345,6 +360,23 @@ export default function ClubTrofeosScreen({ navigation, route }) {
           )}
         </ScrollView>
       )}
+      <ReportPlayerSheet
+        visible={aReportar !== null}
+        titulo="Reportar trofeo"
+        etiqueta="Trofeo"
+        queSeReporta="este trofeo del club"
+        onClose={() => setAReportar(null)}
+        onSubmit={async ({ motivo, descripcion }) => {
+          const { error: err } = await reportarContenido({ tipo: 'trofeo', id: aReportar?.id, motivo, descripcion });
+          if (!err) setAReportar(null);
+          setBanner(
+            err
+              ? { type: 'error', title: 'No se pudo enviar el reporte', message: err.message }
+              : { type: 'success', title: 'Reporte enviado', message: 'Lo revisaremos. No le avisamos a quien lo subió quién lo envió.' }
+          );
+          return { error: err };
+        }}
+      />
       {dialogo}
     </SafeAreaView>
   );

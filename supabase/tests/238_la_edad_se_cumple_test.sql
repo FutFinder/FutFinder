@@ -137,9 +137,12 @@ begin
   G := pg_temp.usuario();
   perform set_config('request.jwt.claims', json_build_object('sub', G, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  update public.profiles set edad = 22 where id = G;
+  begin
+    update public.profiles set edad = 22 where id = G;
+    t := 'pasó';
+  exception when insufficient_privilege then t := 'rechazado'; end;
   reset role;
-  insert into r238 values ('la app anterior todavía registra la edad', pg_temp.edad(G) = 22, null);
+  insert into r238 values ('la edad sólo sale de la fecha (283)', t = 'rechazado' and pg_temp.edad(G) is null, t);
 
   insert into r238 values ('anon no ejecuta ni lee',
     not has_function_privilege('anon', 'public.registrar_fecha_nacimiento(date)', 'execute')

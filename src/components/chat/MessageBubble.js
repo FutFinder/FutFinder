@@ -6,6 +6,7 @@ import {
   CheckCheck,
   Clock3,
   CircleAlert,
+  Flag,
   RotateCw,
   TriangleAlert,
 } from 'lucide-react-native';
@@ -34,6 +35,7 @@ export default function MessageBubble({
   onPressSender,
   onRetry,
   onDiscard,
+  onReport,
 }) {
   const { message, isMine, showAvatar, showSenderName, isFirstOfRun, isLastOfRun } = item;
   const status = message._status || 'sent';
@@ -81,6 +83,17 @@ export default function MessageBubble({
         ) : (
           isMine && !important && <DeliveryIcon status={status} isGroup={isGroup} message={message} />
         )}
+        {!isMine && onReport ? (
+          <Pressable
+            onPress={() => onReport(message)}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Reportar este mensaje"
+            style={({ pressed }) => [styles.reportar, pressed && { opacity: 0.6 }]}
+          >
+            <Flag color={C.textMuted} size={11} strokeWidth={2.2} />
+          </Pressable>
+        ) : null}
       </View>
     </>
   );
@@ -290,6 +303,7 @@ const styles = StyleSheet.create({
     fontFamily: F.bold,
     flexShrink: 1,
   },
+  reportar: { marginLeft: 6 },
   timeMine: { color: 'rgba(11,13,11,0.55)', fontFamily: F.extraBold },
   timeFailed: { color: C.red, fontFamily: F.extraBold },
 

@@ -15,7 +15,7 @@ export async function getClubTrofeos(clubId) {
   if (!isSupabaseConfigured || !clubId) return { data: [], error: null };
   const { data, error } = await supabase
     .from('club_trofeos')
-    .select('id, foto_url, titulo, descripcion, fecha, created_at')
+    .select('id, foto_url, titulo, descripcion, fecha, created_at, created_by')
     .eq('club_id', clubId)
     .order('fecha', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false });

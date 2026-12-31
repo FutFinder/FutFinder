@@ -657,6 +657,10 @@ export async function inviteToClub(clubId, userId) {
     if (error.code === '23505') {
       return { error: { message: 'Ese jugador ya tiene una invitación o solicitud pendiente' } };
     }
+    // Sin decir por qué: puede ser un bloqueo, y eso no se le cuenta a nadie.
+    if (error.code === '42501') {
+      return { error: { message: 'No puedes invitar a esta persona.' } };
+    }
   }
   return { data, error };
 }

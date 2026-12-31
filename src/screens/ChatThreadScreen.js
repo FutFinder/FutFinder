@@ -131,7 +131,7 @@ import {
   ordenarHilo,
   clubPropioDelDesafio,
 } from '../utils/challengeThread';
-import { reportUser } from '../services/reports';
+import { reportUser, reportarContenido } from '../services/reports';
 import { getMisPermisosEnClub } from '../services/clubPermissions';
 import { supabase } from '../services/supabase';
 import { notify } from '../utils/notify';
@@ -210,6 +210,7 @@ export default function ChatThreadScreen({ route, navigation }) {
   const [accionesOpen, setAccionesOpen] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [mensajeAReportar, setMensajeAReportar] = useState(null);
   const [context, setContext] = useState(null); // info del club / partido
   const [clubChallenge, setClubChallenge] = useState(null);
   // Un DM abierto desde un aviso o un enlace llega sólo con el `threadKey`:
@@ -934,6 +935,7 @@ export default function ChatThreadScreen({ route, navigation }) {
     async ({ motivo, descripcion }) => {
       if (t?.type !== 'dm' || !t?.id) return { error: { message: 'Reporte no disponible aquí' } };
       const { error } = await reportUser({ reportedId: t.id, motivo, descripcion });
+      if (!error) setReportOpen(false);
       setBanner(
         error
           ? { type: 'error', title: 'No pudimos enviar el reporte', message: error.message }
@@ -946,6 +948,24 @@ export default function ChatThreadScreen({ route, navigation }) {
       return { error };
     },
     [t?.type, t?.id]
+  );
+
+  const handleReportarMensaje = useCallback(
+    async ({ motivo, descripcion }) => {
+      const { error } = await reportarContenido({ tipo: 'mensaje', id: mensajeAReportar?.id, motivo, descripcion });
+      if (!error) setMensajeAReportar(null);
+      setBanner(
+        error
+          ? { type: 'error', title: 'No pudimos enviar el reporte', message: error.message }
+          : {
+              type: 'success',
+              title: 'Reporte enviado',
+              message: 'Lo revisaremos. Quien lo escribió no sabe quién lo reportó.',
+            }
+      );
+      return { error };
+    },
+    [mensajeAReportar?.id]
   );
 
   // ── Derivados de presentación ────────────────────────────────
@@ -2082,6 +2102,7 @@ export default function ChatThreadScreen({ route, navigation }) {
                       onPressSender={handlePressSender}
                       onRetry={handleRetry}
                       onDiscard={handleDiscard}
+                      onReport={setMensajeAReportar}
                     />
                   )}
                 </View>
@@ -2425,6 +2446,15 @@ export default function ChatThreadScreen({ route, navigation }) {
           onSubmit={handleSubmitReport}
         />
       )}
+
+      <ReportPlayerSheet
+        visible={mensajeAReportar !== null}
+        titulo="Reportar mensaje"
+        etiqueta="Mensaje"
+        queSeReporta="este mensaje"
+        onClose={() => setMensajeAReportar(null)}
+        onSubmit={handleReportarMensaje}
+      />
 
       {dialogo}
     </KeyboardAvoidingView>
