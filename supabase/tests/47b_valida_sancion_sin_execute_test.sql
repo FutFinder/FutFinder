@@ -86,8 +86,8 @@ begin
     execute 'set local role authenticated';
     execute format('set local request.jwt.claims to %L',
       json_build_object('sub',v_admin,'role','authenticated')::text);
-    insert into public.club_challenges (club_retador_id, club_retado_id, creado_por, estado)
-    values (v_c1, v_c2, v_admin, 'pendiente');
+    insert into public.club_challenges (club_retador_id, club_retado_id, creado_por)
+    values (v_c1, v_c2, v_admin);
     execute 'reset role';
   exception when others then
     execute 'reset role';
@@ -110,8 +110,8 @@ begin
     execute 'set local role authenticated';
     execute format('set local request.jwt.claims to %L',
       json_build_object('sub',v_admin,'role','authenticated')::text);
-    insert into public.club_challenges (club_retador_id, club_retado_id, creado_por, estado)
-    values (v_c1, v_c2, v_admin, 'pendiente');
+    insert into public.club_challenges (club_retador_id, club_retado_id, creado_por)
+    values (v_c1, v_c2, v_admin);
     execute 'reset role';
   exception when others then
     execute 'reset role';
@@ -134,8 +134,8 @@ begin
   execute 'set local role authenticated';
   execute format('set local request.jwt.claims to %L',
     json_build_object('sub',v_admin,'role','authenticated')::text);
-  insert into public.club_challenges (club_retador_id, club_retado_id, creado_por, estado)
-  values (v_c1, v_c2, v_admin, 'pendiente');
+  insert into public.club_challenges (club_retador_id, club_retado_id, creado_por)
+  values (v_c1, v_c2, v_admin);
   execute 'reset role';
 
   select count(*) into v_count from public.club_challenges

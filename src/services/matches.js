@@ -776,7 +776,8 @@ export async function getMatchById(matchId) {
 
 /**
  * Actualiza un partido existente.
- * RLS solo permite al organizador.
+ * RLS solo permite al organizador. El `estado` no va: lo cambian las RPC
+ * (`cancel_match`, `save_match_attendance`), y el servidor rechaza escribirlo.
  */
 export async function updateMatch(matchId, patch) {
   if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo' } };
@@ -784,7 +785,7 @@ export async function updateMatch(matchId, patch) {
     'titulo', 'region', 'comuna', 'cancha_nombre', 'direccion',
     'latitud', 'longitud', 'hora',
     'cupos_totales', 'cupos_disponibles',
-    'precio_cuota', 'nivel', 'descripcion', 'estado', 'foto_url',
+    'precio_cuota', 'nivel', 'descripcion', 'foto_url',
     'duracion_min', 'aprobacion', 'min_trust_score',
     'modalidad', 'edad_min', 'edad_max',
     'recordatorio_1h', 'pedir_asistencia', 'motivo_cancelacion',
@@ -801,20 +802,6 @@ export async function updateMatch(matchId, patch) {
     .select()
     .single();
   return { data, error };
-}
-
-/**
- * Elimina un partido. RLS solo permite al organizador.
- * El borrado en cascada elimina attendees y messages asociados.
- */
-export async function deleteMatch(matchId) {
-  if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
-  const { error } = await supabase
-    .from('matches')
-    .delete()
-    .eq('id', matchId);
-  if (error) console.error('[FutFinder] deleteMatch:', error);
-  return { error };
 }
 
 /**

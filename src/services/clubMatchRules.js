@@ -173,13 +173,24 @@ export const ACCION_LABEL = {
 };
 
 /**
- * `true` si soy administrador de este club dentro de este partido.
+ * ¿Todavía se puede confirmar o rechazar gente? Sólo antes de la hora y con el
+ * partido en pie, igual que `confirmar_nomina_club()` (migración 280).
+ */
+export function nominaAbierta(match, ahora = new Date()) {
+  if (!match || !['abierto', 'lleno'].includes(match.estado)) return false;
+  return new Date(match.hora).getTime() > new Date(ahora).getTime();
+}
+
+/**
+ * `true` si soy administrador de este club dentro de este partido y la nómina
+ * sigue abierta.
  *
  * Se pide la lista de clubes donde SÍ administro, no un booleano suelto:
  * administrar el club rival no da ningún derecho sobre esta nómina, y esa
  * distinción es justo la que `confirmar_nomina_club()` hace en el servidor.
  */
-export function puedoConfirmarNomina(clubId, misClubIdsAdmin) {
+export function puedoConfirmarNomina(clubId, misClubIdsAdmin, match, ahora = new Date()) {
+  if (!nominaAbierta(match, ahora)) return false;
   const admin = Array.isArray(misClubIdsAdmin) ? misClubIdsAdmin.filter(Boolean) : [];
   return !!clubId && admin.includes(clubId);
 }

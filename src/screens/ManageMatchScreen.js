@@ -696,9 +696,12 @@ export default function ManageMatchScreen({ route, navigation }) {
             <SurfaceButton label="Chat del partido" icon={MessageSquare} onPress={openChat} style={styles.quickBtn} />
             <SurfaceButton label="Compartir" icon={Share2} onPress={() => setSheet('share')} style={styles.quickBtn} disabled={canceled || yaEmpezo} />
             <SurfaceButton
-              label="Editar partido"
+              // Lo acordado entre dos clubes se cambia con el sí de los dos.
+              label={match.challenge_proposal_id ? 'Proponer un cambio' : 'Editar partido'}
               icon={Pencil}
-              onPress={() => navigation.navigate('EditMatch', { matchId })}
+              onPress={() => (match.challenge_proposal_id
+                ? navigation.navigate('ClubMatchChange', { matchId, challengeId: match.challenge_id })
+                : navigation.navigate('EditMatch', { matchId }))}
               style={styles.quickBtn}
               disabled={canceled}
             />

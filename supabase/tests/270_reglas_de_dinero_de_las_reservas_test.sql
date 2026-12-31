@@ -115,9 +115,9 @@ begin
     values (a, 'cobro_reserva', -20000, r), (b, 'cobro_reserva', -20000, r);
     insert into public.matches (id, id_organizador, titulo, comuna, cancha_nombre, latitud, longitud, hora,
       cupos_totales, cupos_disponibles, precio_cuota, estado, duracion_min, aprobacion, min_trust_score,
-      club_local_id, club_visitante_id, reserva_id)
+      club_local_id, club_visitante_id, reserva_id, challenge_id)
     values (m, a, 'Partido 270', 'Santiago', 'Cancha', -33.45, -70.66, q at time zone 'America/Santiago',
-      14, 14, 0, 'abierto', 60, 'inmediata', 0, c1, c2, r);
+      14, 14, 0, 'abierto', 60, 'inmediata', 0, c1, c2, r, ch);
     insert into public.club_challenges (id, club_retador_id, club_retado_id, estado, match_id)
     values (ch, c1, c2, 'publicado', m);
     set local session_replication_role = origin;

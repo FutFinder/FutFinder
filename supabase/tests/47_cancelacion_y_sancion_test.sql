@@ -538,8 +538,8 @@ begin
   begin
     execute 'set local role authenticated';
     execute format('set local request.jwt.claims to %L', json_build_object('sub',v_adminA,'role','authenticated')::text);
-    insert into public.club_challenges (club_retador_id, club_retado_id, creado_por, estado)
-    values (v_cA, v_cD, v_adminA, 'pendiente');
+    insert into public.club_challenges (club_retador_id, club_retado_id, creado_por)
+    values (v_cA, v_cD, v_adminA);
     execute 'reset role';
   exception when others then
     execute 'reset role';

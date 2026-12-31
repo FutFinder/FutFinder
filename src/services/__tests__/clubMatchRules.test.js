@@ -535,10 +535,23 @@ test('miFilaEnNomina: encuentra la mía y sólo la mía', () => {
 });
 
 test('puedoConfirmarNomina: administrar el club RIVAL no da ningún derecho', () => {
-  assert.equal(R.puedoConfirmarNomina('club-a', ['club-a']), true);
-  assert.equal(R.puedoConfirmarNomina('club-a', ['club-b']), false);
-  assert.equal(R.puedoConfirmarNomina('club-a', []), false);
-  assert.equal(R.puedoConfirmarNomina(null, ['club-a']), false);
+  const vivo = { estado: 'abierto', hora: '2027-01-10T20:00:00Z' };
+  const antes = new Date('2027-01-10T19:00:00Z');
+  assert.equal(R.puedoConfirmarNomina('club-a', ['club-a'], vivo, antes), true);
+  assert.equal(R.puedoConfirmarNomina('club-a', ['club-b'], vivo, antes), false);
+  assert.equal(R.puedoConfirmarNomina('club-a', [], vivo, antes), false);
+  assert.equal(R.puedoConfirmarNomina(null, ['club-a'], vivo, antes), false);
+});
+
+test('puedoConfirmarNomina: cancelado, terminado o empezado ya no se confirma', () => {
+  const hora = '2027-01-10T20:00:00Z';
+  const antes = new Date('2027-01-10T19:00:00Z');
+  const puede = (estado, ahora) => R.puedoConfirmarNomina('club-a', ['club-a'], { estado, hora }, ahora);
+  assert.equal(puede('lleno', antes), true);
+  assert.equal(puede('cancelado', antes), false);
+  assert.equal(puede('finalizado', antes), false);
+  assert.equal(puede('abierto', new Date(hora)), false);
+  assert.equal(R.puedoConfirmarNomina('club-a', ['club-a'], null, antes), false);
 });
 
 test('ACCION_LABEL: toda acción posible tiene texto', () => {

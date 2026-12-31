@@ -487,10 +487,10 @@ begin
   reset role;
   insert into public.matches (id, id_organizador, titulo, comuna, cancha_nombre,
       latitud, longitud, hora, cupos_totales, cupos_disponibles,
-      duracion_min, cupos_por_club, club_local_id, club_visitante_id)
+      duracion_min, cupos_por_club, club_local_id, club_visitante_id, challenge_id)
   values (gen_random_uuid(), v_admin_a, 'Permisos test match', 'Comuna Test',
       'Cancha de prueba', -33.45, -70.66, now() + interval '2 days', 20, 20,
-      90, 10, v_club_a, v_club_b)
+      90, 10, v_club_a, v_club_b, v_challenge_id)
   returning id into v_match_id;
   update public.matches set hora = now() - interval '1 hour', estado = 'finalizado'
    where id = v_match_id;

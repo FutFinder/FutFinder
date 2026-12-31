@@ -763,3 +763,9 @@ La tab mantiene un loader hasta resolver membresía y refresca al aceptar invita
 - [Base de datos](../arquitectura/base-de-datos.md)
 - [Chat](chat.md)
 - [Avisos y push](avisos-y-push.md)
+
+## La nómina y los cambios de un encuentro (migración 280)
+
+- Confirmar, rechazar o salirse de la nómina se puede hasta la hora del partido y con el partido en pie (`nominaAbierta` en `clubMatchRules.js`, igual que las RPC).
+- En «Gestionar partido» de un encuentro entre clubes el botón dice «Proponer un cambio» y lleva a `ClubMatchChange`: lo acordado se cambia con el sí de los dos.
+- En el tablero, reconsiderar un rechazo le toca a quien publicó; volver después de retirarse, a quien respondió.

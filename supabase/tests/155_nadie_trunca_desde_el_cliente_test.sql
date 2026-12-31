@@ -43,10 +43,11 @@ begin
   -- ── Caso 1: control, las otras escrituras siguen ahí ──────────
   -- Desde la 177, `insert` sobre `matches` es por columna (sólo lo que manda
   -- `createMatch`), igual que el `update` desde la 165: el control mira que
-  -- quede ALGUNA columna escribible, no la tabla entera.
+  -- quede ALGUNA columna escribible, no la tabla entera. Los partidos no se
+  -- borran desde la 280: el control de `delete` va sobre las fotos del club.
   if not (has_any_column_privilege('authenticated', 'public.matches', 'insert')
           and has_any_column_privilege('authenticated', 'public.matches', 'update')
-          and has_table_privilege('authenticated', 'public.matches', 'delete')) then
+          and has_table_privilege('authenticated', 'public.club_photos', 'delete')) then
     raise exception 'CASO 1 FALLA: se llevó por delante insert/update/delete. '
       'Eso no es cerrar TRUNCATE, es romper la app.';
   end if;

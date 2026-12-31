@@ -333,7 +333,7 @@ export default function ClubMatchRosterScreen({ navigation, route }) {
                     nomina={nomina}
                     cuposPorClub={match.cupos_por_club}
                     esMiClub={miClubId === idDe(lado)}
-                    puedoConfirmar={puedoConfirmarNomina(idDe(lado), misClubIdsAdmin)}
+                    puedoConfirmar={puedoConfirmarNomina(idDe(lado), misClubIdsAdmin, match)}
                     me={me}
                     enviando={enviando}
                     onConfirmar={handleConfirmar}
