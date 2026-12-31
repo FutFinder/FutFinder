@@ -866,7 +866,7 @@ export function translateMissingRpcError(error) {
 }
 
 // Traduce las excepciones del trigger tg_enforce_join_rules a mensajes legibles.
-function translateJoinError(msg = '') {
+export function translateJoinError(msg = '') {
   if (msg.includes('EXPULSADO')) {
     return 'El organizador te sacó de este partido, así que no puedes volver a entrar.';
   }

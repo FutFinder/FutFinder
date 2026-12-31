@@ -86,7 +86,18 @@ export function textoDelEvento(event, clubes) {
         ? `${club || 'Un club'} respondió que el partido no se disputará.`
         : `${club || 'Un club'} confirmó que el partido se disputará.`;
     case 'sin_acuerdo':
-      return 'La negociación se cerró sin acuerdo.';
+      return p.motivo === 'propuesta_vencida'
+        ? 'Pasó la fecha de la propuesta sin respuesta y el desafío se cerró.'
+        : 'La negociación se cerró sin acuerdo.';
+    // Migración 285.
+    case 'propuesta_retirada':
+      return `${club || 'El club que la envió'} retiró su propuesta. El desafío vuelve a la negociación.`;
+    case 'aviso_de_cierre':
+      return 'Quedan 2 días para confirmar el marcador. Si no, el desafío se cierra sin resultado.';
+    case 'sin_resultado':
+      return p.motivo === 'incomparecencia'
+        ? 'Se confirmó que uno de los clubes no se presentó. El desafío se cerró sin resultado.'
+        : 'Nadie confirmó el marcador a tiempo. El desafío se cerró sin resultado.';
     case 'propuesta_creada':
       return club ? `${club} envió una propuesta oficial.` : 'Se envió una propuesta oficial.';
     case 'propuesta_aprobada':

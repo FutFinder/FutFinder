@@ -1527,6 +1527,7 @@ export default function ChatThreadScreen({ route, navigation }) {
     puedeAbrirPartido ||
     challengeCta?.kind === 'crear_propuesta' ||
     challengeCta?.kind === 'aprobar_propuesta' ||
+    challengeCta?.kind === 'esperar_aprobacion' ||
     challengeCta?.kind === 'proponer_resultado' ||
     challengeCta?.kind === 'confirmar_resultado';
 
@@ -1539,7 +1540,8 @@ export default function ChatThreadScreen({ route, navigation }) {
       navigation.navigate('ClubProposal', { challengeId, modo: 'crear' });
       return;
     }
-    if (challengeCta?.kind === 'aprobar_propuesta') {
+    // Quien la envió la mira y puede retirarla (285).
+    if (challengeCta?.kind === 'aprobar_propuesta' || challengeCta?.kind === 'esperar_aprobacion') {
       navigation.navigate('ClubProposal', {
         challengeId,
         modo: 'revisar',

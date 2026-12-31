@@ -632,7 +632,10 @@ export function getChallengeCta(ctx = {}) {
     return { ...CERRADO, hint: estadoLabel(estado) };
   }
 
-  if (sancion) {
+  // LO YA PUBLICADO SIGUE EN PIE: la sanción frena acordar partidos nuevos, no
+  // ver el publicado ni registrar o confirmar su marcador. El servidor lo
+  // permite, y acá el botón decía «Club sancionado» hasta 14 días.
+  if (sancion && ['pendiente', 'negociacion', 'esperando_aprobacion', 'bloqueado_sancion'].includes(estado)) {
     return {
       kind: 'sancionado',
       label: 'Club sancionado',
@@ -701,9 +704,8 @@ export function getChallengeCta(ctx = {}) {
       }
       return {
         kind: 'esperar_aprobacion',
-        label: 'Esperando aprobación del rival',
+        label: 'Esperando al rival: ver la propuesta',
         tone: 'muted',
-        disabled: true,
       };
     }
 

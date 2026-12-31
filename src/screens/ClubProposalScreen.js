@@ -36,6 +36,7 @@ import {
   crearPropuestaOficial,
   aprobarPropuesta,
   rechazarPropuesta,
+  retirarPropuesta,
   getPropuestaVigente,
   nuevoClientToken,
 } from '../services/clubProposals';
@@ -482,6 +483,31 @@ export default function ClubProposalScreen({ navigation, route }) {
     programarSalida(volverAlHilo, 1400);
   }, [propuesta?.id, motivo, volverAlHilo, programarSalida]);
 
+  const soyAdminProponente = !!propuesta && misClubIds.includes(propuesta.club_proponente_id);
+  const handleRetirar = useCallback(() => {
+    if (!propuesta?.id) return;
+    confirmar(
+      '¿Retirar la propuesta?',
+      'El club rival ya no podrá aprobarla y el desafío vuelve a la negociación. Podrán acordar otra.',
+      async () => {
+        if (respondiendoRef.current) return;
+        respondiendoRef.current = true;
+        setEnviando(true);
+        const { error } = await retirarPropuesta(propuesta.id);
+        setEnviando(false);
+        if (error) {
+          respondiendoRef.current = false;
+          setBanner({ type: 'error', title: 'No se pudo retirar', message: error.message });
+          return;
+        }
+        setEnviada(true);
+        setPropuesta((p) => (p ? { ...p, estado: 'caducada' } : p));
+        programarSalida(volverAlHilo, 1400);
+      },
+      { confirmar: 'Retirar', cancelar: 'Volver' }
+    );
+  }, [propuesta?.id, confirmar, volverAlHilo, programarSalida]);
+
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
       <View style={styles.header}>
@@ -609,7 +635,23 @@ export default function ClubProposalScreen({ navigation, route }) {
                   <Banner
                     type="info"
                     title="Esperando al club rival"
-                    message="La propuesta la responde el otro club. Te avisamos apenas lo haga."
+                    message="La propuesta la responde el otro club. Te avisamos apenas lo haga. Si pasa la fecha sin respuesta, el desafío se cierra."
+                  />
+                )}
+                {soyAdminProponente && propuesta.estado === 'pendiente' && (
+                  <Button
+                    label="Retirar la propuesta"
+                    variant="secondary"
+                    onPress={handleRetirar}
+                    loading={enviando}
+                    style={styles.submitBtn}
+                  />
+                )}
+                {propuesta.estado === 'caducada' && (
+                  <Banner
+                    type="info"
+                    title="Esta propuesta ya no está vigente"
+                    message="Se retiró o pasó su fecha sin respuesta. Revisa el chat del desafío."
                   />
                 )}
 

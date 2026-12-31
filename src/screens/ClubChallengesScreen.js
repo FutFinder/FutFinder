@@ -413,7 +413,24 @@ export default function ClubChallengesScreen({ navigation, route }) {
     setSubScreen('editar');
   };
 
-  const handleSubmitDraft = async () => {
+  // Con respuestas recibidas, cambiar la fecha o el formato las suelta: cada
+  // club tiene que confirmar que el partido nuevo también le sirve (285).
+  const handleSubmitDraft = () => {
+    const pub = editId ? misPublicaciones.find((p) => p.id === editId) : null;
+    const fecha = parseFechaHora(draft.fechaStr, draft.horaStr);
+    const cambia = pub?.respuestasCount > 0 && fecha
+      && (pub.modalidad !== draft.modalidad
+        || Math.abs(new Date(pub.fecha_propuesta).getTime() - fecha.getTime()) >= 60000);
+    if (!cambia) return guardarDraft();
+    return confirmar(
+      '¿Cambiar el partido?',
+      'Los clubes que respondieron tendrán que volver a responder, porque cambia lo que aceptaron. Les avisamos.',
+      guardarDraft,
+      { confirmar: 'Cambiar', cancelar: 'Volver' }
+    );
+  };
+
+  const guardarDraft = async () => {
     const fecha = parseFechaHora(draft.fechaStr, draft.horaStr);
     if (!fecha) {
       setBanner({ type: 'error', title: 'Fecha inválida', message: 'Usa el formato DD/MM/AAAA y HH:MM.' });

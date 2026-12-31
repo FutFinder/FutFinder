@@ -176,6 +176,15 @@ export async function rechazarPropuesta(proposalId, motivo = null) {
   return { data: unaFila(data), error: null };
 }
 
+/** Retira la propuesta de MI club mientras el rival no responde (285). */
+export async function retirarPropuesta(proposalId) {
+  if (!isSupabaseConfigured) return { data: null, error: { message: 'Demo' } };
+  if (!proposalId) return { data: null, error: { message: 'Falta la propuesta' } };
+  const { data, error } = await supabase.rpc('retirar_propuesta', { p_proposal_id: proposalId });
+  if (error) return { data: null, error: traducirError(error, 'retirarPropuesta') };
+  return { data: unaFila(data), error: null };
+}
+
 /**
  * La propuesta abierta del desafío, o la última que hubo.
  *

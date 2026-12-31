@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import { createSharedChannel } from '../utils/chatMeta';
 import { buildNominaQuery } from '../utils/nominaQuery';
+import { translateJoinError } from './matches';
 
 /**
  * Inscripción y nómina de un partido entre clubes (migración 45).
@@ -32,7 +33,9 @@ const FALTA_MIGRACION = {
 function traducirError(error, etiqueta) {
   console.error(`[FutFinder] ${etiqueta}:`, error);
   if (esFaltaDeEsquema(error)) return FALTA_MIGRACION;
-  return { message: error.message || 'No se pudo completar la acción.' };
+  // Los mismos códigos que en cualquier inscripción (choque de horario, cuenta
+  // suspendida, puntaje bajo): se dicen igual acá.
+  return { message: translateJoinError(error.message) || error.message || 'No se pudo completar la acción.' };
 }
 
 /**

@@ -650,8 +650,9 @@ begin
 
   select estado, estado_previo_sancion into v_estado, v_texto
     from public.club_challenges where id = v_ch1;
-  if v_estado <> 'publicado' then
-    raise exception 'FALLÓ (caso 20): el desafío quedó en «%» y debía volver a publicado', v_estado;
+  -- 285: confirmada la incomparecencia, el encuentro se cierra sin marcador.
+  if v_estado <> 'finalizado' then
+    raise exception 'FALLÓ (caso 20): el desafío quedó en «%» y debía cerrarse', v_estado;
   end if;
   if v_texto is not null then
     raise exception 'FALLÓ (caso 20): estado_previo_sancion no se limpió — «%»', v_texto;
@@ -665,7 +666,7 @@ begin
      or v_rev.nota is null or v_rev.resuelta_at is null then
     raise exception 'FALLÓ (caso 20): la revisión no guardó estado, decisión, nota y hora';
   end if;
-  insert into t47c values (20,'resuelta la última, el desafío vuelve',
+  insert into t47c values (20,'resuelta la última, el desafío se cierra',
     'las dos decisiones descongelan cuando ya no queda ninguna pendiente; la retirada conserva su fila y su motivo');
 
   -- ══ CASO 21: el club con la sanción retirada vuelve a operar ══
@@ -682,11 +683,12 @@ begin
   if (select estado from public.club_challenges where id = v_ch4) <> 'negociacion' then
     raise exception 'FALLÓ (caso 21): el club no volvió a operar tras la revisión';
   end if;
-  if not public.chat_puede_escribir_desafio(v_ch1, v_adminA) then
-    raise exception 'FALLÓ (caso 21): el hilo del encuentro no se reabrió';
+  if public.chat_puede_escribir_desafio(v_ch1, v_adminA)
+     or not public.chat_puede_ver_desafio(v_ch1, v_adminA) then
+    raise exception 'FALLÓ (caso 21): el hilo del encuentro cerrado debía quedar sólo para leer';
   end if;
   insert into t47c values (21,'la revisión desbloquea de verdad',
-    'con su sanción retirada el club vuelve a aceptar desafíos y el hilo se reabre; el club cuya sanción se mantuvo sigue bloqueado');
+    'con su sanción retirada el club vuelve a aceptar desafíos y el hilo queda para leer; el club cuya sanción se mantuvo sigue bloqueado');
 
   -- ══ CASO 22: todo queda escrito ══════════════════════════════
   select count(*) into v_count from public.notifications

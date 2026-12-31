@@ -780,3 +780,10 @@ La tab mantiene un loader hasta resolver membresía y refresca al aceptar invita
 - Confirmar, rechazar o salirse de la nómina se puede hasta la hora del partido y con el partido en pie (`nominaAbierta` en `clubMatchRules.js`, igual que las RPC).
 - En «Gestionar partido» de un encuentro entre clubes el botón dice «Proponer un cambio» y lleva a `ClubMatchChange`: lo acordado se cambia con el sí de los dos.
 - En el tablero, reconsiderar un rechazo le toca a quien publicó; volver después de retirarse, a quien respondió.
+
+## Los desafíos terminan (migración 285, 2026-12-31; pendiente de aplicar en producción)
+
+- **Sin marcador confirmado:** a los 5 días del partido se avisa y a los 7 el encuentro se cierra sin resultado, con al menos 2 días desde el aviso y desde el último marcador propuesto. Reabrir el resultado o resolver una revisión parte el plazo de nuevo. Una incomparecencia confirmada también cierra el encuentro; su hilo queda de lectura.
+- **Propuesta oficial:** quien la envió puede verla y retirarla (`retirar_propuesta`, «Retirar la propuesta»), y el desafío vuelve a negociación. Si pasa su fecha sin respuesta, se cierra «sin acuerdo».
+- **Tablero:** una publicación con fecha pasada no se acepta y se expira. Cambiarle fecha o modalidad retira las respuestas pendientes y les avisa, para que vuelvan a responder.
+- La sanción del club frena sólo lo que todavía no se acuerda, no un partido ya publicado. Los avisos de resultado llegan también a quien tiene el permiso `results`.
