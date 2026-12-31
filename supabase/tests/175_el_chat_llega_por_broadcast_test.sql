@@ -60,7 +60,7 @@ declare
   v_u uuid;
   v_ve boolean;
 begin
-  select coalesce(array_agg(substring(rm.topic from 6)::uuid order by 1), '{}')
+  select coalesce(array_agg(substring(rm.topic from 6)::uuid order by substring(rm.topic from 6)::uuid), '{}')
     into v_enviados
     from realtime.messages rm
    where rm.event = p_evento

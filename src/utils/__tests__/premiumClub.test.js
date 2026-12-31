@@ -39,7 +39,7 @@ test('la advertencia dice el tope gratis y que nada se borra', () => {
 test('vigencia y subtítulo', () => {
   assert.equal(P.textoVigencia({ plan: 'gratis' }), null);
   assert.equal(P.textoVigencia({ plan: 'premium', premium_hasta: null }), 'Premium activo');
-  assert.equal(P.textoVigencia({ plan: 'premium', premium_hasta: new Date(2026, 11, 31, 12).toISOString() }), 'Premium hasta el 31 dic 2026');
+  assert.equal(P.textoVigencia({ plan: 'premium', premium_hasta: new Date(2999, 11, 31, 12).toISOString() }), 'Premium hasta el 31 dic 2999');
   assert.equal(P.subtituloPremium({ plan: 'gratis' }, 10), '$10.000 al mes · $1.000 por persona');
   assert.equal(P.textoVigencia({ plan: 'premium', premium_hasta: new Date(2020, 0, 5, 12).toISOString() }), 'Premium vencido el 5 ene 2020');
 });
