@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
-import { esModalidadValida } from '../utils/clubMeta';
+import { esModalidadValida, distanciaEntreClubesKm } from '../utils/clubMeta';
 import { buildClubPatch, slugClub } from '../utils/clubEdit';
 import { esTemaClubValido } from '../theme/clubThemes.js';
 import { esNivelClubValido } from '../utils/nivelClub.js';
@@ -8,7 +8,9 @@ import {
   leerTolerandoColumnas,
   escribirTolerandoColumnas,
 } from '../utils/columnasOpcionales';
-import { buildRivalClubsQuery, RIVAL_CLUB_COLUMNS } from '../utils/rivalClubsQuery';
+import {
+  buildRivalClubsQuery, filtrarPorNombre, idsPorCercania, RIVAL_CLUB_COLUMNS,
+} from '../utils/rivalClubsQuery';
 import { buildMisClubesAdminQuery } from '../utils/permisosDesafio';
 import { leerUsuarioLocal } from './sesionLocal';
 import { mensajeTopeAdmins, mensajeNoSeEliminoClub } from '../utils/clubAvisos.js';
@@ -58,6 +60,9 @@ export const MAX_CLUBES_POR_JUGADOR = 3;
  * migraciones estén aplicadas en todos los entornos.
  */
 const columnasClub = crearRegistroDeColumnas(['modalidad', 'tema', 'nivel', 'categoria']);
+
+// Lo único es el nombre sin tildes ni símbolos: «Real F.C.» choca con «Real FC».
+const MENSAJE_NOMBRE_PARECIDO = 'Ya hay un club con un nombre muy parecido. Prueba agregando tu comuna o barrio.';
 
 async function getMe() {
   const { data: { user } } = await leerUsuarioLocal();
@@ -147,7 +152,7 @@ export async function createClub({ nombre, descripcion, region, comuna, modalida
   if (error) {
     console.error('[FutFinder] createClub:', error);
     if (error.code === '23505') {
-      return { error: { message: 'Ya existe un club con ese nombre' } };
+      return { error: { message: MENSAJE_NOMBRE_PARECIDO } };
     }
     return { data: null, error };
   }
@@ -189,12 +194,18 @@ export async function getMyClubs() {
 
   const clubIds = memberships.map((m) => m.club_id);
 
-  const [{ data: clubsData }, { data: membersData }] = await Promise.all([
+  const [{ data: clubsData, error: errClubs }, { data: membersData }] = await Promise.all([
     supabase.from('clubs').select('*').in('id', clubIds),
     // Los pausados (213) siguen en el club pero no ocupan cupo: se cuentan
     // los activos, igual que `check_club_limits`.
     supabase.from('club_members').select('club_id').in('club_id', clubIds).eq('congelado', false),
   ]);
+
+  // Sin las fichas no se sabe de qué clubes soy: es un fallo, no «ninguno».
+  if (errClubs) {
+    console.error('[FutFinder] getMyClubs (clubs):', errClubs);
+    return { data: [], error: errClubs };
+  }
 
   const countById = new Map();
   for (const m of membersData || []) {
@@ -386,7 +397,7 @@ export async function searchClubs(args = '') {
     typeof args === 'string' ? { query: args } : args || {};
 
   const BASE_COLS =
-    'id, nombre, slug, descripcion, foto_url, region, comuna, verificado, modalidad, tema, nivel, categoria';
+    'id, nombre, slug, descripcion, foto_url, region, comuna, verificado, plan, modalidad, tema, nivel, categoria';
 
   const buscar = (cols) => {
     let q = supabase
@@ -396,7 +407,7 @@ export async function searchClubs(args = '') {
       .order('verificado', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(limit);
-    if (query.trim()) q = q.ilike('nombre', `%${query.trim()}%`);
+    q = filtrarPorNombre(q, query);
     if (region) q = q.eq('region', region);
     if (comuna) q = q.eq('comuna', comuna);
     if (categoria && cols.includes('categoria')) q = q.eq('categoria', categoria);
@@ -481,7 +492,9 @@ export async function listRivalCandidates({
 } = {}) {
   if (!isSupabaseConfigured) return { data: [], error: null };
 
-  const { data: mis } = await getMyClubs();
+  // Sin saber cuáles son los míos no se puede excluirlos.
+  const { data: mis, error: errMis } = await getMyClubs();
+  if (errMis) return { data: [], error: errMis };
   const excludeIds = [
     retadorClubId,
     ...(mis || []).map((m) => m.club?.id),
@@ -489,13 +502,38 @@ export async function listRivalCandidates({
 
   // El tema del rival viaja en la consulta para que su tarjeta se pinte con
   // SU color; si la migración 53 no está aplicada, se reintenta sin él.
-  const { data, error } = await leerTolerandoColumnas({
+  const traer = (extra = {}) => leerTolerandoColumnas({
     registro: columnasClub,
     columnas: RIVAL_CLUB_COLUMNS,
-    leer: (columns) => buildRivalClubsQuery(supabase, { excludeIds, query, region, comuna, categoria, limit, columns }),
+    leer: (columns) => buildRivalClubsQuery(supabase, {
+      excludeIds, query, region, comuna, categoria, limit, columns, ...extra,
+    }),
   });
 
-  if (error) {
+  // Sin filtros, primero los de más cerca: con más de `limit` clubes en el
+  // país, los últimos creados dejaban fuera al vecino de siempre.
+  const base = (mis || []).find((m) => m.club?.id === retadorClubId)?.club;
+  let cercanos = [];
+  if (base?.region && !query.trim() && !region && !comuna) {
+    const { data: deLaRegion } = await buildRivalClubsQuery(supabase, {
+      excludeIds, region: base.region, categoria, limit: 1000, columns: 'id, region, comuna, categoria',
+    });
+    const ids = idsPorCercania(base, deLaRegion, distanciaEntreClubesKm, limit);
+    if (ids.length > 0) {
+      const { data: fichas } = await traer({ soloIds: ids });
+      const porId = new Map((fichas || []).map((c) => [c.id, c]));
+      cercanos = ids.map((id) => porId.get(id)).filter(Boolean);
+    }
+  }
+
+  const { data: otros, error } = cercanos.length < limit
+    ? await traer({
+      excludeIds: [...excludeIds, ...cercanos.map((c) => c.id)], limit: limit - cercanos.length,
+    })
+    : { data: [], error: null };
+  const data = [...cercanos, ...(otros || [])];
+
+  if (error && data.length === 0) {
     console.error('[FutFinder] listRivalCandidates:', error);
     return { data: [], error };
   }
@@ -868,6 +906,28 @@ export async function listMyRequests() {
 }
 
 /**
+ * Retira una invitación que todavía no se responde. Cero filas es que ya la
+ * respondió (o que lo pendiente es una solicitud suya).
+ */
+export async function retirarInvitacion(clubId, userId) {
+  if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
+  const { data, error } = await supabase
+    .from('club_join_requests')
+    .delete()
+    .eq('club_id', clubId)
+    .eq('user_id', userId)
+    .eq('tipo', 'invitacion')
+    .eq('status', 'pending')
+    .select('id');
+  if (error) {
+    console.error('[FutFinder] retirarInvitacion:', error);
+    return { error: { message: 'Revisa tu conexión e inténtalo de nuevo.' } };
+  }
+  if (!data?.length) return { error: { message: 'Esa invitación ya no está pendiente.' } };
+  return { error: null };
+}
+
+/**
  * Cancela mi solicitud pendiente a un club.
  */
 export async function cancelRequest(requestId) {
@@ -1227,7 +1287,7 @@ export async function updateClub(clubId, campos = {}) {
     if (error.code === '23505') {
       return {
         data: null,
-        error: { message: 'Ya existe un club con ese nombre' },
+        error: { message: MENSAJE_NOMBRE_PARECIDO },
         temaOmitido: false,
       };
     }

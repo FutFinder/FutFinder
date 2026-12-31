@@ -322,6 +322,14 @@ export async function uploadMatchCover(matchId, asset) {
   return { url };
 }
 
+/** Sin esto el archivo subía, el club seguía igual y la app decía que sí. */
+async function anotarEnElClub(clubId, patch, url) {
+  const { data, error } = await supabase.from('clubs').update(patch).eq('id', clubId).select('id');
+  if (error) return { error };
+  if (!data?.length) return { error: { message: 'No tienes permiso para cambiar la imagen del club.' } };
+  return { url };
+}
+
 /**
  * Sube el logo de un club al bucket `club-logos` y actualiza clubs.foto_url.
  * RLS valida que el usuario sea admin del club.
@@ -344,12 +352,7 @@ export async function uploadClubLogo(clubId, asset) {
     return { error };
   }
 
-  await supabase
-    .from('clubs')
-    .update({ foto_url: url })
-    .eq('id', clubId);
-
-  return { url };
+  return anotarEnElClub(clubId, { foto_url: url }, url);
 }
 
 /**
@@ -375,12 +378,7 @@ export async function uploadClubBanner(clubId, asset) {
     return { error };
   }
 
-  await supabase
-    .from('clubs')
-    .update({ banner_url: url })
-    .eq('id', clubId);
-
-  return { url };
+  return anotarEnElClub(clubId, { banner_url: url }, url);
 }
 
 /**

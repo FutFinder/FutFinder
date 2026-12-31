@@ -112,7 +112,9 @@ export default function ClubPartidoExternoScreen({ navigation, route }) {
   };
 
   const guardar = async () => {
-    const problema = validarPartidoExterno(datos, filas, { hoy: form.hoy, diasAtras: form.diasAtras });
+    const problema = validarPartidoExterno(datos, filas, {
+      hoy: form.hoy, diasAtras: form.diasAtras, fechaGuardada: form.partidoId ? form.datos.jugadoEl : null,
+    });
     if (problema) {
       setBanner({ type: 'error', title: 'Revisa el partido', message: problema });
       return false;

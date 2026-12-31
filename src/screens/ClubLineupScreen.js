@@ -114,7 +114,7 @@ export default function ClubLineupScreen({ navigation, route }) {
     const myId = user?.id || null;
     setMe(myId);
 
-    const [{ data: c, error: eClub }, { data: ms }, { data: lu, error: eLu }] = await Promise.all([
+    const [{ data: c, error: eClub }, { data: ms, error: eMs }, { data: lu, error: eLu }] = await Promise.all([
       getClubById(clubId),
       listMembers(clubId),
       getClubLineup(clubId),
@@ -122,7 +122,8 @@ export default function ClubLineupScreen({ navigation, route }) {
     // Sin el club (o sin saber qué alineación hay) no se dibuja nada: antes el
     // spinner quedaba para siempre, o salía la formación por defecto como si
     // no hubiera alineación y guardar fallaba con «Alguien más guardó…».
-    if (eClub || !c || eLu) {
+    // Sin la nómina no se sabe si soy del club: tampoco se afirma que no.
+    if (eClub || !c || eMs || eLu) {
       setErrorCarga(true);
       setLoading(false);
       return;

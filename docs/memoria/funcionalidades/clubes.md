@@ -781,6 +781,14 @@ La tab mantiene un loader hasta resolver membresía y refresca al aceptar invita
 - En «Gestionar partido» de un encuentro entre clubes el botón dice «Proponer un cambio» y lleva a `ClubMatchChange`: lo acordado se cambia con el sí de los dos.
 - En el tablero, reconsiderar un rechazo le toca a quien publicó; volver después de retirarse, a quien respondió.
 
+## Las nóminas y el historial (migración 289, 2026-12-31; pendiente de aplicar en producción)
+
+- **Nómina final**: con marcador confirmado, los goles y las asistencias no pueden pasar de los goles a favor (menos sí: hay autogoles). Una nómina guardada antes del marcador no se toca; se pide corregirla al volver a guardarla. Se puede sumar a un integrante que jugó sin inscribirse, y quien pagó o ya estaba en la nómina se conserva aunque haya salido del club.
+- **Partido fuera de la app**: el límite de 180 días rige sólo al elegir o cambiar la fecha. Al corregirlo se conserva a quien ya estaba y dejó el club.
+- **Listas largas**: `historial_club` acepta `p_despues_de` (el último partido visto) y `partidos_de_estadisticas()` trae los tramos siguientes de Estadísticas. El calendario recorre el historial completo.
+- **Invitaciones**: quien puede invitar puede retirar cualquier invitación pendiente del club; su aviso se borra. Rechazar una invitación no depende del tope de tres clubes. Un club completo no ofrece «Solicitar unirme».
+- **Buscar**: el texto se compara con el nombre y con el `slug` (sin tildes). «Rivales cercanos» ordena por distancia todos los clubes de la región y recién después completa con el resto.
+
 ## Los desafíos terminan (migración 285, 2026-12-31; pendiente de aplicar en producción)
 
 - **Sin marcador confirmado:** a los 5 días del partido se avisa y a los 7 el encuentro se cierra sin resultado, con al menos 2 días desde el aviso y desde el último marcador propuesto. Reabrir el resultado o resolver una revisión parte el plazo de nuevo. Una incomparecencia confirmada también cierra el encuentro; su hilo queda de lectura.

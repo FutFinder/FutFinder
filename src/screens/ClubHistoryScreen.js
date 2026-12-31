@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -55,11 +55,18 @@ export default function ClubHistoryScreen({ navigation, route }) {
   const [club, setClub] = useState(null);
   const [partidos, setPartidos] = useState([]);
   const [error, setError] = useState(null);
+  // Desde qué partido sigue la lista, o `null` si ya está entera.
+  const [siguiente, setSiguiente] = useState(null);
+  const [cargandoMas, setCargandoMas] = useState(false);
+  const [falloMas, setFalloMas] = useState(false);
+  const cargandoMasRef = useRef(false);
+  const vueltaRef = useRef(0);
   const [estadisticas, setEstadisticas] = useState(ESTADISTICAS_VACIAS);
 
   const load = useCallback(async () => {
+    vueltaRef.current += 1; // un tramo en camino ya no se suma
     try {
-      const [{ data: c }, { data, error: err }, { data: stats }] = await Promise.all([
+      const [{ data: c }, { data, error: err, siguiente: sig }, { data: stats }] = await Promise.all([
         getClubById(clubId),
         // El tope real de la RPC, no los tres del perfil.
         getClubMatchHistory(clubId, { limit: HISTORIAL_LIMITE_MAX }),
@@ -70,6 +77,8 @@ export default function ClubHistoryScreen({ navigation, route }) {
       // le diría a un club con historial que nunca jugó. Con error se vacía la
       // lista a propósito: así se ve el aviso con «Reintentar» en su lugar.
       setPartidos(err ? [] : data || []);
+      setSiguiente(err ? null : sig || null);
+      setFalloMas(false);
       setError(err || null);
       setEstadisticas(stats || ESTADISTICAS_VACIAS);
     } catch (e) {
@@ -87,6 +96,26 @@ export default function ClubHistoryScreen({ navigation, route }) {
       load();
     }, [load])
   );
+
+  const cargarMas = async () => {
+    if (!siguiente || cargandoMasRef.current) return;
+    cargandoMasRef.current = true;
+    setCargandoMas(true);
+    const vuelta = vueltaRef.current;
+    const { data, error: err, siguiente: sig } = await getClubMatchHistory(clubId, {
+      limit: HISTORIAL_LIMITE_MAX, despuesDe: siguiente,
+    });
+    cargandoMasRef.current = false;
+    setCargandoMas(false);
+    if (vuelta !== vueltaRef.current) return;
+    setFalloMas(!!err);
+    if (err) return;
+    setPartidos((p) => {
+      const vistos = new Set(p.map((x) => x.id));
+      return [...p, ...data.filter((x) => !vistos.has(x.id))];
+    });
+    setSiguiente(sig || null);
+  };
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -145,6 +174,22 @@ export default function ClubHistoryScreen({ navigation, route }) {
           ListHeaderComponent={
             resumen && !error ? <Text style={styles.resumen}>{resumen}</Text> : null
           }
+          onEndReached={falloMas ? undefined : cargarMas}
+          onEndReachedThreshold={0.6}
+          ListFooterComponent={siguiente ? (
+            <Pressable
+              onPress={cargarMas}
+              disabled={cargandoMas}
+              accessibilityRole="button"
+              style={styles.verMas}
+            >
+              {cargandoMas ? <ActivityIndicator color={tema.main} /> : (
+                <Text style={[styles.verMasTexto, { color: tema.main }]}>
+                  {falloMas ? 'No se pudo cargar. Reintentar' : 'Ver partidos anteriores'}
+                </Text>
+              )}
+            </Pressable>
+          ) : null}
           ListEmptyComponent={
             error ? (
               <EmptyStateCard
@@ -195,6 +240,8 @@ export default function ClubHistoryScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
+  verMas: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  verMasTexto: { fontFamily: F.bold, fontSize: 13.5 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

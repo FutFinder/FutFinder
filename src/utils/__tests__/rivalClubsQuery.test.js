@@ -33,10 +33,18 @@ function createFakeQuery(rows) {
       }
       return q;
     },
-    ilike(col, pattern) {
-      calls.push(['ilike', col, pattern]);
-      const needle = pattern.replace(/%/g, '').toLowerCase();
-      result = result.filter((r) => String(r[col] || '').toLowerCase().includes(needle));
+    // `nombre.ilike."%x%",slug.ilike."%y%"`, como lo lee PostgREST.
+    or(filtro) {
+      calls.push(['or', filtro]);
+      const partes = [...filtro.matchAll(/(\w+)\.ilike\."%(.*?)%"(?=,|$)/g)].map((m) => [
+        m[1], m[2].replace(/\\(.)/g, '$1').replace(/\\(.)/g, '$1').toLowerCase(),
+      ]);
+      result = result.filter((r) => partes.some(([col, t]) => String(r[col] || '').toLowerCase().includes(t)));
+      return q;
+    },
+    in(col, vals) {
+      calls.push(['in', col, vals]);
+      result = result.filter((r) => vals.includes(r[col]));
       return q;
     },
     eq(col, val) {
@@ -129,15 +137,15 @@ test('la exclusión se mantiene aunque haya término de búsqueda', async () => 
 test('un término con espacios se recorta antes de buscar', () => {
   const client = { from: () => createFakeQuery(CLUBES) };
   const q = buildRivalClubsQuery(client, { query: '   Ñuñoa   ' });
-  const enviado = q.calls.find(([metodo]) => metodo === 'ilike');
-  assert.equal(enviado[2], '%Ñuñoa%');
+  const enviado = q.calls.find(([metodo]) => metodo === 'or');
+  assert.equal(enviado[1], 'nombre.ilike."%Ñuñoa%",slug.ilike."%nunoa%"');
 });
 
 test('un término vacío no agrega un ilike que no filtra nada', () => {
   for (const vacio of ['', '   ', null, undefined]) {
     const client = { from: () => createFakeQuery(CLUBES) };
     const q = buildRivalClubsQuery(client, { query: vacio });
-    assert.equal(q.calls.find(([metodo]) => metodo === 'ilike'), undefined);
+    assert.equal(q.calls.find(([metodo]) => metodo === 'or'), undefined);
   }
 });
 

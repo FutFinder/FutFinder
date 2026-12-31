@@ -264,7 +264,7 @@ export default function ClubMatchCalendarScreen({ navigation, route }) {
             </View>
           ) : diaSinPartidosEsPasado ? (
             <View style={styles.sinPartidos}>
-              <Text style={styles.sinPartidosTitulo}>No hubo ningún encuentro en esta fecha</Text>
+              <Text style={styles.sinPartidosTitulo}>No hay partidos con resultado confirmado en esta fecha</Text>
             </View>
           ) : diaSinPartidos ? (
             <View style={styles.sinPartidos}>

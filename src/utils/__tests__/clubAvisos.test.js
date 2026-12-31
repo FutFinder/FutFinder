@@ -30,7 +30,7 @@ test('#106/#107: club lleno según el plan, y tope de 3 clubes', () => {
 
 test('#105: con 3 clubes, Explorar no ofrece unirse y lo explica', () => {
   const s = leer('components/club/ClubExplorer.js');
-  assert.match(s, /!misClubIds\.has\(item\.id\) && !hasMaxClubs;/);
+  assert.match(s, /!misClubIds\.has\(item\.id\) && !hasMaxClubs\b/);
   assert.match(s, /Para unirte a otro, sal antes de uno\./);
 });
 

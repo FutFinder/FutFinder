@@ -1,3 +1,5 @@
+import { slugClub } from './clubEdit.js';
+
 /**
  * Construcción pura de la consulta de clubes candidatos a rival.
  *
@@ -27,7 +29,40 @@
 export const RIVAL_CLUB_COLUMNS =
   'id, nombre, slug, foto_url, region, comuna, verificado, modalidad, tema, nivel, categoria';
 
+// En LIKE `%`, `_` y `\\` son comodines; dentro de las comillas de PostgREST
+// `\\` y `"` van escapados otra vez.
+const literalLike = (t) => t.replace(/[\\%_]/g, '\\$&');
+const entreComillas = (t) => `"${t.replace(/["\\]/g, '\\$&')}"`;
+
 /**
+ * Busca por nombre sin exigir tildes: `ilike` las distingue, pero el `slug`
+ * se guarda sin ellas. Se mira en los dos.
+ */
+export function filtrarPorNombre(q, texto) {
+  const t = String(texto || '').trim();
+  if (!t) return q;
+  const partes = [`nombre.ilike.${entreComillas(`%${literalLike(t)}%`)}`];
+  const slug = slugClub(t);
+  if (slug) partes.push(`slug.ilike.${entreComillas(`%${slug}%`)}`);
+  return q.or(partes.join(','));
+}
+
+/**
+ * Los ids de los clubes más cercanos a `base`. La base no sabe de distancias
+ * (salen del centro de cada comuna), así que se ordena acá, sobre todos los
+ * de la región y no sobre los últimos creados.
+ */
+export function idsPorCercania(base, clubes, distancia, limit = 30) {
+  const km = (c) => distancia(base, c) ?? Infinity;
+  return (clubes || [])
+    .map((c) => ({ id: c.id, km: km(c) }))
+    .sort((a, b) => (a.km === b.km ? 0 : a.km - b.km))
+    .slice(0, limit)
+    .map((c) => c.id);
+}
+
+/**
+ * @param soloIds       si viene, sólo estos clubes
  * @param client        cliente de Supabase (o uno falso, en pruebas)
  * @param excludeIds    ids de clubes que nunca deben aparecer: el club que
  *                      reta y todos los clubes del usuario
@@ -39,7 +74,7 @@ export const RIVAL_CLUB_COLUMNS =
  */
 export function buildRivalClubsQuery(
   client,
-  { excludeIds = [], query = '', region = null, comuna = null, categoria = null, limit = 30, columns = RIVAL_CLUB_COLUMNS } = {}
+  { soloIds = null, excludeIds = [], query = '', region = null, comuna = null, categoria = null, limit = 30, columns = RIVAL_CLUB_COLUMNS } = {}
 ) {
   let q = client.from('clubs').select(columns);
 
@@ -50,10 +85,8 @@ export function buildRivalClubsQuery(
     q = q.not('id', 'in', `(${limpios.join(',')})`);
   }
 
-  const term = (query || '').trim();
-  if (term.length > 0) {
-    q = q.ilike('nombre', `%${term}%`);
-  }
+  if (soloIds) q = q.in('id', soloIds);
+  q = filtrarPorNombre(q, query);
   if (region) q = q.eq('region', region);
   if (comuna) q = q.eq('comuna', comuna);
   // Migración 232; sólo si la columna viene en esta consulta (tolerada).

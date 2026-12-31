@@ -16,13 +16,14 @@ import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/c
 import { temaDeClub } from '../theme/clubThemes';
 import EmptyStateCard from '../components/ds/EmptyStateCard';
 import { getClubById } from '../services/clubs';
-import { getEstadisticasPremium } from '../services/nominaFinal';
+import { getEstadisticasPremium, getMasPartidos } from '../services/nominaFinal';
 import {
   lideresDelClub,
   nombresDeLider,
   estadoNomina,
   textoMarcador,
   fechaPartido,
+  sumarTramo,
 } from '../utils/nominaFinal';
 import { grillaDeLogros, textoRacha } from '../utils/tarjetasClub';
 import {
@@ -67,6 +68,33 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
       load();
     }, [load])
   );
+
+  // Las listas llegan de a tramos: sin esto lo antiguo sumaba y no se abría.
+  const [trayendo, setTrayendo] = useState(null);
+  const [falloMas, setFalloMas] = useState(null);
+  const verMas = async (fuera) => {
+    if (trayendo) return;
+    const cual = fuera ? 'externos' : 'partidos';
+    setTrayendo(cual);
+    const { data, error: err } = await getMasPartidos(clubId, { fuera, saltar: datos[cual].length });
+    setTrayendo(null);
+    setFalloMas(err ? cual : null);
+    if (!err) setDatos((d) => sumarTramo(d, fuera, data));
+  };
+  const botonVerMas = (cual, total) => (est[cual].length > 0 && est[cual].length < (total || 0) ? (
+    <Pressable
+      onPress={() => verMas(cual === 'externos')}
+      disabled={!!trayendo}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.verMas, pressed && { opacity: 0.7 }]}
+    >
+      {trayendo === cual ? <ActivityIndicator color={tema.main} /> : (
+        <Text style={[styles.verMasTexto, { color: tema.main }]}>
+          {falloMas === cual ? 'No se pudo cargar. Reintentar' : 'Ver partidos anteriores'}
+        </Text>
+      )}
+    </Pressable>
+  ) : null);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -299,6 +327,8 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
             </View>
           )}
 
+          {botonVerMas('partidos', est.partidosTotal)}
+
           {/* ── Fuera de la app (218) ── */}
           <View style={styles.cabeceraExternos}>
             <Text style={[styles.tituloSeccion, styles.sinMargenAbajo]}>Fuera de la app</Text>
@@ -363,6 +393,7 @@ export default function ClubEstadisticasScreen({ navigation, route }) {
               ))}
             </View>
           )}
+          {botonVerMas('externos', est.externosTotal)}
         </ScrollView>
       )}
     </SafeAreaView>
@@ -427,6 +458,8 @@ const styles = StyleSheet.create({
   headerSubtitle: { color: C.textMuted, fontSize: 12, marginTop: 2 },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   cuerpo: { paddingHorizontal: S.screenPadding, paddingTop: 8 },
+  verMas: { minHeight: 46, alignItems: 'center', justifyContent: 'center' },
+  verMasTexto: { fontFamily: F.bold, fontSize: 13.5 },
   scroll: { paddingHorizontal: S.screenPadding, paddingBottom: 40 },
   premiumCard: {
     backgroundColor: C.surface,

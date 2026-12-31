@@ -88,7 +88,14 @@ export function normalizarFormularioExterno(respuesta, ahora = new Date()) {
   const partido = respuesta.partido || null;
   const guardadas = new Map((partido?.filas || []).map((f) => [f.user_id, f]));
 
-  const filas = (respuesta.integrantes || [])
+  // Quien jugó y ya salió del club sigue en el partido: sin su fila, corregir
+  // el lugar borraba sus goles.
+  const delClub = new Set((respuesta.integrantes || []).map((i) => i.user_id));
+  const salieron = (partido?.filas || [])
+    .filter((f) => !delClub.has(f.user_id))
+    .map((f) => ({ user_id: f.user_id, username: `${f.username || 'Jugador'} (ya no está)`, foto_url: f.foto_url }));
+
+  const filas = [...(respuesta.integrantes || []), ...salieron]
     .filter((i) => !i.en_pausa || guardadas.has(i.user_id))
     .map((i) => {
       const g = guardadas.get(i.user_id);
@@ -148,7 +155,7 @@ export function sumasDeNomina(filas) {
  * El primer problema que el servidor rechazaría, o `null`. Mismos textos
  * que la 218 para que la persona lea lo mismo venga de donde venga.
  */
-export function validarPartidoExterno(datos, filas, { hoy, diasAtras = LIMITES_EXTERNO.diasAtras } = {}) {
+export function validarPartidoExterno(datos, filas, { hoy, diasAtras = LIMITES_EXTERNO.diasAtras, fechaGuardada = null } = {}) {
   const rival = String(datos?.rivalNombre || '').trim();
   if (rival.length < LIMITES_EXTERNO.rivalMin || rival.length > LIMITES_EXTERNO.rivalMax) {
     return 'Escribe contra quién jugaron (entre 2 y 60 letras)';
@@ -156,7 +163,8 @@ export function validarPartidoExterno(datos, filas, { hoy, diasAtras = LIMITES_E
   if (!datos.jugadoEl || (hoy && datos.jugadoEl > hoy)) {
     return 'El partido tiene que haberse jugado ya';
   }
-  if (hoy && datos.jugadoEl < moverDia(hoy, -diasAtras)) {
+  // Un partido viejo se corrige; lo que no se puede es elegir esa fecha.
+  if (hoy && datos.jugadoEl !== fechaGuardada && datos.jugadoEl < moverDia(hoy, -diasAtras)) {
     return 'Sólo se registran partidos de los últimos 180 días';
   }
   if (String(datos.lugar || '').trim().length > LIMITES_EXTERNO.lugarMax) {

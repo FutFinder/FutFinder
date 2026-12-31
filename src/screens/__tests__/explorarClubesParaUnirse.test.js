@@ -22,7 +22,7 @@ const tarjeta = fs.readFileSync(path.join(RAIZ, 'components', 'club', 'RivalClub
 
 test('en el catálogo se ofrece unirse; desafiar sólo en modo rival', () => {
   assert.match(explorador, /const puedoDesafiar = modoRival;/);
-  assert.match(explorador, /const puedoUnirme = !modoRival && !misClubIds\.has\(item\.id\) && !hasMaxClubs;/);
+  assert.match(explorador, /const puedoUnirme = !modoRival && !misClubIds\.has\(item\.id\) && !hasMaxClubs\b/);
   assert.match(explorador, /onJoin=\{puedoUnirme \? \(\) => unirme\(item\) : undefined\}/);
 });
 

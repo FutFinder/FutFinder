@@ -5,7 +5,7 @@ import {
   cargarEstadisticas,
   ESTADISTICAS_VACIAS,
   HISTORIAL_LIMITE,
-  HISTORIAL_LIMITE_MAX,
+  cargarHistorialCompleto,
 } from '../utils/historialClub';
 import { calendarioDePartidos } from '../utils/calendarioClub';
 
@@ -42,9 +42,9 @@ export { ESTADISTICAS_VACIAS };
  *
  * Forma de cada partido: ver `normalizarPartido()` en `utils/historialClub.js`.
  */
-export async function getClubMatchHistory(clubId, { limit = HISTORIAL_LIMITE } = {}) {
+export async function getClubMatchHistory(clubId, { limit = HISTORIAL_LIMITE, despuesDe = null } = {}) {
   if (!isSupabaseConfigured || !clubId) return { data: [], error: null };
-  return cargarHistorial(supabase, clubId, { limit });
+  return cargarHistorial(supabase, clubId, { limit, despuesDe });
 }
 
 /**
@@ -60,7 +60,7 @@ export async function getClubMatchCalendar(clubId) {
 
   const [proximosRes, historialRes] = await Promise.all([
     listPartidosDeClub(clubId, { limit: 100 }),
-    cargarHistorial(supabase, clubId, { limit: HISTORIAL_LIMITE_MAX }),
+    cargarHistorialCompleto(supabase, clubId),
   ]);
 
   if (proximosRes.error || historialRes.error) {

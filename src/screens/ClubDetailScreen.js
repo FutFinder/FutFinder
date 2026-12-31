@@ -67,6 +67,7 @@ import { RESULTADO, resumenEstadisticas } from '../utils/historialClub';
 import { distanciaEntreClubesKm } from '../utils/clubMeta';
 import { seccionDeRivales } from '../utils/clubsHomeSources';
 import { limitesDelClub, esClubPremium } from '../utils/clubLimits';
+import { clubLleno } from '../utils/clubAvisos';
 import { subtituloPremium, integrantesActivos, TEXTO_EN_PAUSA } from '../utils/premiumClub';
 import { URL_PUBLICA } from '../utils/direccionPublica';
 import { mensajeCompartirClub } from '../utils/clubAvisos';
@@ -161,6 +162,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
   // Publicar/crear desafíos también es delegable (permiso `pubChallenge`).
   const puedePublicarDesafios = soyAdmin || !!misPermisos?.pubChallenge;
   const tengoMaxClubs = myClubs.length >= MAX_CLUBES_POR_JUGADOR;
+  const lleno = clubLleno(club, integrantesActivos(members).length);
   // Puedo desafiar a este club si soy admin de OTRO club distinto.
   // Con uno ya abierto se ofrece verlo, salvo que otro club mío pueda retarlo.
   const enDesafio = [desafioAbierto?.club_retador_id, desafioAbierto?.club_retado_id];
@@ -583,7 +585,10 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
                   />
                 </>
               ) : null}
-              {!tengoMaxClubs && !invitacion ? (
+              {!tengoMaxClubs && !invitacion && !myRequest && lleno ? (
+                <BotonPrincipal label="Club completo" disabled secundario />
+              ) : null}
+              {!tengoMaxClubs && !invitacion && (myRequest || !lleno) ? (
                 <BotonPrincipal
                   label={myRequest ? 'Cancelar solicitud' : 'Solicitar unirme'}
                   Icono={myRequest ? null : UserPlus}
@@ -620,6 +625,8 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
                     ? 'Este club te invitó a ser parte.'
                     : myRequest
                     ? 'Tu solicitud está en revisión.'
+                    : lleno
+                    ? 'Llegó al máximo de integrantes de su plan. Podrás pedir unirte cuando se libere un cupo.'
                     : `Un administrador revisa tu solicitud. Puedes estar en hasta ${MAX_CLUBES_POR_JUGADOR} clubes.`}
                 </Text>
               ) : null}

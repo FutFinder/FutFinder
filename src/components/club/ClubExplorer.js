@@ -47,6 +47,7 @@ import {
 } from '../../services/clubs';
 import useConfirmacion from '../useConfirmacion';
 import { desafiosAbiertosDe } from '../../services/clubChallenges';
+import { clubLleno } from '../../utils/clubAvisos';
 import { estadoDelExplorador } from '../../utils/rivalClubsQuery';
 import { NOMBRES_REGIONES } from '../../data/regiones-chile';
 import { CATEGORIAS } from '../../services/matchRules';
@@ -531,7 +532,8 @@ export default function ClubExplorer({
             // El catálogo es para unirse; desafiar es el modo rival, al que
             // llevan «Desafiar a un club» del Inicio y del «+» (2026-11-30).
             const puedoDesafiar = modoRival;
-            const puedoUnirme = !modoRival && !misClubIds.has(item.id) && !hasMaxClubs;
+            const puedoUnirme = !modoRival && !misClubIds.has(item.id) && !hasMaxClubs
+              && (solicitudes.has(item.id) || !clubLleno(item, item.total_miembros));
             // Ya hay uno vivo entre los dos: el servidor rechazaría otro
             // recién al final del formulario, así que se ofrece ir a verlo.
             const desafioVivo = desafiosPorRival[item.id];

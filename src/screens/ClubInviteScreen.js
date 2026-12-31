@@ -27,7 +27,7 @@ import {
 import Banner from '../components/Banner';
 import { IconButton } from '../components/reservas/ui';
 import { searchPlayers } from '../services/profile';
-import { inviteToClub, listMembers, listPendingInvitations, obtenerEnlaceDelClub, getClubById } from '../services/clubs';
+import { inviteToClub, retirarInvitacion, listMembers, listPendingInvitations, obtenerEnlaceDelClub, getClubById } from '../services/clubs';
 import { compartirTexto } from '../utils/compartirTexto';
 import { clubLleno } from '../utils/clubAvisos';
 import { limitesDelClub } from '../utils/clubLimits';
@@ -193,6 +193,29 @@ export default function ClubInviteScreen({ navigation, route }) {
     });
   };
 
+  const pedirRetiro = (player) => {
+    confirmar(
+      '¿Retirar la invitación?',
+      `@${player.username} ya no podrá aceptarla. Después lo puedes volver a invitar.`,
+      async () => {
+        setSendingId(player.id);
+        const { error } = await retirarInvitacion(clubId, player.id);
+        setSendingId(null);
+        if (error) {
+          setBanner({ type: 'error', title: 'No se pudo retirar', message: error.message });
+          return;
+        }
+        setInvitedIds((prev) => {
+          const sin = new Set(prev);
+          sin.delete(player.id);
+          return sin;
+        });
+        setBanner({ type: 'success', title: 'Invitación retirada', message: '' });
+      },
+      { confirmar: 'Retirar invitación', cancelar: 'Volver' }
+    );
+  };
+
   // Quienes ya son del club se muestran con «Ya es del club» en vez de
   // desaparecer: buscar a alguien y no encontrarlo se lee como un error.
   const candidates = players;
@@ -305,16 +328,22 @@ export default function ClubInviteScreen({ navigation, route }) {
                   <View style={styles.chipNeutro}>
                     <Text style={styles.chipNeutroText}>Ya es del club</Text>
                   </View>
+                ) : sendingId === item.id ? (
+                  <ActivityIndicator color={C.green} size="small" />
                 ) : invited ? (
-                  <View style={styles.chipNeutro}>
-                    <Text style={styles.chipNeutroText}>Invitado</Text>
-                  </View>
+                  <Pressable
+                    onPress={() => pedirRetiro(item)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Invitado. Retirar la invitación a ${item.username}`}
+                    style={({ pressed }) => [styles.chipNeutro, pressed && { opacity: 0.7 }]}
+                  >
+                    <Text style={styles.chipNeutroText}>Invitado · Retirar</Text>
+                  </Pressable>
                 ) : lleno ? (
                   <View style={styles.chipNeutro}>
                     <Text style={styles.chipNeutroText}>Club lleno</Text>
                   </View>
-                ) : sendingId === item.id ? (
-                  <ActivityIndicator color={C.green} size="small" />
                 ) : (
                   <Pressable
                     onPress={() => handleInvite(item)}

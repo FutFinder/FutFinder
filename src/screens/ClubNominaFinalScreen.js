@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { ArrowLeft, Crown, Wallet } from 'lucide-react-native';
+import { ArrowLeft, Crown, UserPlus, Wallet } from 'lucide-react-native';
 
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
 import { temaDeClub } from '../theme/clubThemes';
@@ -23,6 +23,10 @@ import { getClubById } from '../services/clubs';
 import { getNominaFinal, guardarNominaFinal } from '../services/nominaFinal';
 import {
   ajustarCampo,
+  excesoSobreElMarcador,
+  integrantesPorSumar,
+  opcionesDePagador,
+  sumarIntegrante,
   alternarAsistencia,
   alternarMvp,
   alternarPago,
@@ -103,7 +107,7 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
   const editable = Boolean(nomina?.premium && nomina.puedeEditar && nomina.jugado);
 
   const guardar = async (cerrar) => {
-    const problema = validarNomina(filas) || validarCobro(cobro);
+    const problema = validarNomina(filas, nomina?.golesAFavor) || validarCobro(cobro);
     if (problema) {
       setBanner({ type: 'error', title: 'Revisa la nómina', message: problema });
       return false;
@@ -155,7 +159,7 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
       guardar(true);
       return;
     }
-    const problema = validarNomina(filas) || validarCobro(cobro);
+    const problema = validarNomina(filas, nomina?.golesAFavor) || validarCobro(cobro);
     if (problema) {
       setBanner({ type: 'error', title: 'Revisa la nómina', message: problema });
       return;
@@ -182,6 +186,9 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
     });
   };
   const textoCobro = resumenCobro(filas, cobro);
+  // El marcador pudo confirmarse después de anotar los goles.
+  const exceso = editable ? excesoSobreElMarcador(filas, nomina?.golesAFavor) : null;
+  const porSumar = editable ? integrantesPorSumar(nomina.integrantes, filas) : [];
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.root}>
@@ -258,6 +265,7 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
             ListHeaderComponent={
               <View style={styles.cabecera}>
                 {marcador ? <Text style={[styles.marcador, { color: tema.main }]}>{marcador}</Text> : null}
+                {exceso ? <Text style={styles.exceso}>{exceso} Corrígelo para guardar.</Text> : null}
                 <Text style={styles.ayuda}>
                   {editable
                     ? 'Marca quién asistió y súmale goles, asistencias y tarjetas. Toca la estrella para elegir al MVP.'
@@ -269,7 +277,7 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
                   <SeccionCobro
                     editable={editable}
                     cobro={cobro}
-                    integrantes={nomina.integrantes}
+                    integrantes={opcionesDePagador(nomina)}
                     tema={tema}
                     onElegir={elegirPagador}
                     onMonto={(t) => {
@@ -283,10 +291,36 @@ export default function ClubNominaFinalScreen({ navigation, route }) {
             ListEmptyComponent={
               <EmptyStateCard
                 title="No hay inscritos en este partido"
-                subtitle="La nómina se arma con los inscritos de tu club"
+                subtitle={editable
+                  ? 'Suma abajo a los integrantes que jugaron'
+                  : 'La nómina se arma con los inscritos de tu club'}
                 variant="solid"
               />
             }
+            ListFooterComponent={porSumar.length > 0 ? (
+              <View style={styles.cobro}>
+                <View style={styles.cobroTituloFila}>
+                  <UserPlus color={tema.main} size={16} strokeWidth={2.2} />
+                  <Text style={styles.cobroTitulo}>¿Jugó alguien que no se inscribió?</Text>
+                </View>
+                <View style={styles.chips}>
+                  {porSumar.map((i) => (
+                    <Pressable
+                      key={i.userId}
+                      onPress={() => {
+                        marcarSucio(true);
+                        setFilas((f) => sumarIntegrante(f, i));
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Sumar a ${i.username} a la nómina`}
+                      style={({ pressed }) => [styles.chipCobro, pressed && { opacity: 0.7 }]}
+                    >
+                      <Text style={styles.chipCobroTexto} numberOfLines={1}>+ {i.username}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
             renderItem={({ item }) => (
               <FilaNomina
                 fila={item}
@@ -472,6 +506,7 @@ const styles = StyleSheet.create({
   lista: { paddingHorizontal: S.screenPadding, paddingBottom: 24, gap: 8 },
   cabecera: { paddingBottom: 6, gap: 4 },
   marcador: { fontSize: 20, fontFamily: F.extraBold },
+  exceso: { color: C.amber, fontSize: 13, lineHeight: 18, fontFamily: F.semiBold },
   ayuda: { color: C.textSecondary, fontSize: 13, lineHeight: 18 },
   cobro: {
     backgroundColor: C.surface,

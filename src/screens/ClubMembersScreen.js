@@ -40,6 +40,7 @@ import {
   alfa,
 } from '../theme/colors';
 import { integrantesActivos } from '../utils/premiumClub';
+import { clubLleno } from '../utils/clubAvisos';
 import { etiquetaPosiciones } from '../utils/playerMeta';
 import { haceCuanto } from '../utils/tiempoRelativo.js';
 import { temaDeClub } from '../theme/clubThemes';
@@ -637,6 +638,7 @@ export default function ClubMembersScreen({ navigation, route }) {
   const limites = limitesDelClub(club);
   // 213: quien está en pausa no ocupa cupo.
   const activos = integrantesActivos(members).length;
+  const lleno = clubLleno(club, activos);
   const cuposRestantes = Math.max(0, limites.miembros - activos);
   const admins = members.filter((m) => m.rol === 'admin').length;
   const tema = temaDeClub(club);
@@ -770,9 +772,9 @@ export default function ClubMembersScreen({ navigation, route }) {
             ) : null}
 
             {/* Acción principal para visitantes */}
-            {!soyMiembro && !tengoMaxClubs && invitacion ? (
+            {!soyMiembro && invitacion ? (
               <>
-                <Pressable
+                {tengoMaxClubs ? null : <Pressable
                   onPress={() => responderInvitacion(true)}
                   disabled={working}
                   accessibilityRole="button"
@@ -780,7 +782,7 @@ export default function ClubMembersScreen({ navigation, route }) {
                 >
                   <UserPlus color={C.textOnGreen} size={18} strokeWidth={2.4} />
                   <Text style={styles.primaryBtnText}>Aceptar invitación</Text>
-                </Pressable>
+                </Pressable>}
                 <Pressable
                   onPress={rechazarInvitacion}
                   disabled={working}
@@ -791,7 +793,10 @@ export default function ClubMembersScreen({ navigation, route }) {
                 </Pressable>
               </>
             ) : null}
-            {!soyMiembro && !tengoMaxClubs && !invitacion && (
+            {!soyMiembro && !tengoMaxClubs && !invitacion && !myRequest && lleno ? (
+              <Text style={styles.completo}>Club completo: no recibe más integrantes por ahora.</Text>
+            ) : null}
+            {!soyMiembro && !tengoMaxClubs && !invitacion && (myRequest || !lleno) && (
               <Pressable
                 accessibilityRole="button"
                 onPress={myRequest ? handleCancelRequest : handleJoin}
@@ -1253,6 +1258,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.green,
     marginBottom: 12,
   },
+  completo: { fontFamily: F.semiBold, fontSize: 13.5, color: C.textSecondary, textAlign: 'center', paddingVertical: 12 },
   primaryBtnText: { color: C.textOnGreen, fontSize: 15, fontFamily: F.extraBold },
   secondaryBtn: {
     flexDirection: 'row',

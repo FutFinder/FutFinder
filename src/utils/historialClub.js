@@ -91,8 +91,11 @@ export const HISTORIAL_LIMITE = 20;
  */
 export const HISTORIAL_LIMITE_MAX = 50;
 
-/** Argumentos de `historial_club(p_club_id, p_limit)`. */
-export function argumentosHistorial(clubId, limit = HISTORIAL_LIMITE) {
+/**
+ * Argumentos de `historial_club()`. `despuesDe` es el último partido que ya se
+ * vio (289); sin él no se manda, y es la llamada de siempre.
+ */
+export function argumentosHistorial(clubId, limit = HISTORIAL_LIMITE, despuesDe = null) {
   const n = Number(limit);
   return {
     p_club_id: clubId,
@@ -100,6 +103,7 @@ export function argumentosHistorial(clubId, limit = HISTORIAL_LIMITE) {
       Number.isFinite(n) && n > 0
         ? Math.min(Math.trunc(n), HISTORIAL_LIMITE_MAX)
         : HISTORIAL_LIMITE,
+    ...(despuesDe ? { p_despues_de: despuesDe } : {}),
   };
 }
 
@@ -343,10 +347,11 @@ export function esFaltaDeHistorial(error) {
  * error SÍ se devuelve: «no se pudo leer» y «no hay partidos» no son lo mismo,
  * y confundirlos es lo que una vez dibujó una nómina vacía y falsa.
  */
-export async function cargarHistorial(client, clubId, { limit = HISTORIAL_LIMITE } = {}) {
+export async function cargarHistorial(client, clubId, { limit = HISTORIAL_LIMITE, despuesDe = null } = {}) {
   if (!client || !clubId) return { data: [], error: null };
 
-  const { data, error } = await client.rpc(HISTORIAL_RPC, argumentosHistorial(clubId, limit));
+  const args = argumentosHistorial(clubId, limit, despuesDe);
+  const { data, error } = await client.rpc(HISTORIAL_RPC, args);
 
   if (error) {
     // Serializado: los errores de PostgREST se imprimen como [object Object]
@@ -360,7 +365,23 @@ export async function cargarHistorial(client, clubId, { limit = HISTORIAL_LIMITE
     return { data: [], error };
   }
 
-  return { data: normalizarHistorial(data, clubId), error: null };
+  // `siguiente`: desde dónde pedir el próximo tramo, o `null` si no queda.
+  const siguiente = (data || []).length >= args.p_limit ? data[data.length - 1].match_id : null;
+  return { data: normalizarHistorial(data, clubId), error: null, siguiente };
+}
+
+/** Todos los partidos, de a tramos. El tope sólo evita un bucle sin fin. */
+export async function cargarHistorialCompleto(client, clubId, { maxTramos = 20 } = {}) {
+  const todos = [];
+  let despuesDe = null;
+  for (let i = 0; i < maxTramos; i += 1) {
+    const { data, error, siguiente } = await cargarHistorial(client, clubId, { limit: HISTORIAL_LIMITE_MAX, despuesDe });
+    if (error) return { data: [], error };
+    todos.push(...data);
+    if (!siguiente || siguiente === despuesDe) break;
+    despuesDe = siguiente;
+  }
+  return { data: todos, error: null };
 }
 
 /**

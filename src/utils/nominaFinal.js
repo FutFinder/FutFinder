@@ -88,6 +88,9 @@ export function ajustarCampo(filas, userId, campo, delta) {
  * le quita el MVP: es lo que el servidor guardaría.
  */
 export function alternarAsistencia(filas, userId) {
+  // Alguien recién sumado que no fue, simplemente no va.
+  const recien = filas.find((f) => f.userId === userId);
+  if (recien?.agregado && recien.asistio) return filas.filter((f) => f.userId !== userId);
   return filas.map((f) => {
     if (f.userId !== userId) return f;
     if (f.asistio) {
@@ -95,6 +98,41 @@ export function alternarAsistencia(filas, userId) {
     }
     return { ...f, asistio: true };
   });
+}
+
+/** Quienes son del club y no están en la nómina: jugaron sin inscribirse. */
+export function integrantesPorSumar(integrantes = [], filas = []) {
+  const estan = new Set(filas.map((f) => f.userId));
+  return integrantes.filter((i) => !estan.has(i.userId));
+}
+
+/** Suma a un integrante como que asistió. */
+export function sumarIntegrante(filas, integrante) {
+  if (!integrante?.userId || filas.some((f) => f.userId === integrante.userId)) return filas;
+  return [...filas, { ...normalizarFila({ userId: integrante.userId, username: integrante.username }), agregado: true }];
+}
+
+/**
+ * Quién puede figurar como el que pagó: los integrantes y, si ya no lo es,
+ * quien estaba guardado. Salir del club no borra lo que le deben.
+ */
+export function opcionesDePagador(nomina) {
+  const lista = nomina?.integrantes || [];
+  const { pagadorId, pagadorUsername } = nomina?.cobro || {};
+  if (!pagadorId || lista.some((i) => i.userId === pagadorId)) return lista;
+  return [...lista, { userId: pagadorId, username: `${pagadorUsername || 'Jugador'} (ya no está)`, rol: 'jugador' }];
+}
+
+/**
+ * Los goles o asistencias anotados pasan del marcador confirmado, o `null`.
+ * Menos sí se puede: hay autogoles.
+ */
+export function excesoSobreElMarcador(filas, golesAFavor) {
+  if (golesAFavor === null || golesAFavor === undefined) return null;
+  const suma = (campo) => filas.reduce((s, f) => s + (f.asistio ? f[campo] : 0), 0);
+  if (suma('goles') > golesAFavor) return `Los goles de los jugadores suman ${suma('goles')} y el club hizo ${golesAFavor}.`;
+  if (suma('asistencias') > golesAFavor) return `Hay ${suma('asistencias')} asistencias y el club hizo ${golesAFavor} ${golesAFavor === 1 ? 'gol' : 'goles'}.`;
+  return null;
 }
 
 /** Un MVP por partido: marcar a uno desmarca al anterior; tocarlo otra vez lo quita. */
@@ -235,12 +273,12 @@ export function horasParaRecordar(ultimoRecordatorioAt, ahora = Date.now()) {
  * Errores que el servidor rechazaría, dichos como los leería el capitán.
  * Devuelve `null` si la nómina se puede mandar.
  */
-export function validarNomina(filas) {
+export function validarNomina(filas, golesAFavor = null) {
   if (!filas.length) return 'No hay jugadores en la nómina.';
   if (!filas.some((f) => f.asistio)) return 'Marca al menos a un jugador que asistió.';
   if (filas.filter((f) => f.mvp).length > 1) return 'Sólo puede haber un MVP por partido.';
   if (filas.some((f) => f.mvp && !f.asistio)) return 'El MVP tiene que haber asistido.';
-  return null;
+  return excesoSobreElMarcador(filas, golesAFavor);
 }
 
 /** «12 asistieron · 7 goles · MVP: pedro» para el pie de la nómina. */
@@ -257,6 +295,33 @@ export function resumenNomina(filas) {
 }
 
 // ── Estadísticas ─────────────────────────────────────────────────────
+
+const partidoDeLaApp = (p) => ({
+  matchId: p.match_id,
+  hora: p.hora || null,
+  rivalNombre: p.rival_nombre || 'Rival',
+  golesAFavor: p.goles_a_favor ?? null,
+  golesEnContra: p.goles_en_contra ?? null,
+  nomina: p.nomina || 'pendiente',
+});
+
+const partidoDeAfuera = (p) => ({
+  id: p.id,
+  jugadoEl: p.jugado_el ? String(p.jugado_el).slice(0, 10) : null,
+  rivalNombre: p.rival_nombre || 'Rival',
+  golesAFavor: entero(p.goles_a_favor),
+  golesEnContra: entero(p.goles_en_contra),
+  lugar: p.lugar || null,
+  creadoPor: p.creado_por_username || null,
+  jugadores: entero(p.jugadores),
+});
+
+/** Suma un tramo de `partidos_de_estadisticas()` a lo que ya se ve, sin repetir. */
+export function sumarTramo(datos, fuera, tramo) {
+  const [campo, clave, leer] = fuera ? ['externos', 'id', partidoDeAfuera] : ['partidos', 'matchId', partidoDeLaApp];
+  const vistos = new Set(datos[campo].map((p) => p[clave]));
+  return { ...datos, [campo]: [...datos[campo], ...(tramo || []).map(leer).filter((p) => !vistos.has(p[clave]))] };
+}
 
 /** La respuesta de `estadisticas_club_premium()` lista para dibujar. */
 export function normalizarEstadisticas(respuesta) {
@@ -288,28 +353,13 @@ export function normalizarEstadisticas(respuesta) {
         mvps: entero(j.ext_mvps),
       },
     })),
-    partidos: (respuesta.partidos || []).map((p) => ({
-      matchId: p.match_id,
-      hora: p.hora || null,
-      rivalNombre: p.rival_nombre || 'Rival',
-      golesAFavor: p.goles_a_favor ?? null,
-      golesEnContra: p.goles_en_contra ?? null,
-      nomina: p.nomina || 'pendiente',
-    })),
+    partidos: (respuesta.partidos || []).map(partidoDeLaApp),
+    partidosTotal: entero(respuesta.partidos_total),
     // 211: racha actual de victorias y logros obtenidos.
     racha: entero(respuesta.racha),
     logros: (respuesta.logros || []).map((l) => ({ codigo: l.codigo, obtenidoAt: l.obtenido_at || null })),
     // 218: partidos registrados fuera de la app (no suman al registro público).
-    externos: (respuesta.externos || []).map((p) => ({
-      id: p.id,
-      jugadoEl: p.jugado_el ? String(p.jugado_el).slice(0, 10) : null,
-      rivalNombre: p.rival_nombre || 'Rival',
-      golesAFavor: entero(p.goles_a_favor),
-      golesEnContra: entero(p.goles_en_contra),
-      lugar: p.lugar || null,
-      creadoPor: p.creado_por_username || null,
-      jugadores: entero(p.jugadores),
-    })),
+    externos: (respuesta.externos || []).map(partidoDeAfuera),
     externosTotal: entero(respuesta.externos_total),
   };
 }

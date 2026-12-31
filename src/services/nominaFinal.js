@@ -99,3 +99,13 @@ export async function recordarDeuda(clubId, deudorId) {
   }
   return { data, error: null };
 }
+
+/** El tramo siguiente de una de las dos listas de estadísticas (289). */
+export async function getMasPartidos(clubId, { fuera, saltar }) {
+  if (!isSupabaseConfigured) return { data: [], error: { message: 'Demo' } };
+  const { data, error } = await supabase.rpc('partidos_de_estadisticas', {
+    p_club_id: clubId, p_fuera: fuera, p_saltar: saltar,
+  });
+  if (error) console.error('[FutFinder] getMasPartidos:', error);
+  return { data: data || [], error };
+}
