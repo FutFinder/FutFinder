@@ -193,7 +193,7 @@ export function attendanceDisplay(history, conteo = null) {
     return {
       value: '—',
       pct: null,
-      hint: 'Aún sin partidos suficientes para calcularla',
+      hint: conteo?.desconocido ? 'No pudimos cargarla' : 'Aún sin partidos suficientes para calcularla',
       confirmadas,
       cerradas,
     };
@@ -389,6 +389,16 @@ export function contadoresDeAsistencia(history, conteo = null) {
     confirmadas: rows.filter((h) => h.estado === 'confirmado_gps').length,
     ausencias: rows.filter((h) => h.estado === 'no_asistio').length,
   };
+}
+
+/**
+ * El conteo que usa Perfil. En un perfil ajeno el historial llega sin las
+ * filas con atraso o ausencia (290): si el conteo falló, calcular la tasa con
+ * esa lista mostraría una asistencia mejor que la real. Se dice que no cargó.
+ */
+export function conteoDelPerfil(conteo, propio) {
+  if (conteo) return conteo;
+  return propio ? null : { confirmadas: 0, ausencias: 0, total: null, desconocido: true };
 }
 
 /**

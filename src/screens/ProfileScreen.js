@@ -78,6 +78,7 @@ import {
   ratingDisplay,
   trustDisplay,
   attendanceDisplay,
+  conteoDelPerfil,
   participacionEstado,
   metaParticipacion,
   metaJugador,
@@ -261,7 +262,7 @@ export default function ProfileScreen({ navigation, route }) {
       setAccountStatus(acc);
       setReportesRecibidos(reportes.data || 0);
       // Con el historial de ejemplo, el conteo real (0) contradiría a la lista.
-      setConteoAsistencias(demo && h?.length === 0 ? null : conteo || null);
+      setConteoAsistencias(demo && h?.length === 0 ? null : conteoDelPerfil(conteo, propio));
 
       if (propio) {
         setFriendship(null);

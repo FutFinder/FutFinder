@@ -4,7 +4,7 @@ import { buildBuscarJugadoresParams } from '../utils/buscarJugadoresParams';
 import { COLUMNAS_PUBLICAS } from './perfilColumnas';
 import { esFaltaDeEsquema } from '../utils/cambioRpc.js';
 import {
-  asistenciasVerificadas, contadoresDeAsistencia, cuentaComoParticipacion, esProximoPartido, ESTADOS_PARTICIPACION,
+  asistenciasVerificadas, contadoresDeAsistencia, cuentaComoParticipacion, esProximoPartido,
 } from '../utils/playerMeta.js';
 import { leerUsuarioLocal } from './sesionLocal';
 import { cerrarSiLaCuentaNoExiste } from './cuentaEliminada';
@@ -313,9 +313,9 @@ export async function getMyAttendanceHistory(limit = 8) {
 /**
  * Historial de participaciones de CUALQUIER jugador.
  *
- * `attendees` tiene lectura pública (ver RLS en schema.sql), así que el perfil
- * público de otro jugador puede mostrar sus participaciones. Solo se exponen
- * campos públicos del partido: nada de datos de contacto ni de organización.
+ * El perfil público de otro jugador puede mostrar sus participaciones, salvo
+ * las que tienen atraso o ausencia (290): ésas las ven su dueño y quienes
+ * estuvieron en el partido. Solo se exponen campos públicos del partido.
  *
  * @returns {Array} filas `{ id, estado, inscrito_at, match }`
  *                  ordenadas por fecha del partido (más reciente primero).
@@ -356,30 +356,16 @@ export async function getAttendanceHistoryFor(userId, limit = 8) {
 /**
  * Cuántas asistencias confirmadas y ausencias tiene el jugador, contadas en
  * el servidor (P01): el historial cargado son sólo las últimas filas, y los
- * contadores de Perfil no pueden salir de una página. `null` si falló.
+ * contadores de Perfil no pueden salir de una página. Desde la 290 es una RPC:
+ * las filas con atraso o ausencia de otra persona no llegan al historial, así
+ * que contarlas desde acá daría de más. `null` si falló.
  */
 export async function getConteoDeAsistencias(userId) {
   if (!isSupabaseConfigured || !userId) return null;
-  const contar = (...estados) =>
-    supabase
-      .from('attendees')
-      .select('id', { count: 'exact', head: true })
-      .eq('id_jugador', userId)
-      .in('estado', estados);
   try {
-    const [c, a, t] = await Promise.all([
-      contar('confirmado_gps'),
-      contar('no_asistio'),
-      // Un partido cancelado conserva la nómina, pero no se jugó.
-      supabase
-        .from('attendees')
-        .select('id, match:matches!inner(id)', { count: 'exact', head: true })
-        .eq('id_jugador', userId)
-        .in('estado', ESTADOS_PARTICIPACION)
-        .neq('match.estado', 'cancelado'),
-    ]);
-    if (c.error || a.error) return null;
-    return { confirmadas: c.count ?? 0, ausencias: a.count ?? 0, total: t.error ? null : t.count ?? 0 };
+    const { data, error } = await supabase.rpc('conteo_de_asistencias', { p_user: userId });
+    if (error || !data) return null;
+    return { confirmadas: data.confirmadas ?? 0, ausencias: data.ausencias ?? 0, total: data.total ?? null };
   } catch {
     return null;
   }

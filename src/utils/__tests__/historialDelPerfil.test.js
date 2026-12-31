@@ -20,7 +20,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { attendanceDisplay, contadoresDeAsistencia } = require('../playerMeta.js');
+const { attendanceDisplay, conteoDelPerfil, contadoresDeAsistencia } = require('../playerMeta.js');
 
 const fila = (estado) => ({ estado, match: { hora: '2026-10-01T20:00:00Z' } });
 
@@ -58,4 +58,22 @@ test('P01: Perfil pide el conteo y lo pasa a los contadores', () => {
   assert.match(src, /getConteoDeAsistencias\(targetId\)/);
   assert.match(src, /deriveStats\(profile, history, conteoAsistencias\)/);
   assert.match(src, /attendanceDisplay\(history, conteoAsistencias\)/);
+});
+
+test('290: el conteo sale del servidor, no de las filas que alcanzo a ver', () => {
+  const svc = fs.readFileSync(path.join(__dirname, '..', '..', 'services', 'profile.js'), 'utf8');
+  const ini = svc.indexOf('export async function getConteoDeAsistencias(');
+  const cuerpo = svc.slice(ini, svc.indexOf('\n}\n', ini));
+  assert.match(cuerpo, /rpc\('conteo_de_asistencias'/);
+  assert.doesNotMatch(cuerpo, /from\('attendees'\)/);
+});
+
+test('290: sin conteo, un perfil ajeno no presume una tasa que no conoce', () => {
+  const visibles = [{ estado: 'confirmado_gps' }, { estado: 'confirmado_gps' }];
+  const ajeno = attendanceDisplay(visibles, conteoDelPerfil(null, false));
+  assert.equal(ajeno.pct, null);
+  assert.equal(ajeno.hint, 'No pudimos cargarla');
+  // El propio sí llega completo: vale lo cargado.
+  assert.equal(attendanceDisplay(visibles, conteoDelPerfil(null, true)).pct, 100);
+  assert.equal(attendanceDisplay(visibles, conteoDelPerfil({ confirmadas: 2, ausencias: 2 }, false)).pct, 50);
 });
