@@ -9,6 +9,7 @@ import useConfirmacion from '../components/useConfirmacion';
 import { getCurrentUser } from '../services/auth';
 import { getClubById, listMembers, setCaptain, quitarAdministracion } from '../services/clubs';
 import { puedeQuitarAdministracion } from '../utils/clubAdmins';
+import { diffOverrides } from '../utils/permisosDiff';
 import {
   PERMISOS_CLUB,
   getRolePermissions,
@@ -96,21 +97,6 @@ function diffRol(original, actual) {
   const cambios = {};
   for (const p of PERMISOS_CLUB) {
     if (!!original[p] !== !!actual[p]) cambios[p] = !!actual[p];
-  }
-  return cambios;
-}
-
-function diffOverrides(original, actual) {
-  const cambios = [];
-  const uids = new Set([...Object.keys(original), ...Object.keys(actual)]);
-  for (const uid of uids) {
-    const antes = original[uid] || {};
-    const ahora = actual[uid] || {};
-    for (const p of PERMISOS_CLUB) {
-      if (p in ahora && !!antes[p] !== !!ahora[p]) {
-        cambios.push({ userId: uid, permiso: p, activo: !!ahora[p] });
-      }
-    }
   }
   return cambios;
 }
@@ -206,7 +192,7 @@ export default function PermisosClubScreen({ navigation, route }) {
       const cambios = diffRol(rolesOriginal[rol], roles[rol]);
       if (Object.keys(cambios).length > 0) tareas.push(guardarPermisosRol(clubId, rol, cambios));
     }
-    for (const c of diffOverrides(overridesOriginal, overrides)) {
+    for (const c of diffOverrides(overridesOriginal, overrides, PERMISOS_CLUB)) {
       tareas.push(guardarPermisoIntegrante(clubId, c.userId, c.permiso, c.activo));
     }
 
@@ -330,7 +316,7 @@ export default function PermisosClubScreen({ navigation, route }) {
     const quedanCambiosDeRol = ['capitan', 'jugador'].some(
       (rol) => Object.keys(diffRol(rolesOriginal[rol], roles[rol])).length > 0
     );
-    const quedanCambiosDeOverride = diffOverrides(nuevosOverridesOriginal, nuevosOverrides).length > 0;
+    const quedanCambiosDeOverride = diffOverrides(nuevosOverridesOriginal, nuevosOverrides, PERMISOS_CLUB).length > 0;
     setDirty(quedanCambiosDeRol || quedanCambiosDeOverride);
     flash('Vuelve a los permisos de su rol');
   }, [clubId, sheetUserId, sheetIsAdmin, flash, overrides, overridesOriginal, roles, rolesOriginal]);
@@ -639,7 +625,7 @@ export default function PermisosClubScreen({ navigation, route }) {
                     <Text style={styles.lockedText}>
                       {puedeQuitarAdmin
                         ? 'El administrador tiene todos los permisos del club. Para limitarlo, quítale la administración.'
-                        : 'El administrador tiene todos los permisos del club. Sólo quien creó el club puede quitarle la administración a otro administrador.'}
+                        : 'El administrador tiene todos los permisos del club. Sólo puede quitársela quien creó el club o, si esa persona ya no lo administra, el administrador más antiguo.'}
                     </Text>
                     {puedeQuitarAdmin && (
                       <Pressable

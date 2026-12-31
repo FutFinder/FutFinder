@@ -25,7 +25,7 @@
 // SUPABASE_SERVICE_ROLE_KEY los inyecta la plataforma).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
-import { type Almacen, limpiarCarpetas, MENSAJE_INESPERADO, motivoParaMostrar } from "../_shared/borrarCuenta.ts";
+import { type Almacen, BUCKETS_DE_CLUB, limpiarCarpetas, MENSAJE_INESPERADO, motivoParaMostrar } from "../_shared/borrarCuenta.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -93,6 +93,21 @@ Deno.serve(async (req) => {
       .order("borrada_at", { ascending: true })
       .limit(PENDIENTES_POR_PASADA);
     for (const p of pendientes ?? []) await limpiar(p.user_id);
+
+    // Clubes cerrados (282): los de esta cuenta y los que hayan quedado atrás.
+    const { data: clubes } = await admin.from("clubes_por_limpiar")
+      .select("club_id")
+      .is("archivos_limpios_at", null)
+      .order("cerrado_at", { ascending: true })
+      .limit(PENDIENTES_POR_PASADA);
+    for (const c of clubes ?? []) {
+      const r = await limpiarCarpetas(almacenDe, c.club_id, BUCKETS_DE_CLUB);
+      if (r.completo) {
+        await admin.from("clubes_por_limpiar")
+          .update({ archivos_limpios_at: new Date().toISOString() })
+          .eq("club_id", c.club_id);
+      }
+    }
   } catch (e) {
     console.error("[eliminar-cuenta] limpieza de archivos:", e instanceof Error ? e.name : "error");
   }

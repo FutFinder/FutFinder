@@ -66,7 +66,7 @@ export function mensajeNoSeEliminoClub(error) {
   if (error?.code === '23503') {
     return 'El club tiene reservas de cancha en su historial, así que no se puede eliminar desde la app. Escríbenos a soporte.';
   }
-  if (/permiso|autenticado/i.test(error?.message || '')) return error.message;
+  if (/permiso|autenticado|sanción/i.test(error?.message || '')) return error.message;
   return 'Inténtalo de nuevo en unos minutos.';
 }
 

@@ -14,6 +14,9 @@ export const BUCKETS_PERSONALES = [
   "support-screenshots",
 ] as const;
 
+/** Los buckets donde la primera carpeta es el uuid de un club (migración 282). */
+export const BUCKETS_DE_CLUB = ["club-logos", "club-gallery"] as const;
+
 /** Lo mínimo de `supabase.storage.from(bucket)` que se usa acá. */
 export interface Almacen {
   list(
@@ -72,11 +75,12 @@ export async function borrarRutas(almacen: Almacen, rutas: string[]): Promise<vo
 export async function limpiarCarpetas(
   almacenDe: (bucket: string) => Almacen,
   userId: string,
+  buckets: readonly string[] = BUCKETS_PERSONALES,
 ): Promise<{ borrados: number; completo: boolean }> {
   if (!esCarpetaDePersona(userId)) return { borrados: 0, completo: false };
   let borrados = 0;
   let completo = true;
-  for (const bucket of BUCKETS_PERSONALES) {
+  for (const bucket of buckets) {
     try {
       const almacen = almacenDe(bucket);
       const rutas = await listarArchivos(almacen, userId);

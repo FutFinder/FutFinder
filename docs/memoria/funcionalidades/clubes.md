@@ -10,16 +10,27 @@ Gestionar clubes, membresías, administración, galería, desafíos y partidos e
 
 La pestaña Clubes abre una PORTADA propia, no el detalle de un club: `ClubsScreen` deja de embeber `ClubDetailScreen` y el detalle queda a un toque explícito, desde «Mi club» o «Ver club». Con membresía muestra pendientes, próximo partido, accesos rápidos, resumen, actividad y rivales; sin ella, el estado de invitado con «Crear club» y «Explorar clubes». El estado lo sirve `ClubsHomeContext`, que es un contexto y no un hook suelto porque la portada y el badge de la barra inferior necesitan el MISMO número: con un hook por consumidor serían dos cargas completas y dos conteos que tarde o temprano discrepan. Creación agrega al fundador como administrador; solicitudes e invitaciones se resuelven en `club_join_requests`, cuyo trigger crea la membresía aprobada. Administra miembros, fotos, desafíos y la publicación de partido asociado.
 
+## El club que se va (migración 282, 2026-12-31; pendiente de aplicar en producción)
+
+- **Borrar o archivar** lo decide `trg_club_se_archiva` (BEFORE DELETE en `clubs`), así que vale igual para «Eliminar club», para la última persona que sale, para el borrado de cuenta y para las apps ya instaladas. Sin historia, la fila se borra. Con desafíos, partidos, resultados, sanciones o reservas queda como **«Club eliminado»**: `eliminado_at`, slug `eliminado-<id>`, sin integrantes, datos, fotos ni chat. Sus rivales conservan resultados, sanciones y reservas.
+- Un DELETE sobre un club con historia devuelve **0 filas** aunque haya salido bien (el disparador lo reemplaza). Por eso `leaveClub` borra la membresía y deja que `trg_auto_delete_empty_club` cierre el club.
+- Antes de cerrarse cancela lo que tenía por venir, avisa al club rival y a los inscritos y suelta las canchas con el plazo de siempre (12 horas). Un partido ya jugado no se toca.
+- Con una **sanción vigente** el club no se elimina ni queda sin integrantes hasta que termine. Borrar la cuenta sí se puede: el club se archiva y la sanción queda.
+- Un club eliminado sólo lo leen sus rivales (`clubs_read`), no recibe desafíos ni integrantes, y su nombre vuelve a estar libre (el índice único ignora los cerrados). En la app se reconoce con `esClubEliminado` (`src/utils/clubEliminado.js`).
+- **Fotos:** las borra la app de quien lo cerró; lo que quede está en `clubes_por_limpiar` y lo limpia la función `eliminar-cuenta` (cambio pendiente de desplegar).
+- **Quien sale, es sacado o queda en pausa** deja sus partidos de club por venir y devuelve el cupo (`tg_deja_sus_partidos_de_club`).
+- **En pausa** no se ejercen permisos delegados (`tiene_permiso_de_club`). Si quien administra borra su cuenta, hereda primero alguien activo; si no hay, se le quita la pausa a quien hereda.
+
 ## Administradores, escudo y postulaciones (auditoría profunda #89-91)
 
-- **Quitar la administración** a otro admin se hace en Permisos → Por integrante y sólo lo puede quien creó el club (`puedeQuitarAdministracion`). La migración 244 lo hace cumplir en las escrituras directas e impide dejar el club sin admin por UPDATE (comprobación diferida, para que ceder siga funcionando). Sin la 244 el servidor deja a cualquier admin. **Expulsar** a otro admin desde Integrantes sigue abierto a cualquier admin.
+- **Quitar la administración** a otro admin se hace en Permisos → Por integrante y sólo lo puede quien creó el club o, si ya no lo administra, el administrador más antiguo (`puedeQuitarAdministracion`, `_puede_quitar_admins` desde la 282). La migración 244 lo hace cumplir en las escrituras directas e impide dejar el club sin admin por UPDATE (comprobación diferida, para que ceder siga funcionando). Sin la 244 el servidor deja a cualquier admin. **Expulsar** a otro admin desde Integrantes sigue abierto a cualquier admin.
 - **Storage `club-logos`** sigue el permiso `editClub` (migración 245), igual que `clubs_update`.
 - El aviso de **postulación a un partido de clubes** abre `ClubMatchRoster`: se reconoce por el título que escribe `join_club_match`, y `ManageMatch` redirige allá si se llega sin título (push).
 - Las migraciones 244 y 245 no están aplicadas en producción.
 
 ## Medios de la auditoría (#93, #97, #98, #100-#102, #104)
 
-- **Sacar ≠ salir** (migración 254): al sacado se le avisa y queda en `club_expulsados`; el enlace no lo vuelve a meter, una invitación o solicitud aprobada sí (y borra el registro). Borrar el club no avisa. Ojo: `delete_club_as_admin` (sin botón en la app) falla con integrantes por el candado del último administrador.
+- **Sacar ≠ salir** (migración 254): al sacado se le avisa y queda en `club_expulsados`; el enlace no lo vuelve a meter, una invitación o solicitud aprobada sí (y borra el registro). Borrar el club no avisa.
 - **Cobros** (255): quien salió del club sigue viendo lo que debe y lo que le deben; la ficha se lo ofrece.
 - La ficha explica la sanción vigente. Explorar pagina de a 30 y saca región/comuna de todo el catálogo. El tablero filtra formato/región/comuna en el servidor («Ver más»); la hora, en el teléfono.
 - El desafío directo pide formato (`club_challenges.modalidad`); el título del aviso lo dice (257).
@@ -28,7 +39,7 @@ La pestaña Clubes abre una PORTADA propia, no el detalle de un club: `ClubsScre
 ## Bajos de la auditoría (#105-#123)
 
 - Los avisos previos (club lleno, tope de 3, texto de compartir, contador del tablero, subida por lote) viven en `src/utils/clubAvisos.js`; quien manda sigue siendo el servidor.
-- **Eliminar club** (Integrantes, sólo admin y con más de un integrante): dos confirmaciones, se bloquea con un desafío en curso y usa `delete_club_as_admin`. Un club con reservas de cancha en su historial no se puede borrar (las llaves de `reservas` no tienen cascada) y la app lo dice.
+- **Eliminar club** (Integrantes, sólo admin y con más de un integrante): dos confirmaciones, se bloquea con un desafío en curso y usa `delete_club_as_admin`. Si no se pudo revisar si hay desafíos, no sigue. Lo mismo al salir la última persona.
 - La ficha `/clubes/{id}` sigue pidiendo cuenta: el mensaje de compartir lo avisa.
 
 ## Rediseño de Clubes (2026-11-26, primera fase)

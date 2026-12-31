@@ -136,10 +136,14 @@ export async function getMisPermisosEnClub(clubId) {
 
   const { data: miembro, error: errMiembro } = await supabase
     .from('club_members')
-    .select('rol')
+    .select('rol, congelado')
     .eq('club_id', clubId)
     .eq('user_id', userId)
     .maybeSingle();
+  // En pausa no se ejerce nada (migración 282): se muestra como sin permisos.
+  if (!errMiembro && miembro?.congelado) {
+    return { data: { rol: miembro.rol, isAdmin: false, permisos: permisosVacios() }, error: null };
+  }
   if (errMiembro || !miembro) {
     return { data: { rol: null, isAdmin: false, permisos: permisosVacios() }, error: errMiembro || null };
   }
@@ -184,7 +188,8 @@ export async function getMisClubesConPermiso(permisos) {
   const { data: misMembresias, error: errM } = await supabase
     .from('club_members')
     .select('club_id, rol')
-    .eq('user_id', userId);
+    .eq('user_id', userId)
+    .eq('congelado', false);
   if (errM) {
     console.error('[FutFinder] getMisClubesConPermiso:', errM);
     return { data: [], error: errM };

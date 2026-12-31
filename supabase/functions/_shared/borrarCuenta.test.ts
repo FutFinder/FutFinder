@@ -3,6 +3,7 @@
 import { assertEquals } from "https://deno.land/std@0.208.0/assert/mod.ts";
 import {
   type Almacen,
+  BUCKETS_DE_CLUB,
   BUCKETS_PERSONALES,
   esCarpetaDePersona,
   limpiarCarpetas,
@@ -79,4 +80,14 @@ Deno.test("sólo los textos propios de la base llegan a la persona", () => {
   );
   assertEquals(motivoParaMostrar({ code: "23503", message: "violates foreign key constraint" }), MENSAJE_INESPERADO);
   assertEquals(motivoParaMostrar(null), MENSAJE_INESPERADO);
+});
+
+Deno.test("de un club cerrado se borran sus dos carpetas y ninguna personal", async () => {
+  const buckets = new Map(
+    [...BUCKETS_PERSONALES, ...BUCKETS_DE_CLUB].map((b) => [b as string, bucket([`${UID}/1.jpg`, `${OTRO}/2.jpg`])]),
+  );
+  const r = await limpiarCarpetas((b) => buckets.get(b)!.almacen, UID, BUCKETS_DE_CLUB);
+  assertEquals(r, { borrados: BUCKETS_DE_CLUB.length, completo: true });
+  for (const b of BUCKETS_DE_CLUB) assertEquals([...buckets.get(b)!.vivos], [`${OTRO}/2.jpg`]);
+  for (const b of BUCKETS_PERSONALES) assertEquals(buckets.get(b)!.vivos.size, 2);
 });

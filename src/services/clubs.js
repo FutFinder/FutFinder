@@ -11,7 +11,8 @@ import {
 import { buildRivalClubsQuery, RIVAL_CLUB_COLUMNS } from '../utils/rivalClubsQuery';
 import { buildMisClubesAdminQuery } from '../utils/permisosDesafio';
 import { leerUsuarioLocal } from './sesionLocal';
-import { mensajeTopeAdmins } from '../utils/clubAvisos.js';
+import { mensajeTopeAdmins, mensajeNoSeEliminoClub } from '../utils/clubAvisos.js';
+import { esClubEliminado, sinClubesEliminados } from '../utils/clubEliminado.js';
 
 /**
  * Servicio de clubes.
@@ -363,6 +364,7 @@ export async function getClubById(clubId) {
     .eq('id', clubId)
     .single();
   if (error) console.error('[FutFinder] getClubById:', error);
+  if (esClubEliminado(data)) return { data: null, error: { message: 'No encontrado' } };
   return { data, error };
 }
 
@@ -428,7 +430,7 @@ export async function searchClubs(args = '') {
   }
 
   return {
-    data: (data || []).map((c) => ({ ...c, total_miembros: countById.get(c.id) || 0 })),
+    data: sinClubesEliminados(data).map((c) => ({ ...c, total_miembros: countById.get(c.id) || 0 })),
     error: null,
   };
 }
@@ -512,7 +514,7 @@ export async function listRivalCandidates({
   }
 
   return {
-    data: (data || []).map((c) => ({ ...c, total_miembros: countById.get(c.id) || 0 })),
+    data: sinClubesEliminados(data).map((c) => ({ ...c, total_miembros: countById.get(c.id) || 0 })),
     error: null,
   };
 }
@@ -920,21 +922,22 @@ export async function leaveClub(clubId) {
     .eq('club_id', membership.club_id);
 
   if (count === 1) {
-    // Último miembro: se borra el club entero.
-    // La RLS clubs_delete permite esto cuando eres el único miembro restante.
+    // Último miembro: al irse, el servidor cierra el club
+    // (`trg_auto_delete_empty_club`): lo borra o, si tiene historia, lo deja
+    // como «Club eliminado» (migración 282).
     const { error, count: deleted } = await supabase
-      .from('clubs')
+      .from('club_members')
       .delete({ count: 'exact' })
-      .eq('id', membership.club_id);
+      .eq('id', membership.id);
     if (error) {
-      console.error('[FutFinder] leaveClub deleteClub error:', error);
-      return { error };
+      console.error('[FutFinder] leaveClub cierre error:', error);
+      return { error: { message: mensajeNoSeEliminoClub(error) } };
     }
     if (deleted === 0) {
-      const err = { message: 'No se pudo eliminar el club. Inténtalo de nuevo.' };
-      console.error('[FutFinder] leaveClub deleteClub: 0 filas eliminadas (RLS bloqueó la operación)');
-      return { error: err };
+      console.error('[FutFinder] leaveClub cierre: 0 filas');
+      return { error: { message: 'No se pudo eliminar el club. Inténtalo de nuevo.' } };
     }
+    await limpiarFotosDelClub(clubId);
     return { error: null, clubDeleted: true };
   }
 
@@ -1131,19 +1134,34 @@ export async function transferAdmin(memberId) {
 }
 
 /**
+ * Borra las fotos de un club que se acaba de cerrar. La migración 282 se lo
+ * permite sólo a quien lo cerró; lo que falle queda en la cola del servidor
+ * (`clubes_por_limpiar`), así que acá no se avisa.
+ */
+async function limpiarFotosDelClub(clubId) {
+  // Los trofeos viven en una subcarpeta y `list` no baja por ellas.
+  for (const [bucket, carpeta] of [
+    ['club-logos', clubId],
+    ['club-gallery', clubId],
+    ['club-gallery', `${clubId}/trofeos`],
+  ]) {
+    try {
+      const { data: files } = await supabase.storage.from(bucket).list(carpeta, { limit: 1000 });
+      const rutas = (files || []).filter((f) => f.id).map((f) => `${carpeta}/${f.name}`);
+      if (rutas.length) await supabase.storage.from(bucket).remove(rutas);
+    } catch (e) {
+      console.warn('[FutFinder] limpiarFotosDelClub:', e);
+    }
+  }
+}
+
+/**
  * Elimina el club completo (solo admins).
- * Usa la RPC delete_club_as_admin (SECURITY DEFINER) que borra en orden
- * explícito: messages → club_join_requests → club_members → clubs.
- * Después limpia el logo del Storage si existía.
+ * La RPC delete_club_as_admin lo borra o, si tiene historia, lo deja como
+ * «Club eliminado» (migración 282). Después se limpian sus fotos.
  */
 export async function deleteClub(clubId) {
   if (!isSupabaseConfigured) return { error: { message: 'Demo' } };
-
-  const { data: club } = await supabase
-    .from('clubs')
-    .select('foto_url')
-    .eq('id', clubId)
-    .single();
 
   const { data: rpcResult, error: rpcError } = await supabase.rpc(
     'delete_club_as_admin',
@@ -1159,20 +1177,7 @@ export async function deleteClub(clubId) {
     return { error: { message: rpcResult.error } };
   }
 
-  if (club?.foto_url) {
-    try {
-      const { data: files } = await supabase.storage
-        .from('club-logos')
-        .list(clubId);
-      if (files && files.length > 0) {
-        await supabase.storage
-          .from('club-logos')
-          .remove(files.map((f) => `${clubId}/${f.name}`));
-      }
-    } catch (e) {
-      console.warn('[FutFinder] deleteClub logo cleanup:', e);
-    }
-  }
+  await limpiarFotosDelClub(clubId);
 
   return { data: { deleted: true }, error: null };
 }

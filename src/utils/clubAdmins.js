@@ -1,13 +1,18 @@
 /**
  * Quién puede quitarle la administración a otro integrante.
  *
- * Sólo quien creó el club, mientras siga administrándolo, y nunca sobre sí
- * mismo: así el club no puede quedarse sin administrador. Es la misma regla
- * que hace cumplir la migración 244; contra una base sin ella, el servidor es
- * más permisivo, así que el botón que aparece acá siempre funciona.
+ * Quien creó el club, mientras siga administrándolo; si ya no, el admin más
+ * antiguo (migración 282). Nunca sobre sí mismo: así el club no puede quedarse
+ * sin administrador.
  */
 export function puedeQuitarAdministracion({ club, yoId, miembro, miembros }) {
   if (!yoId || miembro?.rol !== 'admin' || miembro.user_id === yoId) return false;
-  if (club?.created_by !== yoId) return false;
-  return (miembros || []).some((m) => m.user_id === yoId && m.rol === 'admin');
+  const admins = (miembros || []).filter((m) => m.rol === 'admin');
+  const creador = admins.find((m) => m.user_id === club?.created_by);
+  if (creador) return creador.user_id === yoId;
+  // Mismo desempate que `_puede_quitar_admins`: antigüedad y, si no, el id.
+  const [masAntiguo] = [...admins].sort((a, b) =>
+    (new Date(a.joined_at).getTime() || 0) - (new Date(b.joined_at).getTime() || 0)
+    || String(a.member_id ?? '').localeCompare(String(b.member_id ?? '')));
+  return masAntiguo?.user_id === yoId;
 }

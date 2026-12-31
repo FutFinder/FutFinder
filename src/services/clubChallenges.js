@@ -411,8 +411,8 @@ export async function getClubesDelDesafio(desafio) {
  * cruza con otro— y no sólo los pendientes: negociando, la portada seguía
  * diciendo «Desafiar».
  *
- * No saber no puede romper la lista: si la consulta falla se devuelve vacío y
- * el servidor sigue siendo quien rechaza de verdad.
+ * Si la consulta falla se devuelve vacío CON el error: una lista puede seguir
+ * sin él, pero quien va a eliminar el club no puede leerlo como «no hay».
  */
 export async function desafiosAbiertosDe(clubId) {
   if (!isSupabaseConfigured || !clubId) return { data: {}, error: null };
@@ -423,7 +423,7 @@ export async function desafiosAbiertosDe(clubId) {
     .or(`club_retador_id.eq.${clubId},club_retado_id.eq.${clubId}`);
   if (error) {
     console.error('[FutFinder] desafiosAbiertosDe:', error);
-    return { data: {}, error: null };
+    return { data: {}, error };
   }
   return {
     data: Object.fromEntries((data || []).map((d) => [

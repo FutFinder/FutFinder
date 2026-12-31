@@ -328,15 +328,39 @@ export default function ClubMembersScreen({ navigation, route }) {
     );
   };
 
+  // `false` también cuando no se pudo saber: «no cargó» no es «no hay».
+  const sinDesafiosEnCurso = async () => {
+    const { data: abiertos, error } = await desafiosAbiertosDe(clubId);
+    if (error) {
+      setBanner({
+        type: 'error',
+        title: 'No pudimos revisar los desafíos',
+        message: 'Revisa tu conexión e inténtalo de nuevo.',
+      });
+      return false;
+    }
+    if (Object.keys(abiertos || {}).length > 0) {
+      setBanner({
+        type: 'info',
+        title: 'Hay un desafío en curso',
+        message: 'Antes de eliminar el club, cancela o termina sus desafíos.',
+      });
+      return false;
+    }
+    return true;
+  };
+
   const handleLeave = async () => {
     // Al último integrante, salir le BORRA el club: se le dice antes. Cuenta
     // fresca, porque la de la pantalla puede estar vieja.
     const { data: frescos, error: errFrescos } = await listMembers(clubId);
     const esElUltimo = (errFrescos ? members : frescos || []).length === 1;
+    // Irse el último elimina el club: las mismas condiciones que eliminarlo.
+    if (esElUltimo && !(await sinDesafiosEnCurso())) return;
     confirmar(
       esElUltimo ? '¿Eliminar el club?' : '¿Salir del club?',
       esElUltimo
-        ? 'Eres la última persona del club: si sales, el club se elimina con su historial, sus fotos y sus desafíos. Esto no se puede deshacer.'
+        ? 'Eres la última persona del club: si sales, el club se elimina con sus fotos y su chat. Los partidos que ya jugó quedan en el historial de sus rivales como «Club eliminado». Esto no se puede deshacer.'
         : 'Dejarás de ver el chat y los datos internos del club.',
       async () => {
         setWorking(true);
@@ -379,21 +403,13 @@ export default function ClubMembersScreen({ navigation, route }) {
   };
 
   // Borrar el club con gente adentro: dos confirmaciones, y antes se mira
-  // que no quede un desafío en curso (el rival lo perdería sin aviso).
+  // que no quede un desafío en curso (el rival lo perdería).
   const handleDeleteClub = async () => {
-    const { data: abiertos } = await desafiosAbiertosDe(clubId);
-    if (Object.keys(abiertos || {}).length > 0) {
-      setBanner({
-        type: 'info',
-        title: 'Hay un desafío en curso',
-        message: 'Antes de eliminar el club, cancela o termina sus desafíos.',
-      });
-      return;
-    }
+    if (!(await sinDesafiosEnCurso())) return;
     const nombre = club?.nombre || 'este club';
     confirmar(
       `¿Eliminar ${nombre}?`,
-      `Se borra para sus ${members.length} integrantes, con el chat, las fotos y el historial de desafíos. Esto no se puede deshacer.`,
+      `Se borra para sus ${members.length} integrantes, con el chat y las fotos. Los partidos que ya jugó quedan en el historial de sus rivales como «Club eliminado». Esto no se puede deshacer.`,
       () => confirmar(
         'Última confirmación',
         `${nombre} se eliminará para siempre.`,

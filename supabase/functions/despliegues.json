@@ -71,6 +71,13 @@
       "archivos": {
         "eliminar-cuenta/index.ts": "a8db72cf11dea2a59b5b6409bf88ef04f4a22cc8084824b94aafb83e0339e8c2",
         "_shared/borrarCuenta.ts": "72a023768af957d007127208ccecf2e94ce64dcb94eb16bc08c4462ad5033d81"
+      },
+      "pendiente": {
+        "motivo": "También limpia las fotos de los clubes cerrados (cola de la migración 282). Se despliega después de aplicar la 282, con el sí de Vicente.",
+        "archivos": {
+          "eliminar-cuenta/index.ts": "f73b2c1977f347f12c7254c9718ce421e4c120230270af2a5c783f829d5da910",
+          "_shared/borrarCuenta.ts": "515ab31def5023e4c1d816aeba21fe535ec43050b1fb26c9c2c1321dedf5aa04"
+        }
       }
     },
     "flow-confirmacion": {
