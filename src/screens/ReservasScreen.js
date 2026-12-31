@@ -579,6 +579,8 @@ export default function ReservasScreen({ navigation, route }) {
  */
 function InvitacionRecinto({ solicitud, navigation }) {
   const pendiente = !!solicitud;
+  // Ya hablaron: los datos se corrigen por teléfono, no con el formulario.
+  const contactada = solicitud?.estado === 'contactada';
   return (
     <Card style={styles.invitacionCard}>
       <View style={styles.invitacionFila}>
@@ -586,11 +588,14 @@ function InvitacionRecinto({ solicitud, navigation }) {
           <Handshake color={C.green} size={19} strokeWidth={2.1} />
         </View>
         <Text style={styles.invitacionTitulo}>
-          {pendiente ? 'Tu solicitud está con nosotros' : '¿Tienes un recinto?'}
+          {contactada ? 'Ya hablamos contigo' : pendiente ? 'Tu solicitud está con nosotros' : '¿Tienes un recinto?'}
         </Text>
       </View>
       <Text style={styles.invitacionTexto}>
-        {pendiente
+        {contactada
+          ? `Estamos viendo ${solicitud.nombre_recinto} contigo. Cuando quede lista, te habilitamos para `
+            + 'crear tu recinto desde «Mis recintos».'
+          : pendiente
           ? `Recibimos ${solicitud.nombre_recinto} y la estamos revisando. Te vamos a llamar al número que `
             + 'dejaste para ver horarios, precios y canchas.'
           : 'Súmalo a FutFinder y aparece en este buscador. Recibes las reservas pagadas por la app, con '
@@ -601,19 +606,21 @@ function InvitacionRecinto({ solicitud, navigation }) {
         <View style={{ gap: 10, marginTop: 14 }}>
           {/* Cada botón dice qué hace con la solicitud que YA está esperando:
               uno la cambia, el otro no la toca. */}
-          <Button
-            label="Corregir mi solicitud"
-            variant="secondary"
-            onPress={() => navigation.navigate('SolicitudRecinto', { corregir: solicitud })}
-          />
+          {!contactada ? (
+            <Button
+              label="Corregir mi solicitud"
+              variant="secondary"
+              onPress={() => navigation.navigate('SolicitudRecinto', { corregir: solicitud })}
+            />
+          ) : null}
           <Button
             label="Sumar otro recinto"
             variant="secondary"
             onPress={() => navigation.navigate('SolicitudRecinto')}
           />
           <Text style={styles.invitacionAyuda}>
-            Corregir cambia los datos de {solicitud.nombre_recinto}. Sumar otro deja esa solicitud
-            como está y empieza una nueva.
+            {contactada ? '' : `Corregir cambia los datos de ${solicitud.nombre_recinto}. `}Sumar otro deja esa
+            solicitud como está y empieza una nueva.
           </Text>
         </View>
       ) : (

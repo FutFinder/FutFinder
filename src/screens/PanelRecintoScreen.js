@@ -22,7 +22,7 @@ import {
   avisoDePublicado,
 } from '../utils/crearRecinto';
 import { bienvenidaVista, marcarBienvenidaVista } from '../utils/avisoPanelRecinto';
-import { resumenDelPanel } from '../utils/recintoAgenda';
+import { resumenDelPanel, organizadorVisible } from '../utils/recintoAgenda';
 import { hoyISO, fechaRelativa, pluraliza, textoDineroDelDia } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 import { puedeEn } from '../utils/permisosAdmin';
@@ -393,7 +393,7 @@ export default function PanelRecintoScreen({ navigation, route }) {
                     <ListRow
                       key={r.id}
                       title={`${r.hora_inicio} · ${r.cancha_nombre}`}
-                      subtitle={`${fechaRelativa(r.fecha)} · @${r.organizador_username} · ${formatCLP(r.precio_total)}`}
+                      subtitle={`${fechaRelativa(r.fecha)} · ${organizadorVisible(r)} · ${formatCLP(r.precio_total)}`}
                       right={<ChevronRight color={C.textSecondary} size={17} strokeWidth={2.2} />}
                       last={i === arr.length - 1}
                       onPress={() => navigation.navigate('ReservaRecinto', { reservaId: r.id, complejoId })}
@@ -591,7 +591,7 @@ function HojaDespublicar({ visible, nombre, proximas, enviando, error, onCerrar,
                       {fechaRelativa(r.fecha).toLowerCase()} {r.hora_inicio}
                     </Text>
                     <Text style={styles.porJugarQuien} numberOfLines={1}>
-                      {r.cancha_nombre} · @{r.organizador_username}
+                      {r.cancha_nombre} · {organizadorVisible(r)}
                     </Text>
                     <Text style={styles.porJugarMonto}>{formatCLP(r.precio_total)}</Text>
                   </View>

@@ -94,6 +94,10 @@ Deno.serve(async (req) => {
     if ((error as any)?.code === "42501") {
       return json({ ok: false, reason: "Inicia sesión para mandarnos tu recinto." });
     }
+    // El límite de uso trae su propio texto, y reintentar no lo arregla.
+    if ((error as any)?.details === "RATE_LIMIT") {
+      return json({ ok: false, reason: error.message });
+    }
     console.error("[solicitud-recinto] no se pudo guardar:", error);
     return json({ ok: false, reason: "No pudimos guardar tu solicitud. Inténtalo de nuevo." }, 500);
   }

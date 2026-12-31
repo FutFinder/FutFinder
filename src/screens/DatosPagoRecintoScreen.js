@@ -253,7 +253,8 @@ export default function DatosPagoRecintoScreen({ navigation, route }) {
                 ) : (
                   <>
                     {errorAccion && !editando ? <Text style={styles.error} accessibilityRole="alert">{errorAccion}</Text> : null}
-                    <Button label="Acepto el acuerdo de pagos" onPress={aceptar} loading={enviando === 'mandato'} disabled={!!enviando} style={{ marginTop: 16 }} />
+                    {!info.datos ? <Text style={styles.ayuda}>Primero agrega tu cuenta, más arriba: el acuerdo queda a nombre de su titular.</Text> : null}
+                    <Button label="Acepto el acuerdo de pagos" onPress={aceptar} loading={enviando === 'mandato'} disabled={!!enviando || !info.datos} style={{ marginTop: 16 }} />
                   </>
                 )}
               </Card>

@@ -392,3 +392,20 @@ export function enlacesDeContacto(reserva) {
     whatsapp: `https://wa.me/${soloDigitos}`,
   };
 }
+
+/** «@usuario», o «Cuenta eliminada» si quien reservó ya no está en FutFinder. */
+export function organizadorVisible(reserva) {
+  return reserva?.organizador_username ? `@${reserva.organizador_username}` : 'Cuenta eliminada';
+}
+
+/**
+ * Qué dice el detalle de una reserva cancelada (287). El motivo y el usuario
+ * llegan sólo si la canceló el recinto; las de antes no traen nada.
+ */
+export function textoDeCancelacion(reserva) {
+  const c = reserva?.cancelacion;
+  if (!c) return null;
+  if (!c.por_recinto) return 'La canceló quien reservó o FutFinder, no tu recinto.';
+  const quien = c.usuario ? `La canceló @${c.usuario}, de tu recinto.` : 'La canceló alguien de tu recinto.';
+  return c.motivo ? `${quien} Motivo: ${c.motivo}` : quien;
+}

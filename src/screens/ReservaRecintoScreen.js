@@ -10,7 +10,10 @@ import {
   Skeleton, SkeletonLineas, ContactActions, MoneyBreakdown, FieldLabel, TextField,
 } from '../components/reservas/recintoUi';
 import { detalleDeReserva, cancelarReserva } from '../services/recinto';
-import { estadoOperativo, desgloseComision, enlacesDeContacto, textoPagoDeReserva, textoDevolucionAlCancelar } from '../utils/recintoAgenda';
+import {
+  estadoOperativo, desgloseComision, enlacesDeContacto, textoPagoDeReserva, textoDevolucionAlCancelar,
+  organizadorVisible, textoDeCancelacion,
+} from '../utils/recintoAgenda';
 import {
   fechaLarga, etiquetaDeReserva, duracionEnMinutos, etiquetaDuracion,
   motivoDeCancelacionValido, MINIMO_MOTIVO, CUANDO_SE_PAGA,
@@ -145,7 +148,7 @@ export default function ReservaRecintoScreen({ navigation, route }) {
                   <Text style={styles.organizadorNombre}>{nombreContacto}</Text>
                 ) : null}
                 <Text style={styles.organizadorUsuario}>
-                  @{reserva.organizador_username} · organiza la reserva
+                  {organizadorVisible(reserva)} · {reserva.organizador_username ? 'organiza' : 'organizó'} la reserva
                 </Text>
               </View>
             </View>
@@ -220,7 +223,7 @@ export default function ReservaRecintoScreen({ navigation, route }) {
           ) : estado === 'cancelada' ? (
             <NoticeCard tone="warning" icon={AlertTriangle}>
               Esta reserva está cancelada. Lo que se hubiera pagado volvió a cada uno, y no se te
-              descontó nada.
+              descontó nada.{textoDeCancelacion(reserva) ? ` ${textoDeCancelacion(reserva)}` : ''}
             </NoticeCard>
           ) : null}
         </View>
@@ -256,7 +259,7 @@ function HojaCancelar({ visible, reserva, dinero, motivo, setMotivo, enviando, e
   const faltan = MINIMO_MOTIVO - String(motivo || '').trim().length;
 
   return (
-    <Sheet visible={visible} onClose={onCerrar} title={`¿Cancelar la reserva de @${reserva.organizador_username}?`}>
+    <Sheet visible={visible} onClose={onCerrar} title={reserva.organizador_username ? `¿Cancelar la reserva de @${reserva.organizador_username}?` : '¿Cancelar esta reserva?'}>
       <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }}>
         <View style={{ gap: 15, paddingBottom: 6 }}>
           <Text style={styles.hojaIntro}>

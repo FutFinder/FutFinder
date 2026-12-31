@@ -94,9 +94,12 @@ export async function enviarSolicitudRecinto(form, corregir = null) {
     // La RPC está concedida solo a `authenticated`: sin sesión el error es un
     // 42501, y «inténtalo de nuevo» mandaría a reintentar algo que no va a
     // cambiar hasta que la persona entre a su cuenta.
-    const message = error.code === '42501'
-      ? 'Inicia sesión para mandarnos tu recinto.'
-      : 'No pudimos mandar tu solicitud. Inténtalo de nuevo.';
+    // El límite de uso sí trae su propio texto: reintentar enseguida no sirve.
+    const message = error.details === 'RATE_LIMIT'
+      ? error.message
+      : error.code === '42501'
+        ? 'Inicia sesión para mandarnos tu recinto.'
+        : 'No pudimos mandar tu solicitud. Inténtalo de nuevo.';
     return { data: null, error: { message } };
   }
   if (!data?.ok) {
@@ -114,7 +117,7 @@ export async function enviarSolicitudRecinto(form, corregir = null) {
 }
 
 /**
- * La solicitud sin atender de quien mira, si tiene una.
+ * La solicitud en pie (sin atender o ya contactada) de quien mira, si tiene una.
  *
  * Lectura directa y no RPC: `solicitudes_recinto_select_propias` ya filtra por
  * `auth.uid()`, así que no hay nada que autorizar acá. Existe para que la
@@ -129,8 +132,9 @@ export async function miSolicitudPendiente() {
     // pantalla de corrección. Es la misma fila que la RLS ya deja ver (la
     // policy filtra por `auth.uid()`), así que no se abre nada nuevo.
     .select('id, nombre_recinto, direccion, comuna, nombre_dueno, telefono, correo, '
-      + 'mensaje, n_canchas, fotos, servicios, created_at')
-    .eq('estado', 'nueva')
+      + 'mensaje, n_canchas, fotos, servicios, estado, created_at')
+    // Contactada sigue en pie: ya hablaron, falta resolverla.
+    .in('estado', ['nueva', 'contactada'])
     .order('created_at', { ascending: false })
     .limit(1);
 

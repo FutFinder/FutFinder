@@ -84,7 +84,7 @@ export default function SolicitudRecintoScreen({ navigation, route }) {
   useEffect(() => {
     if (!falta) return undefined;
     let vivo = true;
-    miSolicitudPendiente().then(({ data }) => { if (vivo) setCargada(data || null); });
+    miSolicitudPendiente().then(({ data }) => { if (vivo) setCargada(data?.estado === 'nueva' ? data : null); });
     return () => { vivo = false; };
   }, [falta]);
 
@@ -305,7 +305,7 @@ function FormularioSolicitud({ navigation, route }) {
                 : null}
               {!enviada.corregida && !enviada.reusada
                 ? 'Alguien del equipo la va a revisar y te va a llamar al número que dejaste para ver los horarios, '
-                  + 'los precios y las canchas. Si todo calza, cargamos tu recinto y quedas como dueño.'
+                  + 'los precios y las canchas. Si todo calza, te habilitamos para crearlo y quedas como dueño.'
                 : null}
             </Text>
           </Card>
@@ -345,7 +345,7 @@ function FormularioSolicitud({ navigation, route }) {
               {corrigiendo
                 ? 'Estos son los datos que nos mandaste. Cambia lo que haga falta y avisamos al equipo '
                   + 'de que cambiaron, para que te llamen con lo corregido.'
-                : 'Esto no publica tu recinto al instante: lo revisamos, te llamamos y lo cargamos contigo. '
+                : 'Esto no publica tu recinto al instante: lo revisamos, te llamamos y te habilitamos para crearlo. '
                   + 'Déjanos los datos y te contactamos.'}
             </NoticeCard>
 
@@ -450,7 +450,7 @@ function FormularioSolicitud({ navigation, route }) {
               <FieldLabel marca="opcional">Qué más ofrece tu recinto</FieldLabel>
               <Text style={styles.ayuda}>
                 Toca lo que tengas. Es la misma lista que después se ve en tu ficha, así que lo
-                que marques acá no hay que volver a marcarlo cuando carguemos el recinto.
+                que marques acá no hay que volver a marcarlo cuando crees el recinto.
               </Text>
               <View style={styles.serviciosGrid}>
                 {SERVICIOS.map((sv) => (

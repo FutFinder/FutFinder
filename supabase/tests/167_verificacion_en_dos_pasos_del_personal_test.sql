@@ -15,7 +15,7 @@
 --   B  BANDERA ENCENDIDA, sesión aal1: el personal pierde sus poderes.
 --   B1 es_moderador() da false.
 --   B2 es_admin_complejo / es_admin_cancha / puede_en_complejo dan false.
---   B3 admin_mis_complejos() devuelve cero filas.
+--   B3 admin_mis_complejos() pide el código (desde la 287; antes, cero filas).
 --   B4 Las cinco RPC de dueño se rechazan con MFA_REQUERIDA y 42501.
 --   B5 mi_requisito_mfa() dice que es personal, que se le exige y que no cumple.
 --
@@ -113,8 +113,13 @@ begin
   insert into r167 values ('B2 y el administrador aal1 ya no administra',
     not public.es_admin_complejo(v_comp) and not public.es_admin_cancha(v_cancha)
       and not public.puede_en_complejo(v_comp, 'canchas'), '');
-  select count(*) into v_n from public.admin_mis_complejos();
-  insert into r167 values ('B3 ni ve su recinto en el panel', v_n = 0, 'recintos=' || v_n);
+  begin
+    select count(*) into v_n from public.admin_mis_complejos();
+    insert into r167 values ('B3 y el panel le pide el código', false, 'recintos=' || v_n);
+  exception when insufficient_privilege then
+    get stacked diagnostics v_s = pg_exception_detail;
+    insert into r167 values ('B3 y el panel le pide el código', v_s = 'MFA_REQUERIDA', v_s);
+  end;
 
   v_ok_rpc := 0;
   foreach v_s in array v_rpc loop

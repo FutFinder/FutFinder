@@ -11,6 +11,7 @@ import NotificationBell from '../components/NotificationBell';
 import { agendaDelDia } from '../services/recinto';
 import {
   intercalarAgenda, estadoOperativo, avancePago, enlacesDeContacto, terminoLocal,
+  organizadorVisible,
 } from '../utils/recintoAgenda';
 import {
   hoyISO, sumarDias, fechaRelativa, resumenDeAgenda, etiquetaDeReserva,
@@ -166,8 +167,8 @@ function FilaReserva({ reserva, onPress }) {
         <View style={{ flex: 1 }}>
           <Text style={styles.quien} numberOfLines={1}>
             {contacto?.nombre
-              ? `${contacto.nombre} · @${reserva.organizador_username}`
-              : `@${reserva.organizador_username}`}
+              ? `${contacto.nombre} · ${organizadorVisible(reserva)}`
+              : organizadorVisible(reserva)}
           </Text>
           <Text style={styles.donde} numberOfLines={1}>
             {reserva.cancha_nombre} · {nombreDeTipo(reserva.cancha_tipo)}

@@ -9,6 +9,8 @@ import {
   ActivityIndicator,
   RefreshControl,
   Linking,
+  Image,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Building2, Check, Gavel, RotateCcw, ShieldAlert, TriangleAlert } from 'lucide-react-native';
@@ -45,6 +47,8 @@ import {
   decisionesDeSolicitud,
   sinPermisoDeModerar,
 } from '../utils/moderacion';
+import { enlaceComoLlegar } from '../utils/comoLlegar';
+import { formatCLP } from '../services/reservasRules';
 import { enlacesDeContacto } from '../utils/recintoAgenda';
 import { nombreDeServicio } from '../utils/serviciosRecinto';
 
@@ -482,9 +486,32 @@ export default function ModeracionScreen({ navigation }) {
                       <Text style={styles.filaTexto}>
                         {Number(k.canchas) || 0}{' '}
                         {Number(k.canchas) === 1 ? 'cancha reservable' : 'canchas reservables'}
+                        {k.precio_desde != null ? ` · desde ${formatCLP(k.precio_desde)}` : ''}
+                      </Text>
+                      {k.dueno ? <Text style={styles.filaTexto}>De @{k.dueno}</Text> : null}
+                      {k.descripcion ? <Text style={styles.filaTexto}>{k.descripcion}</Text> : null}
+                      {k.foto_url ? (
+                        <Image
+                          source={{ uri: k.foto_url }}
+                          style={styles.fotoRecinto}
+                          resizeMode="cover"
+                          accessibilityLabel={`Portada de ${k.nombre}`}
+                        />
+                      ) : <Text style={styles.filaTexto}>Sin portada</Text>}
+                      <Text style={styles.filaTexto}>
+                        Revisa el punto antes de aprobar: después el recinto ya no lo puede mover.
                       </Text>
 
-                      <View style={styles.acciones}>
+                      <View style={[styles.acciones, styles.accionesEnVarias]}>
+                        <Pressable
+                          onPress={() => Linking.openURL(enlaceComoLlegar(k, Platform.OS, { soloPunto: true }))}
+                          disabled={!enlaceComoLlegar(k, Platform.OS, { soloPunto: true })}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Ver ${k.nombre} en el mapa`}
+                          style={({ pressed }) => [styles.btn, styles.btnSecundario, pressed && styles.pressed]}
+                        >
+                          <Text style={styles.btnSecundarioTexto}>Ver en el mapa</Text>
+                        </Pressable>
                         <Pressable
                           onPress={() => aprobar(k)}
                           disabled={enCurso === k.id}
@@ -642,6 +669,7 @@ const styles = StyleSheet.create({
   filaTitulo: { color: C.textPrimary, fontSize: 14, fontFamily: F.bold },
   filaFecha: { color: C.textDim, fontSize: 11, fontFamily: F.medium },
   filaTexto: { color: C.textSecondary, fontSize: 13, lineHeight: 18, fontFamily: F.medium },
+  fotoRecinto: { width: '100%', height: 150, borderRadius: R.row, backgroundColor: C.bg },
   filaContexto: {
     color: C.textDim,
     fontSize: 11,

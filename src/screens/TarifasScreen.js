@@ -15,7 +15,7 @@ import {
 } from '../services/recinto';
 import {
   DIAS_SEMANA, horasDelReloj, rangoLegible, choqueDeTarifa, horaAMinutos,
-  bloquesDeTarifa, preciosDelDia, tramosDelDia, horariosDelDia, diaParaPrevisualizar,
+  bloquesDeTarifaEnDia, rangosDeAtencion, preciosDelDia, tramosDelDia, horariosDelDia, diaParaPrevisualizar,
   empezarDespuesDe, precioSospechoso, quedaTarifaGeneral,
 } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
@@ -94,25 +94,29 @@ export default function TarifasScreen({ navigation, route }) {
 
   // La vista previa usa las horas del día de la tarifa, no siempre las del
   // lunes, y dice de qué día son.
-  const reglaDe = (d) => {
+  // Todos los tramos del día: con horario partido, la tarde también cuenta.
+  const tramosDe = (d) => {
     const elegido = diaParaPrevisualizar(horarios, d);
-    return elegido === null ? null : horariosDelDia(horarios, elegido)[0];
+    return elegido === null ? null : horariosDelDia(horarios, elegido);
   };
   const nombreDeDia = (d) => DIAS_SEMANA.find((x) => x.dia === d)?.largo?.toLowerCase();
   const diaReferencia = diaParaPrevisualizar(horarios, null);
-  const reglaDelDia = reglaDe(null);
+  const atencionDelDia = useMemo(
+    () => (diaReferencia === null ? null : horariosDelDia(horarios, diaReferencia)),
+    [horarios, diaReferencia]
+  );
 
   const bloquesDelDia = useMemo(() => {
-    if (!reglaDelDia || !cancha) return [];
-    return preciosDelDia({
+    if (!atencionDelDia || !cancha) return [];
+    return atencionDelDia.flatMap((h) => preciosDelDia({
       tarifas,
       diaSemana: diaReferencia,
-      horaApertura: reglaDelDia.hora_apertura,
-      horaCierre: reglaDelDia.hora_cierre,
+      horaApertura: h.hora_apertura,
+      horaCierre: h.hora_cierre,
       duracionSlotMin: cancha.duracion_slot_min,
       precioBase: cancha.precio_hora,
-    });
-  }, [tarifas, diaReferencia, reglaDelDia, cancha]);
+    }));
+  }, [tarifas, diaReferencia, atencionDelDia, cancha]);
 
   const tramos = useMemo(() => tramosDelDia(bloquesDelDia), [bloquesDelDia]);
 
@@ -120,7 +124,7 @@ export default function TarifasScreen({ navigation, route }) {
     setEditando(null);
     setAlcance('todos');
     setDia(6);
-    setDesde(reglaDelDia ? String(reglaDelDia.hora_apertura).slice(0, 5) : '11:00');
+    setDesde(atencionDelDia ? String(atencionDelDia[0].hora_apertura).slice(0, 5) : '11:00');
     setHasta('16:00');
     setPrecio('');
     setErrorHoja(null);
@@ -243,12 +247,12 @@ export default function TarifasScreen({ navigation, route }) {
             {bloquesDelDia.length > 0 ? (
               <Card>
                 <Text style={styles.seccion}>Cómo queda el {nombreDeDia(diaReferencia)}</Text>
-                <BarraDelDia bloques={bloquesDelDia} tramos={tramos} regla={reglaDelDia} />
+                <BarraDelDia bloques={bloquesDelDia} tramos={tramos} horarios={atencionDelDia} />
               </Card>
             ) : null}
 
             {tarifas.length === 0 ? (
-              <Vacio cancha={cancha} regla={reglaDelDia} />
+              <Vacio cancha={cancha} horarios={atencionDelDia} />
             ) : (
               <View style={{ gap: S.cardGap }}>
                 {tarifas.map((t) => (
@@ -256,7 +260,7 @@ export default function TarifasScreen({ navigation, route }) {
                     key={t.id}
                     tarifa={t}
                     cancha={cancha}
-                    regla={reglaDe(t.dia_semana ?? null)}
+                    horarios={tramosDe(t.dia_semana ?? null)}
                     onPress={puedeEditar ? () => abrirEdicion(t) : undefined}
                     onBorrar={puedeEditar ? () => pedirQuitar(t) : undefined}
                   />
@@ -379,12 +383,12 @@ export default function TarifasScreen({ navigation, route }) {
                 hasta={hasta}
                 precio={precioOk ? precioNumero : null}
                 cancha={cancha}
-                regla={reglaDe(diaSemanaElegido)}
+                horarios={tramosDe(diaSemanaElegido)}
               />
             ) : null}
-            {rangoOk && !choque && cancha && reglaDelDia ? (
+            {rangoOk && !choque && cancha && atencionDelDia ? (
               <Text style={styles.baseTexto}>
-                {reglaDe(diaSemanaElegido)
+                {tramosDe(diaSemanaElegido)
                   ? `Vista previa con el horario del ${nombreDeDia(diaParaPrevisualizar(horarios, diaSemanaElegido))}.`
                   : `La cancha no atiende el ${nombreDeDia(diaSemanaElegido)}.`}
               </Text>
@@ -441,7 +445,7 @@ export default function TarifasScreen({ navigation, route }) {
 
 /* ── La barra proporcional del día (artboard 4a) ────────────────────────── */
 
-function BarraDelDia({ bloques, tramos, regla }) {
+function BarraDelDia({ bloques, tramos, horarios }) {
   const total = bloques.length || 1;
   return (
     <View>
@@ -467,9 +471,9 @@ function BarraDelDia({ bloques, tramos, regla }) {
           </View>
         ))}
       </View>
-      {regla ? (
+      {horarios?.length ? (
         <Text style={styles.barraPie}>
-          {String(regla.hora_apertura).slice(0, 5)} a {String(regla.hora_cierre).slice(0, 5)} ·{' '}
+          {rangosDeAtencion(horarios)} ·{' '}
           {tramos.map((t) => `${t.bloques} ${t.bloques === 1 ? 'bloque' : 'bloques'} a ${formatCLP(t.precio)}`).join(' y ')}.
         </Text>
       ) : null}
@@ -479,14 +483,13 @@ function BarraDelDia({ bloques, tramos, regla }) {
 
 /* ── Una tarifa de la lista ─────────────────────────────────────────────── */
 
-function FilaTarifa({ tarifa, cancha, regla, onPress, onBorrar }) {
+function FilaTarifa({ tarifa, cancha, horarios, onPress, onBorrar }) {
   const esDeUnDia = tarifa.dia_semana !== null && tarifa.dia_semana !== undefined;
 
-  const { dentro } = bloquesDeTarifa({
+  const { dentro } = bloquesDeTarifaEnDia({
     horaDesde: tarifa.hora_desde,
     horaHasta: tarifa.hora_hasta,
-    horaApertura: regla?.hora_apertura,
-    horaCierre: regla?.hora_cierre,
+    horarios: horarios || [],
     duracionSlotMin: cancha?.duracion_slot_min,
   });
 
@@ -549,16 +552,15 @@ function FilaTarifa({ tarifa, cancha, regla, onPress, onBorrar }) {
 
 /* ── Vista previa al cargar una tarifa (artboard 4c) ────────────────────── */
 
-function VistaPrevia({ desde, hasta, precio, cancha, regla }) {
-  const { dentro, elDelBorde } = bloquesDeTarifa({
+function VistaPrevia({ desde, hasta, precio, cancha, horarios }) {
+  const { dentro, elDelBorde } = bloquesDeTarifaEnDia({
     horaDesde: desde,
     horaHasta: hasta,
-    horaApertura: regla?.hora_apertura,
-    horaCierre: regla?.hora_cierre,
+    horarios: horarios || [],
     duracionSlotMin: cancha?.duracion_slot_min,
   });
 
-  if (!regla) {
+  if (!horarios?.length) {
     return (
       <NoticeCard tone="warning" icon={AlertTriangle}>
         Esta cancha todavía no tiene horario de atención, así que no se puede mostrar qué bloques
@@ -614,7 +616,7 @@ function VistaPrevia({ desde, hasta, precio, cancha, regla }) {
 
 /* ── Vacío (artboard 4b) ────────────────────────────────────────────────── */
 
-function Vacio({ cancha, regla }) {
+function Vacio({ cancha, horarios }) {
   return (
     <Card>
       <Text style={styles.vacioTitulo}>
@@ -623,7 +625,7 @@ function Vacio({ cancha, regla }) {
           : 'Precio único'}
       </Text>
       <Text style={styles.vacioSub}>
-        Precio base{regla ? `, de ${String(regla.hora_apertura).slice(0, 5)} a ${String(regla.hora_cierre).slice(0, 5)}` : ''}.
+        Precio base{horarios?.length ? `, ${rangosDeAtencion(horarios)}` : ''}.
       </Text>
       <Text style={styles.vacioTexto}>
         Un martes a las 13:00 no vale lo mismo que un viernes a las 21:00. Baja el precio de las

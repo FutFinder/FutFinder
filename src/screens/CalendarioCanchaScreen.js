@@ -8,7 +8,7 @@ import { paleta as C, medidas as S, fuentes as F } from '../theme/colors';
 import { Card, IconButton, Chip, Button, NoticeCard, StickyFooter } from '../components/reservas/ui';
 import { Skeleton, SemanaNavegable, BloqueFila } from '../components/reservas/recintoUi';
 import { canchasDelRecinto, calendarioDeCancha, agendaDelDia, eliminarBloqueo } from '../services/recinto';
-import { estadoDeBloque, reservasFueraDeHorario } from '../utils/recintoAgenda';
+import { estadoDeBloque, reservasFueraDeHorario, organizadorVisible } from '../utils/recintoAgenda';
 import { hoyISO, fechaRelativa, enFrase, bloqueYaPaso } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
 import useConfirmacion from '../components/useConfirmacion';
@@ -43,7 +43,8 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
   // empezaba con doce filas de la mañana y lo vigente quedaba abajo.
   const [verPasadas, setVerPasadas] = useState(false);
 
-  // Las canchas se piden UNA vez por recinto. `canchaId` no va en las
+  const [intento, setIntento] = useState(0);
+  // Las canchas se piden UNA vez por recinto (y otra si se reintenta). `canchaId` no va en las
   // dependencias a propósito: si fuera, cambiar de cancha con los chips
   // volvería a pedir la lista entera en cada toque.
   useEffect(() => {
@@ -57,7 +58,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
       else setCargando(false);
     })();
     return () => { vivo = false; };
-  }, [complejoId]);
+  }, [complejoId, intento]);
 
   // LA RESPUESTA VIEJA NO PISA EL DÍA ELEGIDO (auditoría 2026-12-20). Con
   // dos toques rápidos en la tira de días, la respuesta del primer día podía
@@ -86,6 +87,15 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
   }, [complejoId, canchaId, fecha]);
 
   useFocusEffect(useCallback(() => { cargar(); }, [cargar]));
+
+  // Sin cancha elegida lo que falló fue la lista de canchas: se pide de nuevo.
+  const refrescar = () => {
+    if (canchaId && canchas.length > 0) { cargar(); return; }
+    setError(null);
+    setCargando(true);
+    setIntento((n) => n + 1);
+    if (canchaId) cargar();
+  };
 
   const cancha = useMemo(() => canchas.find((k) => k.id === canchaId) || null, [canchas, canchaId]);
   const vigente = calendario && calendario.deFecha === fecha && calendario.deCancha === canchaId
@@ -171,7 +181,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={cargar} tintColor={C.green} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={refrescar} tintColor={C.green} />}
       >
         {errorAccion && !error ? (
           <View style={{ marginBottom: 12 }}>
@@ -181,7 +191,7 @@ export default function CalendarioCanchaScreen({ navigation, route }) {
         {error ? (
           <View style={{ gap: 12 }}>
             <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
-            <Button label="Reintentar" variant="secondary" onPress={cargar} />
+            <Button label="Reintentar" variant="secondary" onPress={refrescar} />
           </View>
         ) : enEspera ? (
           <View style={{ gap: 9 }}>
@@ -267,7 +277,7 @@ function FueraDeHorario({ reservas, onAbrir }) {
           key={r.id}
           hora={r.hora_inicio}
           titulo="Reservada"
-          detalle={[`@${r.organizador_username}`, `${r.hora_inicio} a ${r.hora_fin}`].join(' · ')}
+          detalle={[organizadorVisible(r), `${r.hora_inicio} a ${r.hora_fin}`].join(' · ')}
           onPress={() => onAbrir(r.id)}
         />
       ))}
@@ -317,7 +327,7 @@ function Slot({ slot, anterior, yaPaso, onOcupar, onQuitar, onAbrirReserva }) {
         hora={slot.hora_inicio}
         titulo="Reservada"
         detalle={[
-          `@${b.reserva.organizador_username}`,
+          organizadorVisible(b.reserva),
           b.reserva.medio_pago === 'tarjeta' ? 'pagada con tarjeta' : 'pagada',
           precio,
         ].filter(Boolean).join(' · ')}

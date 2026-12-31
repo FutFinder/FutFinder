@@ -152,6 +152,12 @@
       "archivos": {
         "solicitud-recinto/index.ts": "a9c3d9a242f29cfc694877dc2f04ac41fe9630ac44a7201e1084f961b8b8fed9",
         "_shared/correoSolicitud.ts": "b0f4ba51d671685ac01caacfbf109487f816668b2844cd4562decbc835071593"
+      },
+      "pendiente": {
+        "motivo": "muestra el texto del límite de uso (287); espera el sí de Vicente",
+        "archivos": {
+          "solicitud-recinto/index.ts": "568ce5ff66946ceb06b417014c3ff5f3479f275956893b3f8ca4e64c966d3af7"
+        }
       }
     }
   }

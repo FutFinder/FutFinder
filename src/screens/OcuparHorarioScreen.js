@@ -9,8 +9,9 @@ import { ChoiceCard, FieldLabel, TextField, TimeField } from '../components/rese
 import { crearBloqueo, calendarioDeCancha } from '../services/recinto';
 import {
   fechaLarga, diaDeLaSemana, horasElegibles, bloquesEnRango, reservasQueChocan, rangoSinChoque,
-  etiquetaOcupar, telefonoAceptable,
+  etiquetaOcupar, telefonoAceptable, bloqueosQueChocan,
 } from '../utils/recintoPantallas';
+import { organizadorVisible } from '../utils/recintoAgenda';
 import { formatCLP } from '../services/reservasRules';
 
 /**
@@ -38,18 +39,19 @@ export default function OcuparHorarioScreen({ navigation, route }) {
   // no llegan (no van en la URL): se le piden a la cancha.
   const [slots, setSlots] = useState(Array.isArray(traidos) ? traidos : null);
   const [errorCarga, setErrorCarga] = useState(null);
+  const [intento, setIntento] = useState(0);
   useEffect(() => {
     if (Array.isArray(traidos)) return undefined;
     let vivo = true;
     calendarioDeCancha(canchaId, fecha).then(({ data, error }) => {
       if (!vivo) return;
-      setSlots(data?.slots || []);
       setErrorCarga(error?.message || null);
+      if (!error) setSlots(data?.slots || []);
     });
     return () => { vivo = false; };
-  }, [canchaId, fecha, traidos]);
+  }, [canchaId, fecha, traidos, intento]);
 
-  if (slots) return <OcuparConBloques navigation={navigation} route={route} slots={slots} errorCarga={errorCarga} />;
+  if (slots) return <OcuparConBloques navigation={navigation} route={route} slots={slots} />;
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
       <View style={styles.header}>
@@ -61,12 +63,23 @@ export default function OcuparHorarioScreen({ navigation, route }) {
           </Text>
         </View>
       </View>
-      <ActivityIndicator color={C.green} style={{ marginTop: 32 }} />
+      {errorCarga ? (
+        <View style={[styles.scroll, { gap: 12 }]}>
+          <NoticeCard tone="warning" icon={AlertTriangle}>{errorCarga}</NoticeCard>
+          <Button
+            label="Reintentar"
+            variant="secondary"
+            onPress={() => { setErrorCarga(null); setIntento((n) => n + 1); }}
+          />
+        </View>
+      ) : (
+        <ActivityIndicator color={C.green} style={{ marginTop: 32 }} />
+      )}
     </SafeAreaView>
   );
 }
 
-function OcuparConBloques({ navigation, route, slots, errorCarga }) {
+function OcuparConBloques({ navigation, route, slots }) {
   const { canchaId, canchaNombre, fecha, desde: desdeInicial, complejoId } = route.params || {};
 
   const { inicios, terminos } = useMemo(() => horasElegibles(slots), [slots]);
@@ -80,11 +93,12 @@ function OcuparConBloques({ navigation, route, slots, errorCarga }) {
   const [contactoNombre, setContactoNombre] = useState('');
   const [contactoTelefono, setContactoTelefono] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState(errorCarga);
+  const [error, setError] = useState(null);
 
   const externo = tipo === 'externo';
   const bloques = bloquesEnRango(slots, desde, hasta);
   const choques = reservasQueChocan(slots, desde, hasta);
+  const ocupados = bloqueosQueChocan(slots, desde, hasta);
   const recorte = choques.length > 0 ? rangoSinChoque(slots, desde, hasta) : null;
   const telefonoOk = telefonoAceptable(contactoTelefono);
   // Solo las horas de término posteriores al inicio elegido: ofrecer las
@@ -94,7 +108,7 @@ function OcuparConBloques({ navigation, route, slots, errorCarga }) {
     return i >= 0 ? terminos.slice(i) : terminos;
   }, [inicios, terminos, desde]);
 
-  const puedeEnviar = bloques.length > 0 && choques.length === 0 && telefonoOk && !enviando;
+  const puedeEnviar = bloques.length > 0 && choques.length === 0 && ocupados.length === 0 && telefonoOk && !enviando;
 
   const elegirDesde = (h) => {
     setDesde(h);
@@ -195,7 +209,7 @@ function OcuparConBloques({ navigation, route, slots, errorCarga }) {
                     <View key={c.hora_inicio} style={styles.choqueFila}>
                       <Text style={styles.choqueHora}>{c.hora_inicio}</Text>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.choqueQuien}>@{c.reserva.organizador_username}</Text>
+                        <Text style={styles.choqueQuien}>{organizadorVisible(c.reserva)}</Text>
                         {c.reserva.precio_total ? (
                           <Text style={styles.choqueMonto}>Pagada · {formatCLP(c.reserva.precio_total)}</Text>
                         ) : null}
@@ -219,6 +233,14 @@ function OcuparConBloques({ navigation, route, slots, errorCarga }) {
                   />
                 ) : null}
               </Card>
+            ) : null}
+
+            {ocupados.length > 0 ? (
+              <NoticeCard tone="warning" icon={AlertTriangle}>
+                Esa hora ya está ocupada: {ocupados.map((o) => (
+                  [`${o.hora_inicio} a ${o.hora_fin}`, o.contacto_nombre || o.motivo].filter(Boolean).join(', ')
+                )).join(' · ')}. Libérala en el calendario o elige otro rango.
+              </NoticeCard>
             ) : null}
 
             {externo ? (

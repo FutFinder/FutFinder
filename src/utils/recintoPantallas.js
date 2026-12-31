@@ -433,6 +433,15 @@ export function rangoSinChoque(slots = [], desde, hasta) {
   return { desde: dentro[primeroLibre].hora_inicio, hasta };
 }
 
+/** Los horarios ya ocupados a mano dentro del rango: no se ocupan dos veces. */
+export function bloqueosQueChocan(slots = [], desde, hasta) {
+  const vistos = new Map();
+  bloquesEnRango(slots, desde, hasta).forEach((b) => {
+    if (b.bloqueo) vistos.set(b.bloqueo.id, b.bloqueo);
+  });
+  return [...vistos.values()];
+}
+
 /** «Ocupar 2 horas» / «Ocupar 1 hora» / «Ocupar 90 min», según cuánto se marcó. */
 export function etiquetaOcupar(desde, hasta) {
   const min = duracionEnMinutos(desde, hasta);
@@ -599,6 +608,25 @@ export function diaParaPrevisualizar(horarios = [], diaSemana = null) {
   const atiende = (d) => (horarios || []).some((h) => h.dia_semana === d);
   if (diaSemana !== null && diaSemana !== undefined) return atiende(diaSemana) ? diaSemana : null;
   return [1, 2, 3, 4, 5, 6, 0].find(atiende) ?? null;
+}
+
+/**
+ * `bloquesDeTarifa()` sobre todos los tramos del día: con horario partido
+ * (09 a 13 y 17 a 23) una tarifa de la tarde cae en el segundo.
+ */
+export function bloquesDeTarifaEnDia({ horarios = [], ...tarifa } = {}) {
+  const partes = (horarios || []).map((h) => bloquesDeTarifa({
+    ...tarifa, horaApertura: h.hora_apertura, horaCierre: h.hora_cierre,
+  }));
+  return {
+    dentro: partes.flatMap((p) => p.dentro),
+    elDelBorde: partes.map((p) => p.elDelBorde).find(Boolean) || null,
+  };
+}
+
+/** Los tramos de atención de un día: «09:00–13:00 y 17:00–23:00». */
+export function rangosDeAtencion(horarios = []) {
+  return (horarios || []).map((h) => rangoLegible(h.hora_apertura, h.hora_cierre)).filter(Boolean).join(' y ');
 }
 
 /** Cuántos bloques hay de cada precio, ordenados de más barato a más caro. */

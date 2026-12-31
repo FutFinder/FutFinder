@@ -96,7 +96,8 @@ begin
     (v_jb->>'ok')::boolean and (v_jb->>'reusada')::boolean and (v_jb->>'id')::uuid = v_id and v_n = 1,
     v_n || ' fila(s)');
 
-  -- 11: atendida, puede volver a escribir.
+  -- 11: contactada sigue en pie (287): se devuelve la misma. Antes se
+  -- creaba otra y quedaban dos vivas del mismo recinto.
   reset role;
   update public.solicitudes_recinto set estado = 'contactada' where id = v_id;
   set local role authenticated;
@@ -105,7 +106,7 @@ begin
   v_jb := public.crear_solicitud_recinto('FutCenter Maipú', 'Av. El Rosal 6281', 'Maipú',
                                          'Vicente Bastías', '987654321', 'contacto@futcenter.cl', null);
   v_id2 := (v_jb->>'id')::uuid;
-  insert into r80 values ('11', (v_jb->>'ok')::boolean and (v_jb->>'reusada')::boolean is false and v_id2 <> v_id,
+  insert into r80 values ('11', (v_jb->>'ok')::boolean and (v_jb->>'reusada')::boolean and v_id2 = v_id,
                           v_jb::text);
 
   -- 12: otra persona, mismo nombre de recinto.

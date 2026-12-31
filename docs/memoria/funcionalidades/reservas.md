@@ -375,3 +375,16 @@ Diseño: `docs/superpowers/specs/2026-12-29-pagos-y-liquidaciones-a-recintos-des
 - **El día elegido en «¿Cuándo?»** viaja por recinto → cancha → horarios (`fecha`, `cercaDe`).
 - **`pagos.ambiente`** guarda si el cobro fue de sandbox o de producción. **`conciliar-pagos`** toma los pendientes por turnos (`conciliado_at`) y sigue sin cerrar los que Flow da por pendientes.
 - **Borrar la cuenta** pide esperar si hay un cobro enviado a Flow hace menos de 20 minutos.
+
+## El día a día del recinto, migración 287 (2026-12-31, pendiente de aplicar en producción)
+
+- **Archivos:** en `complejo-fotos`, subir, cambiar o borrar exige el mismo permiso que la ficha, y en la carpeta `canchas/` el de canchas.
+- **Organizador sin cuenta:** la reserva sigue en agenda, detalle, calendario y próximas (`left join`); la app dice «Cuenta eliminada» (`organizadorVisible`).
+- **Ocupar una hora** toma el candado `cancha_dia` de `confirmar_reserva` y rechaza cruzarse con otro bloqueo. Cambiar sólo la nota no revisa cruces.
+- **Cancelaciones:** `reserva_cancelaciones` (sin lectura directa) guarda quién y por qué. El recinto ve usuario y motivo sólo si canceló el recinto; lo que escribe un jugador es de su grupo. Los invitados sin responder también reciben el aviso.
+- **Solicitudes:** una `contactada` sigue en pie: no se crea otra y ya no se corrige por formulario. El límite de ediciones no cuenta el cambio de estado que hace moderación. Al crear el recinto se copian los servicios que marcó.
+- **Aprobar un recinto** avisa a sus dueños con el tipo `complejo_admin_agregado`, porque las apps instaladas ya saben abrirlo.
+- **Dos pasos:** con `mfa_obligatoria_staff`, las lecturas del panel responden `MFA_REQUERIDA` a quien administra, no una lista vacía.
+- **Acuerdo de pagos:** no se acepta sin la cuenta agregada. Con `mandato_recinto_obligatorio`, una versión nueva avisa a los dueños y se recuerda a 7 días, a 1 y el día que rige.
+- **Dejar de administrar:** un `admin` puede salirse solo; un dueño no.
+- **Tarifas con horario partido:** la vista previa usa todos los tramos del día (`bloquesDeTarifaEnDia`).

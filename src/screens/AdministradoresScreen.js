@@ -170,6 +170,8 @@ export default function AdministradoresScreen({ navigation, route }) {
     setQuitando(false);
     if (err) { setErrorQuitar(err.message); return; }
     setQuitar(null);
+    // Quien se sale ya no puede ver esta lista.
+    if (quitar.userId === yo) { navigation.navigate('MisRecintos'); return; }
     cargar();
   };
 
@@ -215,8 +217,8 @@ export default function AdministradoresScreen({ navigation, route }) {
               </NoticeCard>
             ) : (
               <NoticeCard tone="info">
-                Esta lista la cambia solo el dueño del recinto. Si necesitas cambiar algo que hoy no
-                puedes, pídeselo a él.
+                Esta lista la cambia solo quien es dueño del recinto. Si necesitas cambiar algo que hoy
+                no puedes, pídeselo. Si no quieres seguir, puedes dejar de administrar cuando quieras.
               </NoticeCard>
             )}
 
@@ -262,6 +264,15 @@ export default function AdministradoresScreen({ navigation, route }) {
                         icon={SlidersHorizontal}
                         style={{ marginTop: 11 }}
                         onPress={() => abrirPermisos(a)}
+                      />
+                    ) : null}
+                    {soyYo && !esDueno ? (
+                      <Button
+                        label="Dejar de administrar"
+                        variant="secondary"
+                        icon={UserX}
+                        style={{ marginTop: 11 }}
+                        onPress={() => { setErrorQuitar(null); setQuitar(a); }}
                       />
                     ) : null}
                   </Card>
@@ -406,23 +417,26 @@ export default function AdministradoresScreen({ navigation, route }) {
       <Sheet
         visible={!!quitar}
         onClose={() => setQuitar(null)}
-        title={quitar ? `¿Quitar a @${quitar.username}?` : ''}
+        title={!quitar ? '' : quitar.userId === yo ? '¿Dejar de administrar este recinto?' : `¿Quitar a @${quitar.username}?`}
       >
         <View style={{ gap: 15 }}>
           <Text style={styles.quitarTexto}>
-            Pierde el acceso a este recinto: deja de ver la agenda, las reservas y los datos de
-            contacto de los jugadores. Su cuenta de jugador queda intacta y lo puedes volver a
-            agregar cuando quieras.
+            {quitar?.userId === yo
+              ? 'Dejas de ver la agenda y las reservas, y de recibir sus avisos. Tu cuenta de jugador '
+                + 'queda intacta. Para volver, tiene que agregarte quien es dueño.'
+              : 'Pierde el acceso a este recinto: deja de ver la agenda, las reservas y los datos de '
+                + 'contacto de los jugadores. Su cuenta de jugador queda intacta y lo puedes volver a '
+                + 'agregar cuando quieras.'}
           </Text>
           {errorQuitar ? <NoticeCard tone="warning" icon={AlertTriangle}>{errorQuitar}</NoticeCard> : null}
           <View style={{ gap: 9 }}>
             <Button
-              label="Quitar administrador"
+              label={quitar?.userId === yo ? 'Dejar de administrar' : 'Quitar administrador'}
               variant="destructive"
               loading={quitando}
               onPress={confirmarQuitar}
             />
-            <Button label="No quitar" variant="secondary" onPress={() => setQuitar(null)} />
+            <Button label={quitar?.userId === yo ? 'Seguir administrando' : 'No quitar'} variant="secondary" onPress={() => setQuitar(null)} />
           </View>
         </View>
       </Sheet>
