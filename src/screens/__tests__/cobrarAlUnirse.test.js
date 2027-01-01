@@ -79,5 +79,5 @@ test('los avisos nuevos llevan a donde se puede hacer algo, y siempre llegan', (
 test('pagar no se pinta como una acción destructiva', () => {
   // Visto en el navegador: «Pagar $7.000» salía en rojo, el color de borrar.
   assert.match(leer('src/screens/ArmarReservaScreen.js'), /tono: 'positivo'/);
-  assert.match(leer('src/components/useConfirmacion.js'), /pendiente\?\.tono === 'positivo'/);
+  assert.match(leer('src/components/useConfirmacion.js'), /visto\?\.tono === 'positivo'/);
 });

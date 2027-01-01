@@ -17,7 +17,7 @@ test('ningún servicio que sube fotos devuelve el error crudo de Storage', () =>
   for (const archivo of ['storage', 'gallery', 'clubGallery', 'clubTrofeos']) {
     const fuente = fs.readFileSync(path.join(__dirname, '..', '..', 'services', `${archivo}.js`), 'utf8');
     const subidas = (fuente.match(/\.upload\(/g) || []).length;
-    const traducidas = (fuente.match(/errorDeSubida\((error|uploadError|subidaError)\)/g) || []).length;
+    const traducidas = (fuente.match(/(?:errorDeSubida|motivoDeSubida)\((error|uploadError|subidaError)\b/g) || []).length;
     assert.equal(traducidas, subidas, archivo);
   }
 });

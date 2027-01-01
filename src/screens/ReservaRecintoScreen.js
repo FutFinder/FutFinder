@@ -9,6 +9,7 @@ import { Card, IconButton, Button, Badge, Sheet, NoticeCard } from '../component
 import {
   Skeleton, SkeletonLineas, ContactActions, MoneyBreakdown, FieldLabel, TextField,
 } from '../components/reservas/recintoUi';
+import PuertaDosPasos from '../components/reservas/PuertaDosPasos';
 import { detalleDeReserva, cancelarReserva } from '../services/recinto';
 import {
   estadoOperativo, desgloseComision, enlacesDeContacto, textoPagoDeReserva, textoDevolucionAlCancelar,
@@ -43,6 +44,7 @@ export default function ReservaRecintoScreen({ navigation, route }) {
   const [reserva, setReserva] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  const [dosPasos, setDosPasos] = useState(false);
 
   const [hoja, setHoja] = useState(false);
   const [motivo, setMotivo] = useState('');
@@ -53,6 +55,7 @@ export default function ReservaRecintoScreen({ navigation, route }) {
     const { data, error: err } = await detalleDeReserva(reservaId);
     setReserva(data);
     setError(err?.message || null);
+    setDosPasos(!!err?.pideDosPasos);
     setCargando(false);
   }, [reservaId]);
 
@@ -85,6 +88,22 @@ export default function ReservaRecintoScreen({ navigation, route }) {
         <Cabecera navigation={navigation} />
         <View style={styles.scroll}>
           <Card><Skeleton height={20} width="50%" /><SkeletonLineas lineas={2} style={{ marginTop: 12 }} /></Card>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (dosPasos) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.root}>
+        <Cabecera navigation={navigation} />
+        <View style={styles.scroll}>
+          <PuertaDosPasos
+            navigation={navigation}
+            onListo={cargar}
+            titulo="Confirma que eres tú"
+            motivo="Para administrar un recinto necesitas"
+          />
         </View>
       </SafeAreaView>
     );

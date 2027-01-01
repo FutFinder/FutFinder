@@ -689,7 +689,7 @@ export default function SettingsScreen({ navigation }) {
     // servir: se olvida y se vuelve a guardar al salir o al entrar.
     await forgetRememberedAccount();
     closeEmailModal();
-    showBanner('success', 'Revisa tu bandeja', 'Te enviamos un enlace de confirmación al correo nuevo para terminar el cambio.');
+    showBanner('success', 'Revisa tu bandeja', 'Te enviamos un enlace al correo nuevo para terminar el cambio; si también te llega uno al actual, ábrelo igual.');
   });
 
   const handleResendEmailOtp = () => unaVez(async () => {

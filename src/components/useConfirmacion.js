@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Modal, Pressable, Text, StyleSheet } from 'react-native';
 
 import {
@@ -58,6 +58,12 @@ export default function useConfirmacion() {
     if (accion) accion();
   }, [pendiente]);
 
+  // Cerrar desvanece el cuadro: mientras dura se sigue mostrando lo último.
+  // Si no, el texto se vaciaba y el botón pasaba a un «Confirmar» rojo.
+  const ultimoRef = useRef(null);
+  if (pendiente) ultimoRef.current = pendiente;
+  const visto = pendiente || ultimoRef.current;
+
   const dialogo = (
     <Modal
       visible={!!pendiente}
@@ -68,43 +74,43 @@ export default function useConfirmacion() {
     >
       <Pressable style={styles.fondo} onPress={cerrar}>
         <Pressable style={styles.caja} onPress={() => {}}>
-          <Text style={styles.titulo}>{pendiente?.titulo}</Text>
-          {pendiente?.mensaje ? <Text style={styles.texto}>{pendiente.mensaje}</Text> : null}
+          <Text style={styles.titulo}>{visto?.titulo}</Text>
+          {visto?.mensaje ? <Text style={styles.texto}>{visto.mensaje}</Text> : null}
 
           <Pressable
             onPress={aceptar}
             accessibilityRole="button"
-            accessibilityLabel={pendiente?.confirmar || 'Confirmar'}
+            accessibilityLabel={visto?.confirmar || 'Confirmar'}
             // `tono: 'positivo'` para lo que no destruye nada (pagar): verde, no rojo.
             style={({ pressed }) => [
               styles.confirmar,
-              pendiente?.tono === 'positivo' && styles.confirmarPositivo,
+              visto?.tono === 'positivo' && styles.confirmarPositivo,
               pressed && { opacity: 0.85 },
             ]}
           >
-            <Text style={[styles.confirmarTexto, pendiente?.tono === 'positivo' && styles.confirmarPositivoTexto]}>
-              {pendiente?.confirmar || 'Confirmar'}
+            <Text style={[styles.confirmarTexto, visto?.tono === 'positivo' && styles.confirmarPositivoTexto]}>
+              {visto?.confirmar || 'Confirmar'}
             </Text>
           </Pressable>
 
-          {pendiente?.alternativa ? (
+          {visto?.alternativa ? (
             <Pressable
               onPress={elegirAlternativa}
               accessibilityRole="button"
-              accessibilityLabel={pendiente.alternativa.label}
+              accessibilityLabel={visto.alternativa.label}
               style={({ pressed }) => [styles.alternativa, pressed && { opacity: 0.85 }]}
             >
-              <Text style={styles.alternativaTexto}>{pendiente.alternativa.label}</Text>
+              <Text style={styles.alternativaTexto}>{visto.alternativa.label}</Text>
             </Pressable>
           ) : null}
 
           <Pressable
             onPress={cerrar}
             accessibilityRole="button"
-            accessibilityLabel={pendiente?.cancelar || 'Cancelar'}
+            accessibilityLabel={visto?.cancelar || 'Cancelar'}
             style={({ pressed }) => [styles.cancelar, pressed && { opacity: 0.7 }]}
           >
-            <Text style={styles.cancelarTexto}>{pendiente?.cancelar || 'Cancelar'}</Text>
+            <Text style={styles.cancelarTexto}>{visto?.cancelar || 'Cancelar'}</Text>
           </Pressable>
         </Pressable>
       </Pressable>

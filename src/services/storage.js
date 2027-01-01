@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase, isSupabaseConfigured } from './supabase';
-import { errorDeSubida } from '../utils/errorDeSubida';
+import { errorDeSubida, motivoDeSubida } from '../utils/errorDeSubida';
 import { recorteParaProporcion, PROPORCION_PORTADA } from '../utils/encuadre';
 import { computeTargetDimensions, rutaDeFotoDePerfil, motivoDePesoExcedido } from '../utils/profileEdit';
 import { leerUsuarioLocal } from './sesionLocal';
@@ -141,7 +141,7 @@ async function uploadToBucket(bucket, path, body, contentType) {
     });
   if (error) {
     console.error(`[FutFinder] subir a ${bucket}:`, error);
-    return { error: errorDeSubida(error) };
+    return { error: await motivoDeSubida(error, bucket, () => supabase.rpc('estoy_suspendido_por_moderacion')) };
   }
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   // Cache-bust por si actualizamos la misma URL

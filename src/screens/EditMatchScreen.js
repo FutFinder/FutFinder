@@ -601,7 +601,7 @@ export default function EditMatchScreen({ route, navigation }) {
               tone="neutral"
               icon={AlertCircle}
               title={`Hay ${otrosInscritos(confirmedCount, { esOrganizador: isOrganizer })}`}
-              text="Editar no saca a nadie ni borra solicitudes. Si cambias fecha, hora, cancha o cuota, les avisamos."
+              text="Editar no saca a nadie ni borra solicitudes. Si cambias fecha, hora, duración, cancha o cuota, les avisamos."
               style={{ marginBottom: 14 }}
             />
           ) : null}

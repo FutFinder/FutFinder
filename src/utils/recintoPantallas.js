@@ -291,6 +291,13 @@ export function etiquetaDuracion(minutos) {
  * canceladas no se nombran — están en la lista, pero no son lo que define el
  * día.
  */
+/** El resumen bajo el título: sin el día leído no se afirma que está vacío. */
+export function resumenDelDia(agenda, { cargando = false, fallo = false } = {}) {
+  if (agenda) return resumenDeAgenda(agenda);
+  if (fallo) return 'No se pudo cargar';
+  return cargando ? 'Cargando…' : resumenDeAgenda(agenda);
+}
+
 export function resumenDeAgenda(agenda) {
   const vigentes = (agenda?.reservas || []).filter((r) => r.estado !== 'cancelada');
   // Sin pagar no es reserva: la hora sigue libre (regla 4 del encabezado).

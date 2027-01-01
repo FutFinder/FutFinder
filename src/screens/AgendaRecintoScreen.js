@@ -7,6 +7,7 @@ import { ArrowLeft, ChevronRight, AlertTriangle, Lock, Wrench, ExternalLink } fr
 import { paleta as C, radios as R, medidas as S, fuentes as F } from '../theme/colors';
 import { Card, IconButton, Chip, Badge, NoticeCard } from '../components/reservas/ui';
 import { Skeleton, ContactActions, SemanaNavegable } from '../components/reservas/recintoUi';
+import PuertaDosPasos from '../components/reservas/PuertaDosPasos';
 import NotificationBell from '../components/NotificationBell';
 import { agendaDelDia } from '../services/recinto';
 import {
@@ -14,7 +15,7 @@ import {
   organizadorVisible,
 } from '../utils/recintoAgenda';
 import {
-  hoyISO, sumarDias, fechaRelativa, resumenDeAgenda, etiquetaDeReserva,
+  hoyISO, sumarDias, fechaRelativa, resumenDelDia, etiquetaDeReserva,
   duracionEnMinutos, etiquetaDuracion, haceCuanto, enFrase,
 } from '../utils/recintoPantallas';
 import { formatCLP } from '../services/reservasRules';
@@ -47,6 +48,7 @@ export default function AgendaRecintoScreen({ navigation, route }) {
   const [agenda, setAgenda] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  const [dosPasos, setDosPasos] = useState(false);
 
   // LA RESPUESTA VIEJA NO PISA EL DÍA ELEGIDO (auditoría 2026-12-20): con
   // dos toques rápidos entre días, la agenda del primero podía llegar última
@@ -62,6 +64,7 @@ export default function AgendaRecintoScreen({ navigation, route }) {
     if (n !== peticionRef.current) return;
     setAgenda(data ? { ...data, deFecha: fecha } : null);
     setError(err?.message || null);
+    setDosPasos(!!err?.pideDosPasos);
     setCargando(false);
   }, [complejoId, fecha]);
 
@@ -81,7 +84,7 @@ export default function AgendaRecintoScreen({ navigation, route }) {
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Agenda</Text>
           <Text style={styles.headerSub} numberOfLines={1}>
-            {fechaRelativa(fecha)} · {resumenDeAgenda(vigente)}
+            {fechaRelativa(fecha)} · {resumenDelDia(vigente, { cargando: enEspera, fallo: !!error })}
           </Text>
         </View>
         <NotificationBell />
@@ -114,6 +117,13 @@ export default function AgendaRecintoScreen({ navigation, route }) {
               <Card key={i}><Skeleton height={16} width="55%" /><Skeleton height={12} width="75%" style={{ marginTop: 9 }} /></Card>
             ))}
           </View>
+        ) : dosPasos ? (
+          <PuertaDosPasos
+            navigation={navigation}
+            onListo={cargar}
+            titulo="Confirma que eres tú"
+            motivo="Para administrar un recinto necesitas"
+          />
         ) : error ? (
           <NoticeCard tone="warning" icon={AlertTriangle}>{error}</NoticeCard>
         ) : items.length === 0 ? (

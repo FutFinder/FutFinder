@@ -185,6 +185,8 @@ export default function ReservasScreen({ navigation, route }) {
   const [solicitud, setSolicitud] = useState(null);
   // La autorización de un solo uso para abrir un recinto (migración 82).
   const [autorizacion, setAutorizacion] = useState(null);
+  // Administra, pero el servidor pide los dos pasos: la lista no llega.
+  const [recintoPideCodigo, setRecintoPideCodigo] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -209,6 +211,7 @@ export default function ReservasScreen({ navigation, route }) {
           setPendientes(pendientesDeArmar(reservasMias || []));
         }
         if (!e3) setAutorizacion(permiso || null);
+        setRecintoPideCodigo(!!e2?.pideDosPasos);
         if (e2) return;
         setRecintos(data || []);
 
@@ -298,12 +301,12 @@ export default function ReservasScreen({ navigation, route }) {
     // entrega a mano— era INALCANZABLE justo para quien más lo necesita: el
     // dueño recién aprobado, que tiene cero recintos y ninguna tarjeta que
     // tocar. Funcionaba de casualidad solo para quien ya administraba dos.
-    if (recintos.length === 1 && !autorizacion) {
+    if (recintos.length === 1 && !autorizacion && !recintoPideCodigo) {
       navigation.navigate('PanelRecinto', { complejoId: recintos[0].id, nombre: recintos[0].nombre });
     } else {
       navigation.navigate('MisRecintos');
     }
-  }, [navigation, recintos, autorizacion]);
+  }, [navigation, recintos, autorizacion, recintoPideCodigo]);
 
   const goComplejo = useCallback(
     (complejoId, dia = null) => navigation.navigate('ComplejoDetail', {
@@ -369,7 +372,7 @@ export default function ReservasScreen({ navigation, route }) {
           <ReservaPendiente key={r.id} reserva={r} onVer={verPendiente} onCancelar={cancelarPendiente} />
         ))}
 
-        {!apilada && (recintos.length > 0 || autorizacion) ? (
+        {!apilada && (recintos.length > 0 || autorizacion || recintoPideCodigo) ? (
           <Card onPress={irAlRecinto} style={styles.recintoCard}>
             <View style={styles.recintoFila}>
               <View style={styles.recintoIcono}>
@@ -377,12 +380,16 @@ export default function ReservasScreen({ navigation, route }) {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.recintoNombre} numberOfLines={2}>
-                  {recintos.length === 0
+                  {recintoPideCodigo
+                    ? 'Mis recintos'
+                    : recintos.length === 0
                     ? 'Crear mi recinto'
                     : recintos.length === 1 ? recintos[0].nombre : `${recintos.length} recintos`}
                 </Text>
                 <Text style={styles.recintoSub} numberOfLines={1}>
-                  {recintos.length === 0
+                  {recintoPideCodigo
+                    ? 'Confirma que eres tú para entrar'
+                    : recintos.length === 0
                     ? 'Tu autorización está lista'
                     : recintos.length === 1
                     ? [
@@ -524,7 +531,7 @@ export default function ReservasScreen({ navigation, route }) {
           )}
         </View>
 
-        {!apilada && recintos.length === 0 ? <InvitacionRecinto solicitud={solicitud} navigation={navigation} /> : null}
+        {!apilada && recintos.length === 0 && !recintoPideCodigo ? <InvitacionRecinto solicitud={solicitud} navigation={navigation} /> : null}
 
         <View style={{ height: 40 }} />
       </ScrollView>
