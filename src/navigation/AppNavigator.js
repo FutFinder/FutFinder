@@ -67,6 +67,10 @@ import EditClubScreen from '../screens/EditClubScreen';
 import PermisosClubScreen from '../screens/PermisosClubScreen';
 import ModeracionScreen from '../screens/ModeracionScreen';
 import PagosRecintosScreen from '../screens/PagosRecintosScreen';
+import PagoRecintoScreen from '../screens/PagoRecintoScreen';
+import ResumenMensualScreen from '../screens/ResumenMensualScreen';
+import IngresosRecintoScreen from '../screens/IngresosRecintoScreen';
+import LiquidacionRecintoScreen from '../screens/LiquidacionRecintoScreen';
 import DatosPagoRecintoScreen from '../screens/DatosPagoRecintoScreen';
 import ClubInviteScreen from '../screens/ClubInviteScreen';
 import UnirseClubScreen from '../screens/UnirseClubScreen';
@@ -193,6 +197,11 @@ const GuardedPermisosClubScreen = withAuthGuard(PermisosClubScreen, 'PermisosClu
 // por su cuenta. Esconder la entrada del menú es cosmética.
 const GuardedModeracionScreen = withAuthGuard(ModeracionScreen, 'Moderacion');
 const GuardedPagosRecintosScreen = withAuthGuard(PagosRecintosScreen, 'PagosRecintos');
+const GuardedPagoRecintoScreen = withAuthGuard(PagoRecintoScreen, 'PagoRecinto');
+const GuardedPorLiquidarRecintoScreen = withAuthGuard(PagoRecintoScreen, 'PorLiquidarRecinto');
+const GuardedResumenMensualScreen = withAuthGuard(ResumenMensualScreen, 'ResumenMensual');
+const GuardedIngresosRecintoScreen = withAuthGuard(IngresosRecintoScreen, 'IngresosRecinto');
+const GuardedLiquidacionRecintoScreen = withAuthGuard(LiquidacionRecintoScreen, 'LiquidacionRecinto');
 const GuardedDatosPagoRecintoScreen = withAuthGuard(DatosPagoRecintoScreen, 'DatosPagoRecinto');
 const GuardedClubInviteScreen = withAuthGuard(ClubInviteScreen, 'ClubInvite');
 const GuardedSettingsScreen = withAuthGuard(SettingsScreen, 'Settings');
@@ -528,6 +537,21 @@ export default function AppNavigator() {
           options={{ animation: 'slide_from_right' }}
         />
         <Stack.Screen
+          name="PagoRecinto"
+          component={GuardedPagoRecintoScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="PorLiquidarRecinto"
+          component={GuardedPorLiquidarRecintoScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="ResumenMensual"
+          component={GuardedResumenMensualScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
           name="PermisosClub"
           component={GuardedPermisosClubScreen}
           options={{ animation: 'slide_from_bottom' }}
@@ -697,6 +721,16 @@ export default function AppNavigator() {
         <Stack.Screen
           name="DatosPagoRecinto"
           component={GuardedDatosPagoRecintoScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="IngresosRecinto"
+          component={GuardedIngresosRecintoScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="LiquidacionRecinto"
+          component={GuardedLiquidacionRecintoScreen}
           options={{ animation: 'slide_from_right' }}
         />
         <Stack.Screen

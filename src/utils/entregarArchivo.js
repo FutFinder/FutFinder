@@ -8,13 +8,13 @@
  *
  * @returns {Promise<{cancelado: boolean}>} lanza si no se pudo
  */
-export async function entregarArchivoNativo({ json, nombre, plataforma, fs, share }) {
+export async function entregarArchivoNativo({ json, nombre, plataforma, fs, share, tipo = 'application/json' }) {
   if (plataforma === 'android') {
     const saf = fs.StorageAccessFramework;
     const permiso = await saf.requestDirectoryPermissionsAsync();
     if (!permiso.granted) return { cancelado: true };
     // La extensión la pone Android según el tipo.
-    const destino = await saf.createFileAsync(permiso.directoryUri, nombre.replace(/\.json$/, ''), 'application/json');
+    const destino = await saf.createFileAsync(permiso.directoryUri, nombre.replace(/\.\w+$/, ''), tipo);
     await fs.writeAsStringAsync(destino, json);
     return { cancelado: false };
   }

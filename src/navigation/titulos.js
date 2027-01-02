@@ -77,6 +77,9 @@ export const TITULOS = {
   PermisosClub: 'Permisos del club',
   Moderacion: 'Moderación',
   PagosRecintos: 'Pagos a recintos',
+  PagoRecinto: 'Pago a un recinto',
+  PorLiquidarRecinto: 'Próximo pago a un recinto',
+  ResumenMensual: 'Resumen del mes',
   CrearRecinto: 'Crear recinto',
   SolicitudRecinto: 'Sumar un recinto',
   PanelRecinto: 'Panel del recinto',
@@ -91,6 +94,8 @@ export const TITULOS = {
   Cobros: 'Cobros del recinto',
   FichaRecinto: 'Ficha del recinto',
   DatosPagoRecinto: 'Datos de pago',
+  IngresosRecinto: 'Ingresos',
+  LiquidacionRecinto: 'Detalle del pago',
   Administradores: 'Administradores',
 };
 

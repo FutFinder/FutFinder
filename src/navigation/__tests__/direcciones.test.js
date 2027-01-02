@@ -50,6 +50,9 @@ const LLEGADAS = {
   ReportarProblema: {},
   Moderacion: {},
   PagosRecintos: {},
+  PagoRecinto: { liquidacionId: ID },
+  PorLiquidarRecinto: { complejoId: ID },
+  ResumenMensual: {},
   Friends: {},
   Notifications: {},
   Saldo: {},
@@ -108,6 +111,8 @@ const LLEGADAS = {
   Cobros: { complejoId: ID, nombre: 'Recinto' },
   FichaRecinto: { complejoId: ID },
   DatosPagoRecinto: { complejoId: ID },
+  IngresosRecinto: { complejoId: ID },
+  LiquidacionRecinto: { complejoId: ID, liquidacionId: ID },
   Administradores: { complejoId: ID, nombre: 'Recinto' },
 };
 

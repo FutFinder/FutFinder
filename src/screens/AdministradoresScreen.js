@@ -35,7 +35,7 @@ function desdeCuando(iso) {
 /**
  * Administradores del recinto (artboard 1s). Solo el dueño llega acá.
  *
- * LOS PERMISOS SON TRES Y LOS REPARTE EL DUEÑO (migración 83): canchas,
+ * LOS PERMISOS LOS REPARTE EL DUEÑO (migraciones 83 y 291): canchas,
  * cobros y ficha. Un administrador nuevo nace SIN NINGUNO y aun así sirve:
  * el día a día —agenda, calendario, ocupar una hora, cancelar una reserva—
  * no es un permiso y no se puede apagar. Es para lo que se suma a alguien.

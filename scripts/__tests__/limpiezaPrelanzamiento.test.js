@@ -51,8 +51,24 @@ test('el SQL clasifica en el paso 1 exactamente las tablas que vacía o conserva
   const lista = sql.match(/c\.relname not in \(([\s\S]*?)\);/)[1];
   const clasificadas = [...lista.matchAll(/'(\w+)'/g)].map((m) => m[1]);
   const conservadas = ['feature_flags', 'truescore_config', 'profiles', 'perfil_telefonos',
-    'perfil_ubicaciones', 'aceptaciones_legales', 'push_tokens', 'profile_photos', 'moderadores'];
+    'perfil_ubicaciones', 'aceptaciones_legales', 'push_tokens', 'profile_photos', 'moderadores',
+    'mandato_versiones', 'tesoreros', 'perfil_nacimientos'];
   // Lo que se vacía y lo que se conserva no se cruzan, y entre los dos es la lista.
   assert.deepEqual(vaciadas.filter((t) => conservadas.includes(t)), []);
   assert.deepEqual([...clasificadas].sort(), [...vaciadas, ...conservadas].sort());
+});
+
+test('toda tabla que crea una migración está clasificada en la limpieza', () => {
+  // La guarda del SQL recién avisa al correrlo: el 2027-01-01 faltaban 28.
+  const raiz = path.join(__dirname, '..', '..', 'supabase');
+  const archivos = [path.join(raiz, 'schema.sql'),
+    ...fs.readdirSync(path.join(raiz, 'migrations')).filter((f) => f.endsWith('.sql')).map((f) => path.join(raiz, 'migrations', f))];
+  const texto = archivos.map((f) => fs.readFileSync(f, 'utf8').replace(/--.*$/gm, '')).join('\n');
+  const nombres = (re) => new Set([...texto.matchAll(re)].map((m) => m[1].toLowerCase()));
+  const creadas = nombres(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.(\w+)/gi);
+  const borradas = nombres(/drop\s+table\s+(?:if\s+exists\s+)?public\.(\w+)/gi);
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'limpieza-prelanzamiento', 'limpieza.sql'), 'utf8');
+  const lista = new Set([...sql.match(/c\.relname not in \(([\s\S]*?)\);/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]));
+  assert.ok(creadas.size > 60, `sólo se leyeron ${creadas.size} tablas`);
+  assert.deepEqual([...creadas].filter((t) => !borradas.has(t) && !lista.has(t)).sort(), []);
 });

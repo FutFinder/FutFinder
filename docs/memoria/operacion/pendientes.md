@@ -81,7 +81,7 @@ Resumen de todo lo vivo de esta nota; el detalle y la evidencia están en la sec
 **Espera a la empresa y a Flow** (decisión de Vicente: las credenciales van a nombre de FutFinder SpA):
 
 - La **190** y la Edge Function `conciliar-pagos`, construidas y probadas, sin aplicar ni desplegar. Ver «Diseño propuesto: conciliar los pagos…».
-- **La 279 (datos de pago y acuerdo del recinto), aplicada en producción el 2026-12-29 con el control apagado.** Vicente está en `tesoreros` desde el 2026-12-30 (le falta activar los dos pasos en su cuenta). Falta encender `mandato_recinto_obligatorio` antes del primer cobro real (después de confirmar la cuenta de cada recinto publicado, o desaparecen del buscador). Las cuatro dudas de impuestos del anexo del diseño siguen sin respuesta. Sigue la entrega 2: liquidaciones y transferencias.
+- **La 279 (datos de pago y acuerdo del recinto), aplicada en producción el 2026-12-29 con el control apagado.** Vicente está en `tesoreros` desde el 2026-12-30 (le falta activar los dos pasos en su cuenta). Falta encender `mandato_recinto_obligatorio` antes del primer cobro real (después de confirmar la cuenta de cada recinto publicado, o desaparecen del buscador). Las cuatro dudas de impuestos del anexo del diseño siguen sin respuesta. Las liquidaciones, «Ingresos» y el resumen mensual están en la **291** (construida y probada en la base local el 2027-01-01, sin aplicar): se aplica antes de publicar el cliente, que la necesita. Encender el control también fija desde qué reservas se paga a los recintos.
 - Las claves de Flow. Hasta entonces no hay cómo cargar saldo, y la devolución a tarjeta sigue siendo manual.
 
 **Cuentas o pagos que tiene que hacer Vicente** (ver «Operación» en la auditoría de lanzamiento):

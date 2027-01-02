@@ -55,6 +55,9 @@ export const DIRECCIONES = {
   ReportarProblema: 'perfil/ajustes/reportar-problema',
   Moderacion: 'moderacion',
   PagosRecintos: 'pagos-a-recintos',
+  PagoRecinto: 'pagos-a-recintos/pago/:liquidacionId',
+  PorLiquidarRecinto: 'pagos-a-recintos/proximo/:complejoId',
+  ResumenMensual: 'pagos-a-recintos/resumen',
   Friends: 'amigos',
   Notifications: 'avisos',
   Saldo: 'saldo',
@@ -138,6 +141,8 @@ export const DIRECCIONES = {
   Cobros: 'mis-recintos/:complejoId/cobros',
   FichaRecinto: 'mis-recintos/:complejoId/ficha',
   DatosPagoRecinto: 'mis-recintos/:complejoId/datos-de-pago',
+  IngresosRecinto: 'mis-recintos/:complejoId/ingresos',
+  LiquidacionRecinto: 'mis-recintos/:complejoId/ingresos/:liquidacionId',
   Administradores: 'mis-recintos/:complejoId/administradores',
 
   // ─── Públicas ─────────────────────────────────────────────────────────
@@ -177,6 +182,9 @@ export const DEBAJO = {
   ReportarProblema: () => ({ name: 'Settings' }),
   Moderacion: () => ({ name: 'Settings' }),
   PagosRecintos: () => ({ name: 'Settings' }),
+  PagoRecinto: () => ({ name: 'PagosRecintos' }),
+  PorLiquidarRecinto: () => ({ name: 'PagosRecintos' }),
+  ResumenMensual: () => ({ name: 'PagosRecintos' }),
 
   CreateClub: pestana('ClubsTab'),
   ExploreClubs: pestana('ClubsTab'),
@@ -243,6 +251,8 @@ export const DEBAJO = {
   Cobros: conId('PanelRecinto', 'complejoId'),
   FichaRecinto: conId('PanelRecinto', 'complejoId'),
   DatosPagoRecinto: conId('PanelRecinto', 'complejoId'),
+  IngresosRecinto: conId('PanelRecinto', 'complejoId'),
+  LiquidacionRecinto: conId('IngresosRecinto', 'complejoId'),
   Administradores: conId('PanelRecinto', 'complejoId'),
 };
 

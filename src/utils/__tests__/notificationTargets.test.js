@@ -587,3 +587,10 @@ test('Gestionar partido manda a la nómina una postulación de clubes', () => {
   assert.match(src, /navigation\.replace\('ClubMatchRoster', \{ matchId \}\)/);
   assert.match(src, /challenge_proposal_id/);
 });
+
+test('recinto_pagos: tesorería, ingresos y datos de pago van a pantallas distintas', () => {
+  const ir = (data) => resolveNotificationTarget({ type: 'recinto_pagos', data });
+  assert.equal(ir({ tesoreria: true }).screen, 'PagosRecintos');
+  assert.deepEqual(ir({ complejoId: 'c1', ingresos: true }), { screen: 'IngresosRecinto', params: { complejoId: 'c1' } });
+  assert.equal(ir({ complejoId: 'c1' }).screen, 'DatosPagoRecinto');
+});

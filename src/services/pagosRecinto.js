@@ -53,3 +53,27 @@ export const recintosDeTesoreria = () => llamar('tesoreria_recintos');
 export const fijarTelefonoDePagos = (complejoId, telefono) => llamar('tesoreria_fijar_telefono', { p_complejo_id: complejoId, p_telefono: telefono });
 /** `version` es la de la cuenta que se leyó: si cambió entre medio, se rechaza. */
 export const confirmarCuenta = (complejoId, version) => llamar('tesoreria_confirmar_cuenta', { p_complejo_id: complejoId, p_version: version });
+
+/* ── Liquidaciones (291) ── */
+
+export const pagosDeTesoreria = () => llamar('tesoreria_pagos');
+export const liquidacionDeTesoreria = (id) => llamar('tesoreria_liquidacion', { p_liquidacion_id: id });
+/** Lo jugado de un recinto que entra en la próxima liquidación. */
+export const porLiquidar = (complejoId) => llamar('tesoreria_por_liquidar', { p_complejo_id: complejoId });
+export const retenerReserva = (reservaId, motivo) => llamar('tesoreria_retener', { p_reserva_id: reservaId, p_motivo: motivo });
+export const liberarReserva = (reservaId) => llamar('tesoreria_liberar', { p_reserva_id: reservaId });
+export const anularReserva = (reservaId, motivo) => llamar('tesoreria_anular_reserva', { p_reserva_id: reservaId, p_motivo: motivo });
+/** Antes de ir al banco: fija la cuenta y el neto que se están viendo. Si cambiaron, se rechaza. */
+export const empezarPago = (l) => llamar('tesoreria_empezar_pago', {
+  p_liquidacion_id: l.id, p_version_cuenta: l.version_cuenta, p_neto: Number(l.neto),
+});
+export const soltarPago = (id) => llamar('tesoreria_soltar_pago', { p_liquidacion_id: id });
+/** `fecha` es el día del banco (AAAA-MM-DD): manda en el resumen del mes. */
+export const marcarPagada = (id, operacion, fecha) => llamar('tesoreria_marcar_pagada', {
+  p_liquidacion_id: id, p_operacion: operacion, p_fecha: fecha,
+});
+export const resumenDelMes = (mes) => llamar('tesoreria_resumen_mes', { p_mes: mes });
+
+/** Para el recinto: el dueño, o quien tenga el permiso «Ver ingresos». */
+export const ingresosDelRecinto = (complejoId) => llamar('admin_ingresos', { p_complejo_id: complejoId });
+export const liquidacionDelRecinto = (id) => llamar('admin_liquidacion', { p_liquidacion_id: id });

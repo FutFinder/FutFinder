@@ -40,7 +40,7 @@ Tres cosas que cambiaron en las pantallas y no son cosméticas. **`FechaHoraScre
 
 **Se pregunta por la pasarela ANTES de dejar apretar el botón.** Mientras no haya credenciales cargadas, `pagar-reserva` contesta `configurada: false`, el CTA del resumen queda apagado y se dice por qué. La alternativa —crear la reserva y descubrir después que no se puede pagar— dejaría reservas en `armando` dando vueltas por una cuenta que todavía no existe.
 
-Dos huecos del backend aparecieron recién al construir: el calendario no traía el `tipo` del bloqueo (migración 71) y no había forma de listar las canchas de un recinto no publicado (migración 72). Los dos se ven solo cuando alguien intenta usar la RPC para armar una pantalla de verdad. Los datos bancarios llegaron con la 279 (ver «Datos de pago del recinto»); **faltan las liquidaciones** (entrega 2).
+Dos huecos del backend aparecieron recién al construir: el calendario no traía el `tipo` del bloqueo (migración 71) y no había forma de listar las canchas de un recinto no publicado (migración 72). Los dos se ven solo cuando alguien intenta usar la RPC para armar una pantalla de verdad. Los datos bancarios llegaron con la 279 (ver «Datos de pago del recinto»); las liquidaciones, con la 291.
 
 Al construir las pantallas de cobros: son opcionales siempre, del partido completo y no por persona, con tope de 8 activos, y **la comisión sale del total (cancha + adicionales)**, así que si una pantalla muestra la comisión de una tarifa tiene que aclarar que es sin adicionales. Los cobros quedan congelados con nombre y precio en cada reserva, así que editar uno no reescribe el historial.
 
@@ -356,6 +356,16 @@ Diseño: `docs/superpowers/specs/2026-12-29-pagos-y-liquidaciones-a-recintos-des
 - **Control `mandato_recinto_obligatorio`, apagado.** Encendido, un recinto sin cuenta confirmada o sin acuerdo vigente no aparece, no muestra horas ni cobra (`recinto_recibe_reservas`). El administrador ve que no se reciben reservas, sin el motivo.
 - **Si se va un dueño** hay que confirmar y aceptar de nuevo; si fue quien anotó la cuenta (`guardada_por`), se borra. Del acuerdo queda usuario, RUT y fecha.
 - **`MFA_REQUERIDA` en el panel y en Mis recintos** abre `PuertaDosPasos`: antes ofrecía «Reintentar», que nunca servía.
+
+## Liquidaciones a los recintos (migración 291, sin aplicar en producción al 2027-01-01)
+
+- **Cada lunes** `armar_liquidaciones()` (cron lunes y martes; repetir no duplica) junta por recinto lo jugado hasta el domingo que no esté en otra liquidación ni retenido. Se paga el jueves o el día hábil siguiente (`dia_de_pago`; el 31 de diciembre no abren los bancos).
+- **Sólo entran reservas confirmadas desde que se encendió `mandato_recinto_obligatorio` por primera vez** (`activado_at`, lo fija un disparador y apagarla no lo borra). Lo anterior se pagó con saldo de prueba y nunca se liquida.
+- **Una reserva está en una sola liquidación** (`unique (reserva_id, tipo)`). Con neto cero o negativo no se crea: reservas y ajustes esperan la siguiente. El neto es la suma de las líneas; recién se guarda al pagar.
+- **Retener** (con motivo que lee el recinto), **liberar** y **anular** son sólo de `tesoreros`, con dos pasos. Anular una reserva ya jugada devuelve todo, con el cargo; si ya se había transferido, queda un ajuste negativo para la próxima. Lo hace un disparador de `reservas`: vale para cualquier camino que la cancele.
+- **Pagar son dos pasos.** «Voy a transferir» (`tesoreria_empezar_pago`) exige la versión de la cuenta y el neto que se veían y los **fija antes de ir al banco** (estado `transfiriendo`); después se anota la operación y el día del banco. Si el recinto cambia la cuenta entremedio, queda la que recibió el dinero. Transfiriéndose no se retiene, y anular deja ajuste. «No transferí» la suelta. Pagada no cambia ni a mano (disparadores).
+- **Ver ingresos** es el cuarto permiso (`puede_ingresos`), apagado por defecto. Abre `IngresosRecintoScreen` y `LiquidacionRecintoScreen`; no muestra la cuenta bancaria. Las apps instaladas no lo mandan y no lo borran.
+- **Tesorería:** `PagosRecintosScreen` (Pagos · Cuentas), `PagoRecintoScreen` y `ResumenMensualScreen` (boletas, facturas, transferencias y dinero de terceros, con CSV). Cargos por fecha de confirmación y descuentos por el día de la transferencia, por RUT: **ese criterio falta que lo confirme el contador.**
 
 ## Cambio de día y cancelación (2026-12-29)
 

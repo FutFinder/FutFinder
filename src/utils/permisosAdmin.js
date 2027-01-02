@@ -1,7 +1,7 @@
 /**
  * Los permisos que el dueño reparte entre sus administradores (migración 83).
  *
- * TRES PERMISOS Y NO MÁS, y la lista está acá y en el `case` de
+ * CUATRO PERMISOS (el de ingresos llegó en la 291), y la lista está acá y en el `case` de
  * `puede_en_complejo` en Postgres. Los dos se cambian juntos: si acá aparece
  * uno que el servidor no conoce, la casilla se guarda y no hace nada — que es
  * peor que no ofrecerla. Hay una prueba que fija la lista exacta.
@@ -31,6 +31,12 @@ export const PERMISOS = [
     nombre: 'Ficha del recinto',
     descripcion: 'Nombre, descripción, dirección, fotos y servicios — lo que ve el jugador.',
   },
+  {
+    clave: 'ingresos',
+    campo: 'puedeIngresos',
+    nombre: 'Ver ingresos',
+    descripcion: 'Cuánto recibe el recinto y cada transferencia con su detalle. No muestra la cuenta bancaria.',
+  },
 ];
 
 /** Lo que cualquier administrador puede hacer sin ningún permiso encendido. */
@@ -50,7 +56,7 @@ export const SIEMPRE_PUEDE = [
  * siete disparadores sobre las tablas, migración 83.
  *
  * El recinto viene de `admin_mis_complejos()`, que desde la migración 121
- * devuelve las tres banderas ya resueltas (el dueño llega con las tres en
+ * devuelve las banderas ya resueltas (el dueño llega con todas en
  * `true`). Igual se mira el rol acá: es la misma regla escrita dos veces a
  * propósito, porque un dueño al que se le esconda media pantalla por una
  * bandera ausente es un fallo mudo y difícil de encontrar.

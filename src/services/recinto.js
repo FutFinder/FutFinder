@@ -766,7 +766,7 @@ export async function administradoresDelRecinto(complejoId) {
   if (!complejoId) return { data: null, error: { message: 'Falta el recinto' } };
   const { data, error } = await supabase
     .from('complejo_admins')
-    .select('id, user_id, rol, puede_canchas, puede_cobros, puede_ficha, created_at,'
+    .select('id, user_id, rol, puede_canchas, puede_cobros, puede_ficha, puede_ingresos, created_at,'
       + ' profiles!inner(username, foto_url, created_at)')
     .eq('complejo_id', complejoId)
     .order('created_at');
@@ -781,6 +781,7 @@ export async function administradoresDelRecinto(complejoId) {
     puedeCanchas: !!f.puede_canchas,
     puedeCobros: !!f.puede_cobros,
     puedeFicha: !!f.puede_ficha,
+    puedeIngresos: !!f.puede_ingresos,
     username: f.profiles?.username || null,
     fotoUrl: f.profiles?.foto_url || null,
     enFutFinderDesde: f.profiles?.created_at || null,
@@ -795,7 +796,7 @@ export async function administradoresDelRecinto(complejoId) {
 /**
  * El dueño enciende o apaga los permisos de un administrador (migración 83).
  *
- * Se manda el estado ENTERO de las tres casillas y no lo que cambió: son
+ * Se manda el estado ENTERO de las casillas y no lo que cambió: son
  * interruptores, y mandar el estado final evita que dos toques seguidos dejen
  * el servidor en algo que la pantalla no muestra. Es el mismo criterio que
  * usan los servicios del recinto.
@@ -809,6 +810,7 @@ export async function guardarPermisosAdmin(complejoId, userId, permisos = {}) {
     p_canchas: !!permisos.canchas,
     p_cobros: !!permisos.cobros,
     p_ficha: !!permisos.ficha,
+    p_ingresos: !!permisos.ingresos,
   });
   return comoResultadoRecinto(data, error, 'guardarPermisosAdmin');
 }

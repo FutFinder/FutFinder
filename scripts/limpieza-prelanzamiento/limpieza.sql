@@ -56,16 +56,16 @@ begin
     raise exception 'LIMPIEZA: la lista de cuentas a conservar está vacía; si de verdad es eso, v_permitir_cero = true';
   end if;
 
-  -- Plata real: si alguna vez hubo un cobro, pago o saldo, esto no es una
-  -- base de pruebas y los registros contables se conservan por ley.
-  select (select count(*) from public.pagos)
-       + (select count(*) from public.balance_movimientos)
-       + (select count(*) from public.autorizaciones_cobro)
-       + (select count(*) from public.reserva_cobros)
-       + (select count(*) from public.reserva_comisiones)
+  -- Dinero real: si alguien pagó de verdad, los registros contables se
+  -- conservan por ley. El saldo que FutFinder regaló para probar no cuenta.
+  select (select count(*) from public.pagos where ambiente is distinct from 'sandbox')
+       + (select count(*) from public.balance_movimientos
+           where tipo = 'carga' and metodo_carga = 'tarjeta'
+             and pago_id not in (select id from public.pagos where ambiente = 'sandbox'))
+       + (select count(*) from public.liquidaciones where estado <> 'por_pagar')
     into v_plata;
   if v_plata > 0 then
-    raise exception 'LIMPIEZA: hay % registros de plata (pagos, saldos, cobros); no se borra nada sin revisarlos a mano', v_plata;
+    raise exception 'LIMPIEZA: hay % registros de dinero real (pagos, cargas, transferencias); no se borra nada sin revisarlos a mano', v_plata;
   end if;
 
   -- Toda tabla de `public` tiene que estar clasificada abajo (paso 2 o 3).
@@ -78,6 +78,7 @@ begin
        'feature_flags', 'truescore_config',
        'profiles', 'perfil_telefonos', 'perfil_ubicaciones', 'aceptaciones_legales',
        'push_tokens', 'profile_photos', 'moderadores',
+       'mandato_versiones', 'tesoreros', 'perfil_nacimientos',
        -- se vacían (paso 2)
        'attendees', 'autorizaciones_cobro', 'autorizaciones_recinto', 'balance_movimientos',
        'blocked_users', 'cancha_bloqueos', 'cancha_horario_reglas', 'cancha_tarifas',
@@ -96,7 +97,15 @@ begin
        'ratings', 'reserva_cobros', 'reserva_comisiones', 'reserva_contacto',
        'reserva_participantes', 'reservas', 'solicitudes_recinto', 'support_tickets',
        'truescore_eventos', 'truescore_reclamo_confirmaciones', 'truescore_reclamos',
-       'trust_score_history', 'user_reports'
+       'trust_score_history', 'user_reports',
+       'asistencia_gps', 'auditorias_de_saldo', 'avisos_de_asistencia', 'club_enlaces',
+       'club_expulsados', 'club_logros', 'club_nomina_jugadores', 'club_nominas',
+       'club_partido_externo_jugadores', 'club_partidos_externos',
+       'club_recordatorios_cobro', 'club_trofeos', 'clubes_por_limpiar',
+       'liquidacion_lineas', 'liquidaciones', 'moderacion_decisiones',
+       'moderacion_suspensiones', 'push_receipt_consultas', 'recinto_datos_pago',
+       'recinto_mandatos', 'reembolsos', 'reserva_cancelaciones',
+       'reserva_cargos_servicio', 'reserva_descuentos_pasarela', 'reserva_retenciones'
      );
   if v_sin_clasificar is not null then
     raise exception 'LIMPIEZA: tablas nuevas sin clasificar (¿contenido o configuración?): %', v_sin_clasificar;
@@ -132,7 +141,17 @@ truncate table
   public.reserva_participantes, public.reservas, public.solicitudes_recinto,
   public.support_tickets, public.truescore_eventos,
   public.truescore_reclamo_confirmaciones, public.truescore_reclamos,
-  public.trust_score_history, public.user_reports;
+  public.trust_score_history, public.user_reports,
+  public.asistencia_gps, public.auditorias_de_saldo, public.avisos_de_asistencia,
+  public.club_enlaces, public.club_expulsados, public.club_logros,
+  public.club_nomina_jugadores, public.club_nominas,
+  public.club_partido_externo_jugadores, public.club_partidos_externos,
+  public.club_recordatorios_cobro, public.club_trofeos, public.clubes_por_limpiar,
+  public.liquidacion_lineas, public.liquidaciones, public.moderacion_decisiones,
+  public.moderacion_suspensiones, public.push_receipt_consultas,
+  public.recinto_datos_pago, public.recinto_mandatos, public.reembolsos,
+  public.reserva_cancelaciones, public.reserva_cargos_servicio,
+  public.reserva_descuentos_pasarela, public.reserva_retenciones;
 
 -- ── 3. Las cuentas ────────────────────────────────────────────────────
 -- Borrar de auth.users arrastra en cascada perfil, teléfono, ubicación,

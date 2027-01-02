@@ -152,6 +152,7 @@ export function resolveNotificationTarget(n) {
     // Datos de pago del recinto (279): al dueño, su pantalla; a tesorería, la suya.
     case 'recinto_pagos':
       if (data.tesoreria) return { screen: 'PagosRecintos' };
+      if (data.ingresos && data.complejoId) return { screen: 'IngresosRecinto', params: { complejoId: data.complejoId } };
       return data.complejoId ? { screen: 'DatosPagoRecinto', params: { complejoId: data.complejoId } } : null;
 
     case 'reserva_confirmada':

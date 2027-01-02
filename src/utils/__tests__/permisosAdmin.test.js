@@ -9,7 +9,7 @@ test('la lista de permisos es exactamente la que conoce Postgres', () => {
   // Está duplicada en el `case` de `puede_en_complejo` (migración 83). Si acá
   // aparece una clave que el servidor no conoce, la casilla se guarda y no
   // hace nada: peor que no ofrecerla. Esta prueba obliga a cambiar los dos.
-  assert.deepEqual(PERMISOS.map((p) => p.clave), ['canchas', 'cobros', 'ficha']);
+  assert.deepEqual(PERMISOS.map((p) => p.clave), ['canchas', 'cobros', 'ficha', 'ingresos']);
   for (const p of PERMISOS) {
     assert.ok(p.campo && p.nombre && p.descripcion, p.clave);
   }
@@ -38,7 +38,7 @@ test('sin ningún permiso, el resumen dice qué SÍ puede', () => {
 
 test('con todos encendidos se dice entero, no enumerado', () => {
   assert.equal(
-    resumenDePermisos({ rol: 'admin', puedeCanchas: true, puedeCobros: true, puedeFicha: true }),
+    resumenDePermisos({ rol: 'admin', puedeCanchas: true, puedeCobros: true, puedeFicha: true, puedeIngresos: true }),
     'Puede todo lo del recinto',
   );
 });
@@ -53,9 +53,9 @@ test('con algunos, el resumen los nombra', () => {
 test('los permisos se traducen al formulario por clave', () => {
   assert.deepEqual(
     permisosDe({ puedeCanchas: true, puedeCobros: false, puedeFicha: true }),
-    { canchas: true, cobros: false, ficha: true },
+    { canchas: true, cobros: false, ficha: true, ingresos: false },
   );
-  assert.deepEqual(permisosDe(null), { canchas: false, cobros: false, ficha: false });
+  assert.deepEqual(permisosDe(null), { canchas: false, cobros: false, ficha: false, ingresos: false });
 });
 
 test('«guardar» se enciende solo si cambió algo de verdad', () => {

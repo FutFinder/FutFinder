@@ -180,6 +180,11 @@ test('las pantallas con datos de usuario, partidos, clubes y reservas están ent
     'MfaSetup',
     'DatosPagoRecinto',
     'PagosRecintos',
+    'PagoRecinto',
+    'PorLiquidarRecinto',
+    'ResumenMensual',
+    'IngresosRecinto',
+    'LiquidacionRecinto',
     'TrustScoreHistory',
     'VerificarTelefono',
   ]) {

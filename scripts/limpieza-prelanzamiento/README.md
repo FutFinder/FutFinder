@@ -15,7 +15,8 @@ No es una migración: no va en `supabase/migrations/`.
   o en la corrida de verdad. Tiene guardas que abortan todo si:
   - un correo de la lista no existe (para que un error de tipeo no borre esa cuenta),
   - la lista está vacía (salvo `v_permitir_cero = true`),
-  - hay registros de plata (pagos, saldos, cobros), que se conservan por ley,
+  - hay dinero real (pagos que no son de prueba, cargas con tarjeta, transferencias a
+    recintos), que se conserva por ley. El saldo regalado para probar se borra,
   - aparece una tabla en `public` que no está clasificada (podría ser configuración),
   - al final queda contenido o no calza el número de cuentas.
 - `limpiar-storage.mjs`: los archivos. Va **después** del SQL (se niega si
@@ -62,3 +63,5 @@ No es una migración: no va en `supabase/migrations/`.
   moderación: pasaron todas las guardas, quedaron 1 cuenta, 1 moderador,
   9 feature flags, 39 filas de `truescore_config` y cero partidos, clubes y
   recintos; se revirtió y producción quedó igual.
+- Puesta al día el 2027-01-01 con las 28 tablas nacidas desde el ensayo; repetir
+  el ensayo contra producción antes de correrla.

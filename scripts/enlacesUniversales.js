@@ -44,6 +44,7 @@ const RUTAS = [
   '/saldo/cargar',
   '/moderacion',
   '/pagos-a-recintos',
+  '/pagos-a-recintos/*',
   // Reservar una cancha, y el grupo de una reserva.
   '/recintos/*',
   '/mis-reservas',

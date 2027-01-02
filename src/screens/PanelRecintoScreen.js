@@ -5,7 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   ArrowLeft, MapPin, Star, ShieldCheck, CalendarDays, CalendarClock,
   ChevronRight, AlertTriangle, LayoutGrid, Clock, ShoppingBag,
-  FileText, Users, Globe, EyeOff, Wallet,
+  FileText, Users, Globe, EyeOff, Banknote, Wallet,
 } from 'lucide-react-native';
 
 import { direccionCorta } from '../utils/direccionCorta';
@@ -133,6 +133,7 @@ export default function PanelRecintoScreen({ navigation, route }) {
   const puedeCanchas = puedeEn(recinto, 'canchas');
   const puedeCobros = puedeEn(recinto, 'cobros');
   const puedeFicha = puedeEn(recinto, 'ficha');
+  const puedeIngresos = puedeEn(recinto, 'ingresos');
 
   /**
    * Las filas de configuración que esta persona SÍ puede usar.
@@ -186,6 +187,14 @@ export default function PanelRecintoScreen({ navigation, route }) {
         onPress: () => navigation.navigate('FichaRecinto', { complejoId }),
       },
       {
+        key: 'ingresos',
+        puede: puedeIngresos,
+        icon: Banknote,
+        title: 'Ingresos',
+        subtitle: 'Tu próximo pago y las transferencias',
+        onPress: () => navigation.navigate('IngresosRecinto', { complejoId }),
+      },
+      {
         key: 'pago',
         puede: esDueno,
         icon: Wallet,
@@ -205,7 +214,7 @@ export default function PanelRecintoScreen({ navigation, route }) {
       },
     ];
     return filas.filter((f) => f.puede);
-  }, [recinto, resumen, complejoId, navigation, puedeCanchas, puedeCobros, puedeFicha, esDueno, pago]);
+  }, [recinto, resumen, complejoId, navigation, puedeCanchas, puedeCobros, puedeFicha, puedeIngresos, esDueno, pago]);
 
   // El camino a publicar tiene cinco estados desde la 82 —falta cancha,
   // falta horario, listo para revisión, en revisión, aprobado— y la pantalla
