@@ -1255,6 +1255,12 @@ export default function MatchDetailScreen({ route, navigation }) {
                       {cancha.capitanRivalNombre ? ` · @${cancha.capitanRivalNombre} pone la otra mitad` : ''}
                     </Text>
                   </>
+                ) : cancha?.reservaId && !cancha.puedoVerReserva ? (
+                  <Text style={styles.canchaAyuda}>
+                    {cancha.reservaEstado === 'confirmada'
+                      ? 'La cancha ya está reservada. El detalle del pago lo ven los dos capitanes.'
+                      : 'La reserva de la cancha está en curso: falta que paguen los dos capitanes.'}
+                  </Text>
                 ) : cancha?.reservaId ? (
                   <>
                     <View style={{ height: 12 }} />
@@ -1388,7 +1394,7 @@ export default function MatchDetailScreen({ route, navigation }) {
                     ) : null}
                   </View>
                 </View>
-                {organizer.user_id !== myId ? (
+                {organizer.user_id !== myId && !organizer.perfil_oculto ? (
                   <Pressable
                     onPress={() => navigation.navigate('UserProfile', { userId: organizer.user_id })}
                     accessibilityRole="button"

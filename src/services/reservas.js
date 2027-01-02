@@ -518,6 +518,9 @@ export async function canchaDelPartido(matchId) {
     data: {
       puedoReservar: !!data.puedo_reservar,
       reservaId: data.reserva_id || null,
+      // El detalle sólo lo abren quien organiza la reserva y quien participa.
+      // Sin la migración 292 el dato no viene, y se ofrece como antes.
+      puedoVerReserva: data.puedo_ver_reserva !== false,
       reservaEstado: data.reserva_estado || null,
       capitanRival: data.capitan_rival || null,
       capitanRivalNombre: data.capitan_rival_username || null,

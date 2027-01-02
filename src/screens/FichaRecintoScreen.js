@@ -79,6 +79,9 @@ export default function FichaRecintoScreen({ navigation, route }) {
   const [direccion, setDireccion] = useState('');
   const [servicios, setServicios] = useState([]);
   const [serviciosGuardados, setServiciosGuardados] = useState([]);
+  // Guardar reemplaza la lista entera: sin haberla leído, encender uno
+  // borraría los demás.
+  const [serviciosError, setServiciosError] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
   const [galeria, setGaleria] = useState([]);
   const [subiendoGaleria, setSubiendoGaleria] = useState(false);
@@ -89,7 +92,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
   const [pendiente, setPendiente] = useState(null);
 
   const cargar = useCallback(async () => {
-    const [{ data, error: err }, { data: servs }, { data: fotos }] = await Promise.all([
+    const [{ data, error: err }, { data: servs, error: errServs }, { data: fotos }] = await Promise.all([
       misRecintos(),
       serviciosDelRecinto(complejoId),
       fotosDelRecinto(complejoId),
@@ -102,6 +105,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
       setDescripcion(mio.descripcion || '');
       setDireccion(mio.direccion || '');
     }
+    setServiciosError(!!errServs);
     setServicios(servs || []);
     setServiciosGuardados(servs || []);
     setGaleria(fotos || []);
@@ -109,6 +113,15 @@ export default function FichaRecintoScreen({ navigation, route }) {
   }, [complejoId]);
 
   useEffect(() => { cargar(); }, [cargar]);
+
+  // Sólo los servicios: `cargar()` pisaría lo escrito sin guardar.
+  const reintentarServicios = async () => {
+    const { data, error: err } = await serviciosDelRecinto(complejoId);
+    if (err) return;
+    setServicios(data || []);
+    setServiciosGuardados(data || []);
+    setServiciosError(false);
+  };
 
   /**
    * Después de subir o quitar una foto se refrescan SÓLO las fotos. Antes se
@@ -405,6 +418,12 @@ export default function FichaRecintoScreen({ navigation, route }) {
               <Text style={styles.ayuda}>
                 Lo que el jugador ve en tu ficha antes de reservar. Toca para encender y apagar.
               </Text>
+              {serviciosError ? (
+                <View style={{ gap: 10, marginTop: 13 }}>
+                  <NoticeCard tone="warning">No pudimos cargar tus servicios. Revisa tu conexión.</NoticeCard>
+                  <Button label="Reintentar" variant="secondary" onPress={reintentarServicios} />
+                </View>
+              ) : (
               <View style={styles.serviciosGrid}>
                 {SERVICIOS.map((sv) => {
                   const on = servicios.includes(sv.clave);
@@ -421,6 +440,7 @@ export default function FichaRecintoScreen({ navigation, route }) {
                   );
                 })}
               </View>
+              )}
             </Card>
 
             <Card>

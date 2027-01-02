@@ -253,7 +253,7 @@ export function FichaClub({ clubId, navigation, initialBanner, portada }) {
       if (token !== loadTokenRef.current) return;
       setMisPermisos(permisos?.permisos || null);
       setChatSinLeer((sinLeer || 0) > 0);
-      setSolicitudesPendientes((pendientes?.data || []).length);
+      if (!pendientes?.error) setSolicitudesPendientes((pendientes?.data || []).length);
     } else {
       setMisPermisos(null);
       setChatSinLeer(false);

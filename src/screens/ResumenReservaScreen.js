@@ -151,13 +151,14 @@ export default function ResumenReservaScreen({ navigation, route }) {
   // El cargo por servicio lo calcula el servidor. `null` = todavía no llega o
   // falló: en ese caso no se muestra un total y el botón queda apagado.
   const [cargo, setCargo] = useState(null);
+  const [cobrosError, setCobrosError] = useState(false);
   const [cargoError, setCargoError] = useState(null);
   const [cargoVez, setCargoVez] = useState(0);
 
   const load = useCallback(async () => {
     if (sinDatos) { setLoading(false); return; }
     setLoading(true);
-    const [{ data, error: eComplejo }, { data: cs }, { data: ps }, { data: sal }, { data: lim }] = await Promise.all([
+    const [{ data, error: eComplejo }, { data: cs, error: eCobros }, { data: ps }, { data: sal }, { data: lim }] = await Promise.all([
       getComplejoById(complejoId),
       cobrosDelComplejo(complejoId),
       estadoPasarela(),
@@ -169,6 +170,7 @@ export default function ResumenReservaScreen({ navigation, route }) {
     setErrorCarga(eComplejo ? (eComplejo.message || 'No pudimos cargar el recinto.') : null);
     setSaldo(sal?.saldo ?? null);
     setCobros(cs || []);
+    setCobrosError(!!eCobros);
     // `null` si no se pudo comprobar: no es lo mismo que «no hay». Con `null`
     // el botón queda disponible y el error, si llega, aparece al tocarlo.
     setPasarela(ps ? !!ps.configurada : null);
@@ -177,6 +179,13 @@ export default function ResumenReservaScreen({ navigation, route }) {
   }, [complejoId, sinDatos]);
 
   useEffect(() => { load(); }, [load]);
+
+  const reintentarCobros = async () => {
+    const { data, error } = await cobrosDelComplejo(complejoId);
+    if (error) return;
+    setCobros(data || []);
+    setCobrosError(false);
+  };
 
   // AL VOLVER DE CARGAR SALDO el saldo se vuelve a leer (auditoría D1): antes
   // quedaba el de la primera carga, el aviso «no alcanza» seguía ahí y el
@@ -774,6 +783,13 @@ export default function ResumenReservaScreen({ navigation, route }) {
             </View>
           ) : null}
         </Card>
+
+        {cobrosError ? (
+          <View style={{ gap: 10 }}>
+            <NoticeCard tone="warning">No pudimos ver si el recinto ofrece adicionales, como balón o petos.</NoticeCard>
+            <Button label="Reintentar" variant="secondary" onPress={reintentarCobros} />
+          </View>
+        ) : null}
 
         {cobros.length > 0 ? (
           <Card>

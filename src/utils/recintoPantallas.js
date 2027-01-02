@@ -33,7 +33,7 @@
  *    `recintoAgenda.js`).
  */
 
-import { horaAMinutos, minutosAHora, bloquesDeTarifa } from './recintoAgenda.js';
+import { horaAMinutos, minutosAHora, bloquesDeTarifa, estadoOperativo } from './recintoAgenda.js';
 import { formatCLP } from '../services/reservasRules.js';
 
 const DIAS_LARGOS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -81,6 +81,17 @@ export function ahoraEnChile(ahora = new Date()) {
     const hora = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
     return { fecha: fechaISO(ahora), hora };
   }
+}
+
+/**
+ * ¿El recinto todavía puede cancelarla? Hasta la hora de inicio, en Chile,
+ * igual que `admin_cancelar_reserva` (migración 287).
+ */
+export function recintoPuedeCancelar(reserva, ahora = new Date()) {
+  if (!['confirmada', 'en_curso'].includes(estadoOperativo(reserva, ahora))) return false;
+  const reloj = ahoraEnChile(ahora);
+  const hora = String(reserva.hora_inicio || '').slice(0, 5);
+  return `${reserva.fecha} ${hora}` > `${reloj.fecha} ${reloj.hora}`;
 }
 
 /** Hoy en Chile. */

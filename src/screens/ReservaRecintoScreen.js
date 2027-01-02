@@ -15,6 +15,7 @@ import {
   estadoOperativo, desgloseComision, enlacesDeContacto, textoPagoDeReserva, textoDevolucionAlCancelar,
   organizadorVisible, textoDeCancelacion,
 } from '../utils/recintoAgenda';
+import { recintoPuedeCancelar } from '../utils/recintoPantallas';
 import {
   fechaLarga, etiquetaDeReserva, duracionEnMinutos, etiquetaDuracion,
   motivoDeCancelacionValido, MINIMO_MOTIVO, CUANDO_SE_PAGA,
@@ -135,7 +136,7 @@ export default function ReservaRecintoScreen({ navigation, route }) {
   const duracion = etiquetaDuracion(duracionEnMinutos(reserva.hora_inicio, reserva.hora_fin));
   // El servidor rechaza cancelar un partido ya empezado; se anticipa acá solo
   // para no ofrecer el botón, no para reemplazar esa validación.
-  const sePuedeCancelar = estado === 'confirmada' || estado === 'en_curso';
+  const sePuedeCancelar = recintoPuedeCancelar(reserva);
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>

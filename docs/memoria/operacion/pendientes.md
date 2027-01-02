@@ -4,6 +4,11 @@
 
 Los ítems siguientes son trabajo no resuelto. Cada uno se separa de los cambios ya versionados y requiere una comprobación explícita para cerrarse.
 
+## Revisión del 2027-01-01
+
+- **Aplicar la 292 en producción** (falta el sí de Vicente). Arnés 292: 24 casos.
+- **Por decidir:** el filtro «¿Cuándo?» de Reservas exige que el bloque empiece justo a la hora elegida (207), así que una cancha con bloques a las 19:30 y 21:00 no sale al buscar 20:00.
+
 ## Auditoría profunda (2026-12-25)
 
 **No queda ninguno de 212 por resolver** (al 2026-12-26: el 187 y el 199 se dejan así por decisión de Vicente; lo corregido va marcado «ARREGLADO»). El 52, el 79 y el 80 se corrigieron con la **258, aplicada en producción el 2026-12-26** (huellas, disparador y permisos verificados; sin probar con cuentas reales): el aviso agrupado sube en la bandeja; salirse o que te saquen descuenta la asistencia por GPS (lo sumado de más antes no se corrige); a un partido empezado no se entra ni se pide cupo. El 187 (el borrador de publicar abre con 14 jugadores y 1 cupo) y el 199 («Volante» y «Mediocampista» aparte) quedan como están: no reabrirlos. Lista en [docs/errores-auditoria-profunda.md](../../errores-auditoria-profunda.md). Casi todos salen de leer el código: reproducir antes de arreglar.

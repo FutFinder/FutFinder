@@ -369,7 +369,7 @@ export default function LocationPermissionScreen({ navigation }) {
             </Text>
           </View>
 
-          <Text style={styles.footer}>FutFinder{APP_VERSION ? ` v${APP_VERSION}` : ''} · © 2026</Text>
+          <Text style={styles.footer}>FutFinder{APP_VERSION ? ` v${APP_VERSION}` : ''} · © {new Date().getFullYear()}</Text>
         </ScrollView>
       </SafeAreaView>
     </View>

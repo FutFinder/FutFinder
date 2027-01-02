@@ -89,7 +89,7 @@ export default function ArmarReservaScreen({ navigation, route }) {
   // insuficiente llegaba acá (segunda inspección, R13): se retoma desde
   // «Mis reservas».
   useEffect(() => {
-    if (detalle?.modalidad === 'completa' && detalle?.estado === 'armando') {
+    if (detalle?.modalidad === 'completa' && ['armando', 'procesando'].includes(detalle?.estado)) {
       navigation.replace('MisReservas');
     }
   }, [detalle?.modalidad, detalle?.estado, navigation]);

@@ -58,6 +58,8 @@ export default function CanchaDelDesafioCard({
 
   const local = info?.club_local?.nombre || 'El club local';
   const rival = info?.club_visitante?.nombre || 'el club rival';
+  // A quien no participa de la reserva, su detalle le responde «no es tuya».
+  const puedeVerReserva = info?.puedo_ver_reserva !== false;
   const elegida = info?.cancha_elegida || null;
   const cuando = reserva
     ? cuandoDeLaCancha(reserva.fecha, reserva.hora)
@@ -139,7 +141,7 @@ export default function CanchaDelDesafioCard({
           detalle={restante !== 0
             ? `${local} pagó su mitad${reserva?.mitad ? ` (${formatCLP(reserva.mitad)})` : ''}. Falta ${rival}: quedan ${formatoReloj(restante)}.`
             : `${rival} no pagó a tiempo. La cancha se suelta en menos de un minuto y lo que pagó ${local} vuelve a su saldo.`}>
-          <Boton etiqueta="Ver reserva" ancho onPress={onVerReserva} />
+          {puedeVerReserva ? <Boton etiqueta="Ver reserva" ancho onPress={onVerReserva} /> : null}
         </Tarjeta>
       );
 
@@ -158,7 +160,7 @@ export default function CanchaDelDesafioCard({
       return (
         <Tarjeta Icono={CheckCircle2} tono="verde" titulo="Cancha reservada" chip="Confirmada" texto={lugar}
           detalle="Pagaron los dos capitanes. Cancelación gratis hasta 12 h antes del partido.">
-          <Boton etiqueta="Ver reserva" ancho onPress={onVerReserva} />
+          {puedeVerReserva ? <Boton etiqueta="Ver reserva" ancho onPress={onVerReserva} /> : null}
         </Tarjeta>
       );
 

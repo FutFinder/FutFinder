@@ -80,6 +80,8 @@ export default function InvitarJugadoresScreen({ navigation, route }) {
   const [busca, setBusca] = useState('');
   const [hallados, setHallados] = useState([]);
   const [buscando, setBuscando] = useState(false);
+  const [errorBusqueda, setErrorBusqueda] = useState(null);
+  const [intentoBusqueda, setIntentoBusqueda] = useState(0);
   const [elegidos, setElegidos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [enviando, setEnviando] = useState(false);
@@ -103,15 +105,20 @@ export default function InvitarJugadoresScreen({ navigation, route }) {
   useEffect(() => {
     if (pestana !== 'buscar') return undefined;
     const q = busca.trim();
+    setErrorBusqueda(null);
     if (q.length < 2) { setHallados([]); setBuscando(false); return undefined; }
     setBuscando(true);
+    let vigente = true;
     const t = setTimeout(async () => {
-      const { data } = await searchPlayers(q, { limit: 25 });
+      const { data, error } = await searchPlayers(q, { limit: 25 });
+      // Una respuesta lenta no pisa la búsqueda que vino después.
+      if (!vigente) return;
+      setErrorBusqueda(error ? error.message || 'Error' : null);
       setHallados((data || []).filter((p) => !yaEstan.includes(p.id)));
       setBuscando(false);
     }, 350);
-    return () => clearTimeout(t);
-  }, [busca, pestana, yaEstan]);
+    return () => { vigente = false; clearTimeout(t); };
+  }, [busca, pestana, yaEstan, intentoBusqueda]);
 
   const amigosVisibles = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -286,7 +293,12 @@ export default function InvitarJugadoresScreen({ navigation, route }) {
           </Card>
         ) : null}
 
-        {lista.length === 0 && busca.trim().length >= 2 && !buscando ? (
+        {!enAmigos && errorBusqueda && !buscando ? (
+          <View style={{ gap: 10 }}>
+            <NoticeCard tone="warning">No pudimos buscar. Revisa tu conexión o espera un momento.</NoticeCard>
+            <Button label="Reintentar" variant="secondary" onPress={() => setIntentoBusqueda((n) => n + 1)} />
+          </View>
+        ) : lista.length === 0 && busca.trim().length >= 2 && !buscando && !(enAmigos && errorAmigos) ? (
           <View style={styles.vacio}>
             <Search color={C.textMuted} size={16} strokeWidth={2} />
             <Text style={styles.vacioTexto}>

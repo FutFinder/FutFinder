@@ -1078,6 +1078,18 @@ export async function getMatchAttendees(matchId) {
       .in('id', playerIds);
     const byId = new Map((profs || []).map((p) => [p.id, p]));
 
+    // Quien organiza tiene nombre aunque su perfil esté oculto (un menor de
+    // edad, o quien apagó «Visible en búsquedas»): es la misma puerta que
+    // usan los listados (migración 144). Sin esto la tarjeta decía su nombre
+    // y el detalle, «@jugador».
+    const organizadorId = match?.id_organizador;
+    const organizadorOculto =
+      !!organizadorId && playerIds.includes(organizadorId) && !byId.has(organizadorId);
+    if (organizadorOculto) {
+      const [conOrganizador] = await withOrganizers([match]);
+      if (conOrganizador?.organizador) byId.set(organizadorId, conOrganizador.organizador);
+    }
+
     const list = (atts || []).map((a) => {
       const p = byId.get(a.id_jugador) || {};
       return {
@@ -1089,6 +1101,9 @@ export async function getMatchAttendees(matchId) {
         comuna: p.comuna,
         posicion_preferida: p.posicion_preferida,
         is_organizer: a.id_jugador === match?.id_organizador,
+        // Su perfil no se puede abrir: no se ofrece «Ver perfil».
+        perfil_oculto: !byId.has(a.id_jugador)
+          || (organizadorOculto && a.id_jugador === organizadorId),
         estado: a.estado,
         inscrito_at: a.inscrito_at,
         // Marca del organizador con TrueScore: 'asistio' | 'tarde' | 'no_fue'.
@@ -1194,10 +1209,16 @@ export async function getMatchRequests(matchId) {
   const ids = (atts || []).map((a) => a.id_jugador);
   if (!ids.length) return { data: [], error: null };
 
-  const { data: profs } = await supabase
+  const { data: profs, error: errPerfiles } = await supabase
     .from('profiles')
     .select('id, username, foto_url, trust_score, edad, comuna, posicion_preferida, asistencias_confirmadas')
     .in('id', ids);
+  // Quien organiza ve siempre a quien le pidió entrar: sin perfiles no hay
+  // con qué decidir, y «@jugador» para todos no lo decía.
+  if (errPerfiles) {
+    console.error('[FutFinder] getMatchRequests (perfiles):', errPerfiles);
+    return { data: [], error: errPerfiles };
+  }
   // Si no llegan las filas, queda el contador del perfil.
   const { data: verificadas } = await supabase
     .from('attendees')

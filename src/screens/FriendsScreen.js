@@ -293,7 +293,7 @@ export default function FriendsScreen({ navigation }) {
       <PersonRow
         key={r.friendship_id}
         profile={r}
-        line={enviadaHace(r.sent_at)}
+        line={r.perfil_oculto ? 'Su perfil es privado' : enviadaHace(r.sent_at)}
         onPress={() => openProfile(r.user_id)}
         right={
           <Pressable

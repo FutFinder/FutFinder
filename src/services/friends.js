@@ -249,8 +249,10 @@ async function leerAmistad(me, otherUserId) {
  * era inalcanzable. La bandeja de chat ya distinguía las dos cosas; esto es
  * ponerlas de acuerdo.
  *
- * El fallo de los PERFILES no se propaga: la lista existe igual y lo que se
- * pierde es el nombre y la foto de alguna fila, no la lista entera.
+ * El fallo de los PERFILES también se devuelve. `listMyFriends` descarta las
+ * filas sin perfil, así que una red cortada entre las dos consultas decía
+ * «Todavía no tienes amigos»; y en las solicitudes todos eran «@jugador».
+ * Que falte UN perfil (está oculto) no es un error: esa fila queda sin nombre.
  */
 
 /** Lista mis amigos (status accepted). Devuelve la otra persona. */
@@ -276,12 +278,16 @@ export async function listMyFriends() {
   );
   if (otherIds.length === 0) return { data: [], error: null };
 
-  const { data: profiles } = await supabase
+  const { data: profiles, error: errPerfiles } = await supabase
     .from('profiles')
     .select(
       'id, username, foto_url, trust_score, comuna, region, posicion_preferida, asistencias_confirmadas'
     )
     .in('id', otherIds);
+  if (errPerfiles) {
+    console.error('[FutFinder] listMyFriends (perfiles):', errPerfiles);
+    return { data: [], error: errPerfiles };
+  }
   const byId = new Map((profiles || []).map((p) => [p.id, p]));
 
   const filas = data
@@ -329,12 +335,16 @@ export async function listIncomingRequests() {
   const ids = data.map((f) => f.requester_id);
   if (ids.length === 0) return { data: [], error: null };
 
-  const { data: profiles } = await supabase
+  const { data: profiles, error: errPerfiles } = await supabase
     .from('profiles')
     .select(
       'id, username, foto_url, trust_score, comuna, region, posicion_preferida, asistencias_confirmadas'
     )
     .in('id', ids);
+  if (errPerfiles) {
+    console.error('[FutFinder] listIncomingRequests (perfiles):', errPerfiles);
+    return { data: [], error: errPerfiles };
+  }
   const byId = new Map((profiles || []).map((p) => [p.id, p]));
 
   const filas = data.map((f) => {
@@ -380,12 +390,16 @@ export async function listOutgoingRequests() {
   const ids = data.map((f) => f.addressee_id);
   if (ids.length === 0) return { data: [], error: null };
 
-  const { data: profiles } = await supabase
+  const { data: profiles, error: errPerfiles } = await supabase
     .from('profiles')
     .select(
       'id, username, foto_url, trust_score, comuna, region, posicion_preferida, asistencias_confirmadas'
     )
     .in('id', ids);
+  if (errPerfiles) {
+    console.error('[FutFinder] listOutgoingRequests (perfiles):', errPerfiles);
+    return { data: [], error: errPerfiles };
+  }
   const byId = new Map((profiles || []).map((p) => [p.id, p]));
 
   const filas = data.map((f) => {
@@ -393,6 +407,7 @@ export async function listOutgoingRequests() {
     return {
       friendship_id: f.id,
       user_id: f.addressee_id,
+      perfil_oculto: !p,
       username: p?.username || 'jugador',
       foto_url: p?.foto_url || null,
       trust_score: p?.trust_score ?? null,

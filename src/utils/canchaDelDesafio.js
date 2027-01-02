@@ -80,6 +80,11 @@ export function vistaDeLaCancha(info, propuesta = null) {
     return { tipo: 'cancha_externa', texto: `${lugar}. La coordinan ustedes: no se reserva ni se paga por la app.` };
   }
   if (estado === 'negociacion' && info.puedo_elegir) return { tipo: 'elegir' };
+  // El capitán del club local reserva, pero la propuesta —donde se elige la
+  // cancha— la arma un administrador (`crear_propuesta_oficial`).
+  if (estado === 'negociacion' && info.soy_local) {
+    return { tipo: 'solo_lectura', texto: 'La cancha la elige un administrador de tu club al armar la propuesta. Cuando el partido esté publicado, tú también puedes reservarla.' };
+  }
   if (info.soy_visitante) {
     return { tipo: 'espera_local', texto: `El club local (${local}) reserva la cancha. Te avisamos cuando te toque pagar tu mitad.` };
   }

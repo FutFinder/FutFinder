@@ -755,10 +755,14 @@ export async function listPendingRequests(clubId) {
   if (!data || data.length === 0) return { data: [], error: null };
 
   const ids = data.map((r) => r.user_id);
-  const { data: profiles } = await supabase
+  const { data: profiles, error: errPerfiles } = await supabase
     .from('profiles')
     .select('id, username, foto_url, trust_score, comuna')
     .in('id', ids);
+  if (errPerfiles) {
+    console.error('[FutFinder] listPendingRequests (perfiles):', errPerfiles);
+    return { data: [], error: errPerfiles };
+  }
   const byId = new Map((profiles || []).map((p) => [p.id, p]));
 
   return {

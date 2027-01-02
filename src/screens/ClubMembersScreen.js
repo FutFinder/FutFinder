@@ -97,6 +97,7 @@ export default function ClubMembersScreen({ navigation, route }) {
   const [club, setClub] = useState(null);
   const [members, setMembers] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [requestsError, setRequestsError] = useState(false);
   const [myRequest, setMyRequest] = useState(null);
   const [me, setMe] = useState(null);
   const [myClubs, setMyClubs] = useState([]);
@@ -169,9 +170,12 @@ export default function ClubMembersScreen({ navigation, route }) {
     const amAdmin = (ms || []).some((m) => m.user_id === myId && m.rol === 'admin');
 
     if (amAdmin) {
-      const { data: reqs } = await listPendingRequests(clubId);
-      setRequests(reqs || []);
+      const { data: reqs, error: errReqs } = await listPendingRequests(clubId);
+      // Un fallo no es «no hay solicitudes»: queda lo que había y se avisa.
+      setRequestsError(!!errReqs);
+      if (!errReqs) setRequests(reqs || []);
     } else {
+      setRequestsError(false);
       setRequests([]);
       setTab('miembros');
     }
@@ -846,7 +850,19 @@ export default function ClubMembersScreen({ navigation, route }) {
               </View>
             )}
 
-            {isSolicitudesTab && requests.length === 0 && (
+            {isSolicitudesTab && requestsError && (
+              <View style={{ gap: 10 }}>
+                <Banner
+                  type="error"
+                  title="No pudimos cargar las solicitudes"
+                  message="Revisa tu conexión e inténtalo de nuevo."
+                />
+                <Pressable accessibilityRole="button" onPress={load} style={styles.secondaryBtn}>
+                  <Text style={styles.secondaryBtnText}>Reintentar</Text>
+                </Pressable>
+              </View>
+            )}
+            {isSolicitudesTab && !requestsError && requests.length === 0 && (
               <Text style={styles.emptyHint}>No hay solicitudes pendientes.</Text>
             )}
             {!isSolicitudesTab && filteredMembers.length === 0 && query.length > 0 && (

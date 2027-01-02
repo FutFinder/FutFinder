@@ -137,6 +137,7 @@ export default function ManageMatchScreen({ route, navigation }) {
   const [match, setMatch] = useState(null);
   const [attendees, setAttendees] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [requestsError, setRequestsError] = useState(false);
   const [waitlist, setWaitlist] = useState([]);
   const [myId, setMyId] = useState(null);
   // Sube con cada recarga: los asientos sin cuenta se vuelven a leer con la nómina.
@@ -183,7 +184,7 @@ export default function ManageMatchScreen({ route, navigation }) {
   const load = useCallback(async () => {
     const [attRes, reqRes, wlRes, user] = await Promise.all([
       getMatchAttendees(matchId).catch((e) => ({ data: [], match: null, error: e })),
-      getMatchRequests(matchId).catch(() => ({ data: [] })),
+      getMatchRequests(matchId).catch((e) => ({ data: [], error: e })),
       getWaitlist(matchId).catch(() => ({ data: [] })),
       getCurrentUser(),
     ]);
@@ -207,7 +208,9 @@ export default function ManageMatchScreen({ route, navigation }) {
       setTab(pestanaDeGestion(attRes.match, (reqRes.data || []).length));
     }
     setAttendees(attRes.data || []);
-    setRequests(reqRes.data || []);
+    // Un fallo no es «no hay solicitudes»: queda lo que había y se avisa.
+    setRequestsError(!!reqRes.error);
+    if (!reqRes.error) setRequests(reqRes.data || []);
     setWaitlist(wlRes.data || []);
     setLoadError(attRes.match ? null : attRes.error || { message: 'No encontramos este partido.' });
 
@@ -755,7 +758,18 @@ export default function ManageMatchScreen({ route, navigation }) {
                 />
               ) : null}
 
-              {requests.length === 0 ? (
+              {requestsError ? (
+                <>
+                  <Callout
+                    tone="danger"
+                    icon={AlertCircle}
+                    title="No pudimos cargar las solicitudes"
+                    text="Revisa tu conexión e inténtalo de nuevo."
+                  />
+                  <SurfaceButton label="Reintentar" height={44} onPress={load} />
+                </>
+              ) : null}
+              {requests.length === 0 ? (requestsError ? null :
                 <InlineEmpty
                   icon={ClipboardList}
                   title="No hay solicitudes por revisar"
