@@ -357,7 +357,7 @@ Diseño: `docs/superpowers/specs/2026-12-29-pagos-y-liquidaciones-a-recintos-des
 - **Si se va un dueño** hay que confirmar y aceptar de nuevo; si fue quien anotó la cuenta (`guardada_por`), se borra. Del acuerdo queda usuario, RUT y fecha.
 - **`MFA_REQUERIDA` en el panel y en Mis recintos** abre `PuertaDosPasos`: antes ofrecía «Reintentar», que nunca servía.
 
-## Liquidaciones a los recintos (migración 291, sin aplicar en producción al 2027-01-01)
+## Liquidaciones a los recintos (migración 291, aplicada en producción el 2027-01-01)
 
 - **Cada lunes** `armar_liquidaciones()` (cron lunes y martes; repetir no duplica) junta por recinto lo jugado hasta el domingo que no esté en otra liquidación ni retenido. Se paga el jueves o el día hábil siguiente (`dia_de_pago`; el 31 de diciembre no abren los bancos).
 - **Sólo entran reservas confirmadas desde que se encendió `mandato_recinto_obligatorio` por primera vez** (`activado_at`, lo fija un disparador y apagarla no lo borra). Lo anterior se pagó con saldo de prueba y nunca se liquida.
