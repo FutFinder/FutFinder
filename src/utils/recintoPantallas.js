@@ -33,7 +33,7 @@
  *    `recintoAgenda.js`).
  */
 
-import { horaAMinutos, minutosAHora, bloquesDeTarifa, estadoOperativo } from './recintoAgenda.js';
+import { horaAMinutos, minutosAHora, bloquesDeTarifa, ESTADOS_EN_CURSO } from './recintoAgenda.js';
 import { formatCLP } from '../services/reservasRules.js';
 
 const DIAS_LARGOS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -88,7 +88,9 @@ export function ahoraEnChile(ahora = new Date()) {
  * igual que `admin_cancelar_reserva` (migración 287).
  */
 export function recintoPuedeCancelar(reserva, ahora = new Date()) {
-  if (!['confirmada', 'en_curso'].includes(estadoOperativo(reserva, ahora))) return false;
+  // El estado de la base y no `estadoOperativo()`, que usa el reloj del
+  // teléfono: fuera de Chile daba el partido por jugado antes de empezar.
+  if (reserva?.estado !== 'confirmada' && !ESTADOS_EN_CURSO.includes(reserva?.estado)) return false;
   const reloj = ahoraEnChile(ahora);
   const hora = String(reserva.hora_inicio || '').slice(0, 5);
   return `${reserva.fecha} ${hora}` > `${reloj.fecha} ${reloj.hora}`;

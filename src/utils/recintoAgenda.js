@@ -26,7 +26,7 @@
  *    verdad se cobró.
  */
 
-const ESTADOS_EN_CURSO = ['armando', 'procesando'];
+export const ESTADOS_EN_CURSO = ['armando', 'procesando'];
 
 /**
  * El servidor pide el código de dos pasos: reintentar no sirve, hay que
